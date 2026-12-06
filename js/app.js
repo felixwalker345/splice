@@ -1,0 +1,1279 @@
+/*
+ * Splice: everything that touches the DOM.
+ *
+ * The model lives in js/engine.js and knows nothing about this file. This one reads
+ * the construct out of the interface, hands it to the model, and draws what comes back.
+ *
+ * No modal dialogues, no alert, no confirm, no prompt.
+ */
+(function () {
+  'use strict';
+
+  const parts = globalThis.Splice.parts;
+  const engine = globalThis.Splice.engine;
+  const lessons = globalThis.Splice.lessons;
+  const audio = globalThis.Splice.audio;
+
+  const { CONSTANTS, HOST, INDUCERS, PARTS, TYPE_ORDER, TYPE_LABELS, getPart } = parts;
+
+  /* ====================================================== glyphs and sprites
+
+   The SBOL glyph outlines, copied from the files in assets/glyphs/ so the page works
+   when opened straight from disk: a file:// page is not allowed to fetch its own SVG
+   files, so the geometry has to be in the script. The shapes are the published ones,
+   unchanged. Each dy shifts the glyph so the backbone lands at y = 45 in a 45 by 60
+   frame, and each dy was read from that glyph's own specification SVG.
+  */
+  const GLYPH_FRAME = { w: 45, h: 60, backbone: 45 };
+
+  const GLYPHS = {
+    promoter: {
+      dy: 3.820179,
+      paths: [
+        'm 29.000111,5.2464081 8.5,7.4999999 -8.5,7.3333',
+        'm 7.5001114,39.746408 0,-27 28.9999996,0',
+      ],
+    },
+    rbs: {
+      dy: 11.086,
+      paths: [
+        'm 9.4999973,32.499997 25.9999997,0 0,-5 c 0,-10 -6,-15 -13,-15 -7,0 -12.9999997,5 -12.9999997,15 z',
+      ],
+    },
+    cds: {
+      dy: 22.500003,
+      paths: [
+        'm 5.2562231,33.900582 23.6111729,0 10.876433,-11.400584 -10.876433,-11.400585 -23.6111729,0 z',
+      ],
+    },
+    terminator: {
+      dy: 8.314501,
+      paths: [
+        'm 22.499997,34.989391 0,-24.000001',
+        'm 7.4999973,9.9893904 29.9999997,0',
+      ],
+    },
+  };
+
+  /* The three hand drawn sprites, as rects on a 16 by 16 integer grid. */
+  const SPRITES = {
+    polymerase: [[4,2,8],[2,3,12],[1,4,14],[0,5,16],[0,6,16],[0,7,16],[0,8,15],[0,9,14],[1,10,4],[9,10,5],[1,11,3],[10,11,4],[1,12,2],[11,12,3]],
+    ribosome: [[5,2,6],[3,3,10],[2,4,12],[2,5,12],[3,6,10],[2,7,12],[1,8,14],[0,9,16],[0,10,16],[1,11,14],[2,12,12],[4,13,8]],
+    protein: [[6,4,4],[5,5,6],[4,6,8],[4,7,8],[4,8,8],[4,9,8],[5,10,6],[6,11,4]],
+  };
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function svgEl(name, attrs) {
+    const el = document.createElementNS(SVG_NS, name);
+    if (attrs) {
+      for (const key of Object.keys(attrs)) el.setAttribute(key, attrs[key]);
+    }
+    return el;
+  }
+
+  /* An inline glyph for a part type, sized to fill its box. */
+  function glyphSvg(type, className) {
+    const spec = GLYPHS[type];
+    const svg = svgEl('svg', {
+      viewBox: '0 0 ' + GLYPH_FRAME.w + ' ' + GLYPH_FRAME.h,
+      class: className,
+      'shape-rendering': 'crispEdges',
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': '3',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+      focusable: 'false',
+      'aria-hidden': 'true',
+    });
+    const g = svgEl('g', { transform: 'translate(0 ' + spec.dy + ')' });
+    for (const d of spec.paths) g.appendChild(svgEl('path', { d: d }));
+    svg.appendChild(g);
+    return svg;
+  }
+
+  /* A sprite as a group of rects, drawn at 16 by 16 unless scaled by the caller. */
+  function spriteGroup(name, className) {
+    const g = svgEl('g', { class: className, 'aria-hidden': 'true' });
+    for (const r of SPRITES[name]) {
+      g.appendChild(svgEl('rect', { x: r[0], y: r[1], width: r[2], height: 1 }));
+    }
+    return g;
+  }
+
+  /* ================================================================== state */
+
+  const STORAGE_KEY = 'splice.progress.v1';
+  const HISTORY_LIMIT = 24; /* the brief asks for at least 20 */
+  const LESSON = lessons.LESSONS[0];
+  const UNLOCKED = new Set(LESSON.unlocks);
+
+  const state = {
+    construct: LESSON.seed.slice(),
+    selected: null,
+    naming: 'plain',
+    chemicals: {},
+    history: [],
+    xp: 0,
+    objectivesMet: Object.create(null), /* "1:glow" -> true, awarded once each */
+    badges: Object.create(null),
+    failedRuns: 0,
+    lastRun: null,
+    lastValidation: null,
+    running: false,
+  };
+
+  for (const id of Object.keys(INDUCERS)) state.chemicals[id] = 0;
+
+  /* ---------------------------------------------------------- persistence */
+
+  function load() {
+    let raw = null;
+    try {
+      raw = globalThis.localStorage.getItem(STORAGE_KEY);
+    } catch (e) {
+      return; /* storage unavailable: carry on with the defaults */
+    }
+    if (!raw) return;
+    let data = null;
+    try {
+      data = JSON.parse(raw);
+    } catch (e) {
+      return; /* unreadable: carry on with the defaults */
+    }
+    if (!data || typeof data !== 'object') return;
+
+    if (typeof data.xp === 'number' && isFinite(data.xp) && data.xp >= 0) {
+      state.xp = Math.floor(data.xp);
+    }
+    if (data.naming === 'lab' || data.naming === 'plain') state.naming = data.naming;
+    if (data.objectives && typeof data.objectives === 'object') {
+      for (const key of Object.keys(data.objectives)) {
+        if (data.objectives[key]) state.objectivesMet[key] = true;
+      }
+    }
+    if (data.badges && typeof data.badges === 'object') {
+      for (const key of Object.keys(data.badges)) {
+        if (data.badges[key]) state.badges[key] = true;
+      }
+    }
+    if (typeof data.failedRuns === 'number' && data.failedRuns >= 0) {
+      state.failedRuns = Math.floor(data.failedRuns);
+    }
+    if (Array.isArray(data.construct)) {
+      const kept = data.construct.filter(function (id) {
+        return typeof id === 'string' && getPart(id) && UNLOCKED.has(id);
+      });
+      state.construct = kept;
+    }
+  }
+
+  function save() {
+    const data = {
+      v: 1,
+      xp: state.xp,
+      naming: state.naming,
+      objectives: state.objectivesMet,
+      badges: state.badges,
+      failedRuns: state.failedRuns,
+      construct: state.construct,
+    };
+    try {
+      globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (e) {
+      /* Nothing to do. Progress simply will not survive a reload. */
+    }
+  }
+
+  /* ------------------------------------------------------------- the strip */
+
+  function pushHistory() {
+    state.history.push(state.construct.slice());
+    if (state.history.length > HISTORY_LIMIT) state.history.shift();
+  }
+
+  function setConstruct(next, options) {
+    const opts = options || {};
+    if (!opts.noHistory) pushHistory();
+    state.construct = next;
+    if (state.selected !== null && state.selected >= next.length) {
+      state.selected = next.length ? next.length - 1 : null;
+    }
+    state.lastRun = null;
+    save();
+    render();
+    if (opts.focusIndex !== undefined) focusBlock(opts.focusIndex);
+  }
+
+  function addPart(id) {
+    if (!UNLOCKED.has(id)) return;
+    const next = state.construct.concat([id]);
+    state.selected = next.length - 1;
+    audio.play('place');
+    setConstruct(next, { focusIndex: next.length - 1 });
+  }
+
+  function moveBlock(index, delta) {
+    const target = index + delta;
+    if (target < 0 || target >= state.construct.length) return;
+    const next = state.construct.slice();
+    const held = next[index];
+    next[index] = next[target];
+    next[target] = held;
+    state.selected = target;
+    audio.play('press');
+    setConstruct(next, { focusIndex: target });
+  }
+
+  function removeBlock(index) {
+    const next = state.construct.slice();
+    next.splice(index, 1);
+    state.selected = next.length ? Math.min(index, next.length - 1) : null;
+    audio.play('remove');
+    setConstruct(next, { focusIndex: state.selected === null ? undefined : state.selected });
+  }
+
+  function undo() {
+    if (!state.history.length) return;
+    state.construct = state.history.pop();
+    if (state.selected !== null && state.selected >= state.construct.length) {
+      state.selected = state.construct.length ? state.construct.length - 1 : null;
+    }
+    state.lastRun = null;
+    audio.play('press');
+    save();
+    render();
+  }
+
+  function focusBlock(index) {
+    const node = document.querySelector('.block[data-index="' + index + '"]');
+    if (node) node.focus();
+  }
+
+  /* ================================================================ naming */
+
+  function nameOf(part) {
+    return state.naming === 'lab' ? part.lab : part.plain;
+  }
+
+  function otherNameOf(part) {
+    return state.naming === 'lab' ? part.plain : part.lab;
+  }
+
+  /* Both names always render, so switching changes no layout. */
+  function nameBlock(part) {
+    const wrap = document.createElement('span');
+    wrap.className = 'part-names';
+    const big = document.createElement('span');
+    big.className = 'name-big';
+    big.textContent = nameOf(part);
+    const small = document.createElement('span');
+    small.className = 'name-small';
+    small.textContent = otherNameOf(part);
+    wrap.appendChild(big);
+    wrap.appendChild(small);
+    return wrap;
+  }
+
+  /* ============================================================== elements */
+
+  const el = {};
+  function grab() {
+    const ids = [
+      'palette', 'strip', 'strip-empty', 'run', 'undo', 'fix', 'clear', 'messages',
+      'objectives', 'badges', 'chemicals', 'sliders', 'fine', 'hint', 'hint-text',
+      'counter', 'cutaway', 'cutaway-note', 'chassis', 'cell-panel', 'xp-fill',
+      'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'lesson-goal',
+      'lesson-intro', 'lesson-number', 'mission-h',
+    ];
+    for (const id of ids) el[id] = document.getElementById(id);
+  }
+
+  /* =============================================================== palette */
+
+  function renderPalette() {
+    const host = el.palette;
+    host.textContent = '';
+
+    for (const type of TYPE_ORDER) {
+      const group = PARTS.filter(function (p) {
+        return p.type === type && p.shown;
+      });
+      if (!group.length) continue;
+
+      const section = document.createElement('div');
+      section.className = 'part-group';
+      const heading = document.createElement('h3');
+      heading.textContent =
+        state.naming === 'lab' ? TYPE_LABELS[type].lab : TYPE_LABELS[type].plain;
+      section.appendChild(heading);
+
+      for (const part of group) {
+        const unlocked = UNLOCKED.has(part.id);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'part part-' + part.type;
+        button.dataset.part = part.id;
+        button.disabled = !unlocked;
+
+        button.appendChild(glyphSvg(part.type, 'part-glyph'));
+        const names = nameBlock(part);
+        if (!unlocked) {
+          const lock = document.createElement('span');
+          lock.className = 'lock';
+          const lesson = part.unlockedIn;
+          const title = lessons.LESSON_TITLES[lesson] || 'a later lesson';
+          lock.textContent = 'Locked until lesson ' + lesson + ', ' + title;
+          names.appendChild(lock);
+          button.title = 'Locked. Unlocks in lesson ' + lesson + ', ' + title + '.';
+        } else {
+          button.title = part.desc;
+        }
+        button.appendChild(names);
+
+        /* One line description on hover and on focus, for every part. */
+        button.setAttribute(
+          'aria-label',
+          nameOf(part) + ', ' + otherNameOf(part) + '. ' +
+            (unlocked ? part.desc : button.title)
+        );
+        if (unlocked) {
+          button.addEventListener('click', function () {
+            addPart(part.id);
+          });
+        }
+        button.addEventListener('focus', function () {
+          showPartNote(unlocked ? part.desc : button.title);
+        });
+        button.addEventListener('mouseenter', function () {
+          showPartNote(unlocked ? part.desc : button.title);
+        });
+        section.appendChild(button);
+      }
+      host.appendChild(section);
+    }
+  }
+
+  let noteTimer = null;
+  let baseNote = '';
+  function setBaseNote(text) {
+    baseNote = text;
+    if (!state.running) el['cutaway-note'].textContent = text;
+  }
+  function showPartNote(text) {
+    if (state.running) return;
+    el['cutaway-note'].textContent = text;
+    if (noteTimer) globalThis.clearTimeout(noteTimer);
+    noteTimer = globalThis.setTimeout(function () {
+      if (!state.running) el['cutaway-note'].textContent = baseNote;
+    }, 4000);
+  }
+
+  /* ================================================================ strip */
+
+  function renderStrip(flagged) {
+    const host = el.strip;
+    host.textContent = '';
+    el['strip-empty'].hidden = state.construct.length > 0;
+
+    state.construct.forEach(function (id, index) {
+      const part = getPart(id);
+      if (!part) return;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'block block-' + part.type;
+      button.dataset.index = String(index);
+      if (state.selected === index) button.classList.add('is-selected');
+      if (flagged && flagged.has(index)) button.classList.add('is-flagged');
+
+      button.appendChild(glyphSvg(part.type, 'block-glyph'));
+      const names = nameBlock(part);
+      names.className = 'block-names';
+      button.appendChild(names);
+
+      button.setAttribute(
+        'aria-label',
+        'Position ' + (index + 1) + ' of ' + state.construct.length + ', ' +
+          nameOf(part) + ', ' + otherNameOf(part) + '. ' + part.desc +
+          ' Arrow keys move it, Delete removes it.'
+      );
+      button.title = part.desc;
+
+      button.addEventListener('focus', function () {
+        state.selected = index;
+        markSelected();
+        showPartNote(part.desc);
+      });
+      button.addEventListener('click', function () {
+        state.selected = index;
+        markSelected();
+      });
+      button.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          moveBlock(index, -1);
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          moveBlock(index, 1);
+        } else if (event.key === 'Delete' || event.key === 'Backspace') {
+          event.preventDefault();
+          removeBlock(index);
+        }
+      });
+      host.appendChild(button);
+    });
+  }
+
+  function markSelected() {
+    const nodes = el.strip.querySelectorAll('.block');
+    for (const node of nodes) {
+      node.classList.toggle('is-selected', Number(node.dataset.index) === state.selected);
+    }
+  }
+
+  /* ============================================================= messages */
+
+  function renderMessages(validation, extra) {
+    const host = el.messages;
+    host.textContent = '';
+
+    const add = function (kind, mark, text) {
+      const row = document.createElement('div');
+      row.className = 'msg msg-' + kind;
+      const m = document.createElement('span');
+      m.className = 'msg-mark';
+      m.setAttribute('aria-hidden', 'true');
+      m.textContent = mark;
+      const t = document.createElement('span');
+      t.textContent = text;
+      row.appendChild(m);
+      row.appendChild(t);
+      host.appendChild(row);
+    };
+
+    for (const item of validation.errors) add('error', '✕', item.message);
+    for (const item of validation.warnings) add('warning', '!', item.message);
+    if (extra) {
+      for (const item of extra) add(item.kind, item.mark, item.text);
+    }
+  }
+
+  /* ============================================================ objectives */
+
+  function objectiveContext(result, validation) {
+    return {
+      result: result,
+      validation: validation,
+      onAbove: CONSTANTS.onAbove,
+      offBelow: CONSTANTS.offBelow,
+    };
+  }
+
+  function renderObjectives() {
+    const host = el.objectives;
+    host.textContent = '';
+    const ctx = objectiveContext(state.lastRun, state.lastValidation || engine.validate(state.construct, { naming: state.naming }));
+
+    for (const objective of LESSON.objectives) {
+      const key = LESSON.id + ':' + objective.id;
+      const met = !!state.objectivesMet[key];
+      const metNow = state.lastRun ? objective.check(ctx) : false;
+
+      const li = document.createElement('li');
+      if (met || metNow) li.classList.add('is-met');
+
+      const mark = document.createElement('span');
+      mark.className = 'obj-mark';
+      mark.textContent = met || metNow ? '✓' : '○';
+      const text = document.createElement('span');
+      text.className = 'obj-text';
+      text.textContent = objective.text;
+      const value = document.createElement('span');
+      value.className = 'obj-value';
+      const progress = state.lastRun || state.lastValidation ? objective.progress(ctx) : null;
+      value.textContent = progress === null ? '' : progress;
+
+      li.appendChild(mark);
+      li.appendChild(text);
+      li.appendChild(value);
+      li.setAttribute(
+        'aria-label',
+        objective.text + (met || metNow ? ', met' : ', not met yet') +
+          (progress ? ', ' + progress : '')
+      );
+      host.appendChild(li);
+    }
+  }
+
+  function renderBadges() {
+    const host = el.badges;
+    host.textContent = '';
+    for (const badge of lessons.BADGES) {
+      const earned = !!state.badges[badge.id];
+      const li = document.createElement('li');
+      if (earned) li.classList.add('is-earned');
+      const mark = document.createElement('span');
+      mark.className = 'badge-mark';
+      mark.setAttribute('aria-hidden', 'true');
+      mark.textContent = earned ? '★' : '☆';
+      const body = document.createElement('span');
+      const name = document.createElement('span');
+      name.className = 'badge-name';
+      name.textContent = badge.name + ' (' + badge.xp + ' XP)';
+      const desc = document.createElement('span');
+      desc.className = 'badge-desc';
+      desc.textContent = badge.desc;
+      body.appendChild(name);
+      body.appendChild(desc);
+      li.appendChild(mark);
+      li.appendChild(body);
+      li.setAttribute('aria-label', badge.name + (earned ? ', earned' : ', not earned yet'));
+      host.appendChild(li);
+    }
+  }
+
+  function renderProgress() {
+    const level = lessons.levelFor(state.xp);
+    el['level-name'].textContent = level.name;
+    el['xp-fill'].style.width = Math.round(level.fraction * 100) + '%';
+    el['xp-text'].textContent =
+      level.next ? state.xp + ' XP, ' + level.toNext + ' to ' + level.next.name
+                 : state.xp + ' XP';
+    document.getElementById('xp-bar').setAttribute(
+      'aria-label',
+      'Level ' + level.name + ', ' + state.xp + ' experience points' +
+        (level.next ? ', ' + level.toNext + ' more to ' + level.next.name : '')
+    );
+  }
+
+  /* ============================================================ chemicals */
+
+  function renderChemicals() {
+    const host = el.chemicals;
+    const sliders = el.sliders;
+    host.textContent = '';
+    sliders.textContent = '';
+
+    const shown = Object.keys(INDUCERS).filter(function (id) {
+      return INDUCERS[id].shown;
+    });
+
+    for (const id of shown) {
+      const chem = INDUCERS[id];
+      const on = state.chemicals[id] > 0;
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'chem';
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const led = document.createElement('span');
+      led.className = 'chem-led';
+      led.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span');
+      label.textContent = chem.plain;
+      const unit = document.createElement('span');
+      unit.className = 'chem-unit';
+      unit.textContent = on ? state.chemicals[id] + ' ' + chem.unit : 'off';
+      button.appendChild(led);
+      button.appendChild(label);
+      button.appendChild(unit);
+      button.title = chem.desc;
+      button.setAttribute('aria-label', chem.plain + ', ' + chem.desc + (on ? ' On.' : ' Off.'));
+      button.addEventListener('click', function () {
+        state.chemicals[id] = state.chemicals[id] > 0 ? 0 : chem.onValue;
+        state.lastRun = null;
+        audio.play('press');
+        render();
+      });
+      host.appendChild(button);
+
+      const row = document.createElement('div');
+      row.className = 'slider-row';
+      const sliderId = 'slider-' + id;
+      const sliderLabel = document.createElement('label');
+      sliderLabel.setAttribute('for', sliderId);
+      sliderLabel.textContent =
+        chem.plain + ', ' + state.chemicals[id].toFixed(2) + ' ' + chem.unit;
+      const range = document.createElement('input');
+      range.type = 'range';
+      range.id = sliderId;
+      range.min = '0';
+      range.max = String(chem.max);
+      range.step = String(chem.step);
+      range.value = String(state.chemicals[id]);
+      range.addEventListener('input', function () {
+        state.chemicals[id] = Number(range.value);
+        sliderLabel.textContent =
+          chem.plain + ', ' + state.chemicals[id].toFixed(2) + ' ' + chem.unit;
+        state.lastRun = null;
+        const target = host.querySelectorAll('.chem')[shown.indexOf(id)];
+        if (target) {
+          target.setAttribute('aria-pressed', state.chemicals[id] > 0 ? 'true' : 'false');
+          target.querySelector('.chem-unit').textContent =
+            state.chemicals[id] > 0 ? state.chemicals[id] + ' ' + chem.unit : 'off';
+        }
+      });
+      row.appendChild(sliderLabel);
+      row.appendChild(range);
+      sliders.appendChild(row);
+    }
+  }
+
+  /* ================================================================ render */
+
+  function render() {
+    const validation = engine.validate(state.construct, { naming: state.naming });
+    state.lastValidation = validation;
+
+    const flagged = new Set();
+    for (const item of validation.errors) {
+      for (const index of item.indices) flagged.add(index);
+    }
+
+    renderPalette();
+    renderStrip(flagged);
+    renderMessages(validation);
+    renderObjectives();
+    renderBadges();
+    renderProgress();
+    renderChemicals();
+
+    el.undo.disabled = state.history.length === 0;
+    el.clear.disabled = state.construct.length === 0;
+
+    const fix = engine.suggestFix(state.construct);
+    el.fix.hidden = !fix;
+
+    el['naming-plain'].classList.toggle('is-on', state.naming === 'plain');
+    el['naming-lab'].classList.toggle('is-on', state.naming === 'lab');
+    el['naming-plain'].setAttribute('aria-pressed', state.naming === 'plain' ? 'true' : 'false');
+    el['naming-lab'].setAttribute('aria-pressed', state.naming === 'lab' ? 'true' : 'false');
+
+    el.hint.hidden = !(state.failedRuns >= LESSON.hintAfter);
+    if (!el.hint.hidden) {
+      const index = Math.min(
+        LESSON.hints.length - 1,
+        state.failedRuns - LESSON.hintAfter
+      );
+      el['hint-text'].textContent = LESSON.hints[index];
+    }
+
+    drawScene(validation);
+  }
+
+  /* =========================================================== the cutaway
+
+   A cutaway, not a whole cell: the mechanism is the lesson. The DNA runs across the
+   middle as a double line with the user's own glyphs on it. Above it, protein
+   accumulates. Below it, mRNA is drawn as it is transcribed and ribosomes ride along.
+
+   Every position is a plain function of the animation clock, so a frame can be drawn
+   at any time without integrating, which is what lets reduced motion simply draw the
+   last frame and stop.
+  */
+
+  const VIEW = { w: 900, h: 300 };
+  const BACKBONE_Y = 168;
+  const MRNA_Y = 224;
+  const PITCH = 58;
+  const X0 = 28;
+  const GSCALE = 1.05;
+  const PROTEIN_TOP = 26;
+  const PROTEIN_BOTTOM = 132;
+  const DURATION = 9000; /* ms of animation for the 240 simulated minutes */
+  const MAX_PARTICLES = 40;
+
+  let scene = null;
+  let raf = null;
+  let animStart = 0;
+
+  function reducedMotion() {
+    return (
+      globalThis.matchMedia &&
+      globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+
+  /* A small seeded generator, so particle placement is stable between frames. */
+  function rng(seed) {
+    let s = seed >>> 0;
+    return function () {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  /*
+   * Where a block sits in the cutaway. The scene keeps a fixed 900 by 300 frame so the
+   * panel never changes height, and instead centres the construct inside it, tightening
+   * the spacing only when a long construct would otherwise run off the end.
+   */
+  let geom = { x0: X0, pitch: PITCH, scale: GSCALE };
+
+  function layoutGeometry(count) {
+    const usable = 844;
+    const pitch = count > 0 ? Math.min(PITCH, usable / count) : PITCH;
+    const scale = Math.min(GSCALE, pitch / 55);
+    const content = count > 0 ? (count - 1) * pitch + GLYPH_FRAME.w * scale : 0;
+    const x0 = Math.max(18, (VIEW.w - content) / 2);
+    return { x0: x0, pitch: pitch, scale: scale };
+  }
+
+  function blockX(index) {
+    return geom.x0 + index * geom.pitch;
+  }
+
+  function blockCentre(index) {
+    return blockX(index) + (GLYPH_FRAME.w * geom.scale) / 2;
+  }
+
+  function colourFor(part) {
+    if (part.type === 'promoter') return 'var(--promoter)';
+    if (part.type === 'rbs') return 'var(--rbs)';
+    if (part.type === 'cds') return part.colour === 'red' ? 'var(--coral)' : 'var(--cds)';
+    return 'var(--terminator)';
+  }
+
+  function buildScene(validation) {
+    const svg = el.cutaway;
+    const desc = svg.querySelector('desc');
+    svg.textContent = '';
+    if (desc) svg.appendChild(desc);
+
+    const tree = validation.tree;
+    const orphan = new Set(tree.orphans.map(function (b) { return b.index; }));
+
+    geom = layoutGeometry(state.construct.length);
+    const width = VIEW.w;
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + VIEW.h);
+
+    /* The DNA, a horizontal double line. */
+    const dnaEnd = width - 14;
+    const dna = svgEl('g', { 'stroke-width': '3', fill: 'none' });
+    dna.style.stroke = 'var(--faint)';
+    dna.appendChild(svgEl('line', { x1: 14, y1: BACKBONE_Y, x2: dnaEnd, y2: BACKBONE_Y }));
+    dna.appendChild(svgEl('line', { x1: 14, y1: BACKBONE_Y + 7, x2: dnaEnd, y2: BACKBONE_Y + 7 }));
+    svg.appendChild(dna);
+
+    /* The user's glyphs, sitting on the backbone. */
+    state.construct.forEach(function (id, index) {
+      const part = getPart(id);
+      if (!part) return;
+      const spec = GLYPHS[part.type];
+      const g = svgEl('g', {
+        transform:
+          'translate(' + blockX(index) + ' ' + (BACKBONE_Y - GLYPH_FRAME.backbone * geom.scale) +
+          ') scale(' + geom.scale + ')',
+        'stroke-width': '3',
+        fill: 'none',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+      });
+      g.style.stroke = orphan.has(index) ? 'var(--faint)' : colourFor(part);
+      const inner = svgEl('g', { transform: 'translate(0 ' + spec.dy + ')' });
+      for (const d of spec.paths) inner.appendChild(svgEl('path', { d: d }));
+      g.appendChild(inner);
+      svg.appendChild(g);
+    });
+
+    const animLayer = svgEl('g', {});
+    svg.appendChild(animLayer);
+
+    /*
+     * Work out, per unit, where transcription starts and stops, and how hard its
+     * promoter is firing. The activity is taken from the model directly rather than
+     * from a run, because a construct with errors never gets a run, and its promoter
+     * still fires: that is the whole point of showing the failure rather than saying it.
+     */
+    const restingLevels = engine.blockerLevels({});
+    const units = tree.units.map(function (unit) {
+      const startX = blockCentre(unit.promoterIndex);
+      /*
+       * How far the unit reaches: the last block that belongs to it, counting the
+       * ones that are in error. Transcription runs across a gene that cannot be
+       * translated, and the animation has to show it doing so.
+       */
+      let lastIndex = unit.promoterIndex;
+      if (unit.terminator) lastIndex = Math.max(lastIndex, unit.terminator.index);
+      for (const gene of unit.genes) lastIndex = Math.max(lastIndex, gene.cdsIndex);
+      for (const block of unit.genesWithoutRbs) lastIndex = Math.max(lastIndex, block.index);
+      for (const block of unit.danglingRbs) lastIndex = Math.max(lastIndex, block.index);
+      return {
+        unit: unit,
+        x0: startX,
+        x1: Math.max(startX + 30, blockCentre(lastIndex)),
+        restingActivity: engine.activity(unit.promoter, state.chemicals, restingLevels),
+        headX: startX,
+      };
+    });
+
+    /* mRNA strands and the polymerase, one of each per unit. */
+    const mrna = units.map(function () {
+      const line = svgEl('line', {
+        x1: 0, y1: MRNA_Y, x2: 0, y2: MRNA_Y, 'stroke-width': '3',
+      });
+      line.style.stroke = 'var(--paper)';
+      animLayer.appendChild(line);
+      return line;
+    });
+
+    const polys = units.map(function () {
+      const g = spriteGroup('polymerase', 'sprite-poly');
+      g.style.fill = 'var(--gold)';
+      animLayer.appendChild(g);
+      return g;
+    });
+
+    /* Ribosomes that can land, and ribosomes that cannot. */
+    const riders = [];
+    units.forEach(function (u, unitIndex) {
+      for (const gene of u.unit.genes) {
+        /* How many ribosomes are on the strand at once stands in for the rate at
+           which they land, which is what the Start here block sets. */
+        const count = Math.max(1, Math.round(4 * Math.sqrt(gene.strength)));
+        for (let j = 0; j < count; j++) {
+          const g = spriteGroup('ribosome', 'sprite-ribo');
+          g.style.fill = 'var(--rbs)';
+          animLayer.appendChild(g);
+          /* They ride from the landing pad to the end of the unit, so a busy mRNA
+             reads as a line of ribosomes rather than one clump. */
+          riders.push({
+            node: g, unitIndex: unitIndex, gene: gene, slot: j / count,
+            fromX: blockCentre(gene.rbsIndex),
+            toX: Math.max(blockCentre(gene.cdsIndex) + 40, u.x1),
+          });
+        }
+      }
+    });
+
+    const strays = [];
+    units.forEach(function (u, unitIndex) {
+      for (const block of u.unit.genesWithoutRbs) {
+        for (let j = 0; j < 2; j++) {
+          const g = spriteGroup('ribosome', 'sprite-ribo');
+          g.style.fill = 'var(--rbs)';
+          animLayer.appendChild(g);
+          strays.push({
+            node: g, unitIndex: unitIndex, x: blockCentre(block.index), phase: j * 0.5,
+          });
+        }
+      }
+    });
+
+    /*
+     * Which protein the counter and the panel border follow. A gene that cannot be
+     * made still names the counter, so a failing build reads GFP 0 AU rather than
+     * going blank, which says nothing.
+     */
+    let reporter = null;
+    const claim = function (part, index) {
+      if (reporter || !part.reporter) return;
+      reporter = {
+        name: part.protein,
+        colour: part.colour === 'red' ? 'var(--coral)' : 'var(--cds)',
+        spawnX: blockCentre(index),
+      };
+    };
+    for (const u of units) {
+      for (const gene of u.unit.genes) claim(gene.cds, gene.cdsIndex);
+    }
+    for (const u of units) {
+      for (const block of u.unit.genesWithoutRbs) claim(block.part, block.index);
+    }
+
+    /* The protein particle pool. */
+    const random = rng(1337);
+    const particles = [];
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      const g = spriteGroup('protein', 'sprite-protein');
+      g.style.fill = reporter ? reporter.colour : 'var(--cds)';
+      g.setAttribute('visibility', 'hidden');
+      animLayer.appendChild(g);
+      particles.push({
+        node: g,
+        phase: random() * Math.PI * 2,
+        wander: (random() - 0.5) * 120,
+        offset: random(),
+        speed: 0.6 + random() * 0.8,
+        amp: 10 + random() * 26,
+      });
+    }
+
+    scene = {
+      svg: svg, width: width, units: units, mrna: mrna, polys: polys,
+      riders: riders, strays: strays, particles: particles, reporter: reporter,
+      validation: validation, run: null,
+    };
+
+    el['cell-panel'].style.setProperty('--reporter', reporter ? reporter.colour : 'var(--cds)');
+    return scene;
+  }
+
+  /* Position everything for a given point in the animation, 0 to 1. */
+  function applyFrame(progress) {
+    if (!scene) return;
+    const t = progress * DURATION;
+    const run = scene.run;
+
+    /* Promoter output sets how fast the polymerase crawls. */
+    scene.units.forEach(function (u, i) {
+      const activity = run ? run.unitActivity[i] || 0 : u.restingActivity;
+      const span = u.x1 - u.x0;
+      let headX = u.x0;
+
+      if (activity > 0.001) {
+        const cycle = Math.min(30000, 1200 / Math.max(activity, 0.02));
+        const cycles = t / cycle;
+        headX = u.x0 + span * (cycles - Math.floor(cycles));
+        scene.polys[i].setAttribute('visibility', 'visible');
+        scene.polys[i].setAttribute(
+          'transform',
+          'translate(' + (headX - 13) + ' ' + (BACKBONE_Y - 30) + ') scale(1.7)'
+        );
+        scene.mrna[i].setAttribute('visibility', 'visible');
+        scene.mrna[i].setAttribute('x1', u.x0);
+        scene.mrna[i].setAttribute('x2', headX);
+      } else {
+        /* No output: the polymerase waits at the promoter and no mRNA appears. */
+        scene.polys[i].setAttribute('visibility', 'visible');
+        scene.polys[i].setAttribute(
+          'transform',
+          'translate(' + (u.x0 - 13) + ' ' + (BACKBONE_Y - 30) + ') scale(1.7)'
+        );
+        scene.mrna[i].setAttribute('visibility', 'hidden');
+      }
+      u.headX = headX;
+      u.activeNow = activity > 0.001;
+    });
+
+    /* Ribosomes ride the part of the mRNA that has been made. */
+    for (const rider of scene.riders) {
+      const u = scene.units[rider.unitIndex];
+      const made = u.headX > rider.fromX;
+      if (!made) {
+        rider.node.setAttribute('visibility', 'hidden');
+        continue;
+      }
+      const lap = (t / 2600 + rider.slot) % 1;
+      const x = rider.fromX + (rider.toX - rider.fromX) * lap;
+      if (x > u.headX) {
+        rider.node.setAttribute('visibility', 'hidden');
+        continue;
+      }
+      rider.node.setAttribute('visibility', 'visible');
+      rider.node.setAttribute(
+        'transform',
+        'translate(' + (x - 10) + ' ' + (MRNA_Y - 18) + ') scale(1.3)'
+      );
+    }
+
+    /*
+     * A gene with no Start here block in front of it: ribosomes come down to the
+     * mRNA and never land. This is the failure the lesson is about, so it is shown
+     * rather than described.
+     */
+    for (const stray of scene.strays) {
+      const u = scene.units[stray.unitIndex];
+      /* They wait by the mRNA for as long as the unit is being transcribed at all. */
+      const made = u.activeNow && u.x1 > stray.x - 30;
+      if (!made) {
+        stray.node.setAttribute('visibility', 'hidden');
+        continue;
+      }
+      const cycle = ((t / 2000 + stray.phase) % 1);
+      const dip = Math.sin(cycle * Math.PI); /* down, then back up, never touching */
+      const y = MRNA_Y - 70 + dip * 38;
+      const x = stray.x - 26 + cycle * 52;
+      stray.node.setAttribute('visibility', 'visible');
+      stray.node.setAttribute(
+        'transform', 'translate(' + (x - 12) + ' ' + y + ') scale(1.5)'
+      );
+    }
+
+    /* Protein accumulates: the number of particles follows the current level. */
+    let level = 0;
+    if (run && scene.reporter) {
+      const series = run.series[scene.reporter.name] || [];
+      if (series.length) {
+        const index = Math.min(series.length - 1, Math.round(progress * (series.length - 1)));
+        level = series[index];
+      }
+    }
+
+    const target = Math.min(
+      MAX_PARTICLES,
+      Math.round((level / CONSTANTS.onAbove) * 18)
+    );
+    const span = PROTEIN_BOTTOM - PROTEIN_TOP;
+    scene.particles.forEach(function (p, i) {
+      if (i >= target) {
+        p.node.setAttribute('visibility', 'hidden');
+        return;
+      }
+      const baseX = scene.reporter ? scene.reporter.spawnX : scene.width / 2;
+      const x = baseX + p.wander + p.amp * Math.sin(t / 900 + p.phase);
+      const travel = (p.offset + (t / 1000) * 0.06 * p.speed) % 1;
+      const y = PROTEIN_BOTTOM - travel * span;
+      p.node.setAttribute('visibility', 'visible');
+      p.node.setAttribute('transform', 'translate(' + (x - 8) + ' ' + (y - 8) + ') scale(1.1)');
+    });
+
+    /* The counter, and the panel border brightening toward the reporter colour. */
+    if (scene.reporter && run) {
+      el.counter.textContent = scene.reporter.name + ' ' + Math.round(level) + ' AU';
+      el['cell-panel'].style.setProperty(
+        '--glow', String(Math.min(1, level / CONSTANTS.onAbove).toFixed(3))
+      );
+    } else if (scene.reporter) {
+      el.counter.textContent = scene.reporter.name + ' 0 AU';
+      el.counter.title = 'Nothing is being made yet.';
+      el['cell-panel'].style.setProperty('--glow', '0');
+    } else {
+      el.counter.textContent = '';
+      el['cell-panel'].style.setProperty('--glow', '0');
+    }
+  }
+
+  function stopAnimation() {
+    if (raf !== null) {
+      globalThis.cancelAnimationFrame(raf);
+      raf = null;
+    }
+    state.running = false;
+    el.run.classList.remove('is-running');
+    el.run.textContent = 'Run';
+  }
+
+  function drawScene(validation) {
+    stopAnimation();
+    buildScene(validation);
+    scene.run = state.lastRun;
+    applyFrame(state.lastRun ? 1 : 0);
+  }
+
+  function startAnimation(onDone) {
+    stopAnimation();
+    state.running = true;
+    el.run.classList.add('is-running');
+    el.run.textContent = 'Running';
+
+    if (reducedMotion()) {
+      /* Freeze the sprites and jump the counter to its final value. */
+      applyFrame(1);
+      stopAnimation();
+      if (onDone) onDone();
+      return;
+    }
+
+    animStart = globalThis.performance.now();
+    const tick = function (now) {
+      const progress = Math.min(1, (now - animStart) / DURATION);
+      applyFrame(progress);
+      if (progress < 1) {
+        raf = globalThis.requestAnimationFrame(tick);
+      } else {
+        stopAnimation();
+        if (onDone) onDone();
+      }
+    };
+    raf = globalThis.requestAnimationFrame(tick);
+  }
+
+  /* ==================================================================== run */
+
+  function noteFor(validation, result) {
+    if (!state.construct.length) return 'Add some parts, then run.';
+    if (validation.errors.some(function (e) { return e.code === 'no-promoter'; })) {
+      return 'No promoter, so nothing starts reading the DNA. The polymerase has nowhere to begin.';
+    }
+    if (validation.errors.some(function (e) { return e.code === 'cds-without-rbs'; })) {
+      return 'Watch the ribosomes: with no Start here block they come down to the mRNA and cannot land.';
+    }
+    if (!result) return 'Fix the errors above, then run again.';
+    if (!scene || !scene.reporter) {
+      return 'This circuit makes no reporter, so there is nothing to see glowing.';
+    }
+    return 'The polymerase crawls along the DNA, ribosomes ride the mRNA, and protein builds up above.';
+  }
+
+  function award(validation, result) {
+    const ctx = objectiveContext(result, validation);
+    let gained = 0;
+    const earned = [];
+
+    let allMet = true;
+    for (const objective of LESSON.objectives) {
+      const key = LESSON.id + ':' + objective.id;
+      const met = objective.check(ctx);
+      if (!met) allMet = false;
+      if (met && !state.objectivesMet[key]) {
+        state.objectivesMet[key] = true;
+        state.xp += lessons.XP_PER_OBJECTIVE;
+        gained += lessons.XP_PER_OBJECTIVE;
+      }
+    }
+
+    ctx.lessonPassed = allMet;
+    for (const badge of lessons.BADGES) {
+      if (!state.badges[badge.id] && badge.check(ctx)) {
+        state.badges[badge.id] = true;
+        state.xp += badge.xp;
+        gained += badge.xp;
+        earned.push(badge);
+      }
+    }
+
+    if (!allMet) state.failedRuns += 1;
+    save();
+    return { gained: gained, badges: earned, passed: allMet };
+  }
+
+  function run() {
+    /* Pressing Run again during a run starts it over, rather than doing nothing. */
+    if (state.running) stopAnimation();
+
+    const validation = engine.validate(state.construct, { naming: state.naming });
+    state.lastValidation = validation;
+
+    let result = null;
+    if (validation.ok && state.construct.length) {
+      result = engine.simulate(state.construct, { chemicals: state.chemicals });
+    }
+    state.lastRun = result;
+
+    /*
+     * Award before the animation plays, so nothing is ever lost part way through.
+     * Objectives are only ever awarded from a run that actually simulated, which is
+     * why an empty or broken construct cannot score.
+     */
+    let outcome;
+    if (result) {
+      outcome = award(validation, result);
+    } else {
+      state.failedRuns += 1;
+      save();
+      outcome = { gained: 0, badges: [], passed: false };
+    }
+
+    /* Rebuild the scene for this run, then animate it, errors and all. */
+    buildScene(validation);
+    scene.run = result;
+
+    const extra = [];
+    if (result && scene.reporter) {
+      const level = Math.round(result.final[scene.reporter.name] || 0);
+      const says = result.state[scene.reporter.name];
+      extra.push({
+        kind: says === 'on' ? 'good' : 'warning',
+        mark: says === 'on' ? '✓' : '·',
+        text:
+          scene.reporter.name + ' settles at ' + level + ' AU after ' +
+          CONSTANTS.tEnd + ' minutes, which reads as ' +
+          (says === 'on' ? 'on' : says === 'off' ? 'off' : 'neither on nor off') +
+          '. On is above ' + CONSTANTS.onAbove + ' AU, off is below ' + CONSTANTS.offBelow + ' AU.',
+      });
+    }
+    if (outcome.passed) {
+      extra.push({ kind: 'good', mark: '★', text: 'Lesson passed. ' + LESSON.goal });
+    }
+    for (const badge of outcome.badges) {
+      extra.push({ kind: 'good', mark: '★', text: 'Badge earned, ' + badge.name + '. ' + badge.desc });
+    }
+    if (outcome.gained) {
+      extra.push({ kind: 'good', mark: '+', text: outcome.gained + ' XP.' });
+    }
+
+    renderMessages(validation, extra);
+    renderObjectives();
+    renderBadges();
+    renderProgress();
+
+    el.hint.hidden = !(state.failedRuns >= LESSON.hintAfter) || outcome.passed;
+    if (!el.hint.hidden) {
+      const index = Math.min(LESSON.hints.length - 1, state.failedRuns - LESSON.hintAfter);
+      el['hint-text'].textContent = LESSON.hints[index];
+    }
+
+    setBaseNote(noteFor(validation, result));
+
+    if (validation.errors.length) audio.play('error');
+    else if (outcome.gained) audio.play('success');
+    else audio.play('press');
+
+    startAnimation(function () {
+      setBaseNote(noteFor(validation, result));
+    });
+  }
+
+  /* =================================================================== wire */
+
+  function wire() {
+    el.run.addEventListener('click', run);
+    el.undo.addEventListener('click', undo);
+    el.clear.addEventListener('click', function () {
+      if (!state.construct.length) return;
+      state.selected = null;
+      audio.play('remove');
+      setConstruct([]);
+    });
+    el.fix.addEventListener('click', function () {
+      const fixed = engine.suggestFix(state.construct);
+      if (!fixed) return;
+      audio.play('place');
+      setConstruct(fixed);
+    });
+
+    el['naming-plain'].addEventListener('click', function () {
+      state.naming = 'plain';
+      save();
+      audio.play('press');
+      render();
+    });
+    el['naming-lab'].addEventListener('click', function () {
+      state.naming = 'lab';
+      save();
+      audio.play('press');
+      render();
+    });
+
+    el.mute.addEventListener('click', function () {
+      const muted = audio.toggle();
+      updateMute();
+      if (!muted) audio.play('press');
+    });
+  }
+
+  function updateMute() {
+    const muted = audio.isMuted();
+    el.mute.setAttribute('aria-pressed', muted ? 'false' : 'true');
+    el.mute.textContent = muted ? '♪ Sound off' : '♪ Sound on';
+    el.mute.title = muted ? 'Turn sound on' : 'Turn sound off';
+  }
+
+  function renderChassis() {
+    el.chassis.textContent = HOST.name + '. ' + HOST.notes.join(' ');
+    el.chassis.title = HOST.notes.join('\n');
+  }
+
+  function init() {
+    grab();
+    audio.init();
+    load();
+
+    el['lesson-number'].textContent = String(LESSON.id);
+    el['mission-h'].textContent = LESSON.title;
+    el['lesson-goal'].textContent = LESSON.goal;
+    el['lesson-intro'].textContent = LESSON.intro;
+    renderChassis();
+    updateMute();
+    wire();
+    render();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1000">
+<title>Splice</title>
+<meta name="description" content="Snap genetic parts together, run the circuit, and watch what the cell does.">
+<link rel="stylesheet" href="css/splice.css">
+</head>
+<body>
+
+<!-- Shown instead of the game on a narrow screen. -->
+<div class="too-small" id="too-small">
+  <div class="panel">
+    <h1>Splice</h1>
+    <p>Splice needs a wider screen, at least 1000 pixels across. Open it on a laptop or a desktop.</p>
+  </div>
+</div>
+
+<div class="app" id="app">
+
+  <header class="bar">
+    <h1 class="wordmark">Splice</h1>
+
+    <div class="naming" role="group" aria-label="Part naming">
+      <button type="button" class="seg is-on" id="naming-plain" aria-pressed="true">Plain words</button>
+      <button type="button" class="seg" id="naming-lab" aria-pressed="false">Lab words</button>
+    </div>
+
+    <div class="progress">
+      <span class="level" id="level-name">Starter</span>
+      <span class="xp-bar" role="img" aria-label="Experience" id="xp-bar">
+        <span class="xp-fill" id="xp-fill"></span>
+      </span>
+      <span class="xp-text" id="xp-text">0 XP</span>
+    </div>
+
+    <button type="button" class="btn btn-quiet" id="mute" aria-pressed="true">
+      <span aria-hidden="true">&#9834;</span> Sound off
+    </button>
+  </header>
+
+  <main class="columns">
+
+    <!-- ------------------------------------------------ left: parts palette -->
+    <section class="col col-palette panel" aria-labelledby="palette-h">
+      <h2 id="palette-h">Parts</h2>
+      <p class="hint-line">Click a part to add it to the end of your construct.</p>
+      <div id="palette"></div>
+    </section>
+
+    <!-- --------------------------------- centre: construct and cutaway cell -->
+    <section class="col col-build" aria-labelledby="build-h">
+
+      <div class="panel">
+        <h2 id="build-h">Your construct</h2>
+        <div class="strip-wrap">
+          <div class="strip" id="strip" role="group" aria-label="Construct, in order"></div>
+          <p class="strip-empty" id="strip-empty" hidden>Click a part on the left to start.</p>
+        </div>
+
+        <div class="controls">
+          <button type="button" class="btn btn-run" id="run">Run</button>
+          <button type="button" class="btn" id="undo" disabled>Undo</button>
+          <button type="button" class="btn" id="fix" hidden>Fix order</button>
+          <button type="button" class="btn btn-quiet" id="clear">Clear</button>
+          <span class="keys" aria-hidden="true">
+            Arrow keys move a block &middot; Delete removes it
+          </span>
+        </div>
+
+        <div class="messages" id="messages" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="panel cell-panel" id="cell-panel">
+        <div class="cell-head">
+          <h2>Inside the cell</h2>
+          <p class="chassis" id="chassis"></p>
+          <output class="counter" id="counter" for="run"></output>
+        </div>
+        <svg class="cutaway" id="cutaway" viewBox="0 0 900 300" preserveAspectRatio="xMidYMid meet"
+             role="img" aria-labelledby="cutaway-desc">
+          <desc id="cutaway-desc">A cutaway of the cell, showing the DNA, the parts on it, and
+            what the cell does with them.</desc>
+        </svg>
+        <p class="cutaway-note" id="cutaway-note"></p>
+      </div>
+
+    </section>
+
+    <!-- ----------------------------------------------- right: mission panel -->
+    <section class="col col-mission" aria-labelledby="mission-h">
+
+      <div class="panel">
+        <p class="eyebrow">Lesson <span id="lesson-number">1</span></p>
+        <h2 id="mission-h">Make it glow</h2>
+        <p class="goal" id="lesson-goal"></p>
+        <p class="intro" id="lesson-intro"></p>
+
+        <h3>Objectives</h3>
+        <ul class="objectives" id="objectives"></ul>
+
+        <div class="hint" id="hint" hidden>
+          <p class="hint-label">Hint, free</p>
+          <p id="hint-text"></p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Chemicals</h3>
+        <p class="hint-line">Add a chemical before you run.</p>
+        <div id="chemicals"></div>
+        <details class="fine" id="fine">
+          <summary>Fine control</summary>
+          <div id="sliders"></div>
+        </details>
+      </div>
+
+      <div class="panel">
+        <h3>Badges</h3>
+        <ul class="badges" id="badges"></ul>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <p>Values are in arbitrary units (AU). The parameters are internally consistent but
+       not yet traced to published measurements. See the README.</p>
+  </footer>
+
+</div>
+
+<script src="js/parts.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/lessons.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

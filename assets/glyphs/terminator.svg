@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SBOL Visual terminator glyph. Shape exactly as published by the SBOL developers,
+  who waived all rights to the glyphs under CC0. See CREDITS.md.
+  Shifted by 8.314501 so the backbone sits at y=45, taken from
+  terminator-specification.svg. Not redrawn.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 60"
+     width="45" height="60" shape-rendering="crispEdges"
+     color="#f6757a" fill="none" stroke="currentColor"
+     stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(0 8.314501)">
+    <path d="m 22.499997,34.989391 0,-24.000001" stroke-width="3"/>
+    <path d="m 7.4999973,9.9893904 29.9999997,0" stroke-width="3"/>
+  </g>
+</svg>

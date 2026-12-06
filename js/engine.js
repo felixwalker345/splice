@@ -1,0 +1,535 @@
+/*
+ * Splice: the model. Pure functions only.
+ *
+ * This file depends on nothing but js/parts.js, and never touches window or document.
+ * That separation is deliberate: it is what makes the tests meaningful and the model
+ * reviewable on its own. The three lines below pick the parts library up from require
+ * in Node and from the shared namespace in the browser, and that is the whole of the
+ * environment handling.
+ *
+ * Arbitrary units (AU) throughout. See README.md for the equations and parameters.
+ */
+(function (factory) {
+  'use strict';
+  const parts =
+    typeof module === 'object' && module.exports
+      ? require('./parts.js')
+      : globalThis.Splice.parts;
+  const api = factory(parts);
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  } else {
+    const ns = (globalThis.Splice = globalThis.Splice || {});
+    ns.engine = api;
+  }
+})(function (parts) {
+  'use strict';
+
+  const { CONSTANTS, HOST, INDUCERS, TYPE_ORDER, getPart } = parts;
+
+  /* ----------------------------------------------------------------- parsing */
+
+  /*
+   * Walk a list of part ids and group them into transcription units.
+   *
+   * A promoter starts a unit. The unit collects (start here, gene) pairs until a
+   * stopper or the next promoter. Blocks before the first promoter belong to no unit.
+   *
+   * Returns { units, orphans, blocks }, where every reported position is an index
+   * into the input list so the interface can point at the offending block.
+   */
+  function parse(ids) {
+    const blocks = ids.map(function (id, index) {
+      return { id: id, index: index, part: getPart(id) };
+    });
+
+    const units = [];
+    const orphans = [];
+    let unit = null;
+    let pendingRbs = null;
+
+    function closeUnit(terminator) {
+      if (!unit) return;
+      if (pendingRbs) {
+        unit.danglingRbs.push(pendingRbs);
+        pendingRbs = null;
+      }
+      unit.terminator = terminator;
+      unit.end = terminator ? terminator.index : null;
+      units.push(unit);
+      unit = null;
+    }
+
+    for (const block of blocks) {
+      const part = block.part;
+      if (!part) continue;
+
+      if (part.type === 'promoter') {
+        closeUnit(null);
+        unit = {
+          index: units.length,
+          promoter: part,
+          promoterIndex: block.index,
+          genes: [],
+          danglingRbs: [],
+          genesWithoutRbs: [],
+          terminator: null,
+          end: null,
+        };
+        continue;
+      }
+
+      if (!unit) {
+        orphans.push(block);
+        continue;
+      }
+
+      if (part.type === 'rbs') {
+        if (pendingRbs) unit.danglingRbs.push(pendingRbs);
+        pendingRbs = block;
+      } else if (part.type === 'cds') {
+        if (pendingRbs) {
+          unit.genes.push({
+            unit: unit.index,
+            cds: part,
+            cdsIndex: block.index,
+            rbs: pendingRbs.part,
+            rbsIndex: pendingRbs.index,
+            strength: pendingRbs.part.strength,
+            protein: part.protein,
+          });
+          pendingRbs = null;
+        } else {
+          unit.genesWithoutRbs.push(block);
+        }
+      } else if (part.type === 'terminator') {
+        closeUnit(block);
+      }
+    }
+    closeUnit(null);
+
+    return { units: units, orphans: orphans, blocks: blocks };
+  }
+
+  /* --------------------------------------------------- promoter regulation */
+
+  function inducerForBlocker(blocker) {
+    for (const key of Object.keys(INDUCERS)) {
+      if (INDUCERS[key].blocker === blocker) return INDUCERS[key];
+    }
+    return null;
+  }
+
+  /*
+   * How much of a promoter's maximum output is available, from 0 to 1.
+   *
+   * constitutive  regulation = 1
+   * repressed     R_eff      = R / (1 + (I / Ki) ^ 2)
+   *               regulation = 1 / (1 + (R_eff / K) ^ n)
+   * activated     regulation = (S / Ks) ^ n / (1 + (S / Ks) ^ n)
+   *
+   * blockers holds the current level of each blocker protein, which is the host
+   * background plus anything the circuit itself is making.
+   */
+  function regulation(promoter, chemicals, blockers) {
+    const reg = promoter.regulation;
+    const chem = chemicals || {};
+    const levels = blockers || {};
+
+    if (reg.kind === 'constitutive') return 1;
+
+    if (reg.kind === 'repressed') {
+      const R = levels[reg.blocker] || 0;
+      const inducer = inducerForBlocker(reg.blocker);
+      const I = inducer ? chem[inducer.id] || 0 : 0;
+      const Ki = inducer ? inducer.Ki : 1;
+      const Reff = R / (1 + Math.pow(I / Ki, CONSTANTS.inducerHill));
+      return 1 / (1 + Math.pow(Reff / reg.K, reg.n));
+    }
+
+    if (reg.kind === 'activated') {
+      const S = chem[reg.inducer] || 0;
+      const x = Math.pow(S / reg.Ks, reg.n);
+      return x / (1 + x);
+    }
+
+    return 1;
+  }
+
+  /* Promoter output, A = Pmax * regulation. */
+  function activity(promoter, chemicals, blockers) {
+    return promoter.pmax * regulation(promoter, chemicals, blockers);
+  }
+
+  /* The host background, plus any blocker the circuit is currently making. */
+  function blockerLevels(proteins) {
+    const levels = Object.assign(Object.create(null), HOST.regulators);
+    if (proteins) {
+      for (const name of Object.keys(proteins)) {
+        if (Object.prototype.hasOwnProperty.call(levels, name)) {
+          levels[name] = (HOST.regulators[name] || 0) + proteins[name];
+        }
+      }
+    }
+    return levels;
+  }
+
+  /* -------------------------------------------------------------- validation */
+
+  function nameOf(part, naming) {
+    return naming === 'lab' ? part.lab : part.plain;
+  }
+
+  function burdenOf(units) {
+    let total = 0;
+    for (const unit of units) {
+      for (const gene of unit.genes) {
+        total += unit.promoter.pmax * gene.strength;
+      }
+    }
+    return total;
+  }
+
+  /*
+   * Check a construct. Errors block the run, warnings do not.
+   * Every message says what to do rather than what is wrong.
+   */
+  function validate(ids, options) {
+    const naming = (options && options.naming) === 'lab' ? 'lab' : 'plain';
+    const tree = parse(ids);
+    const errors = [];
+    const warnings = [];
+
+    const hasPromoter = tree.units.length > 0;
+
+    if (ids.length && !hasPromoter) {
+      errors.push({
+        code: 'no-promoter',
+        message: 'Nothing will be transcribed. Add a promoter at the start.',
+        indices: [],
+      });
+    }
+
+    for (const unit of tree.units) {
+      for (const block of unit.genesWithoutRbs) {
+        errors.push({
+          code: 'cds-without-rbs',
+          message:
+            'Nothing will be made from ' +
+            nameOf(block.part, naming) +
+            '. Put a Start here block in front of it.',
+          indices: [block.index],
+        });
+      }
+      for (const block of unit.danglingRbs) {
+        errors.push({
+          code: 'rbs-without-cds',
+          message: 'This Start here block has nothing to start. Put a gene after it.',
+          indices: [block.index],
+        });
+      }
+    }
+
+    if (tree.orphans.length && hasPromoter) {
+      errors.push({
+        code: 'before-promoter',
+        message: 'These blocks are doing nothing. Move them after a promoter.',
+        indices: tree.orphans.map(function (b) {
+          return b.index;
+        }),
+      });
+    }
+
+    for (const unit of tree.units) {
+      if (!unit.terminator && unit.genes.length) {
+        const last = unit.genes[unit.genes.length - 1];
+        warnings.push({
+          code: 'no-terminator',
+          message:
+            'Transcription runs on past ' +
+            nameOf(last.cds, naming) +
+            ' into whatever comes next. Add a Stop here block.',
+          indices: [last.cdsIndex],
+        });
+      }
+    }
+
+    const seen = Object.create(null);
+    for (const unit of tree.units) {
+      for (const gene of unit.genes) {
+        seen[gene.cds.id] = (seen[gene.cds.id] || 0) + 1;
+      }
+    }
+    for (const id of Object.keys(seen)) {
+      if (seen[id] > 1) {
+        warnings.push({
+          code: 'duplicate-cds',
+          message:
+            nameOf(getPart(id), naming) + ' appears twice. The two copies add together.',
+          indices: [],
+        });
+      }
+    }
+
+    const burden = burdenOf(tree.units);
+    if (burden > CONSTANTS.burdenLimit) {
+      warnings.push({
+        code: 'burden',
+        message: 'This is a heavy load on the cell. A real one would grow slowly.',
+        indices: [],
+      });
+    }
+
+    return {
+      ok: errors.length === 0,
+      errors: errors,
+      warnings: warnings,
+      burden: burden,
+      tree: tree,
+    };
+  }
+
+  /* ------------------------------------------------------------- fixing order */
+
+  /*
+   * Propose a reordering that removes errors caused by order alone: blocks stranded
+   * before the first promoter, and blocks out of sequence inside a unit. Returns a new
+   * list of ids, or null when reordering would not help.
+   */
+  function suggestFix(ids) {
+    if (!ids.length) return null;
+    const firstPromoter = ids.findIndex(function (id) {
+      const p = getPart(id);
+      return p && p.type === 'promoter';
+    });
+    if (firstPromoter === -1) return null;
+
+    const rank = function (id) {
+      const p = getPart(id);
+      return p ? TYPE_ORDER.indexOf(p.type) : TYPE_ORDER.length;
+    };
+
+    /* Move anything stranded before the first promoter to just after it. */
+    const stranded = ids.slice(0, firstPromoter);
+    const rest = ids.slice(firstPromoter);
+    const joined = [rest[0]].concat(stranded, rest.slice(1));
+
+    /* Split into units at each promoter, then stable sort each unit by part type. */
+    const out = [];
+    let current = [];
+    for (const id of joined) {
+      const p = getPart(id);
+      if (p && p.type === 'promoter') {
+        if (current.length) out.push(current);
+        current = [id];
+      } else {
+        current.push(id);
+      }
+    }
+    if (current.length) out.push(current);
+
+    const fixed = [];
+    for (const unitIds of out) {
+      const head = unitIds[0];
+      const tail = unitIds.slice(1).map(function (id, i) {
+        return { id: id, i: i, r: rank(id) };
+      });
+      tail.sort(function (a, b) {
+        return a.r - b.r || a.i - b.i;
+      });
+      fixed.push(head);
+      for (const t of tail) fixed.push(t.id);
+    }
+
+    const same = fixed.length === ids.length && fixed.every(function (id, i) {
+      return id === ids[i];
+    });
+    if (same) return null;
+
+    const before = validate(ids).errors.length;
+    const after = validate(fixed).errors.length;
+    return after < before ? fixed : null;
+  }
+
+  /* -------------------------------------------------------------- simulation */
+
+  /*
+   * Build the state layout for a parsed construct.
+   * One mRNA per gene, one protein per distinct species.
+   */
+  function layout(tree) {
+    const genes = [];
+    for (const unit of tree.units) {
+      for (const gene of unit.genes) genes.push(gene);
+    }
+    const species = [];
+    for (const gene of genes) {
+      if (species.indexOf(gene.protein) === -1) species.push(gene.protein);
+    }
+    return { genes: genes, species: species };
+  }
+
+  /*
+   * The right hand side of the system.
+   *
+   *   dm/dt = A - kdm * m            one per gene, A from its own promoter
+   *   dp/dt = ktl * rbs * m - kdp * p   summed over every gene making that protein
+   */
+  function derivatives(state, plan, chemicals) {
+    const { genes, species } = plan;
+    const n = genes.length;
+    const proteins = Object.create(null);
+    for (let s = 0; s < species.length; s++) {
+      proteins[species[s]] = state[n + s];
+    }
+    const levels = blockerLevels(proteins);
+
+    const unitActivity = plan.units.map(function (unit) {
+      return activity(unit.promoter, chemicals, levels);
+    });
+
+    const d = new Array(state.length).fill(0);
+    for (let i = 0; i < n; i++) {
+      const gene = genes[i];
+      d[i] = unitActivity[gene.unit] - CONSTANTS.kdm * state[i];
+    }
+    for (let s = 0; s < species.length; s++) {
+      let made = 0;
+      for (let i = 0; i < n; i++) {
+        if (genes[i].protein === species[s]) {
+          made += CONSTANTS.ktl * genes[i].strength * state[i];
+        }
+      }
+      d[n + s] = made - CONSTANTS.kdp * state[n + s];
+    }
+    return d;
+  }
+
+  /* One RK4 step. */
+  function step(state, plan, chemicals, dt) {
+    const k1 = derivatives(state, plan, chemicals);
+    const s2 = state.map(function (v, i) { return v + (dt / 2) * k1[i]; });
+    const k2 = derivatives(s2, plan, chemicals);
+    const s3 = state.map(function (v, i) { return v + (dt / 2) * k2[i]; });
+    const k3 = derivatives(s3, plan, chemicals);
+    const s4 = state.map(function (v, i) { return v + dt * k3[i]; });
+    const k4 = derivatives(s4, plan, chemicals);
+    return state.map(function (v, i) {
+      return v + (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+    });
+  }
+
+  /*
+   * Run the construct. Returns the full time course plus the final value per protein.
+   * Options: { dt, tEnd, chemicals }. Starts from an empty cell.
+   */
+  function simulate(ids, options) {
+    const opts = options || {};
+    const chemicals = opts.chemicals || {};
+    const dt = opts.dt || CONSTANTS.dt;
+    const tEnd = opts.tEnd === undefined ? CONSTANTS.tEnd : opts.tEnd;
+
+    const tree = parse(ids);
+    const plan = layout(tree);
+    plan.units = tree.units;
+
+    const n = plan.genes.length;
+    let state = new Array(n + plan.species.length).fill(0);
+
+    const steps = Math.round(tEnd / dt);
+    const time = [0];
+    const series = Object.create(null);
+    const mrna = plan.genes.map(function () { return [0]; });
+    for (const name of plan.species) series[name] = [0];
+
+    for (let k = 0; k < steps; k++) {
+      state = step(state, plan, chemicals, dt);
+      time.push((k + 1) * dt);
+      for (let i = 0; i < n; i++) mrna[i].push(state[i]);
+      for (let s = 0; s < plan.species.length; s++) {
+        series[plan.species[s]].push(state[n + s]);
+      }
+    }
+
+    const final = Object.create(null);
+    const levelState = Object.create(null);
+    for (const name of plan.species) {
+      const v = series[name][series[name].length - 1];
+      final[name] = v;
+      levelState[name] =
+        v > CONSTANTS.onAbove ? 'on' : v < CONSTANTS.offBelow ? 'off' : 'between';
+    }
+
+    const finalProteins = Object.create(null);
+    for (const name of plan.species) finalProteins[name] = final[name];
+    const levels = blockerLevels(finalProteins);
+    const unitActivity = tree.units.map(function (unit) {
+      return activity(unit.promoter, chemicals, levels);
+    });
+
+    const finalMrna = plan.genes.map(function (gene, i) {
+      return mrna[i][mrna[i].length - 1];
+    });
+
+    return {
+      time: time,
+      series: series,
+      mrna: mrna,
+      finalMrna: finalMrna,
+      final: final,
+      state: levelState,
+      species: plan.species,
+      genes: plan.genes,
+      units: tree.units,
+      unitActivity: unitActivity,
+      chemicals: chemicals,
+      dt: dt,
+      tEnd: tEnd,
+    };
+  }
+
+  /*
+   * The steady state the equations settle to, worked out directly rather than by
+   * integrating. Promoter output is evaluated against the blocker levels given, so a
+   * circuit with no feedback can be checked against the integrator exactly.
+   */
+  function analyticSteadyState(ids, options) {
+    const opts = options || {};
+    const chemicals = opts.chemicals || {};
+    const tree = parse(ids);
+    const plan = layout(tree);
+    const levels = blockerLevels(opts.proteins || {});
+
+    const unitActivity = tree.units.map(function (unit) {
+      return activity(unit.promoter, chemicals, levels);
+    });
+
+    const mrna = plan.genes.map(function (gene) {
+      return unitActivity[gene.unit] / CONSTANTS.kdm;
+    });
+
+    const final = Object.create(null);
+    for (const name of plan.species) final[name] = 0;
+    plan.genes.forEach(function (gene, i) {
+      final[gene.protein] +=
+        (CONSTANTS.ktl * gene.strength * mrna[i]) / CONSTANTS.kdp;
+    });
+
+    return { final: final, mrna: mrna, unitActivity: unitActivity, species: plan.species };
+  }
+
+  return {
+    CONSTANTS: CONSTANTS,
+    HOST: HOST,
+    INDUCERS: INDUCERS,
+    parse: parse,
+    regulation: regulation,
+    activity: activity,
+    blockerLevels: blockerLevels,
+    validate: validate,
+    suggestFix: suggestFix,
+    simulate: simulate,
+    analyticSteadyState: analyticSteadyState,
+    burdenOf: burdenOf,
+  };
+});

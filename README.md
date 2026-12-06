@@ -1,0 +1,253 @@
+# Splice
+
+Snap genetic parts together like blocks, run the circuit, and watch what the cell does.
+
+Splice is built for two readers at once. If you have never seen a plasmid, every part
+has a plain name, every error message tells you what to do next, and the cell panel
+shows you the machinery rather than describing it. If you want to check the model, the
+equations are below, the parameters are in one table, and the whole simulation is a
+single file with no dependencies and a test suite you can run in one command.
+
+## Opening it
+
+Double-click `index.html`. That is the whole installation. There is no build step, no
+package to install, and no server to start.
+
+Splice needs a window at least 1000 pixels wide. On a narrower screen it says so
+instead of trying to squeeze.
+
+## Running the tests
+
+```
+node --test
+```
+
+Node 20 or newer. There are no runtime dependencies and no development dependencies, so
+there is nothing to install first. The tests use the built-in `node:test` runner and
+`node:assert`, and they cover the parser, the validator, the reordering helper, and the
+numbers in the model.
+
+## What is in each file
+
+```
+index.html          markup and layout
+css/splice.css      all styling
+js/parts.js         the parts library, as plain data
+js/engine.js        parse, validate, simulate. Pure functions
+js/lessons.js       lesson definitions and the gamification config
+js/app.js           everything that touches the DOM
+js/audio.js         sound, and the mute toggle
+test/engine.test.mjs
+assets/glyphs/      SBOL Visual glyphs, recoloured
+assets/ui/          the three hand drawn sprites
+assets/sfx/         see CREDITS.md
+assets/fonts/       see CREDITS.md
+```
+
+`js/engine.js` depends on `js/parts.js` and on nothing else, and it never touches
+`window` or `document`. A test asserts both of those facts, so the separation cannot rot
+quietly. That is what makes the model reviewable on its own terms.
+
+### A note on how the files load
+
+The brief asked for ES modules. ES modules cannot be used here, because Chrome refuses
+to load a module from a `file://` page, so `import` and "opens by double-clicking with no
+server" cannot both be true. Opening without a server was the more valuable of the two,
+so each file registers itself on a shared `Splice` namespace in the browser and exports
+through `module.exports` in Node. The test file imports `js/engine.js` directly, and the
+engine still has exactly one dependency. If you would rather have modules and are happy
+to serve the directory, the change is small and local to the four lines at the top of
+each file.
+
+## The model
+
+Arbitrary units throughout, labelled AU in the interface. The parameters are internally
+consistent, which is why the tests can pin them down, but they are not yet traced to
+published measurements. See "What is not yet sourced" below.
+
+### Transcription units
+
+A promoter starts a unit. The unit collects (ribosome entry site, gene) pairs until a
+terminator or the next promoter. Blocks before the first promoter belong to no unit, and
+nothing is made from them.
+
+### Promoter activity
+
+```
+A = Pmax * regulation
+```
+
+Constitutive promoters have `regulation = 1`.
+
+Repressed promoters, where `R` is the amount of the blocker present and `I` is the
+concentration of the chemical that pulls it off:
+
+```
+R_eff      = R / (1 + (I / Ki) ^ 2)
+regulation = 1 / (1 + (R_eff / K) ^ n)
+```
+
+Activated promoters, where `S` is the concentration of the signal:
+
+```
+regulation = (S / Ks) ^ n / (1 + (S / Ks) ^ n)
+```
+
+`R` is the host background plus anything the circuit itself is making, so a circuit that
+expresses its own blocker shuts its own promoter. That coupling is live in the
+integrator, not bolted on afterwards.
+
+### Per gene
+
+```
+dm/dt = A - kdm * m
+dp/dt = ktl * rbs * m - kdp * p
+```
+
+One mRNA per gene, one pool per protein species. Two copies of the same gene feed the
+same pool, which is why the interface warns that they add together.
+
+### Constants
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `kdm` | 0.23 per minute | mRNA degradation |
+| `kdp` | 0.0231 per minute | protein loss by dilution, at a 30 minute doubling time |
+| `ktl` | 5.0 | protein per mRNA per minute, at an RBS strength of 1.0 |
+
+### Parts
+
+| Promoter | Pmax | Regulation |
+|---|---|---|
+| J23119 | 1.00 | constitutive |
+| J23106 | 0.40 | constitutive |
+| J23117 | 0.06 | constitutive |
+| pLac | 1.00 | repressed by LacI, K = 0.15, n = 2 |
+| pTet | 1.20 | repressed by TetR, K = 0.10, n = 2 |
+| pBAD | 0.90 | activated by arabinose, Ks = 0.20, n = 2 |
+
+| Ribosome entry site | Strength |
+|---|---|
+| B0034 | 1.00 |
+| B0032 | 0.30 |
+| B0031 | 0.07 |
+
+| Terminator | Readthrough |
+|---|---|
+| B0015 | 0.02 |
+| B0010 | 0.15 |
+
+Readthrough is carried in the data but nothing reads it yet. It is there so that the
+lesson which needs it does not have to change the parts file.
+
+| Chemical | Parameter |
+|---|---|
+| IPTG | Ki = 0.10 mM |
+| aTc | Ki = 0.05 ug/mL |
+| arabinose | Ks = 0.20 % w/v, an activator, so it uses Ks rather than Ki |
+
+### The host
+
+The chassis is a standard laboratory strain, and its genome supplies some regulators:
+
+```
+LacI  1.0 AU
+AraC  present, so pBAD responds to arabinose with no AraC part needed
+TetR  0.0
+```
+
+The absence of TetR is deliberate and is stated in the interface. It means pTet sits
+fully on until the user expresses TetR themselves, which is the hook for a later lesson.
+It is not a bug and it has not been papered over.
+
+### Integration
+
+RK4 at a fixed step, `dt = 0.2` minutes, over 240 minutes. The simulation returns the
+whole time course as well as the final value per protein.
+
+### Thresholds
+
+A protein reads as ON above 300 AU and OFF below 100 AU.
+
+### Steady state against a 240 minute run
+
+Worth knowing before you check the numbers. The figures below are steady states, the
+values the equations settle to:
+
+```
+J23119 + B0034 + GFP + B0015
+  mRNA     4.35 AU     which is Pmax / kdm
+  GFP      941 AU      which is ktl * rbs * m / kdp
+
+pLac + B0034 + GFP + B0015, no IPTG
+  regulation  0.0220
+  GFP         21 AU, so OFF
+
+the same circuit, IPTG at 1.0 mM
+  regulation  0.996
+  GFP         937 AU, so ON
+```
+
+A 240 minute run does not quite reach those values. Protein is lost by dilution with a
+time constant of `1 / kdp`, which is 43.3 minutes, and 240 minutes is only 5.5 of those,
+so a run lands about 0.39 percent short of the steady state. The first circuit settles at
+937 AU after 240 minutes against a steady state of 941 AU. Both are asserted in the
+tests, separately, so neither number can drift. The integrator is also checked against
+the analytic steady state to within one percent, and halving the step changes the answer
+by less than 0.1 percent.
+
+## What is not yet sourced
+
+The parameters above are internally consistent and the tests hold them in place, but
+they are not yet traced to published measurements. Nothing in this repository should be
+read as a quantitative claim about a real cell.
+
+TODO, the citation pass:
+
+- Anderson promoter relative strengths, from the iGEM Registry of Standard Biological
+  Parts.
+- Repressor response functions, from the Voigt lab's Cello work.
+- The original repressilator parameters.
+
+Each of the three needs its numbers pulled across, the units reconciled with the AU
+scale used here, and a note in this file recording what was changed and what was kept.
+
+## Adding a part
+
+`js/parts.js` is the extension point. It is plain data, and nothing else needs editing.
+
+Add one object to `PARTS`:
+
+```js
+{
+  id: 'J23101', type: 'promoter', plain: 'Always-on, medium strong', lab: 'J23101',
+  desc: 'Reads the DNA after it all the time, a little faster than medium.',
+  pmax: 0.70, regulation: { kind: 'constitutive' },
+  unlockedIn: 1, shown: true,
+}
+```
+
+Every part needs `id`, `type`, `plain`, `lab`, `desc`, `unlockedIn`, and `shown`. The
+rest depends on the type:
+
+- `promoter` needs `pmax` and a `regulation` block, whose `kind` is `constitutive`,
+  `repressed` (with `blocker`, `K`, and `n`), or `activated` (with `inducer`, `Ks`,
+  and `n`).
+- `rbs` needs `strength`, relative to B0034.
+- `cds` needs `protein` and `colour`, and sets `reporter: true` if its level should be
+  shown on the counter, or `blocks` if it is a blocker.
+- `terminator` needs `readthrough`.
+
+`shown: false` keeps a part in the model but out of the interface, which is how pTet and
+TetR are held back in this pass. `unlockedIn` names the lesson that grants the part;
+anything the current lesson has not granted appears with a padlock saying which lesson
+will.
+
+A new part needs no new glyph. Glyphs are chosen by `type`, so the four SBOL shapes
+cover every part there will ever be.
+
+## What this pass does not do
+
+Deliberately not built: lesson two, nested custom blocks, the aTc switch in the
+interface, burden visualisation, cell division, the chart toggle, star scoring, and SBML
+or GenBank export. Where it cost nothing, the data model makes room for them.

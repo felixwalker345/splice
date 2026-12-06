@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SBOL Visual rbs glyph. Shape exactly as published by the SBOL developers,
+  who waived all rights to the glyphs under CC0. See CREDITS.md.
+  Shifted by 11.086000 so the backbone sits at y=45, taken from
+  ribosome-entry-site-specification.svg. Not redrawn.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 60"
+     width="45" height="60" shape-rendering="crispEdges"
+     color="#2ce8f5" fill="none" stroke="currentColor"
+     stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(0 11.086000)">
+    <path d="m 9.4999973,32.499997 25.9999997,0 0,-5 c 0,-10 -6,-15 -13,-15 -7,0 -12.9999997,5 -12.9999997,15 z" stroke-width="3"/>
+  </g>
+</svg>

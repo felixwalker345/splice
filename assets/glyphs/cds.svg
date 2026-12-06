@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SBOL Visual cds glyph. Shape exactly as published by the SBOL developers,
+  who waived all rights to the glyphs under CC0. See CREDITS.md.
+  Shifted by 22.500003 so the backbone sits at y=45, taken from
+  cds-specification.svg. Not redrawn.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 60"
+     width="45" height="60" shape-rendering="crispEdges"
+     color="#63c74d" fill="none" stroke="currentColor"
+     stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(0 22.500003)">
+    <path d="m 5.2562231,33.900582 23.6111729,0 10.876433,-11.400584 -10.876433,-11.400585 -23.6111729,0 z" stroke-width="3"/>
+  </g>
+</svg>

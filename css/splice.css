@@ -1,0 +1,481 @@
+/* ==========================================================================
+   Splice. One committed dark theme, pixel art, arcade.
+
+   Every colour in this file comes from the eight custom properties below, which
+   are eight of the thirty two colours in the Endesga 32 palette. Anything else
+   is mixed from them, so the palette stays the single source of truth.
+
+   No gradients, no blur, no drop shadows, no border radius above 2px.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Endesga 32, the eight used ---- */
+  --ink:    #181425;  /* page */
+  --panel:  #262b44;  /* panel faces */
+  --slate:  #3a4466;  /* raised faces, dark edges */
+  --paper:  #c0cbdc;  /* text, light edges */
+  --gold:   #feae34;  /* promoters, experience */
+  --cyan:   #2ce8f5;  /* start here blocks, focus */
+  --green:  #63c74d;  /* genes, success */
+  --coral:  #f6757a;  /* stop here blocks, errors */
+
+  /* ---- mixed from the eight above ---- */
+  --muted:  color-mix(in srgb, var(--paper) 58%, var(--panel));
+  --faint:  color-mix(in srgb, var(--paper) 22%, var(--panel));
+  --edge-light: color-mix(in srgb, var(--paper) 42%, var(--slate));
+  --sunk:   color-mix(in srgb, var(--ink) 70%, var(--panel));
+
+  /* ---- part colours by type ---- */
+  --promoter:   var(--gold);
+  --rbs:        var(--cyan);
+  --cds:        var(--green);
+  --terminator: var(--coral);
+
+  --bevel: 2px;
+}
+
+/* monogram is not bundled: see CREDITS.md. Drop monogram.ttf into assets/fonts/
+   and it is picked up here. Until then the fallback stack is used. */
+@font-face {
+  font-family: 'monogram';
+  src: url('../assets/fonts/monogram.ttf') format('truetype');
+  font-display: swap;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+body {
+  font-family: 'monogram', ui-monospace, monospace;
+  font-size: 17px;
+  line-height: 1.45;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+img { image-rendering: pixelated; }
+svg { shape-rendering: crispEdges; }
+
+h1, h2, h3 {
+  margin: 0 0 6px;
+  font-weight: normal;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+h1 { font-size: 24px; }
+h2 { font-size: 19px; color: var(--paper); }
+h3 { font-size: 16px; color: var(--muted); margin-top: 14px; }
+p  { margin: 0 0 8px; }
+ul { margin: 0; padding: 0; list-style: none; }
+
+/* -------------------------------------------------------------- focus ring */
+
+:focus { outline: none; }
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.strip:focus-visible { outline-offset: -2px; }
+
+/* --------------------------------------------------------- raised surfaces */
+
+.panel {
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 0 var(--bevel) 0 var(--edge-light),
+    inset 0 calc(var(--bevel) * -1) 0 var(--ink),
+    inset var(--bevel) 0 0 color-mix(in srgb, var(--edge-light) 50%, var(--panel)),
+    inset calc(var(--bevel) * -1) 0 0 var(--ink);
+  padding: 12px 14px 14px;
+}
+
+/* ------------------------------------------------------------- the shell */
+
+.too-small { display: none; }
+
+.app {
+  min-width: 1000px;
+  padding: 10px 12px 0;
+}
+
+@media (max-width: 999px) {
+  .app { display: none; }
+  .too-small {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+    text-align: center;
+  }
+  .too-small .panel { max-width: 420px; }
+}
+
+/* ------------------------------------------------------------- top bar */
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 0 var(--bevel) 0 var(--edge-light),
+    inset 0 calc(var(--bevel) * -1) 0 var(--ink);
+  padding: 8px 14px;
+  margin-bottom: 10px;
+}
+
+.wordmark {
+  margin: 0;
+  color: var(--green);
+  letter-spacing: 0.14em;
+}
+
+.naming { display: flex; }
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.level { color: var(--gold); text-transform: uppercase; letter-spacing: 0.08em; }
+.xp-bar {
+  display: block;
+  width: 150px;
+  height: 14px;
+  background: var(--sunk);
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ink) 60%, var(--slate));
+  padding: 2px;
+}
+.xp-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--gold);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--paper) 45%, var(--gold));
+}
+.xp-text { color: var(--muted); min-width: 72px; }
+
+/* ------------------------------------------------------------- buttons */
+
+.btn, .seg {
+  font: inherit;
+  color: var(--paper);
+  background: var(--slate);
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 0 var(--bevel) 0 var(--edge-light),
+    inset 0 calc(var(--bevel) * -1) 0 var(--ink);
+  padding: 6px 14px;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-radius: 0;
+}
+.btn:hover:not(:disabled), .seg:hover { background: color-mix(in srgb, var(--paper) 14%, var(--slate)); }
+.btn:active:not(:disabled) {
+  box-shadow:
+    inset 0 var(--bevel) 0 var(--ink),
+    inset 0 calc(var(--bevel) * -1) 0 var(--edge-light);
+  padding-top: 8px;
+  padding-bottom: 4px;
+}
+.btn:disabled { color: var(--faint); cursor: default; box-shadow: inset 0 0 0 2px var(--ink); }
+
+.btn-quiet { background: var(--panel); color: var(--muted); }
+
+/* One primary button. Nothing else competes with it. */
+.btn-run {
+  background: var(--green);
+  color: var(--ink);
+  font-size: 22px;
+  padding: 10px 40px;
+  letter-spacing: 0.12em;
+  box-shadow:
+    inset 0 3px 0 color-mix(in srgb, #ffffff 45%, var(--green)),
+    inset 0 -3px 0 color-mix(in srgb, var(--ink) 45%, var(--green));
+}
+.btn-run:hover { background: color-mix(in srgb, #ffffff 12%, var(--green)); }
+.btn-run.is-running { background: var(--gold); }
+
+.seg {
+  background: var(--panel);
+  color: var(--muted);
+  padding: 5px 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.seg.is-on {
+  background: var(--slate);
+  color: var(--paper);
+}
+
+/* ------------------------------------------------------------- columns */
+
+.columns {
+  display: grid;
+  grid-template-columns: 250px minmax(560px, 1fr) 290px;
+  gap: 10px;
+  align-items: start;
+}
+.col-build { display: grid; gap: 10px; }
+.col-mission { display: grid; gap: 10px; }
+.col-palette { max-height: calc(100vh - 120px); overflow-y: auto; }
+
+.eyebrow { color: var(--gold); text-transform: uppercase; letter-spacing: 0.1em; margin: 0; }
+.hint-line { color: var(--muted); font-size: 15px; }
+.goal { color: var(--paper); }
+.intro { color: var(--muted); font-size: 15px; }
+.foot { color: var(--faint); font-size: 14px; padding: 10px 2px 14px; max-width: 760px; }
+
+/* ------------------------------------------------------------- palette */
+
+.part-group { margin-bottom: 12px; }
+.part-group > h3 { margin: 10px 0 6px; }
+
+.part {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--paper);
+  background: var(--slate);
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 0 var(--bevel) 0 var(--edge-light),
+    inset 0 calc(var(--bevel) * -1) 0 var(--ink);
+  padding: 5px 8px;
+  margin-bottom: 5px;
+  cursor: pointer;
+  border-radius: 0;
+}
+.part:hover:not(:disabled) { background: color-mix(in srgb, var(--paper) 14%, var(--slate)); }
+.part:active:not(:disabled) {
+  box-shadow:
+    inset 0 var(--bevel) 0 var(--ink),
+    inset 0 calc(var(--bevel) * -1) 0 var(--edge-light);
+}
+.part[disabled] { cursor: default; opacity: 0.55; }
+
+.part-glyph { width: 34px; height: 30px; display: block; }
+.part-names { min-width: 0; }
+
+/*
+ * Both names always occupy the same block, so the toggle changes no layout. Each
+ * name reserves the height of the taller of the two modes, measured, so swapping
+ * which one is large moves nothing on the page.
+ */
+.name-big   { display: block; font-size: 16px; line-height: 1.2; }
+.name-small { display: block; font-size: 14px; line-height: 1.2; color: var(--muted); }
+.part .name-big   { min-height: 40px; }
+.part .name-small { min-height: 34px; }
+
+.part-promoter   .part-glyph { color: var(--promoter); }
+.part-rbs        .part-glyph { color: var(--rbs); }
+.part-cds        .part-glyph { color: var(--cds); }
+.part-terminator .part-glyph { color: var(--terminator); }
+
+.lock { color: var(--gold); font-size: 13px; display: block; }
+
+/* ------------------------------------------------------------- construct */
+
+.strip-wrap { position: relative; min-height: 110px; }
+
+.strip {
+  display: flex;
+  align-items: flex-end;
+  gap: 0;
+  min-height: 106px;
+  padding: 6px 8px;
+  background: var(--sunk);
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ink) 55%, var(--slate));
+  overflow-x: auto;
+}
+.strip-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--faint);
+  pointer-events: none;
+  margin: 0;
+}
+/* A class with display beats the browser default for [hidden], so say it here. */
+.strip-empty[hidden], [hidden] { display: none !important; }
+
+.block {
+  position: relative;
+  flex: 0 0 auto;
+  width: 84px;
+  background: none;
+  border: 2px solid transparent;
+  padding: 2px 0 0;
+  font: inherit;
+  color: var(--paper);
+  cursor: pointer;
+  border-radius: 0;
+}
+.block:hover { border-color: var(--slate); }
+.block.is-selected { border-color: var(--cyan); background: color-mix(in srgb, var(--cyan) 12%, var(--sunk)); }
+.block.is-flagged  { border-color: var(--coral); background: color-mix(in srgb, var(--coral) 14%, var(--sunk)); }
+
+.block-glyph { display: block; width: 100%; height: 62px; }
+.block-names { display: block; text-align: center; padding-bottom: 2px; }
+.block-names .name-big   { font-size: 12px; min-height: 30px; }
+.block-names .name-small { font-size: 11px; min-height: 28px; }
+
+.block-promoter   .block-glyph { color: var(--promoter); }
+.block-rbs        .block-glyph { color: var(--rbs); }
+.block-cds        .block-glyph { color: var(--cds); }
+.block-terminator .block-glyph { color: var(--terminator); }
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.keys { color: var(--faint); font-size: 14px; margin-left: auto; }
+
+/* ------------------------------------------------------------- messages */
+
+.messages { margin-top: 10px; display: grid; gap: 6px; }
+.msg {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 2px solid var(--ink);
+  background: var(--slate);
+  font-size: 15px;
+}
+.msg-mark { font-weight: normal; text-align: center; }
+.msg-error   { background: color-mix(in srgb, var(--coral) 20%, var(--panel)); }
+.msg-error   .msg-mark { color: var(--coral); }
+.msg-warning { background: color-mix(in srgb, var(--gold) 16%, var(--panel)); }
+.msg-warning .msg-mark { color: var(--gold); }
+.msg-good    { background: color-mix(in srgb, var(--green) 18%, var(--panel)); }
+.msg-good    .msg-mark { color: var(--green); }
+
+/* ------------------------------------------------------------- the cell */
+
+.cell-panel {
+  border-color: var(--ink);
+  /* Brightens toward the reporter colour as the protein level climbs. */
+  outline: 3px solid color-mix(in srgb, var(--reporter, var(--green)) calc(var(--glow, 0) * 100%), var(--ink));
+  outline-offset: 0;
+}
+.cell-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.chassis { color: var(--muted); font-size: 14px; margin: 0; }
+.counter {
+  margin-left: auto;
+  font-size: 22px;
+  color: var(--reporter, var(--green));
+  letter-spacing: 0.06em;
+  min-width: 150px;
+  text-align: right;
+}
+
+.cutaway { display: block; width: 100%; height: auto; margin-top: 8px; background: var(--sunk); border: 2px solid var(--ink); }
+/* Two lines are reserved so the panel does not change height as the note changes. */
+.cutaway-note { color: var(--muted); font-size: 14px; margin: 8px 0 0; min-height: 41px; }
+
+/* ------------------------------------------------------------- mission */
+
+.objectives li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 2px 8px;
+  align-items: baseline;
+  padding: 5px 0;
+  border-bottom: 2px solid var(--sunk);
+}
+.obj-mark { color: var(--faint); text-align: center; }
+.obj-value {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: right;
+  white-space: nowrap;
+}
+.obj-value:empty { display: none; }
+.objectives li.is-met .obj-mark { color: var(--green); }
+.objectives li.is-met .obj-text { color: var(--green); }
+
+.hint {
+  margin-top: 12px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--cyan) 14%, var(--panel));
+  border: 2px solid var(--ink);
+}
+.hint-label { color: var(--cyan); font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 2px; }
+.hint p:last-child { margin: 0; font-size: 15px; }
+
+.chem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  color: var(--paper);
+  background: var(--slate);
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 0 var(--bevel) 0 var(--edge-light),
+    inset 0 calc(var(--bevel) * -1) 0 var(--ink);
+  padding: 6px 10px;
+  margin-bottom: 5px;
+  cursor: pointer;
+  border-radius: 0;
+}
+.chem-led {
+  width: 12px; height: 12px;
+  background: var(--sunk);
+  border: 2px solid var(--ink);
+  flex: 0 0 auto;
+}
+.chem[aria-pressed="true"] .chem-led { background: var(--cyan); }
+.chem-unit { margin-left: auto; color: var(--muted); font-size: 14px; }
+
+.fine { margin-top: 8px; }
+.fine summary { cursor: pointer; color: var(--muted); font-size: 15px; }
+.fine summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.slider-row { display: grid; gap: 2px; margin-top: 8px; }
+.slider-row label { font-size: 14px; color: var(--muted); }
+.slider-row input[type="range"] { width: 100%; accent-color: var(--cyan); }
+
+.badges li {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 15px;
+}
+.badge-mark { text-align: center; color: var(--faint); }
+.badges li.is-earned .badge-mark { color: var(--gold); }
+.badges li.is-earned .badge-name { color: var(--gold); }
+.badge-desc { color: var(--muted); font-size: 13px; display: block; }
+
+/* ------------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SBOL Visual promoter glyph. Shape exactly as published by the SBOL developers,
+  who waived all rights to the glyphs under CC0. See CREDITS.md.
+  Shifted by 3.820179 so the backbone sits at y=45, taken from
+  promoter-specification.svg. Not redrawn.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 60"
+     width="45" height="60" shape-rendering="crispEdges"
+     color="#feae34" fill="none" stroke="currentColor"
+     stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(0 3.820179)">
+    <path d="m 29.000111,5.2464081 8.5,7.4999999 -8.5,7.3333" stroke-width="3"/>
+    <path d="m 7.5001114,39.746408 0,-27 28.9999996,0" stroke-width="3"/>
+  </g>
+</svg>

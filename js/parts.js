@@ -1,0 +1,197 @@
+/*
+ * Splice: the parts library. Plain data, no logic, no DOM.
+ *
+ * Loaded two ways, with no build step:
+ *   browser  as a classic script, registering on the shared Splice namespace
+ *   Node     through require(), for the tests
+ *
+ * To add a part, add one object to PARTS. See README.md, "Adding a part".
+ */
+(function (factory) {
+  'use strict';
+  const api = factory();
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  } else {
+    const ns = (globalThis.Splice = globalThis.Splice || {});
+    ns.parts = api;
+  }
+})(function () {
+  'use strict';
+
+  /* Kinetic constants. Arbitrary units (AU) throughout. */
+  const CONSTANTS = Object.freeze({
+    kdm: 0.23, //      per minute, mRNA degradation
+    kdp: 0.0231, //    per minute, protein loss by dilution at a 30 minute doubling time
+    ktl: 5.0, //       protein per mRNA per minute at an RBS strength of 1.0
+    dt: 0.2, //        minutes, the fixed RK4 step
+    tEnd: 240, //      minutes simulated
+    onAbove: 300, //   AU, a protein reads as ON above this
+    offBelow: 100, //  AU, a protein reads as OFF below this
+    burdenLimit: 2.0, // sum over genes of pmax times RBS strength
+    inducerHill: 2, // the exponent on I/Ki in the free repressor calculation
+  });
+
+  /*
+   * The chassis. Its genome supplies some regulators at a fixed level.
+   * TetR is deliberately absent, so pTet sits fully on until the user makes TetR.
+   */
+  const HOST = Object.freeze({
+    name: 'E. coli, standard lab strain',
+    regulators: Object.freeze({ LacI: 1.0, TetR: 0.0 }),
+    hasAraC: true,
+    notes: Object.freeze([
+      'Makes the LacI blocker at 1.0 AU, so an IPTG switch starts shut.',
+      'Makes AraC, so a sugar switch works with no extra parts.',
+      'Makes no TetR at all, so an aTc switch starts wide open.',
+    ]),
+  });
+
+  /*
+   * Chemicals. A derepressor pulls a named blocker off its promoter and carries Ki.
+   * Arabinose acts as a signal that switches a promoter on, so its Ks lives on pBAD.
+   */
+  const INDUCERS = Object.freeze({
+    IPTG: Object.freeze({
+      id: 'IPTG', plain: 'IPTG', lab: 'IPTG', unit: 'mM', kind: 'derepressor',
+      blocker: 'LacI', Ki: 0.10, onValue: 1.0, max: 2.0, step: 0.05,
+      desc: 'Pulls the LacI blocker off an IPTG switch.', shown: true,
+    }),
+    aTc: Object.freeze({
+      id: 'aTc', plain: 'aTc', lab: 'aTc', unit: 'ug/mL', kind: 'derepressor',
+      blocker: 'TetR', Ki: 0.05, onValue: 0.5, max: 1.0, step: 0.05,
+      desc: 'Pulls the TetR blocker off an aTc switch.', shown: false,
+    }),
+    arabinose: Object.freeze({
+      id: 'arabinose', plain: 'Sugar', lab: 'arabinose', unit: '% w/v', kind: 'activator',
+      onValue: 0.5, max: 1.0, step: 0.05,
+      desc: 'Switches a sugar promoter on, working through AraC.', shown: true,
+    }),
+  });
+
+  /*
+   * Each part carries a plain name and a lab name, and the interface decides which one
+   * renders large. Types: promoter, rbs, cds, terminator.
+   *
+   *   promoter    pmax, plus a regulation block
+   *   rbs         strength, relative to B0034
+   *   cds         protein species the simulation tracks, and a colour token
+   *   terminator  readthrough, the fraction of polymerases that carry on past it
+   *
+   * unlockedIn names the lesson that grants the part. shown false keeps a part in the
+   * model but out of the interface for this pass.
+   */
+  const PARTS = Object.freeze([
+    {
+      id: 'J23119', type: 'promoter', plain: 'Always-on, strong', lab: 'J23119',
+      desc: 'Reads the DNA after it all the time, at full speed.',
+      pmax: 1.00, regulation: { kind: 'constitutive' },
+      unlockedIn: 1, shown: true,
+    },
+    {
+      id: 'J23106', type: 'promoter', plain: 'Always-on, medium', lab: 'J23106',
+      desc: 'Reads the DNA after it all the time, at about half speed.',
+      pmax: 0.40, regulation: { kind: 'constitutive' },
+      unlockedIn: 1, shown: true,
+    },
+    {
+      id: 'J23117', type: 'promoter', plain: 'Always-on, weak', lab: 'J23117',
+      desc: 'Reads the DNA after it all the time, but only now and then.',
+      pmax: 0.06, regulation: { kind: 'constitutive' },
+      unlockedIn: 1, shown: true,
+    },
+    {
+      id: 'pLac', type: 'promoter', plain: 'Switch, needs IPTG', lab: 'pLac',
+      desc: 'Held shut by the LacI blocker until IPTG pulls the blocker away.',
+      pmax: 1.00, regulation: { kind: 'repressed', blocker: 'LacI', K: 0.15, n: 2 },
+      unlockedIn: 2, shown: true,
+    },
+    {
+      id: 'pTet', type: 'promoter', plain: 'Switch, needs aTc', lab: 'pTet',
+      desc: 'Held shut by the TetR blocker until aTc pulls the blocker away.',
+      pmax: 1.20, regulation: { kind: 'repressed', blocker: 'TetR', K: 0.10, n: 2 },
+      unlockedIn: 4, shown: false,
+    },
+    {
+      id: 'pBAD', type: 'promoter', plain: 'Switch, needs sugar', lab: 'pBAD',
+      desc: 'Stays shut until you add sugar, which switches it on.',
+      pmax: 0.90, regulation: { kind: 'activated', inducer: 'arabinose', Ks: 0.20, n: 2 },
+      unlockedIn: 3, shown: true,
+    },
+
+    {
+      id: 'B0034', type: 'rbs', plain: 'Start here, strong', lab: 'B0034',
+      desc: 'A landing pad that pulls in ribosomes very well.',
+      strength: 1.00, unlockedIn: 1, shown: true,
+    },
+    {
+      id: 'B0032', type: 'rbs', plain: 'Start here, medium', lab: 'B0032',
+      desc: 'A landing pad that pulls in some ribosomes.',
+      strength: 0.30, unlockedIn: 2, shown: true,
+    },
+    {
+      id: 'B0031', type: 'rbs', plain: 'Start here, weak', lab: 'B0031',
+      desc: 'A landing pad that ribosomes find only rarely.',
+      strength: 0.07, unlockedIn: 1, shown: true,
+    },
+
+    {
+      id: 'GFP', type: 'cds', plain: 'Green glow', lab: 'GFP',
+      desc: 'The recipe for a protein that glows green.',
+      protein: 'GFP', colour: 'green', reporter: true,
+      unlockedIn: 1, shown: true,
+    },
+    {
+      id: 'RFP', type: 'cds', plain: 'Red glow', lab: 'RFP',
+      desc: 'The recipe for a protein that glows red.',
+      protein: 'RFP', colour: 'red', reporter: true,
+      unlockedIn: 3, shown: true,
+    },
+    {
+      id: 'LacI', type: 'cds', plain: 'Blocker: IPTG switch', lab: 'LacI',
+      desc: 'The recipe for a blocker that shuts IPTG switches.',
+      protein: 'LacI', colour: 'blocker', reporter: false, blocks: 'LacI',
+      unlockedIn: 2, shown: true,
+    },
+    {
+      id: 'TetR', type: 'cds', plain: 'Blocker: aTc switch', lab: 'TetR',
+      desc: 'The recipe for a blocker that shuts aTc switches.',
+      protein: 'TetR', colour: 'blocker', reporter: false, blocks: 'TetR',
+      unlockedIn: 4, shown: false,
+    },
+
+    {
+      id: 'B0015', type: 'terminator', plain: 'Stop here, strong', lab: 'B0015',
+      desc: 'Stops the reading. Almost nothing gets past it.',
+      readthrough: 0.02, unlockedIn: 1, shown: true,
+    },
+    {
+      id: 'B0010', type: 'terminator', plain: 'Stop here, weak', lab: 'B0010',
+      desc: 'Stops most of the reading, but some gets past.',
+      readthrough: 0.15, unlockedIn: 3, shown: true,
+    },
+  ]);
+
+  /* Type order, used for the palette and for the Fix order button. */
+  const TYPE_ORDER = Object.freeze(['promoter', 'rbs', 'cds', 'terminator']);
+
+  const TYPE_LABELS = Object.freeze({
+    promoter: { plain: 'Starters', lab: 'Promoters' },
+    rbs: { plain: 'Start here', lab: 'Ribosome entry sites' },
+    cds: { plain: 'Recipes', lab: 'Coding sequences' },
+    terminator: { plain: 'Stoppers', lab: 'Terminators' },
+  });
+
+  const byId = Object.freeze(
+    PARTS.reduce(function (acc, p) {
+      acc[p.id] = p;
+      return acc;
+    }, Object.create(null))
+  );
+
+  function getPart(id) {
+    return byId[id] || null;
+  }
+
+  return { CONSTANTS, HOST, INDUCERS, PARTS, TYPE_ORDER, TYPE_LABELS, getPart };
+});
