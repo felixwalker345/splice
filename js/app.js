@@ -122,6 +122,8 @@
     lessonId: FIRST_LESSON.id,
     construct: LESSON.seed.slice(),
     selected: null,
+    /* Where the next part from the palette goes: a gap index, 0 to length. null is the end. */
+    insertAt: null,
     naming: 'plain',
     chemicals: {},
     history: [],
@@ -178,6 +180,7 @@
     state.selected = null;
     state.history = [];
     state.failedRuns = 0; /* hints count failures on the current lesson only */
+    state.insertAt = null;
     state.runs = [];
     for (const chem of Object.keys(state.chemicals)) state.chemicals[chem] = 0;
     state.lastRun = null;
@@ -285,12 +288,28 @@
     if (opts.focusIndex !== undefined) focusBlock(opts.focusIndex);
   }
 
+  /* The gap the next part goes into, always within the construct. */
+  function insertIndex() {
+    const n = state.construct.length;
+    return state.insertAt === null ? n : Math.max(0, Math.min(n, state.insertAt));
+  }
+
+  /* Put a part in at the marker, then move the marker past it, so clicks build in order. */
   function addPart(id) {
     if (!UNLOCKED.has(id)) return;
-    const next = state.construct.concat([id]);
-    state.selected = next.length - 1;
+    const at = insertIndex();
+    const next = engine.insertAt(state.construct, at, id);
+    state.selected = at;
+    if (state.insertAt !== null) state.insertAt = at + 1;
     audio.play('place');
-    setConstruct(next, { focusIndex: next.length - 1 });
+    setConstruct(next, { focusIndex: at });
+  }
+
+  /* Choose a gap. Choosing the end gap goes back to adding at the end. */
+  function chooseGap(index) {
+    state.insertAt = index >= state.construct.length ? null : index;
+    audio.play('press');
+    renderStrip(lastFlagged);
   }
 
   function moveBlock(index, delta) {
@@ -306,8 +325,9 @@
   }
 
   function removeBlock(index) {
-    const next = state.construct.slice();
-    next.splice(index, 1);
+    const next = engine.removeAt(state.construct, index);
+    /* Keep the marker on the same gap, relative to the blocks around it. */
+    if (state.insertAt !== null && state.insertAt > index) state.insertAt -= 1;
     state.selected = next.length ? Math.min(index, next.length - 1) : null;
     audio.play('remove');
     setConstruct(next, { focusIndex: state.selected === null ? undefined : state.selected });
@@ -451,7 +471,33 @@
 
   /* ================================================================ strip */
 
+  let lastFlagged = null;
+
+  /* A gap between blocks. Click it to choose where the next part goes. */
+  function gapButton(index) {
+    const n = state.construct.length;
+    const gap = document.createElement('button');
+    gap.type = 'button';
+    gap.className = 'gap';
+    gap.dataset.gap = String(index);
+    if (insertIndex() === index) gap.classList.add('is-active');
+    const where = index === 0 ? 'at the start' : index === n ? 'at the end'
+      : 'between position ' + index + ' and ' + (index + 1);
+    gap.setAttribute('aria-label', 'Add new parts ' + where);
+    gap.title = 'Add new parts here';
+    gap.setAttribute('aria-pressed', insertIndex() === index ? 'true' : 'false');
+    const mark = document.createElement('span');
+    mark.className = 'gap-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    gap.appendChild(mark);
+    gap.addEventListener('click', function () {
+      chooseGap(index);
+    });
+    return gap;
+  }
+
   function renderStrip(flagged) {
+    lastFlagged = flagged || null;
     const host = el.strip;
     host.textContent = '';
     el['strip-empty'].hidden = state.construct.length > 0;
@@ -459,6 +505,11 @@
     state.construct.forEach(function (id, index) {
       const part = getPart(id);
       if (!part) return;
+      host.appendChild(gapButton(index));
+
+      const wrap = document.createElement('div');
+      wrap.className = 'block-wrap';
+
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'block block-' + part.type;
@@ -500,8 +551,22 @@
           removeBlock(index);
         }
       });
-      host.appendChild(button);
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'block-remove';
+      remove.textContent = '×';
+      remove.title = 'Take this block out';
+      remove.setAttribute('aria-label', 'Take out ' + nameOf(part) + ', position ' + (index + 1));
+      remove.addEventListener('click', function () {
+        removeBlock(index);
+      });
+
+      wrap.appendChild(button);
+      wrap.appendChild(remove);
+      host.appendChild(wrap);
     });
+    if (state.construct.length) host.appendChild(gapButton(state.construct.length));
   }
 
   function markSelected() {
@@ -745,6 +810,7 @@
     renderBadges();
     renderProgress();
     renderChemicals();
+    renderChassis();
 
     el.undo.disabled = state.history.length === 0;
     el.clear.disabled = state.construct.length === 0;
@@ -1349,6 +1415,7 @@
     el.clear.addEventListener('click', function () {
       if (!state.construct.length) return;
       state.selected = null;
+      state.insertAt = null;
       audio.play('remove');
       setConstruct([]);
     });
@@ -1416,8 +1483,13 @@
   }
 
   function renderChassis() {
-    el.chassis.textContent = HOST.name + '. ' + HOST.notes.join(' ');
-    el.chassis.title = HOST.notes.join('\n');
+    const lab = state.naming === 'lab';
+    const name = lab ? HOST.name : HOST.plainName;
+    const notes = lab ? HOST.notes : HOST.plainNotes;
+    el.chassis.textContent = name + '. ' + notes.join(' ');
+    /* The other wording on hover, so a reader can always reach the precise version. */
+    el.chassis.title = (lab ? HOST.plainName + '. ' + HOST.plainNotes.join(' ')
+                            : HOST.name + '. ' + HOST.notes.join(' '));
   }
 
   /* The mission panel's heading, goal, and intro for the lesson in play. */

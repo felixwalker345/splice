@@ -38,12 +38,19 @@
    */
   const HOST = Object.freeze({
     name: 'E. coli, standard lab strain',
+    plainName: 'The cell you build in',
     regulators: Object.freeze({ LacI: 1.0, TetR: 0.0 }),
     hasAraC: true,
+    /* The lab notes are the precise ones; the plain notes say the same in plainer words. */
     notes: Object.freeze([
       'Makes the LacI blocker at 1.0 AU, so an IPTG switch starts shut.',
       'Makes AraC, so a sugar switch works with no extra parts.',
       'Makes no TetR at all, so an aTc switch starts wide open.',
+    ]),
+    plainNotes: Object.freeze([
+      'It already makes the blocker for the IPTG switch, so that switch starts off.',
+      'It is ready for the sugar switch, so that one needs no extra blocker.',
+      'It makes no blocker for the aTc switch, so that one starts on.',
     ]),
   });
 
@@ -60,12 +67,12 @@
     aTc: Object.freeze({
       id: 'aTc', plain: 'aTc', lab: 'aTc', unit: 'ug/mL', kind: 'derepressor',
       blocker: 'TetR', Ki: 0.05, onValue: 0.5, max: 1.0, step: 0.05,
-      desc: 'Pulls the TetR blocker off an aTc switch.', unlockedIn: 4, shown: false,
+      desc: 'Pulls the TetR blocker off an aTc switch.', unlockedIn: 5, shown: true,
     }),
     arabinose: Object.freeze({
       id: 'arabinose', plain: 'Sugar', lab: 'arabinose', unit: '% w/v', kind: 'activator',
       onValue: 0.5, max: 1.0, step: 0.05,
-      desc: 'Switches a sugar promoter on, working through AraC.', unlockedIn: 3, shown: true,
+      desc: 'Switches a sugar promoter on, working through AraC.', unlockedIn: 4, shown: true,
     }),
   });
 
@@ -110,13 +117,13 @@
       id: 'pTet', type: 'promoter', plain: 'Switch, needs aTc', lab: 'pTet',
       desc: 'Held shut by the TetR blocker until aTc pulls the blocker away.',
       pmax: 1.20, regulation: { kind: 'repressed', blocker: 'TetR', K: 0.10, n: 2 },
-      unlockedIn: 4, shown: false,
+      unlockedIn: 5, shown: true,
     },
     {
       id: 'pBAD', type: 'promoter', plain: 'Switch, needs sugar', lab: 'pBAD',
       desc: 'Stays shut until you add sugar, which switches it on.',
       pmax: 0.90, regulation: { kind: 'activated', inducer: 'arabinose', Ks: 0.20, n: 2 },
-      unlockedIn: 3, shown: true,
+      unlockedIn: 4, shown: true,
     },
 
     {
@@ -157,7 +164,7 @@
       id: 'TetR', type: 'cds', plain: 'Blocker: aTc switch', lab: 'TetR',
       desc: 'The recipe for a blocker that shuts aTc switches.',
       protein: 'TetR', colour: 'blocker', reporter: false, blocks: 'TetR',
-      unlockedIn: 4, shown: false,
+      unlockedIn: 5, shown: true,
     },
 
     {
@@ -168,7 +175,7 @@
     {
       id: 'B0010', type: 'terminator', plain: 'Stop here, weak', lab: 'B0010',
       desc: 'Stops most of the reading, but some gets past.',
-      readthrough: 0.15, unlockedIn: 3, shown: true,
+      readthrough: 0.15, unlockedIn: 6, shown: false,
     },
   ]);
 

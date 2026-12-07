@@ -260,3 +260,86 @@ test('the lesson two nudge says what to do next after each half', () => {
   const done = runCtx(SWITCH, 1.0, [asRun(dark)]);
   assert.equal(two.nudge(done), null);
 });
+
+/* -------------------------------------------------- lessons three to five */
+
+test('lessons three, four, and five are built with the right unlocks', () => {
+  assert.equal(lessons.lessonById(3).title, 'Two colours');
+  assert.equal(lessons.lessonById(4).title, 'Switch on with sugar');
+  assert.equal(lessons.lessonById(5).title, 'Make your own blocker');
+  assert.ok(lessons.unlockedThrough(3).includes('RFP'));
+  assert.ok(lessons.unlockedThrough(4).includes('pBAD'));
+  for (const id of ['pTet', 'TetR']) assert.ok(lessons.unlockedThrough(5).includes(id));
+  assert.deepEqual(lessons.chemicalsThrough(5), ['IPTG', 'arabinose', 'aTc']);
+  assert.equal(lessons.chemicalLesson('arabinose'), 4);
+  assert.equal(lessons.chemicalLesson('aTc'), 5);
+});
+
+test('lesson three needs green and red both on, from one construct', () => {
+  const twoUnits = ['J23119', 'B0034', 'GFP', 'B0015', 'J23119', 'B0034', 'RFP', 'B0015'];
+  const operon = ['J23119', 'B0034', 'GFP', 'B0034', 'RFP', 'B0015'];
+  for (const build of [twoUnits, operon]) {
+    const c = runCtx(build, 0);
+    assert.equal(objective(3, 'green').check(c), true, build.join(' '));
+    assert.equal(objective(3, 'red').check(c), true, build.join(' '));
+  }
+  /* Green only does not pass red. */
+  const greenOnly = runCtx(['J23119', 'B0034', 'GFP', 'B0015'], 0);
+  assert.equal(objective(3, 'green').check(greenOnly), true);
+  assert.equal(objective(3, 'red').check(greenOnly), false);
+  assert.match(lessons.lessonById(3).nudge(greenOnly), /add Red glow/);
+});
+
+test('the Full Spectrum badge needs both colours at once', () => {
+  const b = badge('full-spectrum');
+  const both = engine.simulate(['J23119', 'B0034', 'GFP', 'B0034', 'RFP', 'B0015'], { chemicals: {} });
+  assert.equal(b.check(ctx({ result: both })), true);
+  const greenOnly = engine.simulate(['J23119', 'B0034', 'GFP', 'B0015'], { chemicals: {} });
+  assert.equal(b.check(ctx({ result: greenOnly })), false);
+});
+
+/* Run a construct with an arbitrary chemical set, for the sugar and aTc switches. */
+function runChem(construct, chemicals, runs) {
+  const result = engine.simulate(construct, { chemicals: chemicals });
+  return ctx({ result: result, construct: construct.slice(), runs: runs || [] });
+}
+
+test('lesson four is a sugar switch: dark dry, lit with sugar', () => {
+  const build = ['pBAD', 'B0034', 'GFP', 'B0015'];
+  const dry = runChem(build, {});
+  const wet = runChem(build, { arabinose: 0.5 });
+  assert.equal(objective(4, 'dark').check(dry), true);
+  assert.equal(objective(4, 'lit').check(wet), true);
+  assert.equal(objective(4, 'lit').check(dry), false);
+  const done = runChem(build, { arabinose: 0.5 }, [asRun(dry)]);
+  assert.equal(objective(4, 'switch').check(done), true);
+});
+
+test('the medium start block falls short on the sugar switch, as the hint says', () => {
+  const c = runChem(['pBAD', 'B0032', 'GFP', 'B0015'], { arabinose: 0.5 });
+  assert.equal(objective(4, 'lit').check(c), false);
+  assert.match(lessons.lessonById(4).nudge(c), /still under/);
+});
+
+test('lesson five: the aTc switch starts on until you make the blocker', () => {
+  const five = lessons.lessonById(5);
+  /* The seed glows on its own, so nothing is dark yet. */
+  const bare = runChem(['pTet', 'B0034', 'GFP', 'B0015'], {});
+  assert.equal(objective(5, 'dark').check(bare), false);
+  assert.match(five.nudge(bare), /makes the TetR blocker|Add a stretch/);
+
+  /* A weak blocker source shuts it, and aTc opens it again. */
+  const build = ['J23117', 'B0031', 'TetR', 'B0015', 'pTet', 'B0034', 'GFP', 'B0015'];
+  const off = runChem(build, {});
+  const on = runChem(build, { aTc: 0.5 }, [asRun(off)]);
+  assert.equal(objective(5, 'dark').check(off), true);
+  assert.equal(objective(5, 'lit').check(on), true);
+  assert.equal(objective(5, 'switch').check(on), true);
+});
+
+test('lesson five: too much blocker cannot be rescued by aTc', () => {
+  const build = ['J23119', 'B0034', 'TetR', 'B0015', 'pTet', 'B0034', 'GFP', 'B0015'];
+  const on = runChem(build, { aTc: 1.0 });
+  assert.equal(objective(5, 'lit').check(on), false);
+  assert.match(lessons.lessonById(5).nudge(on), /too much blocker/);
+});

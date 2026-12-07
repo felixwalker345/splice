@@ -48,7 +48,7 @@
     <!-- ------------------------------------------------ left: parts palette -->
     <section class="col col-palette panel" aria-labelledby="palette-h">
       <h2 id="palette-h">Parts</h2>
-      <p class="hint-line">Click a part to add it to the end of your construct.</p>
+      <p class="hint-line" id="palette-hint">Click a part to add it at the marker in your construct.</p>
       <div id="palette"></div>
     </section>
 
@@ -68,7 +68,7 @@
           <button type="button" class="btn" id="fix" hidden>Fix order</button>
           <button type="button" class="btn btn-quiet" id="clear">Clear</button>
           <span class="keys" aria-hidden="true">
-            Arrow keys move a block &middot; Delete removes it
+            Click a gap to choose where parts go &middot; &times; or Delete removes a block &middot; Arrow keys move it
           </span>
         </div>
 
