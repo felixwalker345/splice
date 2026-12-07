@@ -848,16 +848,25 @@
    last frame and stop.
   */
 
-  const VIEW = { w: 900, h: 300 };
-  const BACKBONE_Y = 168;
-  const MRNA_Y = 224;
+  const VIEW = { w: 900, h: 320 };
+  const BACKBONE_Y = 176;
+  const MRNA_Y = 230;
   const PITCH = 58;
-  const X0 = 28;
   const GSCALE = 1.05;
-  const PROTEIN_TOP = 26;
-  const PROTEIN_BOTTOM = 132;
   const DURATION = 9000; /* ms of animation for the 240 simulated minutes */
   const MAX_PARTICLES = 40;
+
+  /*
+   * The frame is split in two, working in tandem. On the left, the whole cell: a rod
+   * shaped capsule that fills with the reporter colour as protein builds up. On the
+   * right, the circuit itself, drawn large as a detail of one stretch of that cell's
+   * DNA, with its polymerase, mRNA, and ribosomes. Two callout lines join the detail
+   * ring on the cell to the circuit frame, so the right panel reads as a zoom of the
+   * left. Both are driven by the same animation frame.
+   */
+  const CELL = { x: 58, y: 44, w: 150, h: 234, cx: 133, cy: 161 };
+  const CIRC = { x0: 324, x1: 876, top: 44, bottom: 292 };
+  const DETAIL = { cx: CELL.x + CELL.w - 26, cy: 150, r: 21 };
 
   let scene = null;
   let raf = null;
@@ -884,14 +893,15 @@
    * panel never changes height, and instead centres the construct inside it, tightening
    * the spacing only when a long construct would otherwise run off the end.
    */
-  let geom = { x0: X0, pitch: PITCH, scale: GSCALE };
+  let geom = { x0: CIRC.x0, pitch: PITCH, scale: GSCALE };
 
   function layoutGeometry(count) {
-    const usable = 844;
+    const band = CIRC.x1 - CIRC.x0;
+    const usable = band - 20;
     const pitch = count > 0 ? Math.min(PITCH, usable / count) : PITCH;
     const scale = Math.min(GSCALE, pitch / 55);
     const content = count > 0 ? (count - 1) * pitch + GLYPH_FRAME.w * scale : 0;
-    const x0 = Math.max(18, (VIEW.w - content) / 2);
+    const x0 = Math.max(CIRC.x0, CIRC.x0 + (band - content) / 2);
     return { x0: x0, pitch: pitch, scale: scale };
   }
 
@@ -910,6 +920,23 @@
     return 'var(--terminator)';
   }
 
+  /* The colour the cell fills with: the first reporter's, else a default green. The
+     wash is drawn before the reporter object is built, so it reads the tree directly. */
+  function reporterColour(validation) {
+    const units = (validation.tree && validation.tree.units) || [];
+    for (const unit of units) {
+      for (const gene of unit.genes) {
+        if (gene.cds.reporter) return gene.cds.colour === 'red' ? 'var(--coral)' : 'var(--cds)';
+      }
+    }
+    for (const unit of units) {
+      for (const block of unit.genesWithoutRbs) {
+        if (block.part.reporter) return block.part.colour === 'red' ? 'var(--coral)' : 'var(--cds)';
+      }
+    }
+    return 'var(--cds)';
+  }
+
   function buildScene(validation) {
     const svg = el.cutaway;
     const desc = svg.querySelector('desc');
@@ -923,12 +950,70 @@
     const width = VIEW.w;
     svg.setAttribute('viewBox', '0 0 ' + width + ' ' + VIEW.h);
 
-    /* The DNA, a horizontal double line. */
-    const dnaEnd = width - 14;
+    /* --- the whole cell, on the left --- */
+    const defs = svgEl('defs', {});
+    const clip = svgEl('clipPath', { id: 'cell-clip' });
+    clip.appendChild(svgEl('rect', {
+      x: CELL.x, y: CELL.y, width: CELL.w, height: CELL.h, rx: CELL.w / 2, ry: CELL.w / 2,
+    }));
+    defs.appendChild(clip);
+    svg.appendChild(defs);
+
+    /* The colour wash that rises as protein builds up. Clipped to the capsule. */
+    const washClip = svgEl('g', { 'clip-path': 'url(#cell-clip)' });
+    const wash = svgEl('rect', {
+      x: CELL.x, y: CELL.y, width: CELL.w, height: CELL.h, opacity: '0',
+    });
+    wash.style.fill = reporterColour(validation);
+    washClip.appendChild(wash);
+    svg.appendChild(washClip);
+
+    /* The membrane. */
+    const membrane = svgEl('rect', {
+      x: CELL.x, y: CELL.y, width: CELL.w, height: CELL.h, rx: CELL.w / 2, ry: CELL.w / 2,
+      'stroke-width': '3', fill: 'none',
+    });
+    membrane.style.stroke = 'var(--paper)';
+    svg.appendChild(membrane);
+
+    /* The detail ring, and two callout lines out to the circuit frame: the right
+       panel is a zoom of this little stretch of the cell's DNA. */
+    const callout = svgEl('g', { 'stroke-width': '2', fill: 'none' });
+    callout.style.stroke = 'var(--faint)';
+    callout.appendChild(svgEl('line', { x1: DETAIL.cx + DETAIL.r * 0.7, y1: DETAIL.cy - DETAIL.r * 0.7, x2: CIRC.x0 - 10, y2: CIRC.top }));
+    callout.appendChild(svgEl('line', { x1: DETAIL.cx + DETAIL.r * 0.7, y1: DETAIL.cy + DETAIL.r * 0.7, x2: CIRC.x0 - 10, y2: CIRC.bottom }));
+    callout.appendChild(svgEl('circle', { cx: DETAIL.cx, cy: DETAIL.cy, r: DETAIL.r }));
+    /* A hint of coiled DNA inside the ring. */
+    callout.appendChild(svgEl('path', {
+      d: 'M ' + (DETAIL.cx - 12) + ' ' + DETAIL.cy + ' q 6 -9 12 0 q 6 9 12 0',
+      'stroke-width': '2',
+    }));
+    svg.appendChild(callout);
+
+    /* The circuit frame, around the detail on the right. */
+    const frame = svgEl('rect', {
+      x: CIRC.x0 - 10, y: CIRC.top, width: CIRC.x1 - CIRC.x0 + 20, height: CIRC.bottom - CIRC.top,
+      rx: 4, ry: 4, 'stroke-width': '2', fill: 'none',
+    });
+    frame.style.stroke = 'var(--faint)';
+    svg.appendChild(frame);
+
+    /* Small captions. */
+    const cap = function (x, y, text, anchor) {
+      const t = svgEl('text', { x: x, y: y, 'text-anchor': anchor || 'middle' });
+      t.style.fill = 'var(--muted)';
+      t.style.font = '13px monogram, monospace';
+      t.textContent = text;
+      return t;
+    };
+    svg.appendChild(cap(CELL.cx, CELL.y - 16, 'the cell'));
+    svg.appendChild(cap(CIRC.x0 - 6, CIRC.top - 10, 'the circuit', 'start'));
+
+    /* The DNA of the circuit, a horizontal double line across the detail frame. */
     const dna = svgEl('g', { 'stroke-width': '3', fill: 'none' });
     dna.style.stroke = 'var(--faint)';
-    dna.appendChild(svgEl('line', { x1: 14, y1: BACKBONE_Y, x2: dnaEnd, y2: BACKBONE_Y }));
-    dna.appendChild(svgEl('line', { x1: 14, y1: BACKBONE_Y + 7, x2: dnaEnd, y2: BACKBONE_Y + 7 }));
+    dna.appendChild(svgEl('line', { x1: CIRC.x0 - 6, y1: BACKBONE_Y, x2: CIRC.x1 + 6, y2: BACKBONE_Y }));
+    dna.appendChild(svgEl('line', { x1: CIRC.x0 - 6, y1: BACKBONE_Y + 7, x2: CIRC.x1 + 6, y2: BACKBONE_Y + 7 }));
     svg.appendChild(dna);
 
     /* The user's glyphs, sitting on the backbone. */
@@ -1057,8 +1142,22 @@
       for (const block of u.unit.genesWithoutRbs) claim(block.part, block.index);
     }
 
-    /* The protein particle pool. */
+    /*
+     * The protein pool lives inside the cell. Each particle has a home somewhere in
+     * the capsule; they are sorted low to high so the cell fills from the bottom as
+     * the level climbs. A few drift in; the rest hold their home with a small wander.
+     */
     const random = rng(1337);
+    const rx = CELL.w / 2 - 16;
+    const ry = CELL.h / 2 - 16;
+    const homes = [];
+    while (homes.length < MAX_PARTICLES) {
+      const a = random() * 2 - 1;
+      const b = random() * 2 - 1;
+      if (a * a + b * b <= 1) homes.push({ hx: CELL.cx + a * rx, hy: CELL.cy + b * ry });
+    }
+    homes.sort(function (p, q) { return q.hy - p.hy; }); /* lowest first */
+
     const particles = [];
     for (let i = 0; i < MAX_PARTICLES; i++) {
       const g = spriteGroup('protein', 'sprite-protein');
@@ -1066,18 +1165,29 @@
       g.setAttribute('visibility', 'hidden');
       animLayer.appendChild(g);
       particles.push({
-        node: g,
+        node: g, hx: homes[i].hx, hy: homes[i].hy,
         phase: random() * Math.PI * 2,
-        wander: (random() - 0.5) * 120,
-        offset: random(),
         speed: 0.6 + random() * 0.8,
-        amp: 10 + random() * 26,
+        amp: 3 + random() * 5,
       });
+    }
+
+    /* Transit dots carry product from the circuit into the cell, along the callout. */
+    const TRANSIT = 7;
+    const transit = [];
+    const fromX = reporter ? reporter.spawnX : (CIRC.x0 + CIRC.x1) / 2;
+    for (let i = 0; i < TRANSIT; i++) {
+      const g = spriteGroup('protein', 'sprite-protein');
+      g.style.fill = reporter ? reporter.colour : 'var(--cds)';
+      g.setAttribute('visibility', 'hidden');
+      animLayer.appendChild(g);
+      transit.push({ node: g, slot: i / TRANSIT, fromX: fromX });
     }
 
     scene = {
       svg: svg, width: width, units: units, mrna: mrna, polys: polys,
-      riders: riders, strays: strays, particles: particles, reporter: reporter,
+      riders: riders, strays: strays, particles: particles, transit: transit,
+      reporter: reporter, wash: wash, membrane: membrane,
       validation: validation, run: null,
     };
 
@@ -1166,7 +1276,7 @@
       );
     }
 
-    /* Protein accumulates: the number of particles follows the current level. */
+    /* Protein accumulates. The level fills the cell: more dots, and a stronger wash. */
     let level = 0;
     if (run && scene.reporter) {
       const series = run.series[scene.reporter.name] || [];
@@ -1175,31 +1285,46 @@
         level = series[index];
       }
     }
+    const frac = Math.min(1, level / CONSTANTS.onAbove);
 
-    const target = Math.min(
-      MAX_PARTICLES,
-      Math.round((level / CONSTANTS.onAbove) * 18)
-    );
-    const span = PROTEIN_BOTTOM - PROTEIN_TOP;
+    /* The cell fills from the bottom: the first dots are the lowest homes. */
+    const target = Math.min(MAX_PARTICLES, Math.round(frac * MAX_PARTICLES));
     scene.particles.forEach(function (p, i) {
       if (i >= target) {
         p.node.setAttribute('visibility', 'hidden');
         return;
       }
-      const baseX = scene.reporter ? scene.reporter.spawnX : scene.width / 2;
-      const x = baseX + p.wander + p.amp * Math.sin(t / 900 + p.phase);
-      const travel = (p.offset + (t / 1000) * 0.06 * p.speed) % 1;
-      const y = PROTEIN_BOTTOM - travel * span;
+      const x = p.hx + p.amp * Math.sin(t / 900 + p.phase);
+      const y = p.hy + p.amp * 0.6 * Math.cos(t / 1100 + p.phase * 1.3);
       p.node.setAttribute('visibility', 'visible');
-      p.node.setAttribute('transform', 'translate(' + (x - 8) + ' ' + (y - 8) + ') scale(1.1)');
+      p.node.setAttribute('transform', 'translate(' + (x - 8) + ' ' + (y - 8) + ') scale(1.0)');
     });
+
+    /* The wash rises with the level; the membrane brightens toward the colour. */
+    if (scene.wash) scene.wash.setAttribute('opacity', (frac * 0.5).toFixed(3));
+    if (scene.membrane) {
+      scene.membrane.style.stroke = frac > 0.02
+        ? 'color-mix(in srgb, ' + scene.reporter.colour + ' ' + Math.round(frac * 100) + '%, var(--paper))'
+        : 'var(--paper)';
+    }
+
+    /* Transit dots run from the circuit into the cell when product is being made. */
+    for (const tr of scene.transit) {
+      if (!(scene.reporter && run && level > 1)) {
+        tr.node.setAttribute('visibility', 'hidden');
+        continue;
+      }
+      const lap = (t / 2200 + tr.slot) % 1;
+      const x = tr.fromX + (DETAIL.cx - tr.fromX) * lap;
+      const y = (BACKBONE_Y - 8) + (DETAIL.cy - (BACKBONE_Y - 8)) * lap;
+      tr.node.setAttribute('visibility', lap < 0.92 ? 'visible' : 'hidden');
+      tr.node.setAttribute('transform', 'translate(' + (x - 7) + ' ' + (y - 7) + ') scale(0.9)');
+    }
 
     /* The counter, and the panel border brightening toward the reporter colour. */
     if (scene.reporter && run) {
       el.counter.textContent = scene.reporter.name + ' ' + Math.round(level) + ' AU';
-      el['cell-panel'].style.setProperty(
-        '--glow', String(Math.min(1, level / CONSTANTS.onAbove).toFixed(3))
-      );
+      el['cell-panel'].style.setProperty('--glow', String(frac.toFixed(3)));
     } else if (scene.reporter) {
       el.counter.textContent = scene.reporter.name + ' 0 AU';
       el.counter.title = 'Nothing is being made yet.';

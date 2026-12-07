@@ -230,11 +230,14 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 .columns {
   display: grid;
-  grid-template-columns: 250px minmax(560px, 1fr) 290px;
+  grid-template-columns: 250px minmax(0, 1fr) 290px;
   gap: 10px;
   align-items: start;
 }
-.col-build { display: grid; gap: 10px; }
+/* min-width: 0 lets the centre shrink below its content, so the strip scrolls and the
+   cutaway scales instead of pushing the right column off the page. */
+.col-build { display: grid; gap: 10px; min-width: 0; }
+.col-build > .panel { min-width: 0; }
 .col-mission { display: grid; gap: 10px; }
 .col-palette { max-height: calc(100vh - 120px); overflow-y: auto; }
 

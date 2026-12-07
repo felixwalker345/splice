@@ -214,6 +214,23 @@ TODO, the citation pass:
 Each of the three needs its numbers pulled across, the units reconciled with the AU
 scale used here, and a note in this file recording what was changed and what was kept.
 
+## The cell panel
+
+The panel is one picture split in two, working in tandem. On the left is the whole
+cell: a rod shaped capsule that fills with the reporter's colour, from the bottom up,
+as protein builds over the run, and whose membrane brightens with it. On the right is
+the circuit itself, drawn large as a detail of one stretch of that cell's DNA, with
+the polymerase crawling, the mRNA growing behind it, and ribosomes riding to make
+protein. Two callout lines join a small ring on the cell to the circuit frame, so the
+right side reads as a zoom of the left, and product dots run along them from the
+circuit into the cell. Both sides are positions on the same animation clock, so one
+run drives the whole picture. The counter and the panel's glow follow the first
+reporter, as before.
+
+The panel fits whatever width the centre column has: the construct strip scrolls
+sideways when it is long, and the cell picture scales, so the right column is never
+pushed off the page.
+
 ## Editing the construct
 
 Parts are not only added at the end. Every gap between blocks is clickable, and the
