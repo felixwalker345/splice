@@ -106,10 +106,18 @@
 
   const STORAGE_KEY = 'splice.progress.v1';
   const HISTORY_LIMIT = 24; /* the brief asks for at least 20 */
-  const LESSON = lessons.LESSONS[0];
-  const UNLOCKED = new Set(LESSON.unlocks);
+  const FIRST_LESSON = lessons.LESSONS[0];
+
+  /*
+   * The lesson in play, and the parts unlocked by it and every lesson before it.
+   * Both are kept in step with state.lessonId by applyLesson, so the whole interface
+   * reads from one place and a later lesson is a data-only addition to lessons.js.
+   */
+  let LESSON = FIRST_LESSON;
+  let UNLOCKED = new Set(lessons.unlockedThrough(LESSON.id));
 
   const state = {
+    lessonId: FIRST_LESSON.id,
     construct: LESSON.seed.slice(),
     selected: null,
     naming: 'plain',
@@ -125,6 +133,49 @@
   };
 
   for (const id of Object.keys(INDUCERS)) state.chemicals[id] = 0;
+
+  /* ------------------------------------------------------- lesson control */
+
+  /* Point LESSON and UNLOCKED at a lesson by id. Returns false for an unbuilt id. */
+  function applyLesson(id) {
+    const lesson = lessons.lessonById(id);
+    if (!lesson) return false;
+    state.lessonId = id;
+    LESSON = lesson;
+    UNLOCKED = new Set(lessons.unlockedThrough(id));
+    return true;
+  }
+
+  /* The next built lesson after the current one, or null when there is none yet. */
+  function nextLessonId() {
+    return lessons.lessonById(state.lessonId + 1) ? state.lessonId + 1 : null;
+  }
+
+  /* A lesson is passed once every one of its objectives has been awarded. */
+  function lessonPassed(id) {
+    const lesson = lessons.lessonById(id);
+    if (!lesson) return false;
+    return lesson.objectives.every(function (o) {
+      return !!state.objectivesMet[id + ':' + o.id];
+    });
+  }
+
+  /* Move on to the next lesson. Starts it from its own seed with a clean slate. */
+  function advance() {
+    const next = nextLessonId();
+    if (next === null || !lessonPassed(state.lessonId)) return;
+    applyLesson(next);
+    state.construct = LESSON.seed.slice();
+    state.selected = null;
+    state.history = [];
+    state.failedRuns = 0; /* hints count failures on the current lesson only */
+    state.lastRun = null;
+    state.lastValidation = null;
+    save();
+    renderLessonHeader();
+    audio.play('success');
+    render();
+  }
 
   /* ---------------------------------------------------------- persistence */
 
@@ -143,6 +194,15 @@
       return; /* unreadable: carry on with the defaults */
     }
     if (!data || typeof data !== 'object') return;
+
+    /*
+     * Restore the lesson first, so UNLOCKED is right before the saved construct is
+     * filtered against it below. A save from before lessons were tracked, or one
+     * naming an unbuilt lesson, falls back to the first lesson.
+     */
+    if (typeof data.lessonId === 'number' && lessons.lessonById(data.lessonId)) {
+      applyLesson(data.lessonId);
+    }
 
     if (typeof data.xp === 'number' && isFinite(data.xp) && data.xp >= 0) {
       state.xp = Math.floor(data.xp);
@@ -171,7 +231,8 @@
 
   function save() {
     const data = {
-      v: 1,
+      v: 2,
+      lessonId: state.lessonId,
       xp: state.xp,
       naming: state.naming,
       objectives: state.objectivesMet,
@@ -285,7 +346,7 @@
       'objectives', 'badges', 'chemicals', 'sliders', 'fine', 'hint', 'hint-text',
       'counter', 'cutaway', 'cutaway-note', 'chassis', 'cell-panel', 'xp-fill',
       'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'lesson-goal',
-      'lesson-intro', 'lesson-number', 'mission-h',
+      'lesson-intro', 'lesson-number', 'mission-h', 'advance',
     ];
     for (const id of ids) el[id] = document.getElementById(id);
   }
@@ -644,6 +705,8 @@
 
     const fix = engine.suggestFix(state.construct);
     el.fix.hidden = !fix;
+
+    updateAdvance();
 
     el['naming-plain'].classList.toggle('is-on', state.naming === 'plain');
     el['naming-lab'].classList.toggle('is-on', state.naming === 'lab');
@@ -1175,7 +1238,13 @@
       });
     }
     if (outcome.passed) {
-      extra.push({ kind: 'good', mark: '★', text: 'Lesson passed. ' + LESSON.goal });
+      const next = nextLessonId();
+      extra.push({
+        kind: 'good',
+        mark: '★',
+        text: 'Lesson passed. ' + LESSON.goal +
+          (next ? ' Press Next lesson to carry on.' : ''),
+      });
     }
     for (const badge of outcome.badges) {
       extra.push({ kind: 'good', mark: '★', text: 'Badge earned, ' + badge.name + '. ' + badge.desc });
@@ -1188,6 +1257,7 @@
     renderObjectives();
     renderBadges();
     renderProgress();
+    updateAdvance();
 
     el.hint.hidden = !(state.failedRuns >= LESSON.hintAfter) || outcome.passed;
     if (!el.hint.hidden) {
@@ -1242,6 +1312,8 @@
       updateMute();
       if (!muted) audio.play('press');
     });
+
+    el.advance.addEventListener('click', advance);
   }
 
   function updateMute() {
@@ -1256,15 +1328,25 @@
     el.chassis.title = HOST.notes.join('\n');
   }
 
+  /* The mission panel's heading, goal, and intro for the lesson in play. */
+  function renderLessonHeader() {
+    el['lesson-number'].textContent = String(LESSON.id);
+    el['mission-h'].textContent = LESSON.title;
+    el['lesson-goal'].textContent = LESSON.goal;
+    el['lesson-intro'].textContent = LESSON.intro;
+  }
+
+  /* Show the Next lesson button once this lesson is passed and another is built. */
+  function updateAdvance() {
+    el.advance.hidden = !(nextLessonId() !== null && lessonPassed(state.lessonId));
+  }
+
   function init() {
     grab();
     audio.init();
     load();
 
-    el['lesson-number'].textContent = String(LESSON.id);
-    el['mission-h'].textContent = LESSON.title;
-    el['lesson-goal'].textContent = LESSON.goal;
-    el['lesson-intro'].textContent = LESSON.intro;
+    renderLessonHeader();
     renderChassis();
     updateMute();
     wire();

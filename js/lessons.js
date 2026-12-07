@@ -137,6 +137,24 @@
     }) || null;
   }
 
+  /*
+   * Every part id granted by the lessons up to and including the given one. Unlocks
+   * accumulate: reaching lesson three keeps everything lessons one and two granted.
+   * Only built lessons carry an unlocks list, so unbuilt later lessons add nothing.
+   * The order follows lesson order, then the order within each lesson's unlocks, with
+   * duplicates dropped, so a part granted twice appears once.
+   */
+  function unlockedThrough(lessonId) {
+    const out = [];
+    for (const lesson of LESSONS) {
+      if (lesson.id > lessonId) continue;
+      for (const id of lesson.unlocks || []) {
+        if (out.indexOf(id) === -1) out.push(id);
+      }
+    }
+    return out;
+  }
+
   return {
     LESSONS: LESSONS,
     LESSON_TITLES: LESSON_TITLES,
@@ -145,5 +163,6 @@
     XP_PER_OBJECTIVE: XP_PER_OBJECTIVE,
     levelFor: levelFor,
     lessonById: lessonById,
+    unlockedThrough: unlockedThrough,
   };
 });

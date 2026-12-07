@@ -210,6 +210,10 @@ ul { margin: 0; padding: 0; list-style: none; }
 .btn-run:hover { background: color-mix(in srgb, #ffffff 12%, var(--green)); }
 .btn-run.is-running { background: var(--gold); }
 
+/* Appears in the mission panel once the lesson is passed and a next one exists. */
+.btn-advance { display: block; width: 100%; margin-top: 16px; }
+.btn-advance[hidden] { display: none; }
+
 .seg {
   background: var(--panel);
   color: var(--muted);
