@@ -115,6 +115,8 @@
    */
   let LESSON = FIRST_LESSON;
   let UNLOCKED = new Set(lessons.unlockedThrough(LESSON.id));
+  let CHEMS = new Set(lessons.chemicalsThrough(LESSON.id));
+  const RUNS_KEPT = 12;
 
   const state = {
     lessonId: FIRST_LESSON.id,
@@ -127,6 +129,8 @@
     objectivesMet: Object.create(null), /* "1:glow" -> true, awarded once each */
     badges: Object.create(null),
     failedRuns: 0,
+    /* This lesson's runs, each { construct, chemicals, final }, newest last. */
+    runs: [],
     lastRun: null,
     lastValidation: null,
     running: false,
@@ -143,6 +147,11 @@
     state.lessonId = id;
     LESSON = lesson;
     UNLOCKED = new Set(lessons.unlockedThrough(id));
+    CHEMS = new Set(lessons.chemicalsThrough(id));
+    /* A chemical this lesson has not granted is never left switched on. */
+    for (const chem of Object.keys(state.chemicals)) {
+      if (!CHEMS.has(chem)) state.chemicals[chem] = 0;
+    }
     return true;
   }
 
@@ -169,6 +178,8 @@
     state.selected = null;
     state.history = [];
     state.failedRuns = 0; /* hints count failures on the current lesson only */
+    state.runs = [];
+    for (const chem of Object.keys(state.chemicals)) state.chemicals[chem] = 0;
     state.lastRun = null;
     state.lastValidation = null;
     save();
@@ -221,6 +232,12 @@
     if (typeof data.failedRuns === 'number' && data.failedRuns >= 0) {
       state.failedRuns = Math.floor(data.failedRuns);
     }
+    if (Array.isArray(data.runs)) {
+      state.runs = data.runs.filter(function (run) {
+        return run && Array.isArray(run.construct) && run.final && typeof run.final === 'object' &&
+          run.chemicals && typeof run.chemicals === 'object';
+      }).slice(-RUNS_KEPT);
+    }
     if (Array.isArray(data.construct)) {
       const kept = data.construct.filter(function (id) {
         return typeof id === 'string' && getPart(id) && UNLOCKED.has(id);
@@ -238,6 +255,7 @@
       objectives: state.objectivesMet,
       badges: state.badges,
       failedRuns: state.failedRuns,
+      runs: state.runs,
       construct: state.construct,
     };
     try {
@@ -526,6 +544,8 @@
     return {
       result: result,
       validation: validation,
+      construct: state.construct.slice(),
+      runs: state.runs,
       onAbove: CONSTANTS.onAbove,
       offBelow: CONSTANTS.offBelow,
     };
@@ -624,9 +644,35 @@
       const chem = INDUCERS[id];
       const on = state.chemicals[id] > 0;
 
+      /* A chemical no lesson so far has granted shows with a padlock, like a part. */
+      if (!CHEMS.has(id)) {
+        const lessonId = lessons.chemicalLesson(id) || chem.unlockedIn;
+        const title = lessons.LESSON_TITLES[lessonId] || 'a later lesson';
+        const locked = document.createElement('button');
+        locked.type = 'button';
+        locked.className = 'chem';
+        locked.disabled = true;
+        const lockLed = document.createElement('span');
+        lockLed.className = 'chem-led';
+        lockLed.setAttribute('aria-hidden', 'true');
+        const lockLabel = document.createElement('span');
+        lockLabel.textContent = chem.plain;
+        const lockUnit = document.createElement('span');
+        lockUnit.className = 'chem-unit';
+        lockUnit.textContent = 'locked';
+        locked.appendChild(lockLed);
+        locked.appendChild(lockLabel);
+        locked.appendChild(lockUnit);
+        locked.title = 'Locked. Unlocks in lesson ' + lessonId + ', ' + title + '.';
+        locked.setAttribute('aria-label', chem.plain + '. ' + locked.title);
+        host.appendChild(locked);
+        continue;
+      }
+
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'chem';
+      button.dataset.chem = id;
       button.setAttribute('aria-pressed', on ? 'true' : 'false');
       const led = document.createElement('span');
       led.className = 'chem-led';
@@ -668,7 +714,7 @@
         sliderLabel.textContent =
           chem.plain + ', ' + state.chemicals[id].toFixed(2) + ' ' + chem.unit;
         state.lastRun = null;
-        const target = host.querySelectorAll('.chem')[shown.indexOf(id)];
+        const target = host.querySelector('.chem[data-chem="' + id + '"]');
         if (target) {
           target.setAttribute('aria-pressed', state.chemicals[id] > 0 ? 'true' : 'false');
           target.querySelector('.chem-unit').textContent =
@@ -1165,17 +1211,24 @@
     let gained = 0;
     const earned = [];
 
-    let allMet = true;
+    /*
+     * Objectives are awarded one by one and kept, because some cannot all hold in one
+     * run: a switch is dark on one run and lit on the next. The lesson counts as passed
+     * on a run that finishes the set, or on any run that meets every one at once.
+     */
+    const wasPassed = lessonPassed(LESSON.id);
+    let allNow = true;
     for (const objective of LESSON.objectives) {
       const key = LESSON.id + ':' + objective.id;
       const met = objective.check(ctx);
-      if (!met) allMet = false;
+      if (!met) allNow = false;
       if (met && !state.objectivesMet[key]) {
         state.objectivesMet[key] = true;
         state.xp += lessons.XP_PER_OBJECTIVE;
         gained += lessons.XP_PER_OBJECTIVE;
       }
     }
+    const allMet = allNow || (!wasPassed && lessonPassed(LESSON.id));
 
     ctx.lessonPassed = allMet;
     for (const badge of lessons.BADGES) {
@@ -1187,9 +1240,11 @@
       }
     }
 
-    if (!allMet) state.failedRuns += 1;
+    /* A run that earned something was progress, so it does not count towards a hint. */
+    if (!allMet && !gained) state.failedRuns += 1;
     save();
-    return { gained: gained, badges: earned, passed: allMet };
+    const nudge = LESSON.nudge && !allMet ? LESSON.nudge(ctx) : null;
+    return { gained: gained, badges: earned, passed: allMet, nudge: nudge };
   }
 
   function run() {
@@ -1201,7 +1256,14 @@
 
     let result = null;
     if (validation.ok && state.construct.length) {
-      result = engine.simulate(state.construct, { chemicals: state.chemicals });
+      /* A copy of the chemicals, so changing them later does not rewrite this run. */
+      result = engine.simulate(state.construct, { chemicals: Object.assign({}, state.chemicals) });
+      state.runs.push({
+        construct: state.construct.slice(),
+        chemicals: Object.assign({}, state.chemicals),
+        final: Object.assign({}, result.final),
+      });
+      if (state.runs.length > RUNS_KEPT) state.runs.splice(0, state.runs.length - RUNS_KEPT);
     }
     state.lastRun = result;
 
@@ -1245,6 +1307,9 @@
         text: 'Lesson passed. ' + LESSON.goal +
           (next ? ' Press Next lesson to carry on.' : ''),
       });
+    }
+    if (outcome.nudge) {
+      extra.push({ kind: 'warning', mark: '→', text: outcome.nudge });
     }
     for (const badge of outcome.badges) {
       extra.push({ kind: 'good', mark: '★', text: 'Badge earned, ' + badge.name + '. ' + badge.desc });

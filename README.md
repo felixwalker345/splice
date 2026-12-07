@@ -38,6 +38,8 @@ js/lessons.js       lesson definitions and the gamification config
 js/app.js           everything that touches the DOM
 js/audio.js         sound effects, the generated music bed, and their toggles
 test/engine.test.mjs
+test/lessons.test.mjs
+test/music.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
@@ -246,8 +248,25 @@ will.
 A new part needs no new glyph. Glyphs are chosen by `type`, so the four SBOL shapes
 cover every part there will ever be.
 
+## The lessons
+
+1. **Make it glow.** Promoter, ribosome entry site, GFP, terminator. Pass with green
+   glow above 300 AU and no errors.
+2. **Switch it on.** Unlocks pLac, the medium entry site B0032, the LacI gene, and the
+   IPTG chemical. The host's own LacI holds pLac shut, so the job is a construct that
+   is dark (below 100 AU) with no IPTG and lit (above 300 AU) with it. The third
+   objective checks the two runs used the same construct, so swapping a weak promoter
+   for a strong one between runs does not count. Two traps are deliberate and the
+   hints name them: B0032 lands at 281 AU with IPTG, just short, and expressing extra
+   LacI swamps the IPTG, so the switch never opens.
+
+Objectives are awarded one at a time and kept, because a switch cannot be dark and
+lit in the same run. A lesson can also declare a `nudge`, one line after each run
+saying what to try next, and a `chemicals` list; chemicals no lesson has granted yet
+show with a padlock, like parts.
+
 ## What this pass does not do
 
-Deliberately not built: lesson two, nested custom blocks, the aTc switch in the
+Deliberately not built: lessons three and four, nested custom blocks, the aTc switch in the
 interface, burden visualisation, cell division, the chart toggle, star scoring, and SBML
 or GenBank export. Where it cost nothing, the data model makes room for them.

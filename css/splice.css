@@ -458,6 +458,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .chem[aria-pressed="true"] .chem-led { background: var(--cyan); }
 .chem-unit { margin-left: auto; color: var(--muted); font-size: 14px; }
+.chem:disabled { cursor: not-allowed; opacity: 0.55; }
 
 .fine { margin-top: 8px; }
 .fine summary { cursor: pointer; color: var(--muted); font-size: 15px; }

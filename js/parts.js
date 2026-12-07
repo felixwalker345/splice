@@ -55,17 +55,17 @@
     IPTG: Object.freeze({
       id: 'IPTG', plain: 'IPTG', lab: 'IPTG', unit: 'mM', kind: 'derepressor',
       blocker: 'LacI', Ki: 0.10, onValue: 1.0, max: 2.0, step: 0.05,
-      desc: 'Pulls the LacI blocker off an IPTG switch.', shown: true,
+      desc: 'Pulls the LacI blocker off an IPTG switch.', unlockedIn: 2, shown: true,
     }),
     aTc: Object.freeze({
       id: 'aTc', plain: 'aTc', lab: 'aTc', unit: 'ug/mL', kind: 'derepressor',
       blocker: 'TetR', Ki: 0.05, onValue: 0.5, max: 1.0, step: 0.05,
-      desc: 'Pulls the TetR blocker off an aTc switch.', shown: false,
+      desc: 'Pulls the TetR blocker off an aTc switch.', unlockedIn: 4, shown: false,
     }),
     arabinose: Object.freeze({
       id: 'arabinose', plain: 'Sugar', lab: 'arabinose', unit: '% w/v', kind: 'activator',
       onValue: 0.5, max: 1.0, step: 0.05,
-      desc: 'Switches a sugar promoter on, working through AraC.', shown: true,
+      desc: 'Switches a sugar promoter on, working through AraC.', unlockedIn: 3, shown: true,
     }),
   });
 

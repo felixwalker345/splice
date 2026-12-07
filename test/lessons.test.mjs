@@ -166,3 +166,97 @@ test('unlockedThrough never returns a duplicate', () => {
   const unlocked = lessons.unlockedThrough(99);
   assert.equal(new Set(unlocked).size, unlocked.length);
 });
+
+/* ------------------------------------------------------------ lesson two */
+
+const engine = (await import('../js/engine.js')).default;
+
+/* Run a construct through the real engine and return a context as app.js builds it. */
+function runCtx(construct, iptg, runs) {
+  const chemicals = { IPTG: iptg };
+  const result = engine.simulate(construct, { chemicals: chemicals });
+  return ctx({
+    result: result,
+    construct: construct.slice(),
+    runs: runs || [],
+  });
+}
+
+function asRun(c) {
+  return { construct: c.construct, chemicals: c.result.chemicals, final: c.result.final };
+}
+
+const SWITCH = ['pLac', 'B0034', 'GFP', 'B0015'];
+
+test('lesson two is built, and grants the IPTG switch, its blocker, and IPTG', () => {
+  const two = lessons.lessonById(2);
+  assert.ok(two, 'lesson two should exist');
+  assert.equal(two.title, 'Switch it on');
+  for (const id of ['pLac', 'B0032', 'LacI']) {
+    assert.ok(lessons.unlockedThrough(2).includes(id), id + ' should unlock in lesson 2');
+  }
+  assert.deepEqual(lessons.chemicalsThrough(1), []);
+  assert.deepEqual(lessons.chemicalsThrough(2), ['IPTG']);
+  assert.equal(lessons.chemicalLesson('IPTG'), 2);
+});
+
+test('every lesson seed uses only parts that lesson has unlocked', () => {
+  for (const lesson of lessons.LESSONS) {
+    const unlocked = lessons.unlockedThrough(lesson.id);
+    for (const id of lesson.seed) {
+      assert.ok(unlocked.includes(id), id + ' in the seed of lesson ' + lesson.id);
+    }
+  }
+});
+
+test('the IPTG switch is dark without IPTG and lit with it', () => {
+  const dark = runCtx(SWITCH, 0);
+  const lit = runCtx(SWITCH, 1.0);
+  assert.equal(objective(2, 'dark').check(dark), true);
+  assert.equal(objective(2, 'lit').check(dark), false);
+  assert.equal(objective(2, 'lit').check(lit), true);
+  assert.equal(objective(2, 'dark').check(lit), false);
+});
+
+test('running the same construct both ways meets the switch objective', () => {
+  const first = runCtx(SWITCH, 0);
+  assert.equal(objective(2, 'switch').check(first), false);
+  const second = runCtx(SWITCH, 1.0, [asRun(first)]);
+  assert.equal(objective(2, 'switch').check(second), true);
+});
+
+test('swapping parts between the dark run and the lit run does not count', () => {
+  /* A weak always-on starter is dark; a strong one is lit with IPTG in. Not a switch. */
+  const weak = runCtx(['J23117', 'B0031', 'GFP', 'B0015'], 0);
+  assert.equal(objective(2, 'dark').check(weak), true);
+  const strong = runCtx(['J23119', 'B0034', 'GFP', 'B0015'], 1.0, [asRun(weak)]);
+  assert.equal(objective(2, 'lit').check(strong), true);
+  assert.equal(objective(2, 'switch').check(strong), false);
+});
+
+test('an always-on starter never counts as dark', () => {
+  const c = runCtx(['J23119', 'B0034', 'GFP', 'B0015'], 0);
+  assert.equal(objective(2, 'dark').check(c), false);
+  assert.match(lessons.lessonById(2).nudge(c), /nothing is switching it/);
+});
+
+test('a construct with no green glow is not dark, it is empty', () => {
+  const c = runCtx(['pLac', 'B0034', 'LacI', 'B0015'], 0);
+  assert.equal(objective(2, 'dark').check(c), false);
+});
+
+test('the medium start block lands just short of lit, as the hint says', () => {
+  const c = runCtx(['pLac', 'B0032', 'GFP', 'B0015'], 1.0);
+  assert.equal(objective(2, 'lit').check(c), false);
+  assert.match(lessons.lessonById(2).nudge(c), /still under/);
+});
+
+test('the lesson two nudge says what to do next after each half', () => {
+  const two = lessons.lessonById(2);
+  const dark = runCtx(SWITCH, 0);
+  assert.match(two.nudge(dark), /press IPTG/);
+  const lit = runCtx(SWITCH, 1.0);
+  assert.match(two.nudge(lit), /take the IPTG away/);
+  const done = runCtx(SWITCH, 1.0, [asRun(dark)]);
+  assert.equal(two.nudge(done), null);
+});
