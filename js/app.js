@@ -345,8 +345,8 @@
       'palette', 'strip', 'strip-empty', 'run', 'undo', 'fix', 'clear', 'messages',
       'objectives', 'badges', 'chemicals', 'sliders', 'fine', 'hint', 'hint-text',
       'counter', 'cutaway', 'cutaway-note', 'chassis', 'cell-panel', 'xp-fill',
-      'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'lesson-goal',
-      'lesson-intro', 'lesson-number', 'mission-h', 'advance',
+      'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'music',
+      'lesson-goal', 'lesson-intro', 'lesson-number', 'mission-h', 'advance',
     ];
     for (const id of ids) el[id] = document.getElementById(id);
   }
@@ -1314,6 +1314,11 @@
     });
 
     el.advance.addEventListener('click', advance);
+
+    el.music.addEventListener('click', function () {
+      audio.toggleMusic();
+      updateMusic();
+    });
   }
 
   function updateMute() {
@@ -1321,6 +1326,28 @@
     el.mute.setAttribute('aria-pressed', muted ? 'false' : 'true');
     el.mute.textContent = muted ? '♪ Sound off' : '♪ Sound on';
     el.mute.title = muted ? 'Turn sound on' : 'Turn sound off';
+  }
+
+  function updateMusic() {
+    const on = audio.isMusicOn();
+    el.music.setAttribute('aria-pressed', on ? 'true' : 'false');
+    el.music.textContent = on ? '♫ Music on' : '♫ Music off';
+    el.music.title = on ? 'Turn the background music off' : 'Turn the background music on';
+  }
+
+  /*
+   * A browser will not start audio before a gesture, so music saved as on from a past
+   * visit cannot play at load. Arm a one-time listener that starts it at the first
+   * click or key, then updates the button to match.
+   */
+  function armMusicResume() {
+    if (!audio.isMusicOn()) return;
+    const go = function () {
+      audio.startMusic();
+      updateMusic();
+    };
+    globalThis.addEventListener('pointerdown', go, { once: true });
+    globalThis.addEventListener('keydown', go, { once: true });
   }
 
   function renderChassis() {
@@ -1349,6 +1376,8 @@
     renderLessonHeader();
     renderChassis();
     updateMute();
+    updateMusic();
+    armMusicResume();
     wire();
     render();
   }

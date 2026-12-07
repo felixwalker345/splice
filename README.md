@@ -36,7 +36,7 @@ js/parts.js         the parts library, as plain data
 js/engine.js        parse, validate, simulate. Pure functions
 js/lessons.js       lesson definitions and the gamification config
 js/app.js           everything that touches the DOM
-js/audio.js         sound, and the mute toggle
+js/audio.js         sound effects, the generated music bed, and their toggles
 test/engine.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites

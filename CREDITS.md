@@ -112,6 +112,18 @@ hard gain envelopes. There are five: part placed, button pressed, part removed, 
 and a four note success fanfare. Square waves suit a pixel art arcade look, and nothing
 needs to be downloaded or licensed. `assets/sfx/` therefore holds no audio files.
 
+### Background music: generated, not a track on disk
+
+No free-to-use track could be fetched or its licence read in the environment this was
+built in, the same wall the sound packs above hit. Rather than name a track that could
+not be verified, the background music is **generated in the browser by `js/audio.js`**,
+the same way as the effects: a quiet four chord loop (vi–IV–I–V in A minor) with a bass
+note, a soft held pad, and a gentle arpeggio, all square waves run through one low-pass
+filter and a small lookahead scheduler so the loop never seams. It is original to this
+project, so it carries the same terms as the rest of the repository and needs no licence
+and no download. It has its own toggle, separate from the effects, and is off until
+asked for. `assets/sfx/` still holds no audio files.
+
 ### Font: monogram by datagoblin, not bundled
 
 The font's page at <https://datagoblin.itch.io/monogram> states its licence as **Creative
@@ -135,4 +147,4 @@ needed. Until then the browser logs one harmless 404 for the missing file.
 | Kenney Pixel UI Pack | CC0 | Not read, site returned 403 | No |
 | Kenney Interface Sounds | CC0 | Not read, site returned 403 | No |
 | Kenney Digital Audio | CC0 | Not read, site returned 403 | No |
-| Sprites and sounds | Same terms as this repository | Written for this project | Yes |
+| Sprites, sounds, and music | Same terms as this repository | Written for this project | Yes |
