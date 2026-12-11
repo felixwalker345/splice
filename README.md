@@ -439,6 +439,35 @@ of promoter strength times entry site strength. The meter under the construct sh
 against the limit of 2.0, with a notch at par for the third star, and it updates as
 parts are placed rather than only after a run.
 
+<<<<<<< HEAD
+## The map, the chapters, and the sandbox
+
+The game opens on the map rather than on a level. Every level is a node showing its
+number, its title and the stars it is holding, and the map is drawn from the lesson
+data, so a level added to `js/lessons.js` appears there with no further work.
+
+- **Chapter one, Learning to splice.** The five lessons. Each one opens when the one
+  before it is passed.
+- **Chapter two, Harder problems.** Five challenge levels, open together once eight
+  stars are held across chapter one. They unlock no new parts, because the lessons
+  granted them all, and they carry no teaching: a goal, a hint ladder, and a target
+  that is usually a band rather than a threshold. Every one was checked against the
+  simulator before it was written, and `test/chapter-two.test.mjs` keeps it that way.
+- **The sandbox** opens once chapter one is finished. Every part, every chemical, the
+  fine control open, nothing marked. It keeps its own construct, so the campaign and
+  the sandbox never overwrite each other.
+
+Levels six to ten are, in order: land the glow in a band; one bright colour and one
+faint; a light either chemical can switch on; a colour per chemical; and dialling a
+dose until the glow sits just over the line.
+
+## What this pass does not do
+
+Deliberately not built yet: logic gates across more than two inputs, terminator readthrough (B0010 and the weak
+terminator are held out of the interface until the model reads `readthrough`), nested
+custom blocks, cell division, the chart toggle, and SBML or GenBank export. Where it
+cost nothing, the data model makes room for them.
+=======
 ## What this pass does not do
 
 Deliberately not built yet: the sandbox mode with every BioBrick and no objective,
@@ -446,3 +475,4 @@ logic gates across more than two inputs, a lesson built around readthrough (the 
 reads it and lesson five grants the weak terminator, but no lesson asks for it yet),
 nested custom blocks, cell division, the chart toggle, and SBML or GenBank export.
 Where it cost nothing, the data model makes room for them.
+>>>>>>> origin/main
