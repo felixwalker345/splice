@@ -112,6 +112,23 @@ hard gain envelopes. There are five: part placed, button pressed, part removed, 
 and a four note success fanfare. Square waves suit a pixel art arcade look, and nothing
 needs to be downloaded or licensed. `assets/sfx/` therefore holds no audio files.
 
+### Background music: generated, not a track on disk
+
+No free-to-use track could be fetched or its licence read in the environment this was
+built in, the same wall the sound packs above hit. Rather than name a track that could
+not be verified, the background music is **composed in the browser by `js/audio.js`**.
+It is not a loop. A small composer writes a whole song at a time, two to three
+minutes long, then writes a different one: each song has its own key, mode, tempo,
+swing, and instrument sounds (pulse, square, triangle, and filtered saw waves, plus
+noise drums), and a form such as intro, verse, chorus, verse, chorus, bridge, chorus,
+outro. Verses, choruses, and bridges each get their own chords, melody, bass line,
+arpeggio, and groove; a returning section is varied, and the last chorus usually lifts
+a whole step. `test/music.test.mjs` holds it to that: almost every bar in a song is
+different, and no four bar stretch comes round more than twice. It is original to this
+project, so it carries the same terms as the rest of the repository and needs no
+licence and no download. It has its own toggle, separate from the effects, and is off
+until asked for. `assets/sfx/` still holds no audio files.
+
 ### Font: monogram by datagoblin, not bundled
 
 The font's page at <https://datagoblin.itch.io/monogram> states its licence as **Creative
@@ -135,4 +152,4 @@ needed. Until then the browser logs one harmless 404 for the missing file.
 | Kenney Pixel UI Pack | CC0 | Not read, site returned 403 | No |
 | Kenney Interface Sounds | CC0 | Not read, site returned 403 | No |
 | Kenney Digital Audio | CC0 | Not read, site returned 403 | No |
-| Sprites and sounds | Same terms as this repository | Written for this project | Yes |
+| Sprites, sounds, and music | Same terms as this repository | Written for this project | Yes |

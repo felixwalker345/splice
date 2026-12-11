@@ -25,7 +25,8 @@
     1: 'Make it glow',
     2: 'Switch it on',
     3: 'Two colours',
-    4: 'Build a feedback loop',
+    4: 'Switch on with sugar',
+    5: 'Make your own blocker',
   });
 
   const LESSONS = Object.freeze([
@@ -40,6 +41,8 @@
       unlocks: Object.freeze([
         'J23119', 'J23106', 'J23117', 'B0034', 'B0031', 'GFP', 'B0015',
       ]),
+      /* Chemicals this lesson grants. The rest show with a padlock. */
+      chemicals: Object.freeze([]),
       /* The construct the canvas opens with, so the screen is never empty. */
       seed: Object.freeze(['J23119']),
       hintAfter: 3,
@@ -73,9 +76,249 @@
         }),
       ]),
     }),
+
+    Object.freeze({
+      id: 2,
+      title: LESSON_TITLES[2],
+      goal: 'Build a green glow you can switch on with IPTG.',
+      intro:
+        'This cell already makes a blocker called LacI. It sits on the IPTG switch and ' +
+        'holds it shut. IPTG pulls the blocker off. Make the cell stay dark with no ' +
+        'IPTG, then glow when you add it, without changing the construct.',
+      unlocks: Object.freeze(['pLac', 'B0032', 'LacI']),
+      chemicals: Object.freeze(['IPTG']),
+      /* Last lesson's answer, so the job is to make it switchable. */
+      seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015']),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'An always-on starter cannot be switched off. Swap it for Switch, needs IPTG (pLac).',
+        'Run once with IPTG off, then press IPTG and run the very same construct again.',
+        'If it is too dim with IPTG, use the strong Start here block, B0034. The medium one lands just short.',
+        'Adding your own LacI blocker piles on more blocker than IPTG can pull off. Leave it out.',
+      ]),
+      objectives: switchObjectives('GFP', 'IPTG', 'green glow', 'IPTG'),
+      nudge: switchNudge('GFP', 'IPTG', 'IPTG', {
+        none: 'Nothing here makes Green glow yet.',
+        alwaysOn: 'It glows with no IPTG at all, so nothing is switching it. Start with the IPTG switch instead.',
+      }),
+    }),
+
+    Object.freeze({
+      id: 3,
+      title: LESSON_TITLES[3],
+      goal: 'Build one cell that glows green and red at the same time.',
+      intro:
+        'A cell can run more than one thing at once. Add a second gene for Red glow, ' +
+        'either after the first with its own Start here block, or in a whole second ' +
+        'stretch with its own promoter. Get both colours above 300 AU.',
+      unlocks: Object.freeze(['RFP']),
+      chemicals: Object.freeze([]),
+      /* Last lesson's green glow, so the job is to add red to it. */
+      seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015']),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Two ways work. Add a Start here block then Red glow before the Stop here, or add a whole new promoter, Start here, Red glow, Stop here after it.',
+        'Each gene needs its own Start here block in front of it. Two genes cannot share one.',
+        'Use the strong starters and strong Start here blocks, so both colours clear 300 AU.',
+      ]),
+      objectives: Object.freeze([
+        reporterObjective('green', 'GFP', 'Green glow above 300 AU'),
+        reporterObjective('red', 'RFP', 'Red glow above 300 AU'),
+        Object.freeze({
+          id: 'clean',
+          text: 'No errors',
+          check: function (ctx) { return ctx.validation.errors.length === 0; },
+          progress: function (ctx) {
+            const n = ctx.validation.errors.length;
+            return n === 0 ? 'none' : n === 1 ? '1 to fix' : n + ' to fix';
+          },
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const g = r.final.GFP, red = r.final.RFP;
+        if (g === undefined && red === undefined) return 'Nothing glows yet. Start from a green glow and add red.';
+        if (g !== undefined && red === undefined) return 'Green is covered. Now add Red glow, with its own Start here block.';
+        if (red !== undefined && g === undefined) return 'Red is covered. Now bring the green back too.';
+        if (g <= ctx.onAbove || red <= ctx.onAbove) return 'Both are present but one is dim. Give each a strong Start here block.';
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 4,
+      title: LESSON_TITLES[4],
+      goal: 'Build a green glow you can switch on by adding sugar.',
+      intro:
+        'The IPTG switch was held shut by a blocker you pulled off. The sugar switch ' +
+        'works the other way round: it stays shut until sugar arrives and switches it ' +
+        'on. Make the cell dark with no sugar, then glow once you add it.',
+      unlocks: Object.freeze(['pBAD']),
+      chemicals: Object.freeze(['arabinose']),
+      seed: Object.freeze(['pBAD', 'B0034', 'GFP', 'B0015']),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'The sugar switch is pBAD, Switch, needs sugar. Run it once with sugar off, then press Sugar and run again.',
+        'If it is too dim with sugar, use the strong Start here block, B0034. The medium one lands just short.',
+        'An always-on starter ignores the sugar. Only the sugar switch responds to it.',
+      ]),
+      objectives: switchObjectives('GFP', 'arabinose', 'green glow', 'sugar'),
+      nudge: switchNudge('GFP', 'arabinose', 'sugar', {
+        none: 'Nothing here makes Green glow yet.',
+        alwaysOn: 'It glows with no sugar at all, so the sugar is not what turns it on. Start with the sugar switch instead.',
+      }),
+    }),
+
+    Object.freeze({
+      id: 5,
+      title: LESSON_TITLES[5],
+      goal: 'Shut the aTc switch with a blocker you make yourself, then open it with aTc.',
+      intro:
+        'This cell makes no blocker for the aTc switch, so that switch starts wide ' +
+        'open and glows on its own. To control it, make the blocker yourself from a ' +
+        'second stretch of DNA. Keep it dark with no aTc, then glow once you add aTc.',
+      unlocks: Object.freeze(['pTet', 'TetR']),
+      chemicals: Object.freeze(['aTc']),
+      /* The aTc switch, glowing on its own, so its default-on behaviour is visible. */
+      seed: Object.freeze(['pTet', 'B0034', 'GFP', 'B0015']),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Add a second stretch that makes the TetR blocker: a promoter, a Start here block, Blocker: aTc switch, a Stop here block.',
+        'Run with aTc off first. If it still glows, nothing is blocking it yet.',
+        'Make only a little blocker. A strong starter and strong Start here block pile on so much TetR that aTc cannot pull it off. Use the weak ones for the blocker.',
+        'Leave the aTc switch itself on a strong Start here block, so it glows brightly once aTc frees it.',
+      ]),
+      objectives: switchObjectives('GFP', 'aTc', 'green glow', 'aTc'),
+      nudge: switchNudge('GFP', 'aTc', 'aTc', {
+        none: 'Nothing here makes Green glow yet. Keep the aTc switch driving it.',
+        alwaysOn: 'It glows with no aTc, so nothing is blocking it. Add a stretch that makes the TetR blocker.',
+        stuck: 'aTc is in, but the glow is still low. You may be making too much blocker: drive TetR with the weak starter and weak Start here block.',
+      }),
+    }),
   ]);
 
-  /* ----------------------------------------------------------- gamification */
+  /* ----------------------------------------- switch lessons, shared checks
+
+   Lessons two, four, and five all build a switch: a reporter that reads off without a
+   chemical and on with it. They share these checks, so each lesson only names its
+   reporter and its chemical. A run carries the construct and chemicals it used, so a
+   switch counts only when one unchanged construct was run both ways.
+  */
+
+  function reporterLevel(run, name) {
+    return run && run.final ? run.final[name] : undefined;
+  }
+
+  function chemLevel(run, id) {
+    return (run && run.chemicals && run.chemicals[id]) || 0;
+  }
+
+  function darkFor(run, ctx, name, chemId) {
+    const v = reporterLevel(run, name);
+    return v !== undefined && chemLevel(run, chemId) <= 0 && v < ctx.offBelow;
+  }
+
+  function litFor(run, ctx, name, chemId) {
+    const v = reporterLevel(run, name);
+    return v !== undefined && chemLevel(run, chemId) > 0 && v > ctx.onAbove;
+  }
+
+  function switchedFor(ctx, name, chemId) {
+    if (!ctx.result || !ctx.construct) return false;
+    const key = ctx.construct.join(',');
+    const same = (ctx.runs || []).filter(function (run) {
+      return run.construct && run.construct.join(',') === key;
+    });
+    same.push(ctx.result);
+    const dark = same.some(function (run) { return darkFor(run, ctx, name, chemId); });
+    const lit = same.some(function (run) { return litFor(run, ctx, name, chemId); });
+    return dark && lit;
+  }
+
+  /* The three objectives of a switch lesson: dark, lit, and both from one construct. */
+  function switchObjectives(name, chemId, reporterPlain, chemPlain) {
+    return Object.freeze([
+      Object.freeze({
+        id: 'dark',
+        text: 'Dark with no ' + chemPlain + ', ' + reporterPlain + ' below 100 AU',
+        check: function (ctx) { return darkFor(ctx.result, ctx, name, chemId); },
+        progress: function (ctx) {
+          if (reporterLevel(ctx.result, name) === undefined) return null;
+          if (chemLevel(ctx.result, chemId) > 0) return null;
+          return Math.round(reporterLevel(ctx.result, name)) + ' AU';
+        },
+      }),
+      Object.freeze({
+        id: 'lit',
+        text: 'Glows with ' + chemPlain + ', above 300 AU',
+        check: function (ctx) { return litFor(ctx.result, ctx, name, chemId); },
+        progress: function (ctx) {
+          if (reporterLevel(ctx.result, name) === undefined) return null;
+          if (chemLevel(ctx.result, chemId) <= 0) return null;
+          return Math.round(reporterLevel(ctx.result, name)) + ' AU';
+        },
+      }),
+      Object.freeze({
+        id: 'switch',
+        text: 'Both from the same construct',
+        check: function (ctx) { return switchedFor(ctx, name, chemId); },
+        progress: function (ctx) {
+          if (!ctx.result) return null;
+          return switchedFor(ctx, name, chemId) ? 'it switches' : null;
+        },
+      }),
+    ]);
+  }
+
+  /*
+   * The line shown after a run that has not finished the switch yet. opts names the
+   * two lesson-specific lines: none, when the reporter is not made at all, and
+   * alwaysOn, when it glows with no chemical. opts.stuck overrides the default line
+   * for a chemical that is in but has not lifted the reporter over the line.
+   */
+  function switchNudge(name, chemId, chemPlain, opts) {
+    return function (ctx) {
+      const r = ctx.result;
+      if (!r) return null;
+      if (switchedFor(ctx, name, chemId)) return null;
+      if (reporterLevel(r, name) === undefined) return opts.none;
+      const c = chemLevel(r, chemId);
+      const v = reporterLevel(r, name);
+      if (c <= 0 && v >= ctx.offBelow) return opts.alwaysOn;
+      if (darkFor(r, ctx, name, chemId)) {
+        return 'Dark with no ' + chemPlain + ', as it should be. Now press ' + chemPlain +
+          ' and run this same construct again.';
+      }
+      if (litFor(r, ctx, name, chemId)) {
+        return 'It glows with ' + chemPlain + '. Now take the ' + chemPlain +
+          ' away and run this same construct: a switch has to turn off too.';
+      }
+      if (c > 0) {
+        return opts.stuck ||
+          (chemPlain + ' is in, but the glow is still under ' + ctx.onAbove +
+            ' AU. Something is holding it back.');
+      }
+      return null;
+    };
+  }
+
+  /* A plain threshold objective: a named reporter over the ON line. */
+  function reporterObjective(id, name, text) {
+    return Object.freeze({
+      id: id,
+      text: text,
+      check: function (ctx) {
+        return !!ctx.result && (reporterLevel(ctx.result, name) || 0) > ctx.onAbove;
+      },
+      progress: function (ctx) {
+        if (reporterLevel(ctx.result, name) === undefined) return null;
+        return Math.round(reporterLevel(ctx.result, name)) + ' AU';
+      },
+    });
+  }
+
+    /* ----------------------------------------------------------- gamification */
 
   const XP_PER_OBJECTIVE = 50;
 
@@ -87,6 +330,17 @@
       desc: 'Green glow passed 300 AU for the first time.',
       check: function (ctx) {
         return !!ctx.result && (ctx.result.final.GFP || 0) > ctx.onAbove;
+      },
+    }),
+    Object.freeze({
+      id: 'full-spectrum',
+      name: 'Full Spectrum',
+      xp: 25,
+      desc: 'Green and red both glowed at once.',
+      check: function (ctx) {
+        return !!ctx.result &&
+          (ctx.result.final.GFP || 0) > ctx.onAbove &&
+          (ctx.result.final.RFP || 0) > ctx.onAbove;
       },
     }),
     Object.freeze({
@@ -137,6 +391,44 @@
     }) || null;
   }
 
+  /*
+   * Every part id granted by the lessons up to and including the given one. Unlocks
+   * accumulate: reaching lesson three keeps everything lessons one and two granted.
+   * Only built lessons carry an unlocks list, so unbuilt later lessons add nothing.
+   * The order follows lesson order, then the order within each lesson's unlocks, with
+   * duplicates dropped, so a part granted twice appears once.
+   */
+  function unlockedThrough(lessonId) {
+    const out = [];
+    for (const lesson of LESSONS) {
+      if (lesson.id > lessonId) continue;
+      for (const id of lesson.unlocks || []) {
+        if (out.indexOf(id) === -1) out.push(id);
+      }
+    }
+    return out;
+  }
+
+  /* Every chemical granted by the lessons up to and including the given one. */
+  function chemicalsThrough(lessonId) {
+    const out = [];
+    for (const lesson of LESSONS) {
+      if (lesson.id > lessonId) continue;
+      for (const id of lesson.chemicals || []) {
+        if (out.indexOf(id) === -1) out.push(id);
+      }
+    }
+    return out;
+  }
+
+  /* The lesson that grants a chemical, or null when no built lesson does yet. */
+  function chemicalLesson(id) {
+    for (const lesson of LESSONS) {
+      if ((lesson.chemicals || []).indexOf(id) !== -1) return lesson.id;
+    }
+    return null;
+  }
+
   return {
     LESSONS: LESSONS,
     LESSON_TITLES: LESSON_TITLES,
@@ -145,5 +437,8 @@
     XP_PER_OBJECTIVE: XP_PER_OBJECTIVE,
     levelFor: levelFor,
     lessonById: lessonById,
+    unlockedThrough: unlockedThrough,
+    chemicalsThrough: chemicalsThrough,
+    chemicalLesson: chemicalLesson,
   };
 });
