@@ -646,6 +646,28 @@ A rank reached is a rank held. A test checks the top rank asks for more than eve
 on every level, so Professor means something, but that taking every star and every
 achievement does reach it.
 
+## The chapter finales
+
+Each chapter ends in a boss: one level in three stages, opened by passing every level
+in the chapter, and sitting across the bottom of that chapter on the map.
+
+A boss's objectives are a flat list, as every level's are. The `stages` only say which
+of them belong together and in what order, and a stage is reached once every objective
+of the stage before it is met. Nothing else in the scoring, the saving or the stars had
+to change, and because an objective met is kept, each stage can want a different
+construct: clear one, tear it down, build the next.
+
+Chaos comes on when you walk in, because that is the level's own terms, and the toggle
+still works if you would rather it did not. That constrains the design: no stage is
+graded as a band, and the dark side of a gate is given room to 200 AU, because a sugar
+rush genuinely does raise a sugar switch. `test/bosses.test.mjs` plays a reference
+answer through every stage calm and under all three events, so a stage that only works
+on a calm day cannot get in.
+
+A boss grants what its chapter taught and nothing from the chapter after, which is what
+`grantsThrough` is for. Its stars are measured where every level's are, on the construct
+you end on, so the last stage is the one worth building well.
+
 ## Achievements
 
 Stars grade one level. Achievements are for everything that cuts across levels: the

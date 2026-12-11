@@ -50,9 +50,14 @@ test('the story never carries an instruction the player needs', () => {
 
 /* ------------------------------------------------------------ briefings */
 
-test('every level introduces at least one idea, and every idea exists', () => {
+test('every teaching level introduces at least one idea, and every idea exists', () => {
   for (const lesson of lessons.LESSONS) {
     const items = story.briefingsFor(lesson.id);
+    /* A boss teaches nothing new on purpose: it asks for what you already know. */
+    if (lesson.boss) {
+      assert.equal(items.length, 0, 'a boss introduces no new idea');
+      continue;
+    }
     assert.ok(items.length > 0, 'level ' + lesson.id + ' introduces something');
     for (const item of items) {
       assert.equal(typeof item.line, 'string');

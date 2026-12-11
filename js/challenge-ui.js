@@ -564,7 +564,16 @@
     });
 
     app.on('run', onRun);
-    app.on('level', function () {
+    app.on('level', function (payload) {
+      /*
+       * A level that asks for chaos gets it on arrival, because that is the level's
+       * own terms. The toggle still works: a player can turn it straight back off.
+       */
+      if (payload && payload.level && payload.level.chaos && !record.chaosOn) {
+        record.chaosOn = true;
+        save();
+        renderChaos();
+      }
       startAttempt(false);
       renderBests();
     });

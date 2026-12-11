@@ -1,0 +1,202 @@
+/*
+ * Tests for the chapter finales. Run with:  node --test
+ *
+ * A boss is one level in three stages, and every stage here is cleared by an answer
+ * that is actually built and simulated below, calm and under all three chaos events.
+ * That is the point of these tests: a boss arrives with chaos on, so a stage that only
+ * works on a calm day would be a stage nobody can finish.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import lessons from '../js/lessons.js';
+import engine from '../js/engine.js';
+import chaos from '../js/chaos.js';
+import partsModule from '../js/parts.js';
+
+const { CONSTANTS } = partsModule;
+
+/* Run a construct, and build the context the objectives are checked against. */
+function ctxFor(construct, chemicals, runs, event) {
+  const options = { chemicals: chemicals || {} };
+  if (event) options.events = chaos.simEvents(event);
+  const result = engine.simulate(construct, options);
+  const validation = engine.validate(construct, {});
+  return {
+    result: result,
+    validation: validation,
+    construct: construct.slice(),
+    runs: runs || [],
+    onAbove: CONSTANTS.onAbove,
+    offBelow: CONSTANTS.offBelow,
+    parts: construct.length,
+    burden: validation.burden,
+    lessonPassed: false,
+  };
+}
+
+function asRun(ctx) {
+  return {
+    construct: ctx.construct.slice(),
+    chemicals: Object.assign({}, ctx.result.chemicals),
+    final: Object.assign({}, ctx.result.final),
+  };
+}
+
+function objectiveOf(boss, id) {
+  return boss.objectives.find(function (o) { return o.id === id; });
+}
+
+/*
+ * Clear one stage with the answer given: a list of runs of one construct. Returns the
+ * ids met. Every run uses the same event, which is the worst a player can meet.
+ */
+function clearStage(boss, stage, construct, chemicalRuns, event) {
+  const runs = [];
+  const met = Object.create(null);
+  for (const chemicals of chemicalRuns) {
+    const ctx = ctxFor(construct, chemicals, runs.slice(), event);
+    for (const id of stage.objectives) {
+      if (objectiveOf(boss, id).check(ctx)) met[id] = true;
+    }
+    runs.push(asRun(ctx));
+  }
+  return met;
+}
+
+/* The answers below are the ones the hints point at, and only parts the boss grants. */
+const ANSWERS = {
+  101: [
+    { construct: ['J23119', 'B0034', 'GFP', 'B0015'], chemicals: [{}] },
+    { construct: ['J23119', 'B0034', 'GFP', 'B0034', 'RFP', 'B0015'], chemicals: [{}] },
+    {
+      construct: ['J23117', 'B0031', 'TetR', 'B0015', 'pTet', 'B0034', 'GFP', 'B0015'],
+      chemicals: [{}, { aTc: 0.5 }],
+    },
+  ],
+  102: [
+    {
+      construct: ['pLac', 'B0034', 'GFP', 'B0015', 'pBAD', 'B0034', 'GFP', 'B0015'],
+      chemicals: [{}, { IPTG: 0.5 }, { arabinose: 0.5 }],
+    },
+    {
+      construct: ['pLac', 'B0034', 'GFP', 'B0015', 'pBAD', 'B0034', 'RFP', 'B0015'],
+      chemicals: [{ IPTG: 0.5 }, { arabinose: 0.5 }],
+    },
+    {
+      construct: ['J23119', 'B0034', 'GFP', 'B0015'],
+      chemicals: [{}],
+    },
+  ],
+};
+
+/* ---------------------------------------------------------------- shape */
+
+test('each chapter ends in a boss, and the boss is not one of its levels', () => {
+  for (const chapter of lessons.CHAPTERS) {
+    const boss = lessons.bossOf(chapter.id);
+    assert.ok(boss, 'chapter ' + chapter.id + ' has a finale');
+    assert.ok(lessons.isBoss(boss));
+    assert.equal(chapter.levels.indexOf(boss.id), -1, 'the finale is not a level of its own chapter');
+    assert.equal(lessons.chapterOf(boss.id), null, 'and no chapter lists it among its levels');
+  }
+});
+
+test('a boss has three stages, and every stage names objectives the boss has', () => {
+  for (const chapter of lessons.CHAPTERS) {
+    const boss = lessons.bossOf(chapter.id);
+    assert.equal(boss.stages.length, 3);
+    const ids = boss.objectives.map(function (o) { return o.id; });
+    const named = [];
+    for (const stage of boss.stages) {
+      assert.ok(stage.title.length > 3, 'a stage is named');
+      assert.ok(stage.brief.length > 20, 'a stage says what it wants');
+      for (const id of stage.objectives) {
+        assert.ok(ids.includes(id), id + ' is an objective of ' + boss.id);
+        named.push(id);
+      }
+    }
+    assert.deepEqual(named.slice().sort(), ids.slice().sort(), 'every objective sits in a stage');
+  }
+});
+
+test('a boss grants only what its own chapter taught', () => {
+  const one = lessons.bossOf(1);
+  assert.equal(one.grantsThrough, 1 * 5);
+  assert.deepEqual(
+    lessons.unlockedThrough(one.grantsThrough),
+    lessons.unlockedThrough(5),
+    'the chapter one finale is held to chapter one'
+  );
+  assert.equal(lessons.bossOf(2).grantsThrough, 10);
+});
+
+test('a boss walks in with chaos on', () => {
+  for (const chapter of lessons.CHAPTERS) {
+    assert.equal(lessons.bossOf(chapter.id).chaos, true);
+  }
+});
+
+/* ------------------------------------------------------- the stage model */
+
+test('the stage is the first whose objectives are not all met', () => {
+  const boss = lessons.bossOf(1);
+  assert.equal(lessons.stageOf(boss, {}), 0);
+  assert.equal(lessons.stageOf(boss, { bright: true }), 1);
+  assert.equal(lessons.stageOf(boss, { bright: true, both: true }), 2);
+  /* Everything met leaves it on the last stage, which is where the pass happens. */
+  assert.equal(lessons.stageOf(boss, { bright: true, both: true, dark: true, lit: true }), 2);
+  /* A later stage met early does not skip the one before it. */
+  assert.equal(lessons.stageOf(boss, { both: true }), 0);
+});
+
+/* --------------------------------------------- the answers, calm and not */
+
+for (const chapter of lessons.CHAPTERS) {
+  const boss = lessons.bossOf(chapter.id);
+  const answers = ANSWERS[boss.id];
+
+  test('the chapter ' + chapter.id + ' finale can be cleared on a calm day', () => {
+    boss.stages.forEach(function (stage, i) {
+      const answer = answers[i];
+      const met = clearStage(boss, stage, answer.construct, answer.chemicals, null);
+      for (const id of stage.objectives) {
+        assert.ok(met[id], 'stage ' + (i + 1) + ' of ' + boss.id + ' meets ' + id);
+      }
+    });
+  });
+
+  for (const event of chaos.EVENTS) {
+    test('the chapter ' + chapter.id + ' finale survives the ' + event.name.toLowerCase(), () => {
+      boss.stages.forEach(function (stage, i) {
+        const answer = answers[i];
+        const met = clearStage(boss, stage, answer.construct, answer.chemicals, event);
+        for (const id of stage.objectives) {
+          assert.ok(
+            met[id],
+            'stage ' + (i + 1) + ' of ' + boss.id + ' still meets ' + id + ' under ' + event.id
+          );
+        }
+      });
+    });
+  }
+
+  test('the chapter ' + chapter.id + ' finale uses only parts it grants', () => {
+    const granted = lessons.unlockedThrough(boss.grantsThrough);
+    for (const answer of answers) {
+      for (const id of answer.construct) {
+        assert.ok(granted.includes(id), id + ' is granted by the time of boss ' + boss.id);
+      }
+    }
+  });
+
+  test('the chapter ' + chapter.id + ' finale can be three starred', () => {
+    const last = answers[answers.length - 1];
+    const ctx = ctxFor(last.construct, last.chemicals[last.chemicals.length - 1], [], null);
+    ctx.lessonPassed = true;
+    const stars = lessons.starsFor(boss, ctx);
+    for (const star of stars) {
+      assert.ok(star.met, boss.id + ' takes the ' + star.id + ' star on its own answer');
+    }
+  });
+}

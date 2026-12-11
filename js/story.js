@@ -69,6 +69,10 @@
       'the second, and neither should answer for the other.',
     10: 'The last request is the fussiest. They want the glow sitting just over the ON ' +
       'line and staying there, which means the dial is the dose rather than the parts.',
+    101: 'Everyone else has gone home and three jobs are still on the bench, with the ' +
+      'incubator playing up. Nothing new to learn here, only everything at once.',
+    102: 'The first job that comes with money attached, from a lab that has read the ' +
+      'catalogue and knows exactly what it wants. The conditions are the usual ones.',
   });
 
   /* What is said when the sandbox is opened for the first time. */

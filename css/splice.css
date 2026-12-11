@@ -1105,6 +1105,17 @@ ul { margin: 0; padding: 0; list-style: none; }
 .badges li.is-earned .badge-name { color: var(--gold); }
 .badge-desc { color: var(--muted); font-size: 13px; display: block; }
 
+/* ------------------------------------------------------------ boss stages */
+
+.stage-row { display: grid; grid-template-columns: 24px 1fr; gap: 8px; padding: 10px 0 4px; }
+.stage-name { display: block; color: var(--gold); letter-spacing: 0.04em; }
+.stage-row.is-done .stage-name { color: var(--steel); }
+.stage-brief { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+/* The finale sits across the full width of its chapter, with a word for a number. */
+.node-boss { grid-column: 1 / -1; grid-template-columns: 90px 1fr; border-color: var(--gold); }
+.node-boss .node-number { font-size: 15px; padding: 6px 0; letter-spacing: 0.08em; }
+.node-boss:disabled .node-number { color: var(--faint); }
+
 /* The board is long, so it scrolls inside its panel rather than pushing the column. */
 .achievements { max-height: 320px; overflow-y: auto; padding-right: 4px; }
 .achievements li:not(.is-earned) .badge-desc { color: var(--steel); font-style: italic; }

@@ -185,8 +185,10 @@
     if (!lesson) return false;
     state.lessonId = id;
     LESSON = lesson;
-    UNLOCKED = unlockedFor(id);
-    CHEMS = sandbox ? new Set(Object.keys(INDUCERS)) : new Set(lessons.chemicalsThrough(id));
+    /* A boss sits past its chapter's levels, and grants only what they taught. */
+    const grants = lesson.grantsThrough || id;
+    UNLOCKED = unlockedFor(sandbox ? id : grants);
+    CHEMS = sandbox ? new Set(Object.keys(INDUCERS)) : new Set(lessons.chemicalsThrough(grants));
     /* A chemical this lesson has not granted is never left switched on. */
     for (const chem of Object.keys(state.chemicals)) {
       if (!CHEMS.has(chem)) state.chemicals[chem] = 0;
@@ -198,6 +200,8 @@
   /* The next built lesson after the current one, or null when there is none yet. */
   function nextLessonId() {
     if (inSandbox()) return null;
+    /* A boss ends its chapter: the way on is back to the map. */
+    if (lessons.isBoss(LESSON)) return null;
     return lessons.lessonById(state.lessonId + 1) ? state.lessonId + 1 : null;
   }
 
@@ -238,7 +242,16 @@
   }
 
   /* A level is open once the one before it is passed, and its chapter is open. */
+  /* The boss of a chapter opens once every level in that chapter has been passed. */
+  function bossOpen(chapter) {
+    if (!chapter || !chapter.boss) return false;
+    if (!lessons.chapterOpen(chapter, state.stars)) return false;
+    return chapter.levels.every(function (id) { return lessonPassed(id); });
+  }
+
   function levelOpen(id) {
+    const boss = lessons.CHAPTERS.find(function (c) { return c.boss === id; });
+    if (boss) return bossOpen(boss);
     const chapter = lessons.chapterOf(id);
     if (!chapter) return false;
     if (!lessons.chapterOpen(chapter, state.stars)) return false;
@@ -893,22 +906,65 @@
     };
   }
 
+  /* A boss stage's heading: its number, its name and the line that sets it up. */
+  function stageRow(stage, index, done) {
+    const li = document.createElement('li');
+    li.className = done ? 'stage-row is-done' : 'stage-row';
+    const mark = document.createElement('span');
+    mark.className = 'obj-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    mark.textContent = done ? '✓' : '▸';
+    const body = document.createElement('span');
+    const name = document.createElement('span');
+    name.className = 'stage-name';
+    name.textContent = 'Stage ' + (index + 1) + '. ' + stage.title;
+    const brief = document.createElement('span');
+    brief.className = 'stage-brief';
+    brief.textContent = stage.brief;
+    body.appendChild(name);
+    body.appendChild(brief);
+    li.appendChild(mark);
+    li.appendChild(body);
+    li.setAttribute('aria-label', name.textContent + (done ? ', cleared' : '') + '. ' + stage.brief);
+    return li;
+  }
+
   function renderObjectives() {
     const host = el.objectives;
     host.textContent = '';
     const ctx = objectiveContext(state.lastRun, state.lastValidation || engine.validate(state.construct, { naming: state.naming }));
 
+    const stages = lessons.isBoss(LESSON) ? LESSON.stages : null;
+    const met = Object.create(null);
     for (const objective of LESSON.objectives) {
+      met[objective.id] = !!state.objectivesMet[LESSON.id + ':' + objective.id];
+    }
+    const stageNow = stages ? lessons.stageOf(LESSON, met) : 0;
+
+    for (const objective of LESSON.objectives) {
+      /*
+       * A boss shows the stage it is on and the ones already cleared. A stage still to
+       * come is named but not spelled out, so the gauntlet arrives a stage at a time.
+       */
+      if (stages) {
+        const index = stages.findIndex(function (stage) {
+          return stage.objectives.indexOf(objective.id) !== -1;
+        });
+        if (index > stageNow) continue;
+        if (stages[index].objectives[0] === objective.id) {
+          host.appendChild(stageRow(stages[index], index, index < stageNow));
+        }
+      }
       const key = LESSON.id + ':' + objective.id;
-      const met = !!state.objectivesMet[key];
+      const metBefore = !!state.objectivesMet[key];
       const metNow = state.lastRun ? objective.check(ctx) : false;
 
       const li = document.createElement('li');
-      if (met || metNow) li.classList.add('is-met');
+      if (metBefore || metNow) li.classList.add('is-met');
 
       const mark = document.createElement('span');
       mark.className = 'obj-mark';
-      mark.textContent = met || metNow ? '✓' : '○';
+      mark.textContent = metBefore || metNow ? '✓' : '○';
       const text = document.createElement('span');
       text.className = 'obj-text';
       text.textContent = objective.text;
@@ -922,7 +978,7 @@
       li.appendChild(value);
       li.setAttribute(
         'aria-label',
-        objective.text + (met || metNow ? ', met' : ', not met yet') +
+        objective.text + (metBefore || metNow ? ', met' : ', not met yet') +
           (progress ? ', ' + progress : '')
       );
       host.appendChild(li);
@@ -2812,6 +2868,48 @@
     }
   }
 
+  /* A chapter's finale, on the map. */
+  function bossNode(chapter, boss) {
+    const isOpen = bossOpen(chapter);
+    const held = state.stars[boss.id] || 0;
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.className = 'node node-boss';
+    if (!isOpen) node.classList.add('is-locked');
+    if (held >= lessons.STARS_PER_LESSON) node.classList.add('is-full');
+    if (boss.id === state.lessonId && state.screen === 'build' && !inCustom()) {
+      node.classList.add('is-here');
+    }
+    node.disabled = !isOpen;
+
+    const number = document.createElement('span');
+    number.className = 'node-number';
+    number.textContent = 'Finale';
+    const title = document.createElement('span');
+    title.className = 'node-title';
+    title.textContent = boss.title;
+    const goal = document.createElement('span');
+    goal.className = 'node-goal';
+    goal.textContent = isOpen
+      ? boss.goal + ' Three stages, and chaos on.'
+      : 'Pass every level in this chapter to open the finale.';
+
+    node.appendChild(number);
+    node.appendChild(title);
+    node.appendChild(goal);
+    node.appendChild(starRow(held));
+    node.setAttribute(
+      'aria-label',
+      'Chapter ' + chapter.id + ' finale, ' + boss.title + ', ' + held + ' of ' +
+        lessons.STARS_PER_LESSON + ' stars' + (isOpen ? '' : ', locked')
+    );
+    node.addEventListener('click', function () {
+      audio.play('press');
+      enterLevel(boss.id);
+    });
+    return node;
+  }
+
   function renderMap() {
     renderRankPanel();
     el['opening'].textContent = story.OPENING.lines.join(' ');
@@ -2888,6 +2986,10 @@
         });
         list.appendChild(node);
       }
+
+      /* The boss sits under its chapter's levels, wider, and opens last. */
+      const boss = lessons.bossOf(chapter.id);
+      if (boss) list.appendChild(bossNode(chapter, boss));
 
       section.appendChild(list);
       host.appendChild(section);
