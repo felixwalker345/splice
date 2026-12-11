@@ -197,7 +197,39 @@
   }
 
   function inSandbox() {
-    return state.lessonId === lessons.SANDBOX.id;
+    return state.lessonId === lessons.SANDBOX.id && !inCustom();
+  }
+
+  /*
+   * A custom level, such as the daily puzzle, is played on the bench like any level but
+   * sits outside the campaign: state.lessonId keeps the campaign level, nothing is
+   * scored or saved into the campaign, and leaving it loses nothing.
+   */
+  function inCustom() {
+    return !!(LESSON && LESSON.custom);
+  }
+
+  function enterCustom(level) {
+    if (!level || !level.custom) return;
+    stopAnimation();
+    if (inSandbox()) state.sandboxConstruct = state.construct.slice();
+    else if (!inCustom()) state.campaignConstruct = state.construct.slice();
+    LESSON = level;
+    UNLOCKED = new Set(level.unlocks || []);
+    CHEMS = new Set(level.chemicals || []);
+    for (const chem of Object.keys(state.chemicals)) state.chemicals[chem] = 0;
+    state.construct = (level.seed || []).slice();
+    state.selected = null;
+    state.insertAt = null;
+    state.history = [];
+    state.failedRuns = 0;
+    state.runs = [];
+    state.lastRun = null;
+    state.lastValidation = null;
+    emit('level', { level: LESSON });
+    renderLessonHeader();
+    showScreen('build');
+    render();
   }
 
   /* A level is open once the one before it is passed, and its chapter is open. */
@@ -325,6 +357,8 @@
       render();
     },
     restartLevel: resetBench,
+    enterCustom: enterCustom,
+    inCustom: inCustom,
     level: function () { return LESSON; },
     isRunning: function () { return state.running; },
     /* How long a run's animation lasts, in ms, so timed effects can line up with it. */
@@ -435,7 +469,7 @@
       badges: state.badges,
       failedRuns: state.failedRuns,
       runs: state.runs,
-      construct: inSandbox() ? (state.campaignConstruct || []) : state.construct,
+      construct: inSandbox() || inCustom() ? (state.campaignConstruct || []) : state.construct,
       sandbox: inSandbox() ? state.construct : state.sandboxConstruct,
       screen: state.screen,
       seenPages: state.seenPages,
@@ -589,6 +623,7 @@
     for (const type of TYPE_ORDER) {
       const group = PARTS.filter(function (p) {
         /* A collectable part shows once it is in the album, never as a padlock. */
+        if (inCustom()) return p.type === type && UNLOCKED.has(p.id); /* only today's bench */
         return p.type === type && p.shown && (!p.collectable || UNLOCKED.has(p.id));
       });
       if (!group.length) continue;
@@ -1665,6 +1700,10 @@
   }
 
   function award(validation, result) {
+    /* A custom level keeps its own score, through the run hook, and earns nothing here. */
+    if (inCustom()) {
+      return { gained: 0, badges: [], passed: false, nudge: null, stars: 0, starsGained: 0, starsHeld: 0 };
+    }
     const ctx = objectiveContext(result, validation);
     let gained = 0;
     let progressed = false; /* an objective ticked for the first time */
@@ -2313,7 +2352,7 @@
     el['lesson-intro'].textContent = LESSON.intro;
     el.story.textContent = inSandbox()
       ? story.SANDBOX_STORY
-      : (story.storyFor(LESSON.id) || '');
+      : inCustom() ? '' : (story.storyFor(LESSON.id) || '');
     renderBriefings();
   }
 
@@ -2326,7 +2365,7 @@
   function renderBriefings() {
     const host = el['briefing-list'];
     host.textContent = '';
-    const items = inSandbox() ? [] : story.briefingsFor(LESSON.id);
+    const items = inSandbox() || inCustom() ? [] : story.briefingsFor(LESSON.id);
     el.briefings.hidden = items.length === 0;
     if (!items.length) return;
 
@@ -2414,7 +2453,7 @@
 
   function enterSandbox() {
     if (!sandboxOpen()) return;
-    if (!inSandbox()) state.campaignConstruct = state.construct.slice();
+    if (!inSandbox() && !inCustom()) state.campaignConstruct = state.construct.slice();
     applyLesson(lessons.SANDBOX.id);
     state.construct = state.sandboxConstruct.slice();
     state.selected = null;
@@ -2486,7 +2525,7 @@
         node.className = 'node';
         if (!isOpen) node.classList.add('is-locked');
         if (held >= lessons.STARS_PER_LESSON) node.classList.add('is-full');
-        if (id === state.lessonId && state.screen === 'build') node.classList.add('is-here');
+        if (id === state.lessonId && state.screen === 'build' && !inCustom()) node.classList.add('is-here');
         node.disabled = !isOpen;
 
         const number = document.createElement('span');
@@ -2539,8 +2578,8 @@
     const sandbox = inSandbox();
     el.objectives.hidden = sandbox;
     el['objectives-h'].hidden = sandbox;
-    el['panel-stars'].hidden = sandbox;
-    el.eyebrow.textContent = sandbox ? 'Free build' : 'Level ' + LESSON.id;
+    el['panel-stars'].hidden = sandbox || inCustom();
+    el.eyebrow.textContent = sandbox ? 'Free build' : LESSON.eyebrow || 'Level ' + LESSON.id;
     /* The sandbox opens its fine control, because dialling a dose is the point of it. */
     if (sandbox) el.fine.open = true;
   }
@@ -2589,9 +2628,9 @@
       name: opts.name || defaultName(),
       construct: state.construct,
       chemicals: state.chemicals,
-      source: inSandbox() ? 0 : LESSON.id,
+      source: inSandbox() || inCustom() ? 0 : LESSON.id,
       sourceTitle: inSandbox() ? '' : LESSON.title,
-      stars: inSandbox() ? 0 : (state.stars[LESSON.id] || 0),
+      stars: inSandbox() || inCustom() ? 0 : (state.stars[LESSON.id] || 0),
       burden: validation.burden,
     });
     state.shelf = shelf.addEntry(state.shelf, entry);
@@ -2612,7 +2651,7 @@
    * would otherwise throw it away when the level is reopened.
    */
   function keepIfBest(outcome) {
-    if (inSandbox() || outcome.stars < lessons.STARS_PER_LESSON) return;
+    if (inSandbox() || inCustom() || !(outcome.stars >= lessons.STARS_PER_LESSON)) return;
     if (shelf.holds(state.shelf, state.construct, LESSON.id)) return;
     keepConstruct({ name: LESSON.title + ', three stars' });
   }
@@ -2707,7 +2746,7 @@
 
   /* Show the Next level button once this level is passed and another is built. */
   function updateAdvance() {
-    el.advance.hidden = !(nextLessonId() !== null && lessonPassed(state.lessonId));
+    el.advance.hidden = inCustom() || !(nextLessonId() !== null && lessonPassed(state.lessonId));
   }
 
   function init() {

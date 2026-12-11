@@ -43,7 +43,8 @@ js/audio.js         sound effects, the generated music bed, and their toggles
 js/pixelart.js      the pixel art: backdrop, title card, cell view, chrome, effects
 js/chaos.js         chaos events and how a run survives them. Pure
 js/challenges.js    speedruns, personal bests, and the parts album. Pure
-js/challenge-ui.js  the challenge panel and the album, on app.js's hooks
+js/challenge-ui.js  the challenge panel, the album and the daily puzzle, on app.js's hooks
+js/daily.js         the daily puzzle: made from the date, streaks, share text. Pure
 test/engine.test.mjs
 test/lessons.test.mjs
 test/labbook.test.mjs
@@ -52,6 +53,7 @@ test/pixelart.test.mjs
 test/creature.test.mjs
 test/chaos.test.mjs
 test/challenges.test.mjs
+test/daily.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
@@ -357,6 +359,28 @@ B0012. One drops, at random from those not yet owned, the first time each level 
 three stars, and one more the first time every chaos event has been survived. A part
 found goes straight into the palette. A collectable part never shows as a padlock: the
 album is where the missing ones are.
+
+### The daily puzzle
+
+One puzzle a day, made from the date alone by `js/daily.js`, so it needs no server and
+is the same for everyone. It is on the map and in the Challenges panel. Four kinds take
+turns: land a glow in a band, land two glows in two bands, flip a switch into a band,
+or keep a glow on through a chaos event that strikes every run.
+
+Each puzzle is built backwards. A hidden answer is put together from real parts and run
+through the engine, and the targets, the bench (the answer's parts plus three decoys)
+and the block limit are read off it, so every puzzle has an answer by construction. A
+test solves a whole year of them.
+
+Every run that simulates is a guess and goes on the share grid: green for solved,
+yellow when every glow is near its target, black otherwise. Runs after the solve do not
+count. The streak counts back from today, or from yesterday while today is still open,
+so it never breaks before the day is out. Copy result puts the grid, the run count,
+the blocks and the streak on the clipboard, and never the answer.
+
+The daily is played as a custom level: `Splice.app.enterCustom(level)` puts it on the
+bench while the campaign level and its construct wait untouched, and it earns no stars
+or experience. Its record lives under `splice.daily.v1`.
 
 ## Adding a part
 
