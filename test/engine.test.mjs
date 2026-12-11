@@ -251,13 +251,15 @@ test('a sugar switch stays off with no sugar and turns on with it', () => {
   assert.ok(Math.abs(half - 0.5) < 1e-12);
 });
 
-test('two copies of the same gene add together', () => {
+test('two copies of the same gene add together, plus what reads through the first stopper', () => {
   const one = engine.simulate(['J23119', 'B0034', 'GFP', 'B0015']);
   const two = engine.simulate([
     'J23119', 'B0034', 'GFP', 'B0015',
     'J23119', 'B0034', 'GFP', 'B0015',
   ]);
-  assert.ok(relative(two.final.GFP, 2 * one.final.GFP) < 0.001);
+  /* The second copy runs at 1.02 times the first, because 2 percent of the reading
+     from the first stretch gets past its strong stopper and into the second. */
+  assert.ok(relative(two.final.GFP, 2.02 * one.final.GFP) < 0.001);
 });
 
 /* --------------------------------------------------------- validation */
@@ -412,4 +414,114 @@ test('removeAt takes a part out from any position', () => {
   /* Out of range changes nothing, and the input is never mutated. */
   assert.deepEqual(engine.removeAt(base, 9), base);
   assert.deepEqual(base, ['J23119', 'B0034', 'GFP', 'B0015']);
+});
+
+/* ------------------------------------------------- terminator readthrough
+ *
+ * A stopper is not a wall. A fraction of the polymerases carry on past it, given by
+ * the part's readthrough, and transcribe whatever stretch comes next. So a gene is
+ * driven by its own promoter plus every promoter upstream of it, each discounted by
+ * the stoppers in between.
+ */
+
+const LEAKY = ['J23119', 'B0034', 'GFP', 'B0010', 'J23117', 'B0034', 'RFP', 'B0015'];
+const TIGHT = ['J23119', 'B0034', 'GFP', 'B0015', 'J23117', 'B0034', 'RFP', 'B0015'];
+
+function proteinFrom(transcription, strength) {
+  return (CONSTANTS.ktl * strength * (transcription / CONSTANTS.kdm)) / CONSTANTS.kdp;
+}
+
+test('a unit carries the fraction of the reading that gets past its stopper', () => {
+  assert.equal(engine.parse(TIGHT).units[0].readthrough, 0.02);
+  assert.equal(engine.parse(LEAKY).units[0].readthrough, 0.15);
+  /* No stopper at all stops nothing: the reading runs straight on. */
+  assert.equal(engine.parse(['J23119', 'B0034', 'GFP']).units[0].readthrough, 1);
+});
+
+test('a gene is transcribed by its own promoter and by whatever reads through into it', () => {
+  const tree = engine.parse(LEAKY);
+  assert.deepEqual(tree.units[0].genes[0].sources, [{ unit: 0, fraction: 1 }]);
+  assert.deepEqual(tree.units[1].genes[0].sources, [
+    { unit: 0, fraction: 0.15 },
+    { unit: 1, fraction: 1 },
+  ]);
+});
+
+test('readthrough multiplies down a chain of weak stoppers', () => {
+  const tree = engine.parse([
+    'J23119', 'B0034', 'GFP', 'B0010',
+    'J23117', 'B0034', 'LacI', 'B0010',
+    'J23117', 'B0034', 'RFP', 'B0015',
+  ]);
+  const sources = tree.units[2].genes[0].sources;
+  assert.deepEqual(sources.map((s) => s.unit), [0, 1, 2]);
+  assert.ok(Math.abs(sources[0].fraction - 0.0225) < 1e-12, 'got ' + sources[0].fraction);
+  assert.equal(sources[1].fraction, 0.15);
+  assert.equal(sources[2].fraction, 1);
+});
+
+test('a weak stopper leaks expression into the stretch after it', () => {
+  /* RFP is driven by the weak starter it has, plus 15 percent of the strong one. */
+  const exact = engine.analyticSteadyState(LEAKY);
+  const expected = proteinFrom(0.15 * 1.0 + 0.06, 1.0);
+  assert.ok(relative(exact.final.RFP, expected) < 1e-12);
+  assert.ok(Math.abs(exact.final.RFP - 198) < 1, 'expected about 198 AU, got ' + exact.final.RFP);
+
+  const run = engine.simulate(LEAKY);
+  assert.ok(relative(run.final.RFP, exact.final.RFP) < 0.01);
+
+  /* The strong stopper holds nearly all of it back: 2 percent gets past, not 15. */
+  const tight = engine.analyticSteadyState(TIGHT);
+  assert.ok(relative(tight.final.RFP, proteinFrom(0.02 * 1.0 + 0.06, 1.0)) < 1e-12);
+  assert.ok(Math.abs(tight.final.RFP - 75) < 1, 'expected about 75 AU, got ' + tight.final.RFP);
+  assert.ok(tight.final.RFP < exact.final.RFP / 2);
+});
+
+test('the stretch before a leaky stopper is untouched by it', () => {
+  const leaky = engine.analyticSteadyState(LEAKY);
+  const tight = engine.analyticSteadyState(TIGHT);
+  assert.equal(leaky.final.GFP, tight.final.GFP);
+  assert.ok(relative(leaky.final.GFP, proteinFrom(1.0, 1.0)) < 1e-12);
+});
+
+test('with no stopper at all, the whole of the reading runs into the next stretch', () => {
+  const ids = ['J23119', 'B0034', 'GFP', 'J23117', 'B0034', 'RFP', 'B0015'];
+  const exact = engine.analyticSteadyState(ids);
+  assert.ok(relative(exact.final.RFP, proteinFrom(1.0 + 0.06, 1.0)) < 1e-12);
+
+  const run = engine.simulate(ids);
+  assert.ok(relative(run.final.RFP, exact.final.RFP) < 0.01);
+});
+
+test('readthrough into a blocker shuts the switch it blocks', () => {
+  /* The strong starter reads through a weak stopper into TetR, which shuts pTet. */
+  const ids = ['J23119', 'B0034', 'GFP', 'B0010', 'J23117', 'B0034', 'TetR', 'B0015'];
+  const leaked = engine.simulate(ids);
+  const held = engine.simulate(
+    ['J23119', 'B0034', 'GFP', 'B0015', 'J23117', 'B0034', 'TetR', 'B0015']
+  );
+  assert.ok(leaked.final.TetR > held.final.TetR * 2, 'the leak should raise TetR');
+});
+
+test('a weak stopper in front of another stretch is a warning', () => {
+  const result = engine.validate(LEAKY);
+  assert.equal(result.ok, true);
+  const warning = result.warnings.find((w) => w.code === 'readthrough');
+  assert.equal(
+    warning.message,
+    'Some of the reading gets past Stop here, weak and into what follows. Use a strong Stop here block to hold it back.'
+  );
+  assert.deepEqual(warning.indices, [3]);
+  /* The lab naming names the part the way the lab does. */
+  const lab = engine.validate(LEAKY, { naming: 'lab' });
+  assert.ok(lab.warnings.find((w) => w.code === 'readthrough').message.includes('B0010'));
+});
+
+test('a weak stopper with nothing after it is not worth a warning', () => {
+  const result = engine.validate(['J23119', 'B0034', 'GFP', 'B0010']);
+  assert.deepEqual(codes(result.warnings), []);
+});
+
+test('a strong stopper is not warned about', () => {
+  assert.deepEqual(codes(engine.validate(TIGHT).warnings), []);
 });
