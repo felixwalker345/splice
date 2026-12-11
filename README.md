@@ -84,17 +84,10 @@ What it writes depends on where you are:
 
 | Scene | What it sounds like |
 |---|---|
-| `title` | The signature theme on a chanter over drones, alone and then with the band under it |
-| `map` | Calm, mostly pipe songs that open by quoting the theme |
+| `title` | The signature theme, an eight bar slow air written for this game, over held chords and then with the band under it |
+| `map` | Calm songs that open by quoting the theme |
 | `level` | Grows level by level: level 1 is slow and sparse, and each level after adds pace, busier drums, brighter sounds, and a likelier lift into the last chorus |
 | `study` | Quiet and slow with no drums, for reading the lab book |
-
-Some songs in every scene are pipe songs, after the Great Highland bagpipe: a melody kept
-to the chanter's nine notes, low G to high A, over a bass drone and two tenor drones on
-A, with a gracenote on each beat and between repeated notes, and no gaps inside a
-phrase. Their bridges move to D, which uses the same nine notes, and they never lift a
-key, because a chanter cannot. The signature theme is an eight bar slow air written for
-this game.
 
 Good news in the game is answered in the music's own key, and the music dips under it:
 
@@ -122,8 +115,7 @@ Splice.audio.setMusicVolume(0.5);                // 0 to 1; setEffectsVolume lik
 
 A scene change waits for the next beat, so the music never cuts off mid-note.
 Setting the scene that is already playing changes nothing. `test/music.test.mjs` holds the
-composer to all of this, from the chapter growth to every pipe note being one a chanter
-can play.
+composer to all of this, from the chapter growth to the theme being played in full.
 
 ## The model
 

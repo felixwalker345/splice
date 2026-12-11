@@ -85,10 +85,9 @@ test('every note sits inside its bar and in a pleasant range', () => {
   }
 });
 
-/* ------------------------------------------------ scenes, chapters, and the pipes */
+/* --------------------------------------------------- scenes, chapters, and cues */
 
-const { composeTitle, composeCue, compose, profileFor, CHANTER, DRONES, THEME, PIPE_KEY, MODES } = audio.composer;
-const CHANTER_NOTES = new Set(Object.values(CHANTER));
+const { composeTitle, composeCue, compose, profileFor, THEME, TITLE_KEY, MODES } = audio.composer;
 const MANY = Array.from({ length: 40 }, function (_, i) { return i + 1; });
 
 function songsFor(scene, chapter, seeds) {
@@ -155,83 +154,40 @@ test('study music, for reading, has no drums', () => {
   }
 });
 
-test('the map is calmer than a late level, and leans towards the pipes', () => {
+test('the map is calmer than a late level, and opens by quoting the theme', () => {
   const map = songsFor('map');
   const late = songsFor('level', 6);
   const mean = function (list) { return list.reduce(function (a, s) { return a + s.bpm; }, 0) / list.length; };
   assert.ok(mean(map) < mean(late));
-  const piped = map.filter(function (s) { return s.pipe; }).length;
-  assert.ok(piped >= map.length / 2, piped + ' of ' + map.length + ' map songs are pipe songs');
+  for (const s of map) {
+    const head = THEME[0].map(function (n) {
+      const d = ((n[2] % 7) + 7) % 7;
+      return s.key.root + s.key.scale[d] + 12 * (Math.floor(n[2] / 7) + 1);
+    });
+    assert.deepEqual(leadIn(s.bars[0]).map(function (n) { return n.midi; }), head);
+  }
 });
 
-/* Every pipe song from every scene, plus the title music. */
-function pipeSongs() {
-  const out = [];
-  for (const scene of ['map', 'level', 'study']) {
-    for (const s of songsFor(scene, 3)) if (s.pipe) out.push(s);
-  }
-  for (const seed of SEEDS) out.push(composeTitle(makeRng(seed)));
-  return out;
-}
-
-test('a pipe song keeps its melody to the nine chanter notes, over drones on A', () => {
-  const songs = pipeSongs();
-  assert.ok(songs.length > 20, 'only ' + songs.length + ' pipe songs to check');
+test('no song uses a bagpipe sound, drones, or gracenotes', () => {
+  const songs = ['map', 'level', 'study'].flatMap(function (scene) { return songsFor(scene, 3); })
+    .concat(SEEDS.map(function (seed) { return composeTitle(makeRng(seed)); }));
   for (const s of songs) {
-    assert.deepEqual(s.drone, DRONES);
-    assert.equal(s.voices.lead, 'chanter');
-    for (const bar of s.bars) {
-      for (const n of leadIn(bar)) {
-        assert.ok(CHANTER_NOTES.has(n.midi), 'lead note ' + n.midi + ' is off the chanter');
-        if (n.grace) assert.ok(CHANTER_NOTES.has(n.grace), 'gracenote ' + n.grace + ' is off the chanter');
-      }
-    }
+    assert.ok(['pulse25', 'pulse12', 'square', 'triangle', 'sawtooth'].includes(s.voices.lead), s.voices.lead);
+    assert.equal(s.drone, undefined);
+    for (const bar of s.bars) for (const n of bar.notes) assert.equal(n.grace, undefined);
   }
 });
 
-test('a pipe song never lifts a key: the chanter cannot', () => {
-  for (const s of pipeSongs()) {
-    for (const bar of s.bars) {
-      assert.ok(bar.root === PIPE_KEY.root || bar.root === 62, 'bar root ' + bar.root);
-    }
-  }
-});
-
-test('a pipe melody runs on without a gap, and graces its beats and repeated notes', () => {
-  for (const s of pipeSongs()) {
-    let prev;
-    for (const bar of s.bars) {
-      const lead = leadIn(bar);
-      if (!lead.length) {
-        prev = undefined; /* a bar or more of silence is a deliberate break */
-        continue;
-      }
-      assert.equal(lead[0].t, 0, 'a pipe bar starts with a gap');
-      for (let i = 0; i < lead.length; i++) {
-        const n = lead[i];
-        const end = i + 1 < lead.length ? lead[i + 1].t : STEPS_PER_BAR;
-        assert.equal(n.t + n.len, end, 'a gap or overlap in the chanter line');
-        const before = i > 0 ? lead[i - 1].midi : prev;
-        if (n.midi === before) assert.ok(n.grace, 'a repeated ' + n.midi + ' with no gracenote');
-        if (n.t % 4 === 0 && n.midi < CHANTER.highA) assert.ok(n.grace, 'an ungraced beat note');
-        if (n.grace) assert.ok(n.grace > n.midi, 'a gracenote below its note');
-      }
-      prev = lead[lead.length - 1].midi;
-    }
-  }
-});
-
-test('the title music strikes in the drones, then plays the theme twice', () => {
+test('the title music swells in, then plays the theme twice', () => {
   for (const seed of SEEDS) {
     const s = composeTitle(makeRng(seed));
     assert.equal(s.scene, 'title');
     assert.equal(leadIn(s.bars[0]).length, 0);
     assert.equal(leadIn(s.bars[1]).length, 0);
-    assert.ok(s.bars[0].drone > 0, 'the drones open the title music');
     const themeMidis = THEME.map(function (bar) {
       return bar.map(function (n) {
         const d = ((n[2] % 7) + 7) % 7;
-        return PIPE_KEY.root + MODES.mixolydian[d] + 12 * (Math.floor(n[2] / 7) + 1);
+        return TITLE_KEY.root + MODES.ionian[d] + 12 * (Math.floor(n[2] / 7) + 1);
       });
     });
     for (const start of [2, 10]) {
@@ -242,13 +198,16 @@ test('the title music strikes in the drones, then plays the theme twice', () => 
     }
     /* The second time round has the band under it. */
     const voices = new Set(s.bars.slice(10, 18).flatMap(function (b) { return b.notes.map(function (n) { return n.voice; }); }));
-    assert.ok(voices.has('pad') && voices.has('bass'));
+    assert.ok(voices.has('pad') && voices.has('bass') && voices.has('arp'));
+    for (const bar of s.bars) {
+      for (const n of bar.notes) assert.ok(n.t + n.len <= STEPS_PER_BAR && n.midi >= 30 && n.midi <= 88);
+    }
   }
 });
 
-test('the signature theme keeps to the chanter and ends at home', () => {
+test('the signature theme keeps within a ninth and ends at home', () => {
   const flat = THEME.flat();
-  for (const n of flat) assert.ok(n[2] >= -1 && n[2] <= 7, 'degree ' + n[2] + ' is off the chanter');
+  for (const n of flat) assert.ok(n[2] >= -1 && n[2] <= 7, 'degree ' + n[2] + ' is out of range');
   for (const bar of THEME) {
     let t = 0;
     for (const n of bar) {
@@ -258,14 +217,14 @@ test('the signature theme keeps to the chanter and ends at home', () => {
     assert.equal(t, STEPS_PER_BAR);
   }
   assert.equal(flat[flat.length - 1][2], 0);
-  assert.equal(THEME[3][THEME[3].length - 1][2], 4, 'the first half rests on E');
+  assert.equal(THEME[3][THEME[3].length - 1][2], 4, 'the first half rests on the fifth');
 });
 
 test('cues are short, in the key they are given, and unknown cues are refused', () => {
-  const keys = [PIPE_KEY, { root: 52, scale: MODES.aeolian, mode: 'aeolian' }, { root: 55, scale: MODES.ionian, mode: 'ionian' }];
+  const keys = [TITLE_KEY, { root: 52, scale: MODES.aeolian, mode: 'aeolian' }, { root: 55, scale: MODES.ionian, mode: 'ionian' }];
   for (const key of keys) {
     for (const name of audio.cues) {
-      const c = composeCue(name, key, false);
+      const c = composeCue(name, key);
       assert.ok(c && c.notes.length, name);
       assert.ok(c.steps > 0 && c.steps <= 32, name + ' lasts ' + c.steps + ' steps');
       for (const n of c.notes) {
@@ -275,9 +234,7 @@ test('cues are short, in the key they are given, and unknown cues are refused', 
       }
     }
   }
-  assert.equal(composeCue('fanfare', PIPE_KEY), null);
-  const piped = composeCue('unlock', PIPE_KEY, true);
-  assert.ok(piped.notes.some(function (n) { return n.grace; }), 'a pipe cue has gracenotes');
+  assert.equal(composeCue('fanfare', TITLE_KEY), null);
 });
 
 test('the hooks are safe to call without a browser', () => {

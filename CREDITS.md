@@ -166,12 +166,10 @@ project, so it carries the same terms as the rest of the repository and needs no
 licence and no download. It has its own toggle, separate from the effects, and is off
 until asked for. `assets/sfx/` still holds no audio files.
 
-The music now changes with the scene and the chapter, and some songs are written after
-the Great Highland bagpipe, with a chanter over drones. The signature theme heard on the
-title screen and quoted elsewhere, and the cues that answer events in the game, are
+The music now changes with the scene and the chapter. The signature theme heard on the
+title screen and quoted on the map, and the cues that answer events in the game, are
 original to this project too, written for it note by note in `js/audio.js`. No existing
-tune is quoted or arranged. The chanter and drone sounds are built from plain waves in the
-browser, not recorded.
+tune is quoted or arranged.
 
 ### Font: monogram by datagoblin, not bundled
 

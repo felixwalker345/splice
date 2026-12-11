@@ -344,14 +344,12 @@
   }
 
   /* Pull a degree onto the nearest note of the chord, keeping its octave. */
-  function snapToChord(deg, chordDeg, lo, hi) {
+  function snapToChord(deg, chordDeg) {
     let best = deg;
     let bestDist = Infinity;
-    const bounded = lo !== undefined;
     for (const k of [0, 2, 4]) {
       for (let o = -2; o <= 3; o++) {
         const cand = chordDeg + k + 7 * o;
-        if (bounded && (cand < lo || cand > hi)) continue;
         const dist = Math.abs(cand - deg);
         if (dist < bestDist) {
           best = cand;
@@ -408,74 +406,15 @@
     return out;
   }
 
-  /* ---------------------------------------------------- pipe idiom
-
-   Some songs are written for a chanter over drones, after the Great Highland bagpipe:
-   the melody keeps to the chanter's nine notes, low G to high A, sounding against a
-   tenor and a bass drone on A. These helpers hold a pipe line to the idiom. The
-   pitches here are the plain concert ones, low A at 440 Hz, not the sharper pitch of
-   a real set of pipes.
-  */
-
-  const CHANTER = { lowG: 67, lowA: 69, B: 71, C: 73, D: 74, E: 76, F: 78, highG: 79, highA: 81 };
-  const CHANTER_NOTES = Object.keys(CHANTER).map(function (k) { return CHANTER[k]; });
-  const DRONES = [45, 57]; /* bass drone two octaves under low A, tenors one octave under */
-  const PIPE_KEY = { root: 57, scale: MODES.mixolydian, mode: 'mixolydian' };
-  /* D major uses the same nine notes, the other tonal centre pipers lean on most. */
-  const PIPE_D_KEY = { root: 62, scale: MODES.ionian, mode: 'ionian' };
-
-  /* The single gracenote a piper would put on a note: high G, or high A on high G. */
-  function graceFor(midi) {
-    if (midi < CHANTER.highG) return CHANTER.highG;
-    if (midi < CHANTER.highA) return CHANTER.highA;
-    return null;
-  }
-
-  /* The next chanter note towards the middle of the compass. */
-  function stepOff(midi) {
-    const i = CHANTER_NOTES.indexOf(midi);
-    if (i < 0) return midi;
-    return CHANTER_NOTES[midi > CHANTER.D ? i - 1 : i + 1];
-  }
-
-  /*
-   * Make one bar of pipe melody sound like a chanter. A chanter cannot stop and start
-   * inside a phrase, so every note runs on to the next. Notes on the beat, and any
-   * note that repeats the one before, take a gracenote, which is how a piper marks a
-   * beat and splits a repeated note. carry holds the last note across bars.
-   */
-  function pipeLine(lead, carry) {
-    lead.sort(function (a, b) { return a.t - b.t; });
-    if (!lead.length) return lead;
-    if (lead[0].t > 0) {
-      lead[0].len += lead[0].t;
-      lead[0].t = 0;
-    }
-    for (let i = 0; i < lead.length; i++) {
-      const n = lead[i];
-      n.len = (i + 1 < lead.length ? lead[i + 1].t : STEPS_PER_BAR) - n.t;
-      const prev = i > 0 ? lead[i - 1].midi : carry.last;
-      const before = i > 1 ? lead[i - 2].midi : i === 1 ? carry.last : carry.before;
-      /* Two of a note is a figure; a third is a line that has stuck, so step it off. */
-      if (n.midi === prev && prev === before) n.midi = stepOff(n.midi);
-      /* There is no gracenote above high A, so a repeated high A drops to high G. */
-      if (n.midi === prev && n.midi === CHANTER.highA) n.midi = CHANTER.highG;
-      if (n.t % 4 === 0 || n.midi === prev) {
-        const g = graceFor(n.midi);
-        if (g !== null) n.grace = g;
-      }
-    }
-    carry.before = lead.length > 1 ? lead[lead.length - 2].midi : carry.last;
-    carry.last = lead[lead.length - 1].midi;
-    return lead;
-  }
+  /* ------------------------------------------------------------- the theme */
 
   /*
    * The signature theme: eight bars of slow air, original to this project. Each note
-   * is [step, length, degree] with 0 low A, 7 high A, and -1 low G. Three ideas: the
-   * climb from low A through C to E that opens bars 1 and 5, the fall from the top
-   * that answers it, and a first half that rests on E against a second that comes
-   * home to A. The chords under it are degrees of the same key, bar by bar.
+   * is [step, length, degree] with 0 the home note, 7 the octave above, and -1 the
+   * note below. Three ideas: the climb up the home chord that opens bars 1 and 5, the
+   * fall from the top that answers it, and a first half that rests on the fifth
+   * against a second that comes home. The chords under it are degrees of the same
+   * key, bar by bar. The title plays it in D major.
    */
   const THEME = [
     [[0, 6, 0], [6, 2, 2], [8, 6, 4], [14, 2, 5]],
@@ -489,14 +428,15 @@
   ];
   const THEME_CHORDS = [0, 3, 6, 4, 0, 6, 4, 0];
 
-  /* Theme bars as lead notes in a key, pipe graced when asked. */
-  function themeBars(key, from, to, vel, pipe, carry) {
+  const TITLE_KEY = { root: 50, scale: MODES.ionian, mode: 'ionian' };
+
+  /* Theme bars as lead notes in a key. */
+  function themeBars(key, from, to, vel) {
     const out = [];
     for (let b = from; b < to; b++) {
       const lead = THEME[b].map(function (n) {
         return { voice: 'lead', midi: degreeMidi(key, n[2], 1), t: n[0], len: n[1], vel: vel };
       });
-      if (pipe) pipeLine(lead, carry);
       out.push(lead);
     }
     return out;
@@ -587,17 +527,12 @@
 
       /* Lead: the melody, strong beats pulled onto the chord. */
       if (melody) {
-        const lead = [];
         for (const n of melody[b]) {
-          const d = n.t % 4 === 0
-            ? (opts.pipe ? snapToChord(n.deg, deg, mat.range[0], mat.range[1]) : snapToChord(n.deg, deg))
-            : n.deg;
+          const d = n.t % 4 === 0 ? snapToChord(n.deg, deg) : n.deg;
           let midi = degreeMidi(key, d, 1);
           while (midi > 86) midi -= 12;
-          lead.push({ voice: 'lead', midi: midi, t: n.t, len: n.len, vel: opts.lead * fade });
+          notes.push({ voice: 'lead', midi: midi, t: n.t, len: n.len, vel: opts.lead * fade });
         }
-        if (opts.pipe) pipeLine(lead, opts.carry || {});
-        for (const n of lead) notes.push(n);
       }
 
       /* Drums: the groove, with a fill into the next section. */
@@ -613,7 +548,6 @@
 
       out.push({
         section: type, deg: deg, root: key.root, mode: key.mode, notes: notes, drums: drums,
-        drone: opts.drone ? opts.drone * fade : 0,
       });
     }
     return out;
@@ -625,8 +559,8 @@
    for a level, a chapter number pick a profile: the keys, tempos, grooves, sounds,
    and how much energy a song has. Early chapters are slower and sparser, and each
    chapter after adds pace, busier drums, brighter sounds, and a likelier lift into
-   the last chorus, so the music grows with the player. The map and the title lean
-   towards pipe songs; study, for reading, has no drums at all.
+   the last chorus, so the music grows with the player. Map songs open by quoting
+   the title's theme; study, for reading, has no drums at all.
   */
 
   const SCENES = ['title', 'map', 'level', 'study'];
@@ -642,7 +576,7 @@
     chorusGroovesA: ['groove', 'four', 'shuffle'],
     chorusGroovesB: ['busy', 'skip', 'groove', 'four'],
     bridgeGrooves: ['half', 'shuffle', 'light'],
-    introGroove: 0.4, forms: FORMS, energy: 1, arp: 1, lift: 0.75, pipe: 0,
+    introGroove: 0.4, forms: FORMS, energy: 1, arp: 1, lift: 0.75, quote: false,
   };
 
   function chapterOf(n) {
@@ -666,7 +600,7 @@
       p.energy = 0.7;
       p.arp = 0.8;
       p.lift = 0.3;
-      p.pipe = 0.7;
+      p.quote = true;
     } else if (s === 'study') {
       p.modes = ['dorian', 'ionian', 'mixolydian', 'aeolian'];
       p.bpms = [72, 76, 80];
@@ -681,11 +615,10 @@
       p.energy = 0;
       p.arp = 0.6;
       p.lift = 0;
-      p.pipe = 0.3;
     } else if (s === 'level' || s === 'title') {
       const c = chapterOf(chapter);
       p.chapter = c;
-      p.bpms = [84, 88, 92].map(function (b) { return Math.min(120, b + 4 * (c - 1)); });
+      p.bpms = [84, 88, 92].map(function (b) { return Math.min(110, b + 4 * (c - 1)); /* past 110 a song would run under two minutes */ });
       p.swings = c < 3 ? [0, 0, 0.1] : DEFAULT_PROFILE.swings;
       if (c === 1) {
         p.leadWaves = ['triangle', 'pulse25', 'pulse25'];
@@ -706,45 +639,32 @@
       p.energy = Math.min(1, 0.6 + 0.1 * (c - 1));
       p.arp = Math.min(1, 0.7 + 0.1 * (c - 1));
       p.lift = Math.min(0.85, 0.4 + 0.1 * c);
-      p.pipe = 0.3;
     }
     return p;
   }
 
   /*
-   * Write one whole song. Returns { bpm, swing, voices, key, form, bars, pipe, drone,
-   * scene, chapter }. rng is any function returning numbers in [0, 1). Without a
+   * Write one whole song. Returns { bpm, swing, voices, key, form, bars, scene,
+   * chapter }. rng is any function returning numbers in [0, 1). Without a
    * profile, it writes as it always has.
    */
   function composeSong(rng, profile) {
     const p = profile || DEFAULT_PROFILE;
-    /* A pipe song: a chanter over drones in A, its bridge moving to D. */
-    const pipe = p.pipe > 0 && rng() < p.pipe;
-    const mode = pipe ? 'mixolydian' : pick(rng, p.modes);
-    const key = pipe ? PIPE_KEY : { root: pick(rng, p.roots), scale: MODES[mode], mode: mode };
+    const mode = pick(rng, p.modes);
+    const key = { root: pick(rng, p.roots), scale: MODES[mode], mode: mode };
     const bpm = pick(rng, p.bpms);
     const swing = pick(rng, p.swings);
     const voices = {
-      lead: pipe ? 'chanter' : pick(rng, p.leadWaves),
+      lead: pick(rng, p.leadWaves),
       arp: pick(rng, p.arpWaves),
       pad: pick(rng, p.padWaves),
     };
-    const carry = {};
-    const piped = function (o) {
-      if (!pipe) return o;
-      o.pipe = true;
-      o.carry = carry;
-      o.drone = 1;
-      return o;
-    };
     const arpLevel = function (v) { return v * p.arp; };
 
-    /* Ranges in scale degrees. A chanter has one octave and a note: low G to high A. */
-    const verse = makeMaterial(rng, key, 0.4, pipe ? [0, 6] : [2, 9]);
-    const chorus = makeMaterial(rng, key, 0.7, pipe ? [2, 7] : [4, 11]);
-    const bridgeKey = pipe ? PIPE_D_KEY
-      : { root: key.root + pick(rng, [0, 5, -2, 3]), scale: key.scale, mode: mode };
-    const bridge = makeMaterial(rng, bridgeKey, 0.55, pipe ? [-3, 4] : [3, 10]);
+    const verse = makeMaterial(rng, key, 0.4, [2, 9]);
+    const chorus = makeMaterial(rng, key, 0.7, [4, 11]);
+    const bridgeKey = { root: key.root + pick(rng, [0, 5, -2, 3]), scale: key.scale, mode: mode };
+    const bridge = makeMaterial(rng, bridgeKey, 0.55, [3, 10]);
 
     /* Grooves per section, so the verse and the chorus feel different. */
     const verseGroove = pick(rng, p.verseGrooves);
@@ -764,19 +684,19 @@
 
       if (type === 'intro') {
         const mat = rng() < 0.5 ? chorus : verse;
-        section = renderSection(rng, type, mat, key, len, piped({
+        section = renderSection(rng, type, mat, key, len, ({
           pad: 1, arp: arpLevel(0.7), arpFrom: pick(rng, [0, 1, 2]), bass: rng() < 0.5 ? 0.8 : 0,
           bassPattern: BASS_PATTERNS[0], groove: rng() < p.introGroove ? 'light' : null,
         }));
-        /* A pipe song opens by quoting the head of the signature theme. */
-        if (pipe) {
-          const quote = themeBars(key, 0, len, 0.7, true, carry);
+        /* A map song opens by quoting the head of the signature theme. */
+        if (p.quote) {
+          const quote = themeBars(key, 0, len, 0.7);
           section.forEach(function (bar, b) {
             bar.notes = bar.notes.filter(function (x) { return x.voice !== 'arp'; }).concat(quote[b]);
           });
         }
       } else if (type === 'verse') {
-        section = renderSection(rng, type, verse, key, len, piped({
+        section = renderSection(rng, type, verse, key, len, ({
           pad: 0.8, arp: arpLevel(n > 1 ? 0.6 : 0.45), bass: 1, lead: 0.8,
           bassPattern: n > 1 ? pick(rng, BASS_PATTERNS) : verse.bass,
           arpPattern: n > 1 ? pick(rng, ARP_PATTERNS) : verse.arp,
@@ -785,10 +705,9 @@
         }));
       } else if (type === 'chorus') {
         const final = n === choruses && choruses > 1;
-        /* No lift in a pipe song: a chanter cannot move up a tone. */
-        const lift = !pipe && final && rng() < p.lift ? 2 : 0;
+        const lift = final && rng() < p.lift ? 2 : 0;
         const k = { root: key.root + lift, scale: key.scale, mode: mode };
-        section = renderSection(rng, type, chorus, k, len, piped({
+        section = renderSection(rng, type, chorus, k, len, ({
           pad: 0.6, arp: arpLevel(1), bass: 1, lead: 1,
           arpPattern: n > 1 ? pick(rng, ARP_PATTERNS) : chorus.arp,
           arpUp: n > 1 && rng() < 0.4,
@@ -796,14 +715,14 @@
           fill: !last && nextType !== 'break' && nextType !== 'outro', energy: p.energy,
         }));
       } else if (type === 'bridge') {
-        section = renderSection(rng, type, bridge, bridgeKey, len, piped({
+        section = renderSection(rng, type, bridge, bridgeKey, len, ({
           pad: 1, arp: arpLevel(0.7), bass: 1, lead: 0.8, groove: pick(rng, p.bridgeGrooves),
           fill: true, energy: p.energy,
         }));
       } else if (type === 'break') {
         const mat = pick(rng, [verse, chorus]);
         const thin = pick(rng, ['pad-lead', 'bass-arp', 'arp-only']);
-        section = renderSection(rng, type, mat, key, len, piped({
+        section = renderSection(rng, type, mat, key, len, ({
           pad: thin === 'pad-lead' ? 1 : 0,
           lead: thin === 'pad-lead' ? 0.6 : 0,
           bass: thin === 'bass-arp' ? 0.9 : 0,
@@ -812,7 +731,7 @@
           variation: 0.4,
         }));
       } else {
-        section = renderSection(rng, type, chorus, key, len, piped({
+        section = renderSection(rng, type, chorus, key, len, ({
           pad: 1, arp: arpLevel(0.6), bass: 0.8, bassPattern: BASS_PATTERNS[0], fade: true, outroHold: true,
         }));
       }
@@ -821,62 +740,58 @@
 
     return {
       bpm: bpm, swing: swing, voices: voices, key: key, form: form, bars: bars,
-      pipe: pipe, drone: pipe ? DRONES.slice() : null,
       scene: p.scene, chapter: p.chapter,
     };
   }
 
   /*
-   * The title music: the drones strike in, the chanter plays the signature theme
-   * alone, as a solo piper would, then plays it again with the band under it, and
-   * the drones carry on a moment after the chanter stops. The harmony, the bass, and
-   * the arpeggio are chosen fresh each time round.
+   * The title music: the pad swells in, the lead plays the signature theme over
+   * held chords, then plays it again with the band under it, and the last chord
+   * rings on. The harmony, the bass, the arpeggio, and the sounds are chosen fresh
+   * each time round.
    */
   function composeTitle(rng) {
-    const key = PIPE_KEY;
-    const carry = {};
+    const key = TITLE_KEY;
     const bars = [];
     const harmony = makeMaterial(rng, key, 0.5, [0, 7]);
     const arp = pick(rng, ARP_PATTERNS.filter(function (a) { return a.rate >= 2; }));
     const bassPat = pick(rng, [BASS_PATTERNS[0], BASS_PATTERNS[1], BASS_PATTERNS[6], BASS_PATTERNS[7]]);
     const groove = pick(rng, ['light', 'half', null]);
+    const matFor = function (b) {
+      const prog = [THEME_CHORDS[b], 0, 0, 0];
+      return Object.assign({}, harmony, { prog: prog, second: prog, bass: bassPat, arp: arp, padStyle: 'hold' });
+    };
 
-    /* Two bars of drones alone, as a band strikes in. */
+    /* Two bars of the home chord swelling in. */
     for (let b = 0; b < 2; b++) {
-      bars.push({ section: 'intro', deg: 0, root: key.root, notes: [], drums: [], drone: 1 });
+      const bar = renderSection(rng, 'intro', matFor(7), key, 1, { pad: 0.5 + 0.4 * b })[0];
+      bars.push(bar);
     }
 
-    const solo = themeBars(key, 0, 8, 0.9, true, carry);
-    solo.forEach(function (lead, b) {
-      bars.push({ section: 'verse', deg: THEME_CHORDS[b], root: key.root, notes: lead, drums: [], drone: 1 });
-    });
-
-    const tutti = themeBars(key, 0, 8, 1, true, carry);
-    tutti.forEach(function (lead, b) {
-      const mat = Object.assign({}, harmony, {
-        prog: THEME_CHORDS.slice(b, b + 1).concat([0, 0, 0]),
-        second: THEME_CHORDS.slice(b, b + 1).concat([0, 0, 0]),
-        bass: bassPat, arp: arp,
+    /* The theme over held chords alone, then with the band. */
+    for (const pass of [0, 1]) {
+      const lead = themeBars(key, 0, 8, pass ? 1 : 0.9);
+      lead.forEach(function (line, b) {
+        const opts = pass
+          ? { pad: 0.8, arp: b < 4 ? 0.5 : 0.8, bass: 0.9, groove: b < 4 ? null : groove, energy: 0.6 }
+          : { pad: 0.7, bass: b >= 4 ? 0.6 : 0, bassPattern: BASS_PATTERNS[0] };
+        const bar = renderSection(rng, pass ? 'chorus' : 'verse', matFor(b), key, 1, opts)[0];
+        bar.notes = bar.notes.concat(line);
+        bars.push(bar);
       });
-      const bar = renderSection(rng, 'chorus', mat, key, 1, {
-        pad: 0.8, arp: b < 4 ? 0.5 : 0.8, bass: 0.9, groove: b < 4 ? null : groove,
-        fill: false, energy: 0.6, drone: 1,
-      })[0];
-      bar.deg = THEME_CHORDS[b];
-      bar.notes = bar.notes.concat(lead);
-      bars.push(bar);
-    });
+    }
 
-    /* The chanter stops on low A and the drones hold a bar longer. */
-    bars.push({ section: 'outro', deg: 0, root: key.root, drums: [], drone: 0.8, notes: [
+    /* The home chord rings on, then fades. */
+    bars.push({ section: 'outro', deg: 0, root: key.root, mode: key.mode, drums: [], notes: [
       { voice: 'pad', midi: key.root + 12, t: 0, len: 16, vel: 0.5 },
+      { voice: 'pad', midi: key.root + 16, t: 0, len: 16, vel: 0.5 },
+      { voice: 'pad', midi: key.root + 19, t: 0, len: 16, vel: 0.5 },
       { voice: 'bass', midi: key.root - 12, t: 0, len: 16, vel: 0.6 },
     ] });
-    bars.push({ section: 'outro', deg: 0, root: key.root, notes: [], drums: [], drone: 0.5 });
 
     return {
-      bpm: pick(rng, [72, 76]), swing: 0, key: key, pipe: true, drone: DRONES.slice(),
-      voices: { lead: 'chanter', arp: pick(rng, ['triangle', 'pulse25']), pad: pick(rng, ['triangle', 'pulse25']) },
+      bpm: pick(rng, [72, 76]), swing: 0, key: key,
+      voices: { lead: pick(rng, ['triangle', 'pulse25']), arp: pick(rng, ['triangle', 'pulse25']), pad: pick(rng, ['triangle', 'pulse25']) },
       form: ['intro', 'verse', 'chorus', 'outro'], bars: bars, scene: 'title', chapter: 0,
     };
   }
@@ -891,13 +806,13 @@
 
    Short musical answers to what happens in the game, played in the key of whatever
    song is on so they sit inside the music rather than on top of it. The bed dips
-   while a cue sounds. Each note: { voice, midi, t, len, vel, grace? } in sixteenths.
+   while a cue sounds. Each note: { voice, midi, t, len, vel } in sixteenths.
   */
 
   const CUES = ['success', 'star', 'unlock', 'chapter'];
 
-  function composeCue(name, key, pipe) {
-    const k = key || PIPE_KEY;
+  function composeCue(name, key) {
+    const k = key || TITLE_KEY;
     const lead = function (deg, t, len, vel) {
       let midi = degreeMidi(k, deg, 1);
       while (midi > 88) midi -= 12;
@@ -923,7 +838,7 @@
       /* The head of the signature theme: something new has opened up. */
       notes = THEME[0].map(function (n) { return lead(n[2], n[0], n[1], 0.9); }).concat(pad(0, 0, 16));
     } else if (name === 'chapter') {
-      /* The theme's last two bars, home to A, with the chords under them. */
+      /* The theme's last two bars, home, with the chords under them. */
       notes = [];
       [6, 7].forEach(function (b, i) {
         for (const n of THEME[b]) notes.push(lead(n[2], n[0] + 16 * i, n[1], 1));
@@ -932,18 +847,6 @@
       });
     } else {
       return null;
-    }
-    if (pipe) {
-      const line = notes.filter(function (n) { return n.voice === 'lead'; });
-      /* Graces only; the cue's own rests and lengths stay as written. */
-      let prev;
-      for (const n of line) {
-        if (n.t % 4 === 0 || n.midi === prev) {
-          const g = graceFor(n.midi);
-          if (g !== null) n.grace = g;
-        }
-        prev = n.midi;
-      }
     }
     const steps = notes.reduce(function (m, n) { return Math.max(m, n.t + n.len); }, 0);
     return { name: name, notes: notes, steps: steps };
@@ -955,8 +858,8 @@
 
      effects ─ effects volume ──────────────────────────────┐
      pitched voices ─ low-pass ─┐                            ├─ limiter ─ speakers
-     drums ─────────────────────┼─ duck ─ music master ──────┘
-     drones ─ low-pass ─────────┘             │
+     drums ─────────────────────┴─ duck ─ music master ──────┘
+                                              │
      cues ─ low-pass ─────────────────────────┘
 
    The music master fades the bed in and out and carries the music volume. The duck
@@ -977,7 +880,6 @@
   let songBar = 0;
   let songStep = 0;
   let noiseBuffer = null;
-  let drones = null; /* { midis, gain, oscs } while drones sound */
   let scene = 'level';
   let chapter = 1;
   let sceneChanged = false;
@@ -993,10 +895,6 @@
     arp: [0.022, 0.004, 0.04],
     lead: [0.034, 0.01, 0.08],
   };
-  /* A chanter speaks at once and runs each note into the next. */
-  const CHANTER_ENV = [0.04, 0.004, 0.015];
-  const GRACE_LENGTH = 0.032; /* seconds: a gracenote is felt more than heard */
-  const DRONE_LEVEL = 0.013; /* per drone reed */
   const DUCK = 0.45; /* how far the bed dips under a cue */
 
   function musicRead() {
@@ -1097,20 +995,9 @@
     return pulseWaves[duty];
   }
 
-  /* A bright, nasal reed with strong upper partials, standing in for a chanter. */
-  const CHANTER_PARTIALS = [0, 1, 0.8, 0.62, 0.7, 0.42, 0.46, 0.26, 0.3, 0.16, 0.18, 0.1, 0.1];
-  function chanterWave(audio) {
-    if (pulseWaves.chanter) return pulseWaves.chanter;
-    const real = new Float32Array(CHANTER_PARTIALS.length);
-    const imag = new Float32Array(CHANTER_PARTIALS);
-    pulseWaves.chanter = audio.createPeriodicWave(real, imag);
-    return pulseWaves.chanter;
-  }
-
   function setWave(audio, osc, wave) {
     if (wave === 'pulse25') osc.setPeriodicWave(pulseWave(audio, 0.25));
     else if (wave === 'pulse12') osc.setPeriodicWave(pulseWave(audio, 0.125));
-    else if (wave === 'chanter') osc.setPeriodicWave(chanterWave(audio));
     else osc.type = wave;
   }
 
@@ -1119,8 +1006,7 @@
   }
 
   function musicNote(audio, voice, wave, midi, start, length, vel, dest) {
-    const chanter = wave === 'chanter';
-    const spec = chanter ? CHANTER_ENV : VOICE[voice];
+    const spec = VOICE[voice];
     const level = spec[0] * vel * (wave === 'triangle' ? 1.6 : wave === 'sawtooth' ? 0.7 : 1);
     const attack = Math.min(spec[1], length * 0.4);
     const release = Math.min(spec[2], length * 0.5);
@@ -1128,9 +1014,8 @@
     const gain = audio.createGain();
     setWave(audio, osc, wave);
     osc.frequency.setValueAtTime(midiHz(midi), start);
-    /* A touch of vibrato on long lead notes, so they sing rather than drone. A chanter
-       holds its pitch steady, so it gets none. */
-    if (voice === 'lead' && !chanter && length > 0.4) {
+    /* A touch of vibrato on long lead notes, so they sing rather than drone. */
+    if (voice === 'lead' && length > 0.4) {
       const lfo = audio.createOscillator();
       const depth = audio.createGain();
       lfo.frequency.setValueAtTime(5.5, start);
@@ -1149,16 +1034,6 @@
     gain.connect(dest || musicTonal);
     osc.start(start);
     osc.stop(start + length + 0.02);
-  }
-
-  /* A note with its gracenote, if it has one: the grace takes its time from the note. */
-  function musicVoiced(audio, n, wave, start, length, dest) {
-    if (n.grace && length > GRACE_LENGTH * 2) {
-      musicNote(audio, n.voice, wave, n.grace, start, GRACE_LENGTH, n.vel * 0.9, dest);
-      musicNote(audio, n.voice, wave, n.midi, start + GRACE_LENGTH, length - GRACE_LENGTH, n.vel, dest);
-    } else {
-      musicNote(audio, n.voice, wave, n.midi, start, length, n.vel, dest);
-    }
   }
 
   function noise(audio) {
@@ -1200,72 +1075,13 @@
     src.stop(start + length + 0.02);
   }
 
-  /* ---------------------------------------------------------------- drones
-
-   Held reeds under a pipe song: one bass drone and two tenors, the tenors a hair
-   apart so they beat slowly, as real drones do when not quite locked. They run on
-   across bars and across songs that share them, and only the level moves.
-  */
-
-  function droneStart(audio, midis, when) {
-    if (drones && drones.midis.join() === midis.join()) return;
-    droneStop(when);
-    const gain = audio.createGain();
-    gain.gain.value = 0; /* silent from the start: a gain node begins at full level */
-    const filter = audio.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(900, when);
-    gain.connect(filter);
-    filter.connect(musicDuck);
-    const oscs = [];
-    const reeds = [[midis[0], 0], [midis[1], -2], [midis[1], 2]]; /* bass, tenor, tenor */
-    for (const r of reeds) {
-      const osc = audio.createOscillator();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(midiHz(r[0]), when);
-      osc.detune.setValueAtTime(r[1], when);
-      osc.connect(gain);
-      osc.start(when);
-      oscs.push(osc);
-    }
-    drones = { midis: midis.slice(), gain: gain, oscs: oscs };
-  }
-
-  function droneLevel(when, level) {
-    if (!drones) return;
-    const g = drones.gain.gain;
-    /* Hold whatever level the drones have reached, then glide to the new one. */
-    if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(when);
-    else g.cancelScheduledValues(when);
-    g.setTargetAtTime(level * DRONE_LEVEL, when, 0.25);
-  }
-
-  function droneStop(when) {
-    if (!drones) return;
-    const d = drones;
-    drones = null;
-    const t = Math.max(when, ctx ? ctx.currentTime : when);
-    if (d.gain.gain.cancelAndHoldAtTime) d.gain.gain.cancelAndHoldAtTime(t);
-    else d.gain.gain.cancelScheduledValues(t);
-    d.gain.gain.setTargetAtTime(0, t, 0.15);
-    for (const o of d.oscs) o.stop(t + 1);
-  }
-
   /* Hand every note that starts on this sixteenth to the audio clock. */
   function musicScheduleStep(audio, when, stepLen) {
     const bar = song.bars[songBar];
-    if (songStep === 0) {
-      if (song.drone) {
-        droneStart(audio, song.drone, when);
-        droneLevel(when, bar.drone || 0);
-      } else if (drones) {
-        droneStop(when);
-      }
-    }
     for (const n of bar.notes) {
       if (n.t !== songStep) continue;
       const wave = n.voice === 'bass' ? 'triangle' : song.voices[n.voice];
-      musicVoiced(audio, n, wave, when, n.len * stepLen * (wave === 'chanter' ? 1 : 0.95));
+      musicNote(audio, n.voice, wave, n.midi, when, n.len * stepLen * 0.95, n.vel);
     }
     for (const d of bar.drums) {
       if (d.t === songStep) musicDrum(audio, d.kind, when, d.vel);
@@ -1297,7 +1113,6 @@
         sceneChanged = false;
         songStep = STEPS_PER_BAR;
         songBar = song.bars.length - 1;
-        droneLevel(musicNextTime, 0);
       }
       if (songStep >= STEPS_PER_BAR) {
         songStep = 0;
@@ -1322,7 +1137,6 @@
       musicMaster.gain.cancelScheduledValues(t);
       musicMaster.gain.setValueAtTime(musicMaster.gain.value, t);
       musicMaster.gain.linearRampToValueAtTime(0, t + 0.15);
-      droneStop(t + 0.15);
     }
   }
 
@@ -1387,7 +1201,7 @@
     if (!song || musicTimer === null) return null;
     const bar = song.bars[Math.min(songBar, song.bars.length - 1)];
     return {
-      scene: song.scene, chapter: song.chapter, pipe: !!song.pipe, bpm: song.bpm,
+      scene: song.scene, chapter: song.chapter, bpm: song.bpm,
       key: currentKey(), section: bar ? bar.section : null, bar: songBar, bars: song.bars.length,
     };
   }
@@ -1411,7 +1225,7 @@
     if (!musicEnabled || musicTimer === null || !song) return false;
     const audio = context();
     if (!audio || !musicMaster) return false;
-    const spec = composeCue(name, currentKey(), song.pipe);
+    const spec = composeCue(name, currentKey());
     if (!spec) return false;
     const stepLen = 60 / song.bpm / 4;
     /* Start on the next eighth note of the music, so the cue falls in time with it. */
@@ -1422,7 +1236,7 @@
     musicDuck.gain.setTargetAtTime(1, end, 0.2);
     for (const n of spec.notes) {
       const wave = n.voice === 'bass' ? 'triangle' : song.voices[n.voice] || 'pulse25';
-      musicVoiced(audio, n, wave, start + n.t * stepLen, n.len * stepLen * 0.95, cueBus);
+      musicNote(audio, n.voice, wave, n.midi, start + n.t * stepLen, n.len * stepLen * 0.95, n.vel, cueBus);
     }
     return true;
   }
@@ -1473,8 +1287,7 @@
     composer: {
       composeSong: composeSong, composeTitle: composeTitle, composeCue: composeCue,
       compose: compose, profileFor: profileFor, makeRng: makeRng,
-      STEPS_PER_BAR: STEPS_PER_BAR, CHANTER: CHANTER, DRONES: DRONES, THEME: THEME,
-      PIPE_KEY: PIPE_KEY, MODES: MODES,
+      STEPS_PER_BAR: STEPS_PER_BAR, THEME: THEME, TITLE_KEY: TITLE_KEY, MODES: MODES,
     },
   };
 });
