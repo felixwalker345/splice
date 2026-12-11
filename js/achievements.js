@@ -1,0 +1,389 @@
+/*
+ * Splice: achievements. Plain data and pure functions, no DOM, no storage.
+ *
+ * Stars grade one level. Achievements are for everything that cuts across levels: the
+ * lean answer, the hundredth run, the circuit that lived through a virus, every
+ * chemical tried at least once. Each one says what it wants in plain words before it
+ * is earned, because an achievement nobody can aim at is only a surprise.
+ *
+ * Three ideas keep this honest and testable:
+ *
+ *   view    what one run looked like: the objective context the level's own checks
+ *           read, plus the level and the run's outcome. Nothing is invented here.
+ *   stats   the counters that outlive a run, updated by recordRun. Pure: hand it the
+ *           old stats and a view, get the new stats back.
+ *   notes   facts other modules know and this one cannot: a chaos event survived, a
+ *           creature found, a dish full of glowing cells. They arrive through note(),
+ *           which is the only way in, so an achievement that depends on a module that
+ *           is not loaded simply stays unearned.
+ */
+(function (factory) {
+  'use strict';
+  const parts =
+    typeof module === 'object' && module.exports
+      ? require('./parts.js')
+      : globalThis.Splice.parts;
+  const api = factory(parts);
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  } else {
+    const ns = (globalThis.Splice = globalThis.Splice || {});
+    ns.achievements = api;
+  }
+})(function (parts) {
+  'use strict';
+
+  const { PARTS, INDUCERS } = parts;
+
+  /* Every part a player can actually reach, which is what "all of them" means. */
+  function shownParts() {
+    return PARTS.filter(function (p) { return p.shown; }).map(function (p) { return p.id; });
+  }
+
+  /* ------------------------------------------------------------- the stats */
+
+  function newStats() {
+    return {
+      runs: 0,
+      cleanRuns: 0,
+      levelsCleared: [],
+      threeStarred: [],
+      partsUsed: [],
+      chemicalsUsed: [],
+      sandboxRuns: 0,
+      kept: 0,
+      /* The leanest passing answer ever given, in blocks and in load. */
+      leanestBlocks: null,
+      lightestLoad: null,
+      /* What other modules have told us. See note(). */
+      notes: Object.create(null),
+    };
+  }
+
+  function addTo(list, value) {
+    if (list.indexOf(value) === -1) list.push(value);
+  }
+
+  /*
+   * Fold one run into the stats. Returns a new stats object; the one handed in is not
+   * touched, so a caller can compare before and after.
+   */
+  function recordRun(stats, view) {
+    const next = cloneStats(stats);
+    const ctx = (view && view.ctx) || {};
+    const level = (view && view.level) || null;
+    const outcome = (view && view.outcome) || {};
+    const sandbox = !!(view && view.sandbox);
+
+    next.runs += 1;
+    if (sandbox) next.sandboxRuns += 1;
+    if (ctx.validation && ctx.validation.errors && ctx.validation.errors.length === 0) {
+      next.cleanRuns += 1;
+    }
+    for (const id of ctx.construct || []) addTo(next.partsUsed, id);
+    for (const id of Object.keys((ctx.result && ctx.result.chemicals) || {})) {
+      if (((ctx.result.chemicals || {})[id] || 0) > 0) addTo(next.chemicalsUsed, id);
+    }
+
+    if (level && outcome.passed && !sandbox) {
+      addTo(next.levelsCleared, level.id);
+      if (outcome.stars >= 3) addTo(next.threeStarred, level.id);
+      const blocks = (ctx.construct || []).length;
+      if (next.leanestBlocks === null || blocks < next.leanestBlocks) next.leanestBlocks = blocks;
+      const load = typeof ctx.burden === 'number' ? ctx.burden : null;
+      if (load !== null && (next.lightestLoad === null || load < next.lightestLoad)) {
+        next.lightestLoad = load;
+      }
+    }
+    return next;
+  }
+
+  /* Count a construct kept on the shelf. */
+  function recordKeep(stats) {
+    const next = cloneStats(stats);
+    next.kept += 1;
+    return next;
+  }
+
+  /*
+   * Record something another module knows. value is a plain number or true; a number
+   * is kept at its highest, so "200 cells glowed at once" survives the dish emptying.
+   * Returns new stats.
+   */
+  function note(stats, id, value) {
+    const next = cloneStats(stats);
+    const v = value === undefined ? true : value;
+    if (typeof v === 'number') {
+      const had = typeof next.notes[id] === 'number' ? next.notes[id] : -Infinity;
+      next.notes[id] = Math.max(had, v);
+    } else {
+      next.notes[id] = !!v;
+    }
+    return next;
+  }
+
+  function cloneStats(stats) {
+    const base = newStats();
+    const from = stats || base;
+    return {
+      runs: from.runs || 0,
+      cleanRuns: from.cleanRuns || 0,
+      levelsCleared: (from.levelsCleared || []).slice(),
+      threeStarred: (from.threeStarred || []).slice(),
+      partsUsed: (from.partsUsed || []).slice(),
+      chemicalsUsed: (from.chemicalsUsed || []).slice(),
+      sandboxRuns: from.sandboxRuns || 0,
+      kept: from.kept || 0,
+      leanestBlocks: from.leanestBlocks === undefined ? null : from.leanestBlocks,
+      lightestLoad: from.lightestLoad === undefined ? null : from.lightestLoad,
+      notes: Object.assign(Object.create(null), from.notes || {}),
+    };
+  }
+
+  /* Read a note that holds a number, or 0 when nothing has been recorded. */
+  function noteValue(stats, id) {
+    const v = stats && stats.notes ? stats.notes[id] : undefined;
+    return typeof v === 'number' ? v : 0;
+  }
+
+  function noted(stats, id) {
+    const v = stats && stats.notes ? stats.notes[id] : undefined;
+    return typeof v === 'number' ? v > 0 : !!v;
+  }
+
+  /* -------------------------------------------------------- the achievements
+
+   Each check is handed { ctx, level, outcome, stats, sandbox }. The stats are already
+   updated with the run being judged, so "a hundred runs" is true on the hundredth.
+  */
+
+  const ACHIEVEMENTS = Object.freeze([
+    Object.freeze({
+      id: 'first-light',
+      name: 'First Light',
+      xp: 25,
+      desc: 'Green glow passed 300 AU for the first time.',
+      wants: 'Make a cell glow green.',
+      check: function (v) {
+        return !!v.ctx.result && (v.ctx.result.final.GFP || 0) > v.ctx.onAbove;
+      },
+    }),
+    Object.freeze({
+      id: 'full-spectrum',
+      name: 'Full Spectrum',
+      xp: 25,
+      desc: 'Green and red both glowed at once.',
+      wants: 'Get both colours over 300 AU in one cell.',
+      check: function (v) {
+        return !!v.ctx.result &&
+          (v.ctx.result.final.GFP || 0) > v.ctx.onAbove &&
+          (v.ctx.result.final.RFP || 0) > v.ctx.onAbove;
+      },
+    }),
+    Object.freeze({
+      id: 'clean-build',
+      name: 'Clean Build',
+      xp: 25,
+      desc: 'Passed a level with no errors and no warnings.',
+      wants: 'Pass a level with nothing flagged at all.',
+      check: function (v) {
+        return !!v.outcome.passed &&
+          v.ctx.validation.errors.length === 0 &&
+          v.ctx.validation.warnings.length === 0;
+      },
+    }),
+    Object.freeze({
+      id: 'minimalist',
+      name: 'Minimalist',
+      xp: 25,
+      desc: 'Passed a level with four blocks or fewer.',
+      wants: 'Pass a level without a block to spare.',
+      check: function (v) {
+        return !!v.outcome.passed && v.ctx.construct.length <= 4;
+      },
+    }),
+    Object.freeze({
+      id: 'featherweight',
+      name: 'Featherweight',
+      xp: 25,
+      desc: 'Passed a level with the load at 0.40 or less.',
+      wants: 'Pass a level that barely troubles the cell.',
+      check: function (v) {
+        return !!v.outcome.passed && typeof v.ctx.burden === 'number' && v.ctx.burden <= 0.4 + 1e-9;
+      },
+    }),
+    Object.freeze({
+      id: 'three-stars',
+      name: 'Full Marks',
+      xp: 50,
+      desc: 'Took all three stars on a level.',
+      wants: 'Meet the goal, the block par and the load par at once.',
+      check: function (v) {
+        return v.stats.threeStarred.length > 0;
+      },
+    }),
+    Object.freeze({
+      id: 'honours',
+      name: 'Honours',
+      xp: 75,
+      desc: 'Three stars on every level in chapter one.',
+      wants: 'Go back for the stars you left behind in chapter one.',
+      check: function (v) {
+        const chapter = (v.chapters || []).find(function (c) { return c.id === 1; });
+        if (!chapter) return false;
+        return chapter.levels.every(function (id) {
+          return v.stats.threeStarred.indexOf(id) !== -1;
+        });
+      },
+    }),
+    Object.freeze({
+      id: 'well-read',
+      name: 'Well Read',
+      xp: 50,
+      desc: 'Every chemical on the shelf has been tried at least once.',
+      wants: 'Run something with each of the three chemicals.',
+      check: function (v) {
+        return Object.keys(INDUCERS).every(function (id) {
+          return v.stats.chemicalsUsed.indexOf(id) !== -1;
+        });
+      },
+    }),
+    Object.freeze({
+      id: 'quartermaster',
+      name: 'Quartermaster',
+      xp: 50,
+      desc: 'Every part in the drawer has been used in a run.',
+      wants: 'Put each part into a construct at least once.',
+      check: function (v) {
+        return shownParts().every(function (id) {
+          return v.stats.partsUsed.indexOf(id) !== -1;
+        });
+      },
+    }),
+    Object.freeze({
+      id: 'fifty-runs',
+      name: 'Bench Hours',
+      xp: 25,
+      desc: 'Fifty runs. The bench is starting to feel like yours.',
+      wants: 'Keep running circuits.',
+      check: function (v) { return v.stats.runs >= 50; },
+    }),
+    Object.freeze({
+      id: 'two-hundred-runs',
+      name: 'Old Hand',
+      xp: 50,
+      desc: 'Two hundred runs.',
+      wants: 'Keep running circuits. A lot of them.',
+      check: function (v) { return v.stats.runs >= 200; },
+    }),
+    Object.freeze({
+      id: 'curator',
+      name: 'Curator',
+      xp: 25,
+      desc: 'Ten constructs kept on the shelf.',
+      wants: 'Keep ten constructs worth coming back to.',
+      check: function (v) { return v.stats.kept >= 10; },
+    }),
+    Object.freeze({
+      id: 'free-hand',
+      name: 'Free Hand',
+      xp: 25,
+      desc: 'Twenty runs in the sandbox, with nothing being marked.',
+      wants: 'Build for the sake of it.',
+      check: function (v) { return v.stats.sandboxRuns >= 20; },
+    }),
+    /* ---- the ones other modules tell us about ---- */
+    Object.freeze({
+      id: 'survivor',
+      name: 'Survivor',
+      xp: 50,
+      desc: 'A circuit came through a chaos event still glowing.',
+      wants: 'Turn chaos on and keep your reporters lit.',
+      needs: 'chaos',
+      check: function (v) { return noted(v.stats, 'chaos-survived'); },
+    }),
+    Object.freeze({
+      id: 'hardy',
+      name: 'Hardy',
+      xp: 75,
+      desc: 'Survived every kind of chaos event at least once.',
+      wants: 'Live through the virus, the heat shock and the sugar rush.',
+      needs: 'chaos',
+      check: function (v) { return noted(v.stats, 'chaos-all-survived'); },
+    }),
+    Object.freeze({
+      id: 'shoestring',
+      name: 'Shoestring',
+      xp: 75,
+      desc: 'Survived a chaos event with four blocks or fewer.',
+      wants: 'Live through chaos on the leanest circuit that works.',
+      needs: 'chaos',
+      check: function (v) {
+        const blocks = noteValue(v.stats, 'chaos-survived-leanest');
+        return blocks > 0 && blocks <= 4;
+      },
+    }),
+    Object.freeze({
+      id: 'glowing-city',
+      name: 'Glowing City',
+      xp: 50,
+      desc: 'Two hundred cells glowing in the dish at once.',
+      wants: 'Grow a colony until the whole dish is lit.',
+      needs: 'creatures',
+      check: function (v) { return noteValue(v.stats, 'cells-lit') >= 200; },
+    }),
+    Object.freeze({
+      id: 'menagerie',
+      name: 'Menagerie',
+      xp: 50,
+      desc: 'Six kinds of creature grown.',
+      wants: 'Build circuits different enough to grow different creatures.',
+      needs: 'creatures',
+      check: function (v) { return noteValue(v.stats, 'creatures-found') >= 6; },
+    }),
+  ]);
+
+  function byId(id) {
+    return ACHIEVEMENTS.find(function (a) { return a.id === id; }) || null;
+  }
+
+  /*
+   * Which achievements this view has just earned, given the ones already held. An
+   * achievement is earned once and never lost, so held ids are never re-checked and a
+   * later worse run cannot take one away.
+   */
+  function earnedNow(view, held) {
+    const have = held || Object.create(null);
+    const out = [];
+    for (const achievement of ACHIEVEMENTS) {
+      if (have[achievement.id]) continue;
+      let got = false;
+      try {
+        got = !!achievement.check(view);
+      } catch (e) {
+        got = false; /* a broken check never breaks a run */
+      }
+      if (got) out.push(achievement);
+    }
+    return out;
+  }
+
+  /* What all of them are worth, for the rank thresholds to be sane against. */
+  function totalXp() {
+    return ACHIEVEMENTS.reduce(function (sum, a) { return sum + a.xp; }, 0);
+  }
+
+  return {
+    ACHIEVEMENTS: ACHIEVEMENTS,
+    byId: byId,
+    newStats: newStats,
+    cloneStats: cloneStats,
+    recordRun: recordRun,
+    recordKeep: recordKeep,
+    note: note,
+    noted: noted,
+    noteValue: noteValue,
+    earnedNow: earnedNow,
+    totalXp: totalXp,
+  };
+});

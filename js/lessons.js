@@ -779,42 +779,6 @@
   const XP_PER_STAR = 50;
   const STARS_PER_LESSON = 3;
 
-  const BADGES = Object.freeze([
-    Object.freeze({
-      id: 'first-light',
-      name: 'First Light',
-      xp: 25,
-      desc: 'Green glow passed 300 AU for the first time.',
-      check: function (ctx) {
-        return !!ctx.result && (ctx.result.final.GFP || 0) > ctx.onAbove;
-      },
-    }),
-    Object.freeze({
-      id: 'full-spectrum',
-      name: 'Full Spectrum',
-      xp: 25,
-      desc: 'Green and red both glowed at once.',
-      check: function (ctx) {
-        return !!ctx.result &&
-          (ctx.result.final.GFP || 0) > ctx.onAbove &&
-          (ctx.result.final.RFP || 0) > ctx.onAbove;
-      },
-    }),
-    Object.freeze({
-      id: 'clean-build',
-      name: 'Clean Build',
-      xp: 25,
-      desc: 'Passed a lesson with no errors and no warnings.',
-      check: function (ctx) {
-        return (
-          ctx.lessonPassed &&
-          ctx.validation.errors.length === 0 &&
-          ctx.validation.warnings.length === 0
-        );
-      },
-    }),
-  ]);
-
   /* The chapter a level belongs to, or null for an id no chapter lists. */
   function chapterOf(lessonId) {
     return CHAPTERS.find(function (c) {
@@ -889,7 +853,6 @@
     chapterOf: chapterOf,
     chapterOpen: chapterOpen,
     totalStars: totalStars,
-    BADGES: BADGES,
     XP_PER_STAR: XP_PER_STAR,
     STARS_PER_LESSON: STARS_PER_LESSON,
     starsFor: starsFor,

@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 
 import ranks from '../js/ranks.js';
 import lessons from '../js/lessons.js';
+import achievements from '../js/achievements.js';
 
 /* ------------------------------------------------------------ the ladder */
 
@@ -155,14 +156,14 @@ test('a rank can be looked up by id', () => {
 test('Professor is reachable from what the game can actually pay out', () => {
   /* Stars are the bulk of it: every level, three stars each. */
   const fromStars = lessons.LESSONS.length * lessons.STARS_PER_LESSON * lessons.XP_PER_STAR;
-  const fromBadges = lessons.BADGES.reduce(function (sum, b) { return sum + b.xp; }, 0);
+  const fromAchievements = achievements.totalXp();
   const top = ranks.RANKS[ranks.RANKS.length - 1];
   assert.ok(
-    fromStars + fromBadges < top.at,
-    'the top rank asks for more than stars and badges alone, so it means something'
+    fromStars < top.at,
+    'the top rank asks for more than stars alone, so the achievements matter'
   );
   assert.ok(
-    top.at < fromStars + fromBadges + 1000,
-    'but not so much more that achievements and bosses cannot close the gap'
+    top.at <= fromStars + fromAchievements,
+    'but it can be reached by taking every star and every achievement'
   );
 });

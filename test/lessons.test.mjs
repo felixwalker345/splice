@@ -15,7 +15,7 @@ const lessons = lessonsModule;
 const { CONSTANTS } = (await import('../js/parts.js')).default;
 
 /*
- * The context an objective or badge check is handed. Mirrors what app.js builds in
+ * The context an objective check is handed. Mirrors what app.js builds in
  * objectiveContext, so these tests exercise the real check functions on real shapes.
  */
 function ctx(overrides) {
@@ -32,10 +32,6 @@ function ctx(overrides) {
 function objective(lessonId, objId) {
   const lesson = lessons.lessonById(lessonId);
   return lesson.objectives.find(function (o) { return o.id === objId; });
-}
-
-function badge(id) {
-  return lessons.BADGES.find(function (b) { return b.id === id; });
 }
 
 /* --------------------------------------------------- lesson one objectives */
@@ -66,33 +62,6 @@ test('the clean objective tracks the error count', () => {
   assert.equal(clean.progress(ctx({ validation: { errors: [], warnings: [] } })), 'none');
   assert.equal(clean.progress(ctx({ validation: { errors: [{}], warnings: [] } })), '1 to fix');
   assert.equal(clean.progress(ctx({ validation: { errors: [{}, {}], warnings: [] } })), '2 to fix');
-});
-
-/* --------------------------------------------------------------- badges */
-
-test('First Light is earned by any run past the ON threshold', () => {
-  const b = badge('first-light');
-  assert.equal(b.check(ctx({ result: { final: { GFP: 350 } } })), true);
-  assert.equal(b.check(ctx({ result: { final: { GFP: 50 } } })), false);
-  assert.equal(b.check(ctx({ result: null })), false);
-});
-
-test('Clean Build needs a pass with no errors and no warnings', () => {
-  const b = badge('clean-build');
-  assert.equal(
-    b.check(ctx({ lessonPassed: true, validation: { errors: [], warnings: [] } })),
-    true
-  );
-  /* A warning is enough to deny it, even on a pass. */
-  assert.equal(
-    b.check(ctx({ lessonPassed: true, validation: { errors: [], warnings: [{}] } })),
-    false
-  );
-  /* Not passing denies it regardless. */
-  assert.equal(
-    b.check(ctx({ lessonPassed: false, validation: { errors: [], warnings: [] } })),
-    false
-  );
 });
 
 /* ------------------------------------------------------ unlockedThrough */
@@ -251,14 +220,6 @@ test('lesson three needs green and red both on, from one construct', () => {
   assert.equal(objective(3, 'green').check(greenOnly), true);
   assert.equal(objective(3, 'red').check(greenOnly), false);
   assert.match(lessons.lessonById(3).nudge(greenOnly), /add Red glow/);
-});
-
-test('the Full Spectrum badge needs both colours at once', () => {
-  const b = badge('full-spectrum');
-  const both = engine.simulate(['J23119', 'B0034', 'GFP', 'B0034', 'RFP', 'B0015'], { chemicals: {} });
-  assert.equal(b.check(ctx({ result: both })), true);
-  const greenOnly = engine.simulate(['J23119', 'B0034', 'GFP', 'B0015'], { chemicals: {} });
-  assert.equal(b.check(ctx({ result: greenOnly })), false);
 });
 
 /* Run a construct with an arbitrary chemical set, for the sugar and aTc switches. */

@@ -16,6 +16,7 @@
   const shelf = globalThis.Splice.shelf;
   const ranks = globalThis.Splice.ranks;
   const labbook = globalThis.Splice.labbook;
+  const achievements = globalThis.Splice.achievements;
   const audio = globalThis.Splice.audio;
 
   const { CONSTANTS, HOST, INDUCERS, PARTS, TYPE_ORDER, TYPE_LABELS, getPart } = parts;
@@ -144,7 +145,10 @@
     /* The sandbox keeps its own construct, so neither mode overwrites the other. */
     sandboxConstruct: [],
     campaignConstruct: null,
+    /* Achievements earned, by id. Earned once, and never taken away again. */
     badges: Object.create(null),
+    /* The counters the achievements are judged on, kept across every level. */
+    stats: achievements.newStats(),
     failedRuns: 0,
     /* This lesson's runs, each { construct, chemicals, final }, newest last. */
     runs: [],
@@ -277,6 +281,11 @@
                         engine.simulate, such as chaos events, or null
      setExtraUnlocked(fn)  fn() returns part ids to add to the palette, such as
                         collected parts; call refreshUnlocked() when it changes
+     note(id, value)    record a fact only the add-on knows, for the achievements
+                        that ask for it: 'chaos-survived', 'chaos-all-survived',
+                        'chaos-survived-leanest' (blocks), 'cells-lit',
+                        'creatures-found'. A number is kept at its highest; leave
+                        value out for a plain fact.
   */
   const listeners = Object.create(null);
   let simOptionsHook = null;
@@ -321,6 +330,7 @@
     },
     setSimOptions: function (fn) { simOptionsHook = fn; },
     setExtraUnlocked: function (fn) { extraUnlockedHook = fn; },
+    note: function (id, value) { noteFact(id, value); },
     refreshUnlocked: function () {
       UNLOCKED = unlockedFor(state.lessonId);
       render();
@@ -371,6 +381,18 @@
     if (data.badges && typeof data.badges === 'object') {
       for (const key of Object.keys(data.badges)) {
         if (data.badges[key]) state.badges[key] = true;
+      }
+    }
+    /*
+     * The achievement counters arrived with payload 4. An older save simply starts
+     * them at nothing, which costs a player only the counting achievements, and a
+     * payload too mangled to read is treated the same way rather than being fatal.
+     */
+    if (data.stats && typeof data.stats === 'object') {
+      try {
+        state.stats = achievements.cloneStats(data.stats);
+      } catch (e) {
+        state.stats = achievements.newStats();
       }
     }
     if (typeof data.failedRuns === 'number' && data.failedRuns >= 0) {
@@ -427,13 +449,14 @@
 
   function save() {
     const data = {
-      v: 3,
+      v: 4,
       lessonId: state.lessonId,
       xp: state.xp,
       naming: state.naming,
       objectives: state.objectivesMet,
       stars: state.stars,
       badges: state.badges,
+      stats: state.stats,
       failedRuns: state.failedRuns,
       runs: state.runs,
       construct: inSandbox() ? (state.campaignConstruct || []) : state.construct,
@@ -564,7 +587,7 @@
   function grab() {
     const ids = [
       'palette', 'strip', 'strip-empty', 'run', 'undo', 'fix', 'clear', 'messages',
-      'objectives', 'badges', 'chemicals', 'sliders', 'fine', 'hint', 'hint-text',
+      'objectives', 'achievements', 'ach-count', 'chemicals', 'sliders', 'fine', 'hint', 'hint-text',
       'counter', 'cutaway', 'cutaway-note', 'chassis', 'cell-panel', 'xp-fill',
       'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'music',
       'lesson-goal', 'lesson-intro', 'eyebrow', 'objectives-h', 'mission-h', 'advance',
@@ -933,11 +956,22 @@
     );
   }
 
-  function renderBadges() {
-    const host = el.badges;
+  /*
+   * The achievements board. Every achievement says what it wants before it is earned,
+   * because one nobody can aim at is only a surprise. The ones that need a module
+   * that is not on the page are left out rather than shown as unreachable.
+   */
+  function renderAchievements() {
+    const host = el.achievements;
     host.textContent = '';
-    for (const badge of lessons.BADGES) {
-      const earned = !!state.badges[badge.id];
+    const shown = achievements.ACHIEVEMENTS.filter(function (a) {
+      return !a.needs || moduleLoaded(a.needs);
+    });
+    let held = 0;
+
+    for (const item of shown) {
+      const earned = !!state.badges[item.id];
+      if (earned) held += 1;
       const li = document.createElement('li');
       if (earned) li.classList.add('is-earned');
       const mark = document.createElement('span');
@@ -947,17 +981,31 @@
       const body = document.createElement('span');
       const name = document.createElement('span');
       name.className = 'badge-name';
-      name.textContent = badge.name + ' (' + badge.xp + ' XP)';
+      name.textContent = item.name + ' (' + item.xp + ' XP)';
       const desc = document.createElement('span');
       desc.className = 'badge-desc';
-      desc.textContent = badge.desc;
+      /* Earned, it says what you did. Unearned, it says what to go and do. */
+      desc.textContent = earned ? item.desc : item.wants;
       body.appendChild(name);
       body.appendChild(desc);
       li.appendChild(mark);
       li.appendChild(body);
-      li.setAttribute('aria-label', badge.name + (earned ? ', earned' : ', not earned yet'));
+      li.setAttribute(
+        'aria-label',
+        item.name + (earned ? ', earned. ' + item.desc : ', not earned yet. ' + item.wants)
+      );
       host.appendChild(li);
     }
+
+    el['ach-count'].textContent = held + ' of ' + shown.length;
+  }
+
+  /* Whether an add-on an achievement depends on is actually on the page. */
+  function moduleLoaded(name) {
+    const ns = globalThis.Splice || {};
+    if (name === 'chaos') return !!ns.chaos;
+    if (name === 'creatures') return !!ns.creature;
+    return false;
   }
 
   function renderProgress() {
@@ -1130,7 +1178,7 @@
     renderObjectives();
     renderStars();
     renderLoad(validation);
-    renderBadges();
+    renderAchievements();
     renderProgress();
     renderChemicals();
     renderChassis();
@@ -1706,6 +1754,65 @@
     return 'The polymerase crawls along the DNA, ribosomes ride the mRNA, and protein builds up above.';
   }
 
+  /*
+   * Which achievements a view has just earned. The caller pays for them, because the
+   * experience and the message belong with whatever prompted the check.
+   */
+  function achievementsEarned(ctx, outcome, sandbox) {
+    return achievements.earnedNow({
+      ctx: ctx,
+      level: LESSON,
+      outcome: outcome || {},
+      stats: state.stats,
+      sandbox: !!sandbox,
+      chapters: lessons.CHAPTERS,
+    }, state.badges);
+  }
+
+  /* Pay for a list of achievements. Returns the experience it cost. */
+  function payFor(earned) {
+    let gained = 0;
+    for (const got of earned) {
+      state.badges[got.id] = true;
+      state.xp += got.xp;
+      gained += got.xp;
+    }
+    return gained;
+  }
+
+  /*
+   * A fact only another module knows, handed over through Splice.app.note: a chaos
+   * event survived, a creature grown, a dish full of light. It can finish an
+   * achievement on its own, so anything it completes is awarded and said straight
+   * away rather than waiting for the next run.
+   */
+  function noteFact(id, value) {
+    if (typeof id !== 'string' || !id) return;
+    const before = state.stats;
+    state.stats = achievements.note(state.stats, id, value);
+    const ctx = objectiveContext(state.lastRun, state.lastValidation);
+    ctx.lessonPassed = lessonPassed(LESSON.id);
+    const earned = achievementsEarned(
+      ctx,
+      { passed: ctx.lessonPassed, stars: state.stars[LESSON.id] || 0 },
+      inSandbox()
+    );
+    if (!earned.length) {
+      if (state.stats !== before) save();
+      renderAchievements();
+      return;
+    }
+    const gained = payFor(earned);
+    save();
+    renderAchievements();
+    renderProgress();
+    renderMessages(state.lastValidation || { errors: [], warnings: [] },
+      earned.map(function (got) {
+        return { kind: 'good', mark: '\u2605', text: 'Achievement, ' + got.name + '. ' + got.desc };
+      }).concat(gained ? [{ kind: 'good', mark: '+', text: gained + ' XP.' }] : []));
+    audio.play('success');
+  }
+
   function award(validation, result) {
     const ctx = objectiveContext(result, validation);
     let gained = 0;
@@ -1728,7 +1835,9 @@
         progressed = true;
       }
     }
-    const allMet = allNow || (!wasPassed && lessonPassed(LESSON.id));
+    /* The sandbox has no objectives, so an empty set must not read as a pass. */
+    const sandbox = inSandbox();
+    const allMet = !sandbox && (allNow || (!wasPassed && lessonPassed(LESSON.id)));
 
     ctx.lessonPassed = allMet;
 
@@ -1747,13 +1856,23 @@
       gained += starsGained * lessons.XP_PER_STAR;
     }
 
-    for (const badge of lessons.BADGES) {
-      if (!state.badges[badge.id] && badge.check(ctx)) {
-        state.badges[badge.id] = true;
-        state.xp += badge.xp;
-        gained += badge.xp;
-        earned.push(badge);
-      }
+    /*
+     * Achievements. The run is folded into the counters first, so a total this run
+     * completes is already true when the checks read it, and each achievement is
+     * earned once and never lost.
+     */
+    const outcome = { passed: allMet, stars: starsNow };
+    state.stats = achievements.recordRun(state.stats, {
+      ctx: ctx,
+      level: LESSON,
+      outcome: outcome,
+      sandbox: sandbox,
+    });
+    for (const got of achievementsEarned(ctx, outcome, sandbox)) {
+      state.badges[got.id] = true;
+      state.xp += got.xp;
+      gained += got.xp;
+      earned.push(got);
     }
 
     /* A run that earned something was progress, so it does not count towards a hint. */
@@ -1815,7 +1934,7 @@
     } else {
       state.failedRuns += 1;
       save();
-      outcome = { gained: 0, badges: [], passed: false };
+      outcome = { gained: 0, badges: [], passed: false, stars: 0 };
     }
 
     /* Rebuild the scene for this run, then animate it, errors and all. */
@@ -1856,8 +1975,8 @@
     if (outcome.nudge) {
       extra.push({ kind: 'warning', mark: '→', text: outcome.nudge });
     }
-    for (const badge of outcome.badges) {
-      extra.push({ kind: 'good', mark: '★', text: 'Badge earned, ' + badge.name + '. ' + badge.desc });
+    for (const got of outcome.badges) {
+      extra.push({ kind: 'good', mark: '★', text: 'Achievement, ' + got.name + '. ' + got.desc });
     }
     if (outcome.gained) {
       extra.push({ kind: 'good', mark: '+', text: outcome.gained + ' XP.' });
@@ -1880,7 +1999,7 @@
     renderObjectives();
     renderStars();
     renderLoad(validation);
-    renderBadges();
+    renderAchievements();
     renderProgress();
     updateAdvance();
 
@@ -2679,6 +2798,19 @@
     });
     state.shelf = shelf.addEntry(state.shelf, entry);
     saveShelf();
+    /* A kept construct is one of the things the achievements count. */
+    state.stats = achievements.recordKeep(state.stats);
+    const earned = achievementsEarned(
+      objectiveContext(state.lastRun, state.lastValidation),
+      { passed: lessonPassed(LESSON.id), stars: state.stars[LESSON.id] || 0 },
+      inSandbox()
+    );
+    if (earned.length) {
+      payFor(earned);
+      renderProgress();
+    }
+    save();
+    renderAchievements();
     return entry;
   }
 

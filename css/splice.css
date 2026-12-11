@@ -1094,6 +1094,11 @@ ul { margin: 0; padding: 0; list-style: none; }
 .badges li.is-earned .badge-name { color: var(--gold); }
 .badge-desc { color: var(--muted); font-size: 13px; display: block; }
 
+/* The board is long, so it scrolls inside its panel rather than pushing the column. */
+.achievements { max-height: 320px; overflow-y: auto; padding-right: 4px; }
+.achievements li:not(.is-earned) .badge-desc { color: var(--steel); font-style: italic; }
+.ach-count { color: var(--muted); font-size: 13px; font-weight: normal; }
+
 /* ------------------------------------------------------------ challenges */
 
 .challenge-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
