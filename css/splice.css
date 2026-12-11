@@ -536,6 +536,43 @@ ul { margin: 0; padding: 0; list-style: none; }
 .sandbox-card p { color: var(--muted); }
 .sandbox-card .btn:disabled { opacity: 0.5; cursor: default; }
 
+/* ------------------------------------------------- story and briefings */
+
+.opening { color: var(--muted); margin: 4px 0 0; max-width: 60ch; }
+.chapter-story { color: var(--paper); margin: 0 0 6px; max-width: 70ch; }
+.story {
+  color: var(--gold);
+  margin: 0 0 8px;
+  padding-left: 8px;
+  border-left: 2px solid var(--gold);
+}
+
+.briefings {
+  margin-top: 12px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--gold) 12%, var(--panel));
+  border: 2px solid var(--ink);
+}
+.briefings h3 { margin: 0 0 6px; color: var(--gold); }
+.briefing {
+  display: grid;
+  gap: 2px;
+  padding: 5px 0;
+  border-bottom: 2px solid color-mix(in srgb, var(--ink) 50%, var(--panel));
+}
+.briefing:last-child { border-bottom: 0; }
+.briefing-title { color: var(--paper); }
+.briefing-line { color: var(--muted); font-size: 14px; }
+.btn-small { font-size: 13px; padding: 2px 6px; justify-self: start; }
+
+.new-tag {
+  display: block;
+  margin-top: 2px;
+  color: var(--gold);
+  font-size: 13px;
+}
+.part.is-new, button.is-new { border-color: var(--gold); }
+
 /* ------------------------------------------------------------- mission */
 
 .objectives li {

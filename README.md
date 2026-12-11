@@ -352,6 +352,29 @@ Levels six to ten are, in order: land the glow in a band; one bright colour and 
 faint; a light either chemical can switch on; a colour per chemical; and dialling a
 dose until the glow sits just over the line.
 
+## The storyline and the briefings
+
+`js/story.js` holds two things, deliberately kept apart.
+
+**The story** is the thread through the game: an opening, a line for each chapter, and
+a line or two for each level saying who asked for this and why. It is colour and never
+instruction. A test holds it to that by checking no story line names a part.
+
+**The briefings** are the explanations. Each names one idea the game is about to lean
+on for the first time, in a sentence, in plain words, and a level lists the ideas it
+introduces. The interface shows them on the level that introduces them and not again.
+Every briefing carries a `lab` id rather than the long version, so the lab book holds
+the detail and this file does not repeat it: a Read more button appears whenever
+`Splice.openLabBook` is loaded, and nothing breaks when it is not.
+
+Tests pin the rules that make the briefings worth reading: every level introduces at
+least one idea, an idea is introduced exactly once and no later than the level that
+needs it, nothing is written and never shown, and no briefing names a part, because a
+briefing explains an idea and never hands over the answer.
+
+Parts carry their own first-time note: from level two on, a part the current level has
+just granted is tagged in the palette with what it is for.
+
 ## What this pass does not do
 
 Deliberately not built yet: logic gates across more than two inputs, terminator readthrough (B0010 and the weak
