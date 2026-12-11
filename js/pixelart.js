@@ -1009,7 +1009,37 @@
     root.document.documentElement.classList.add('has-pixel-chrome');
   }
 
+  /* Calmer effects, from the settings: no bursts, no shake, as reduced motion. */
+  let calm = false;
+  function setCalm(on) {
+    calm = !!on;
+  }
+
+  /*
+   * Colour-safe glows, from the settings. The reporter ramps are swapped in place, so
+   * everything that draws a glow by ramp name follows: green glows sky blue, red glows
+   * orange, cyan glows near white, and yellow keeps its warm gold.
+   */
+  const NORMAL_RAMPS = { green: RAMPS.green.slice(), red: RAMPS.red.slice(), cyan: RAMPS.cyan.slice() };
+  const SAFE_RAMPS = {
+    green: ['ink', 'navy', 'navy', 'sky', 'cyan', 'white'],
+    red:   ['plum', 'umber', 'rust', 'clay', 'orange', 'orange'],
+    cyan:  ['panel', 'steel', 'mist', 'paper', 'white', 'white'],
+  };
+  let colourSafe = false;
+  function setColourSafe(on) {
+    if (!!on === colourSafe) return;
+    colourSafe = !!on;
+    const from = colourSafe ? SAFE_RAMPS : NORMAL_RAMPS;
+    for (const key of Object.keys(from)) {
+      RAMPS[key] = from[key].slice();
+      PACKED_RAMPS[key] = from[key].map(function (name) { return PACKED[name]; });
+    }
+    if (root.document && root.document.documentElement.classList.contains('has-pixel-chrome')) installChrome();
+  }
+
   function reducedMotion() {
+    if (calm) return true;
     return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
@@ -1048,6 +1078,9 @@
     Fx: Fx,
     TitleArt: TitleArt,
     shake: shake,
+    setCalm: setCalm,
+    setColourSafe: setColourSafe,
+    isColourSafe: function () { return colourSafe; },
     fx: null,
     reducedMotion: reducedMotion,
     init: init,

@@ -209,7 +209,39 @@
   }
 
   function inSandbox() {
-    return state.lessonId === lessons.SANDBOX.id;
+    return state.lessonId === lessons.SANDBOX.id && !inCustom();
+  }
+
+  /*
+   * A custom level, such as the daily puzzle, is played on the bench like any level but
+   * sits outside the campaign: state.lessonId keeps the campaign level, nothing is
+   * scored or saved into the campaign, and leaving it loses nothing.
+   */
+  function inCustom() {
+    return !!(LESSON && LESSON.custom);
+  }
+
+  function enterCustom(level) {
+    if (!level || !level.custom) return;
+    stopAnimation();
+    if (inSandbox()) state.sandboxConstruct = state.construct.slice();
+    else if (!inCustom()) state.campaignConstruct = state.construct.slice();
+    LESSON = level;
+    UNLOCKED = new Set(level.unlocks || []);
+    CHEMS = new Set(level.chemicals || []);
+    for (const chem of Object.keys(state.chemicals)) state.chemicals[chem] = 0;
+    state.construct = (level.seed || []).slice();
+    state.selected = null;
+    state.insertAt = null;
+    state.history = [];
+    state.failedRuns = 0;
+    state.runs = [];
+    state.lastRun = null;
+    state.lastValidation = null;
+    emit('level', { level: LESSON });
+    renderLessonHeader();
+    showScreen('build');
+    render();
   }
 
   /* A level is open once the one before it is passed, and its chapter is open. */
@@ -243,7 +275,9 @@
     if (next === null || !lessonPassed(state.lessonId)) return;
     applyLesson(next);
     resetBench();
-    audio.play('success');
+    /* The music moves on with the player: a cadence home, then the next level's music. */
+    if (!audio.cue('chapter')) audio.play('success');
+    syncMusic();
 
     /* Say what the new lesson has added to the lab book, so the pip is never a mystery. */
     const fresh = labbook.newAt(next);
@@ -337,6 +371,8 @@
       render();
     },
     restartLevel: resetBench,
+    enterCustom: enterCustom,
+    inCustom: inCustom,
     level: function () { return LESSON; },
     isRunning: function () { return state.running; },
     /* How long a run's animation lasts, in ms, so timed effects can line up with it. */
@@ -447,7 +483,7 @@
       badges: state.badges,
       failedRuns: state.failedRuns,
       runs: state.runs,
-      construct: inSandbox() ? (state.campaignConstruct || []) : state.construct,
+      construct: inSandbox() || inCustom() ? (state.campaignConstruct || []) : state.construct,
       sandbox: inSandbox() ? state.construct : state.sandboxConstruct,
       screen: state.screen,
       seenPages: state.seenPages,
@@ -583,6 +619,7 @@
       'map', 'columns', 'chapters', 'map-total', 'sandbox-card', 'sandbox-state',
       'enter-sandbox', 'to-map', 'panel-stars', 'panel-chemicals',
       'opening', 'story', 'briefings', 'briefing-list', 'title-hook',
+      'music-volume', 'effects-volume',
       'shelf', 'shelf-note', 'shelf-back', 'to-shelf', 'kept', 'shelf-empty',
       'keep', 'keep-name', 'keep-said',
       'app', 'cutaway-art',
@@ -601,6 +638,7 @@
     for (const type of TYPE_ORDER) {
       const group = PARTS.filter(function (p) {
         /* A collectable part shows once it is in the album, never as a padlock. */
+        if (inCustom()) return p.type === type && UNLOCKED.has(p.id); /* only today's bench */
         return p.type === type && p.shown && (!p.collectable || UNLOCKED.has(p.id));
       });
       if (!group.length) continue;
@@ -1215,9 +1253,12 @@
   }
 
   /* The palette colour a gene's colour token maps to. Green is the default. */
-  const GENE_COLOURS = { red: 'var(--coral)', yellow: 'var(--gold)', cyan: 'var(--cyan)' };
+  /* Through the --reporter-* properties, so the colour-safe setting can swap them. */
+  const GENE_COLOURS = {
+    red: 'var(--reporter-red)', yellow: 'var(--reporter-yellow)', cyan: 'var(--reporter-cyan)',
+  };
   function geneColour(part) {
-    return GENE_COLOURS[part.colour] || 'var(--cds)';
+    return GENE_COLOURS[part.colour] || 'var(--reporter-green)';
   }
 
   /* The light ramp a gene's colour token glows with in the pixel cell view. */
@@ -1419,7 +1460,7 @@
     const particles = [];
     for (let i = 0; i < MAX_PARTICLES; i++) {
       const g = spriteGroup('protein', 'sprite-protein');
-      g.style.fill = reporter ? reporter.colour : 'var(--cds)';
+      g.style.fill = reporter ? reporter.colour : 'var(--reporter-green)';
       g.setAttribute('visibility', 'hidden');
       animLayer.appendChild(g);
       particles.push({
@@ -1436,7 +1477,7 @@
     const fromX = reporter ? reporter.spawnX : (CIRC.x0 + CIRC.x1) / 2;
     for (let i = 0; i < TRANSIT; i++) {
       const g = spriteGroup('protein', 'sprite-protein');
-      g.style.fill = reporter ? reporter.colour : 'var(--cds)';
+      g.style.fill = reporter ? reporter.colour : 'var(--reporter-green)';
       g.setAttribute('visibility', 'hidden');
       animLayer.appendChild(g);
       transit.push({ node: g, slot: i / TRANSIT, fromX: fromX });
@@ -1450,7 +1491,7 @@
       validation: validation, run: null,
     };
 
-    el['cell-panel'].style.setProperty('--reporter', reporter ? reporter.colour : 'var(--cds)');
+    el['cell-panel'].style.setProperty('--reporter', reporter ? reporter.colour : 'var(--reporter-green)');
     return scene;
   }
 
@@ -1677,6 +1718,10 @@
   }
 
   function award(validation, result) {
+    /* A custom level keeps its own score, through the run hook, and earns nothing here. */
+    if (inCustom()) {
+      return { gained: 0, badges: [], passed: false, nudge: null, stars: 0, starsGained: 0, starsHeld: 0 };
+    }
     const ctx = objectiveContext(result, validation);
     let gained = 0;
     let progressed = false; /* an objective ticked for the first time */
@@ -1862,8 +1907,12 @@
 
     setBaseNote(noteFor(validation, result));
 
+    /* With the music on, good news is answered in the music's own key; otherwise by
+       the plain effect. */
     if (validation.errors.length) audio.play('error');
-    else if (outcome.gained) audio.play('success');
+    else if (outcome.passed && outcome.gained) cueOr('unlock');
+    else if (outcome.starsGained || outcome.badges.length) cueOr('star');
+    else if (outcome.gained) cueOr('success');
     else audio.play('press');
 
     if (validation.errors.length) {
@@ -2073,6 +2122,7 @@
 
     state.labbookOpen = true;
     el.labbook.hidden = false;
+    syncMusic();
     el['labbook-open'].setAttribute('aria-expanded', 'true');
     renderLabBookContents();
     if (page) showLabBookPage(page.id);
@@ -2084,6 +2134,7 @@
     if (!state.labbookOpen) return;
     state.labbookOpen = false;
     el.labbook.hidden = true;
+    syncMusic();
     el['labbook-open'].setAttribute('aria-expanded', 'false');
     updateLabBookPip();
     el['labbook-open'].focus();
@@ -2109,6 +2160,9 @@
       }
       if (event.key !== 'l' && event.key !== 'L') return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      /* Single-key shortcuts can be turned off in the settings. */
+      const prefs = globalThis.Splice.settings;
+      if (prefs && (!prefs.get().shortcuts || prefs.isOpen())) return;
       const tag = document.activeElement ? document.activeElement.tagName : '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       event.preventDefault();
@@ -2162,10 +2216,31 @@
   /* ================================================================== title */
 
   let titleArt = null;
+  let titleUp = false;
+
+  /* The title card's own music toggle, so the theme can be heard before the game. */
+  function updateTitleMusic() {
+    const button = document.getElementById('title-music');
+    if (!button) return;
+    const on = audio.isMusicOn();
+    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    button.textContent = on ? '\u266b Music on' : '\u266b Music off';
+  }
 
   function showTitle() {
     const title = document.getElementById('title');
     if (!title) return;
+    titleUp = true;
+    syncMusic();
+    const titleMusic = document.getElementById('title-music');
+    if (titleMusic) {
+      updateTitleMusic();
+      titleMusic.addEventListener('click', function () {
+        audio.toggleMusic();
+        updateTitleMusic();
+        updateMusic();
+      });
+    }
     const pixel = globalThis.Splice.pixel;
     const canvas = document.getElementById('title-art');
     if (pixel && canvas && canvas.getContext) {
@@ -2182,6 +2257,8 @@
     const close = function () {
       if (title.classList.contains('is-leaving')) return;
       title.classList.add('is-leaving');
+      titleUp = false;
+      syncMusic();
       el.app.removeAttribute('aria-hidden');
       el.app.inert = false;
       audio.play('press');
@@ -2196,6 +2273,7 @@
       document.dispatchEvent(new CustomEvent('splice:fx', { detail: { kind: 'start' } }));
     };
     const onKey = function (event) {
+      if (event.target && event.target.id === 'title-music' && event.key !== 'Escape') return;
       if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') {
         event.preventDefault();
         close();
@@ -2277,6 +2355,17 @@
       audio.toggleMusic();
       updateMusic();
     });
+
+    el['music-volume'].addEventListener('input', function () {
+      audio.setMusicVolume(Number(el['music-volume'].value) / 100);
+    });
+    el['effects-volume'].addEventListener('input', function () {
+      audio.setEffectsVolume(Number(el['effects-volume'].value) / 100);
+    });
+    /* A tick at the new level, so the effects slider can be judged by ear. */
+    el['effects-volume'].addEventListener('change', function () {
+      audio.play('press');
+    });
   }
 
   function updateMute() {
@@ -2284,6 +2373,28 @@
     el.mute.setAttribute('aria-pressed', muted ? 'false' : 'true');
     el.mute.textContent = muted ? '♪ Sound off' : '♪ Sound on';
     el.mute.title = muted ? 'Turn sound on' : 'Turn sound off';
+  }
+
+  /*
+   * Point the music at wherever the player is. The music grows level by level, so a
+   * level's number is what it is given as its chapter; the sandbox, open to everything,
+   * gets the fullest music.
+   */
+  function syncMusic() {
+    if (titleUp) audio.setScene('title');
+    else if (state.labbookOpen) audio.setScene('study');
+    else if (state.screen === 'map' || state.screen === 'shelf') audio.setScene('map');
+    else audio.setScene('level', { chapter: LESSON.id || lessons.LESSONS.length });
+  }
+
+  function cueOr(name) {
+    if (!audio.cue(name)) audio.play('success');
+  }
+
+  function updateVolume() {
+    const v = audio.getVolume();
+    el['music-volume'].value = String(Math.round(v.music * 100));
+    el['effects-volume'].value = String(Math.round(v.effects * 100));
   }
 
   function updateMusic() {
@@ -2301,8 +2412,10 @@
   function armMusicResume() {
     if (!audio.isMusicOn()) return;
     const go = function () {
+      if (!audio.isMusicOn()) return; /* turned off since, on the title card */
       audio.startMusic();
       updateMusic();
+      updateTitleMusic();
     };
     globalThis.addEventListener('pointerdown', go, { once: true });
     globalThis.addEventListener('keydown', go, { once: true });
@@ -2325,7 +2438,7 @@
     el['lesson-intro'].textContent = LESSON.intro;
     el.story.textContent = inSandbox()
       ? story.SANDBOX_STORY
-      : (story.storyFor(LESSON.id) || '');
+      : inCustom() ? '' : (story.storyFor(LESSON.id) || '');
     renderBriefings();
   }
 
@@ -2338,7 +2451,7 @@
   function renderBriefings() {
     const host = el['briefing-list'];
     host.textContent = '';
-    const items = inSandbox() ? [] : story.briefingsFor(LESSON.id);
+    const items = inSandbox() || inCustom() ? [] : story.briefingsFor(LESSON.id);
     el.briefings.hidden = items.length === 0;
     if (!items.length) return;
 
@@ -2392,6 +2505,7 @@
     el['to-map'].hidden = name === 'map';
     if (name === 'map') renderMap();
     save();
+    syncMusic();
   }
 
   /* Leave whatever is on the bench and go back to the map, keeping both constructs. */
@@ -2426,7 +2540,7 @@
 
   function enterSandbox() {
     if (!sandboxOpen()) return;
-    if (!inSandbox()) state.campaignConstruct = state.construct.slice();
+    if (!inSandbox() && !inCustom()) state.campaignConstruct = state.construct.slice();
     applyLesson(lessons.SANDBOX.id);
     state.construct = state.sandboxConstruct.slice();
     state.selected = null;
@@ -2498,7 +2612,7 @@
         node.className = 'node';
         if (!isOpen) node.classList.add('is-locked');
         if (held >= lessons.STARS_PER_LESSON) node.classList.add('is-full');
-        if (id === state.lessonId && state.screen === 'build') node.classList.add('is-here');
+        if (id === state.lessonId && state.screen === 'build' && !inCustom()) node.classList.add('is-here');
         node.disabled = !isOpen;
 
         const number = document.createElement('span');
@@ -2551,8 +2665,8 @@
     const sandbox = inSandbox();
     el.objectives.hidden = sandbox;
     el['objectives-h'].hidden = sandbox;
-    el['panel-stars'].hidden = sandbox;
-    el.eyebrow.textContent = sandbox ? 'Free build' : 'Level ' + LESSON.id;
+    el['panel-stars'].hidden = sandbox || inCustom();
+    el.eyebrow.textContent = sandbox ? 'Free build' : LESSON.eyebrow || 'Level ' + LESSON.id;
     /* The sandbox opens its fine control, because dialling a dose is the point of it. */
     if (sandbox) el.fine.open = true;
   }
@@ -2601,9 +2715,9 @@
       name: opts.name || defaultName(),
       construct: state.construct,
       chemicals: state.chemicals,
-      source: inSandbox() ? 0 : LESSON.id,
+      source: inSandbox() || inCustom() ? 0 : LESSON.id,
       sourceTitle: inSandbox() ? '' : LESSON.title,
-      stars: inSandbox() ? 0 : (state.stars[LESSON.id] || 0),
+      stars: inSandbox() || inCustom() ? 0 : (state.stars[LESSON.id] || 0),
       burden: validation.burden,
     });
     state.shelf = shelf.addEntry(state.shelf, entry);
@@ -2624,7 +2738,7 @@
    * would otherwise throw it away when the level is reopened.
    */
   function keepIfBest(outcome) {
-    if (inSandbox() || outcome.stars < lessons.STARS_PER_LESSON) return;
+    if (inSandbox() || inCustom() || !(outcome.stars >= lessons.STARS_PER_LESSON)) return;
     if (shelf.holds(state.shelf, state.construct, LESSON.id)) return;
     keepConstruct({ name: LESSON.title + ', three stars' });
   }
@@ -2719,18 +2833,73 @@
 
   /* Show the Next level button once this level is passed and another is built. */
   function updateAdvance() {
-    el.advance.hidden = !(nextLessonId() !== null && lessonPassed(state.lessonId));
+    el.advance.hidden = inCustom() || !(nextLessonId() !== null && lessonPassed(state.lessonId));
+  }
+
+  /* ============================================================== shortcuts
+
+   The single-key shortcuts the settings screen lists. js/settings.js decides which
+   key means what, and when keys are off; these say what each one does on the bench.
+  */
+
+  function onBench() {
+    return state.screen === 'build' && !state.running;
+  }
+
+  const SHORTCUT_ACTIONS = {
+    run: function () {
+      if (state.screen === 'build' && !el.run.disabled) el.run.click();
+    },
+    undo: function () {
+      if (onBench() && !el.undo.disabled) el.undo.click();
+    },
+    part: function (n) {
+      if (!onBench()) return;
+      const usable = el.palette.querySelectorAll('.part:not([disabled])');
+      const button = usable[n - 1];
+      if (button) button.click();
+    },
+    markLeft: function () {
+      if (onBench()) chooseGap(Math.max(0, insertIndex() - 1));
+    },
+    markRight: function () {
+      if (onBench()) chooseGap(Math.min(state.construct.length, insertIndex() + 1));
+    },
+    strip: function () {
+      if (state.screen !== 'build') return;
+      const target = el.strip.querySelector('.block.is-selected') || el.strip.querySelector('.block') ||
+        el.strip.querySelector('.gap');
+      if (target) target.focus();
+    },
+    palette: function () {
+      if (state.screen !== 'build') return;
+      const first = el.palette.querySelector('.part:not([disabled])');
+      if (first) first.focus();
+    },
+    map: function () {
+      if (!el['to-map'].hidden) el['to-map'].click();
+    },
+  };
+
+  function mountSettings() {
+    const prefs = globalThis.Splice.settings;
+    if (!prefs) return;
+    prefs.mount({
+      actions: SHORTCUT_ACTIONS,
+      blocked: function () { return titleUp || state.labbookOpen; },
+    });
   }
 
   function init() {
     grab();
+    mountSettings();
     const pixel = globalThis.Splice.pixel;
     if (pixel) {
       pixel.init();
       const canvas = document.getElementById('cutaway-art');
       if (canvas && canvas.getContext) {
         cellArt = new pixel.CellArt(canvas);
-        cellArt.start(reducedMotion());
+        cellArt.start(reducedMotion() || pixel.reducedMotion());
       }
     }
     audio.init();
@@ -2745,6 +2914,7 @@
     showScreen(state.screen);
     updateMute();
     updateMusic();
+    updateVolume();
     armMusicResume();
     wire();
     render();

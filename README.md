@@ -39,19 +39,23 @@ js/labbook.js       the lab book: reference pages, as data
 js/app.js           everything that touches the DOM
 js/creature.js      creatures and the petri dish colony. Pure functions, like the engine
 js/creature-view.js draws the creature and the dish on pixel canvases
-js/audio.js         sound effects, the generated music bed, and their toggles
+js/audio.js         sound effects, the generated music, its scenes and cues, and volume
 js/pixelart.js      the pixel art: backdrop, title card, cell view, chrome, effects
+js/settings.js      settings: colour-safe glows, calmer effects, keyboard shortcuts
 js/chaos.js         chaos events and how a run survives them. Pure
 js/challenges.js    speedruns, personal bests, and the parts album. Pure
-js/challenge-ui.js  the challenge panel and the album, on app.js's hooks
+js/challenge-ui.js  the challenge panel, the album and the daily puzzle, on app.js's hooks
+js/daily.js         the daily puzzle: made from the date, streaks, share text. Pure
 test/engine.test.mjs
 test/lessons.test.mjs
 test/labbook.test.mjs
 test/music.test.mjs
 test/pixelart.test.mjs
+test/settings.test.mjs
 test/creature.test.mjs
 test/chaos.test.mjs
 test/challenges.test.mjs
+test/daily.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
@@ -72,6 +76,50 @@ through `module.exports` in Node. The test file imports `js/engine.js` directly,
 engine still has exactly one dependency. If you would rather have modules and are happy
 to serve the directory, the change is small and local to the four lines at the top of
 each file.
+
+## The music
+
+The music is composed in the browser by `js/audio.js` while you play, one whole song at
+a time, so it never settles into a loop. It is off until you turn it on, from the title card or
+from the Sound button in the top bar, which holds both on and off switches and a volume
+for the music and the sound effects, each remembered between visits.
+
+What it writes depends on where you are:
+
+| Scene | What it sounds like |
+|---|---|
+| `title` | The signature theme, an eight bar slow air written for this game, over held chords and then with the band under it |
+| `map` | Calm songs that open by quoting the theme |
+| `level` | Grows level by level: level 1 is slow and sparse, and each level after adds pace, busier drums, brighter sounds, and a likelier lift into the last chorus |
+| `study` | Quiet and slow with no drums, for reading the lab book |
+
+Good news in the game is answered in the music's own key, and the music dips under it:
+
+| Cue | When the game plays it |
+|---|---|
+| `success` | A run earns experience |
+| `star` | A run earns a star or a badge |
+| `unlock` | A run passes the level, opening the next one |
+| `chapter` | The player moves on to the next level |
+
+With the music off, the plain sound effects play instead.
+
+### Hooks for other screens
+
+Everything is on `Splice.audio`, safe to call at any time, music on or off:
+
+```js
+Splice.audio.setScene('title');                  // or 'map', 'study'
+Splice.audio.setScene('level', { chapter: 3 });  // chapters 1 to 8; later ones hold at 8
+Splice.audio.cue('star');                        // true if it played, false if the music is off
+if (!Splice.audio.cue('unlock')) Splice.audio.play('success');
+Splice.audio.nowPlaying();                       // scene, chapter, key, section, or null
+Splice.audio.setMusicVolume(0.5);                // 0 to 1; setEffectsVolume likewise
+```
+
+A scene change waits for the next beat, so the music never cuts off mid-note.
+Setting the scene that is already playing changes nothing. `test/music.test.mjs` holds the
+composer to all of this, from the chapter growth to the theme being played in full.
 
 ## The model
 
@@ -311,7 +359,7 @@ each trait reads off the run, so the creature says something true about the circ
 | Trait | Comes from |
 |---|---|
 | Glow | the reporter proteins, full at 900 AU |
-| Colour | green, red, or amber when it makes both, as red and green light look yellow. Dark below 100 AU |
+| Colour | green, red, yellow or cyan from one reporter. Amber from green with red, as red and green light look yellow-orange. Any other blend is worn as stripes. A reporter counts once it gives a quarter of the light. Dark below 100 AU |
 | Freckles | one dark spot per 150 AU of blocker the circuit makes itself, up to six. The host's own LacI does not count |
 | Swimming | the load: `1 - burden / 2.0`. A light load leaves energy to swim, a heavy one drifts |
 | Tails | one per transcription unit, up to three |
@@ -341,6 +389,22 @@ The Petri dish tab seeds one of your cells in the middle of a dish and lets it g
 One real second is 20 simulated minutes. With reduced motion turned on, the dish jumps
 straight to the end of the run, and each drop jumps an hour on. The panel only animates
 while it is on screen.
+
+The Bestiary tab collects every kind of creature you have grown. A kind is a colour
+(dark, green, red, yellow, cyan, amber or striped), plain or freckled, and a darter,
+paddler or drifter: 42 kinds in all. The first of each kind is kept, with the date and
+how many times you have grown it since, and the gaps show as silhouettes with a hint.
+It is kept in local storage under `splice.bestiary.v1`.
+
+Creatures can wear hats. Three come built in (beanie, top hat and mortarboard), and
+nothing puts one on yet: that is for lab ranks to decide. The hooks are
+`Splice.creatureView.setHat(id)`, `setHat(null)`, `hats()`, and
+`registerHat(id, { name, draw(ctx, anchor, palette) })` for new ones.
+
+Two more events go out on `document`: `splice:creature` after every run, with the
+creature, its kind, whether it is new to the bestiary, and how many kinds are found;
+and `splice:dish` a few times a second while the dish grows, with its cell count, how
+many are lit, and the minutes gone.
 
 `js/app.js` fires a `splice:run` event on `document` after every run, with the run, the
 validation, the construct, and the chemicals in `detail`. The creature panel listens for
@@ -397,6 +461,28 @@ B0012. One drops, at random from those not yet owned, the first time each level 
 three stars, and one more the first time every chaos event has been survived. A part
 found goes straight into the palette. A collectable part never shows as a padlock: the
 album is where the missing ones are.
+
+### The daily puzzle
+
+One puzzle a day, made from the date alone by `js/daily.js`, so it needs no server and
+is the same for everyone. It is on the map and in the Challenges panel. Four kinds take
+turns: land a glow in a band, land two glows in two bands, flip a switch into a band,
+or keep a glow on through a chaos event that strikes every run.
+
+Each puzzle is built backwards. A hidden answer is put together from real parts and run
+through the engine, and the targets, the bench (the answer's parts plus three decoys)
+and the block limit are read off it, so every puzzle has an answer by construction. A
+test solves a whole year of them.
+
+Every run that simulates is a guess and goes on the share grid: green for solved,
+yellow when every glow is near its target, black otherwise. Runs after the solve do not
+count. The streak counts back from today, or from yesterday while today is still open,
+so it never breaks before the day is out. Copy result puts the grid, the run count,
+the blocks and the streak on the clipboard, and never the answer.
+
+The daily is played as a custom level: `Splice.app.enterCustom(level)` puts it on the
+bench while the campaign level and its construct wait untouched, and it earns no stars
+or experience. Its record lives under `splice.daily.v1`.
 
 ## Adding a part
 
