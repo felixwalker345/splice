@@ -552,6 +552,45 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 /* ------------------------------------------------------------- messages */
 
+/* ---- load on the cell: burden, against the limit and against par ---- */
+
+.load {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.load-label { color: var(--muted); }
+.load-bar {
+  position: relative;
+  display: block;
+  flex: 1;
+  max-width: 260px;
+  height: 14px;
+  background: var(--sunk);
+  border: 2px solid var(--ink);
+  padding: 2px;
+}
+.load-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--cyan);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--paper) 45%, var(--cyan));
+}
+.load-fill.is-over { background: var(--coral); box-shadow: inset 0 2px 0 color-mix(in srgb, var(--paper) 45%, var(--coral)); }
+/* Par for the third star, as a notch on the bar. */
+.load-par {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--gold);
+}
+.load-text { color: var(--muted); min-width: 36px; }
+.load-text.is-over { color: var(--coral); }
+
 .messages { margin-top: 10px; display: grid; gap: 6px; }
 .msg {
   display: grid;
@@ -632,6 +671,25 @@ ul { margin: 0; padding: 0; list-style: none; }
 .obj-value:empty { display: none; }
 .objectives li.is-met .obj-mark { color: var(--green); }
 .objectives li.is-met .obj-text { color: var(--green); }
+
+/* ---- stars: the grade for the lesson in play ---- */
+
+.stars-count { color: var(--muted); font-size: 14px; }
+.stars li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 8px;
+  align-items: baseline;
+  padding: 4px 0;
+  font-size: 15px;
+}
+.star-mark { text-align: center; color: var(--faint); }
+.star-text { color: var(--muted); }
+.stars li.is-earned .star-mark,
+.stars li.is-earned .star-text { color: var(--gold); }
+/* A star this construct would earn, shown before the run that banks it. */
+.stars li.is-close .star-mark,
+.stars li.is-close .star-text { color: color-mix(in srgb, var(--gold) 55%, var(--paper)); }
 
 .hint {
   margin-top: 12px;
@@ -1059,3 +1117,24 @@ ul { margin: 0; padding: 0; list-style: none; }
   33%  { outline-color: var(--reporter, var(--green)); outline-width: 6px; }
   66%  { outline-color: var(--lemon); outline-width: 3px; }
 }
+
+/* ------------------------------------------------------- creature panel */
+
+.creature-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.creature-card { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; align-items: center; margin-top: 8px; }
+.creature-card[hidden], .creature-dish[hidden] { display: none; }
+.creature-canvas, .dish-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  border: 2px solid var(--ink);
+}
+.creature-name { color: var(--gold); text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 6px; }
+.creature-lines li { color: var(--paper); font-size: 15px; margin-bottom: 4px; }
+.creature-dish { margin-top: 8px; }
+.dish { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; align-items: start; }
+.dish-canvas { cursor: crosshair; }
+.dish-stats { color: var(--paper); }
+.dish-hint { color: var(--muted); font-size: 15px; }
+.dish-chems { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }

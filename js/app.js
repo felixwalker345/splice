@@ -130,6 +130,8 @@
     history: [],
     xp: 0,
     objectivesMet: Object.create(null), /* "1:glow" -> true, awarded once each */
+    /* lesson id -> best star count, 0 to 3. The grade, kept at its best. */
+    stars: Object.create(null),
     badges: Object.create(null),
     failedRuns: 0,
     /* This lesson's runs, each { construct, chemicals, final }, newest last. */
@@ -329,6 +331,23 @@
     if (typeof data.failedRuns === 'number' && data.failedRuns >= 0) {
       state.failedRuns = Math.floor(data.failedRuns);
     }
+    /*
+     * Stars arrived with payload 3. A payload 2 save has no grades, so every lesson it
+     * records as passed is credited with its first star: the pass it genuinely earned,
+     * and nothing it cannot be shown to have earned.
+     */
+    if (data.stars && typeof data.stars === 'object') {
+      for (const key of Object.keys(data.stars)) {
+        const n = Math.floor(data.stars[key]);
+        if (isFinite(n) && n > 0) {
+          state.stars[key] = Math.min(lessons.STARS_PER_LESSON, n);
+        }
+      }
+    } else {
+      for (const lesson of lessons.LESSONS) {
+        if (lessonPassed(lesson.id)) state.stars[lesson.id] = 1;
+      }
+    }
     if (Array.isArray(data.runs)) {
       state.runs = data.runs.filter(function (run) {
         return run && Array.isArray(run.construct) && run.final && typeof run.final === 'object' &&
@@ -350,11 +369,12 @@
 
   function save() {
     const data = {
-      v: 2,
+      v: 3,
       lessonId: state.lessonId,
       xp: state.xp,
       naming: state.naming,
       objectives: state.objectivesMet,
+      stars: state.stars,
       badges: state.badges,
       failedRuns: state.failedRuns,
       runs: state.runs,
@@ -488,6 +508,7 @@
       'counter', 'cutaway', 'cutaway-note', 'chassis', 'cell-panel', 'xp-fill',
       'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'music',
       'lesson-goal', 'lesson-intro', 'lesson-number', 'mission-h', 'advance',
+      'stars', 'stars-count', 'load-bar', 'load-fill', 'load-par', 'load-text',
       'app', 'cutaway-art',
       'labbook', 'labbook-open', 'labbook-close', 'labbook-veil', 'labbook-contents',
       'labbook-page', 'labbook-count', 'labbook-pip',
@@ -720,6 +741,9 @@
       runs: state.runs,
       onAbove: CONSTANTS.onAbove,
       offBelow: CONSTANTS.offBelow,
+      /* The two star measures. Both are properties of the construct, not of the run. */
+      parts: state.construct.length,
+      burden: validation ? validation.burden : 0,
     };
   }
 
@@ -757,6 +781,77 @@
       );
       host.appendChild(li);
     }
+  }
+
+  /*
+   * The three stars for the lesson in play. A star held from an earlier attempt shows
+   * filled; a star the construct on screen would earn right now shows as within reach,
+   * so the grade can be read while building rather than only after a run.
+   */
+  function renderStars() {
+    const host = el.stars;
+    host.textContent = '';
+    const validation =
+      state.lastValidation || engine.validate(state.construct, { naming: state.naming });
+    const ctx = objectiveContext(state.lastRun, validation);
+    ctx.lessonPassed = true; /* ask what this construct would be graded if it passed */
+    const would = lessons.starsFor(LESSON, ctx);
+    const held = state.stars[LESSON.id] || 0;
+    const passed = lessonPassed(LESSON.id);
+
+    el['stars-count'].textContent = held + ' of ' + lessons.STARS_PER_LESSON;
+
+    would.forEach(function (star, index) {
+      const earned = index < held;
+      /* The first star is the pass itself, so it is never "within reach" on its own. */
+      const close = !earned && star.met && (star.id === 'goal' ? false : passed || !!state.lastRun);
+
+      const li = document.createElement('li');
+      if (earned) li.classList.add('is-earned');
+      if (close) li.classList.add('is-close');
+
+      const mark = document.createElement('span');
+      mark.className = 'star-mark';
+      mark.setAttribute('aria-hidden', 'true');
+      mark.textContent = earned ? '★' : '☆';
+      const text = document.createElement('span');
+      text.className = 'star-text';
+      text.textContent = star.text;
+
+      li.appendChild(mark);
+      li.appendChild(text);
+      li.setAttribute(
+        'aria-label',
+        star.text + (earned ? ', earned' : close ? ', this construct would earn it' : ', not earned yet')
+      );
+      host.appendChild(li);
+    });
+  }
+
+  /* The load the construct puts on the cell, against the limit and against par. */
+  function renderLoad(validation) {
+    const limit = CONSTANTS.burdenLimit;
+    const burden = validation ? validation.burden : 0;
+    const fraction = Math.max(0, Math.min(1, burden / limit));
+    el['load-fill'].style.width = Math.round(fraction * 100) + '%';
+    el['load-fill'].classList.toggle('is-over', burden > limit);
+    el['load-text'].textContent = burden.toFixed(2);
+    el['load-text'].classList.toggle('is-over', burden > limit);
+
+    const par = LESSON.par ? LESSON.par.burden : null;
+    const marker = el['load-par'];
+    if (par === null || par > limit) {
+      marker.hidden = true;
+    } else {
+      marker.hidden = false;
+      marker.style.left = Math.round((par / limit) * 100) + '%';
+      marker.title = 'Par for the third star: ' + par;
+    }
+    el['load-bar'].setAttribute(
+      'aria-label',
+      'Load on the cell, ' + burden.toFixed(2) + ' of a limit of ' + limit.toFixed(1) +
+        (par === null ? '' : ', par for the third star is ' + par)
+    );
   }
 
   function renderBadges() {
@@ -914,6 +1009,8 @@
     renderStrip(flagged);
     renderMessages(validation);
     renderObjectives();
+    renderStars();
+    renderLoad(validation);
     renderBadges();
     renderProgress();
     renderChemicals();
@@ -1492,6 +1589,7 @@
   function award(validation, result) {
     const ctx = objectiveContext(result, validation);
     let gained = 0;
+    let progressed = false; /* an objective ticked for the first time */
     const earned = [];
 
     /*
@@ -1507,13 +1605,28 @@
       if (!met) allNow = false;
       if (met && !state.objectivesMet[key]) {
         state.objectivesMet[key] = true;
-        state.xp += lessons.XP_PER_OBJECTIVE;
-        gained += lessons.XP_PER_OBJECTIVE;
+        progressed = true;
       }
     }
     const allMet = allNow || (!wasPassed && lessonPassed(LESSON.id));
 
     ctx.lessonPassed = allMet;
+
+    /*
+     * Stars, and the experience that comes with them. A lesson keeps its best grade, so
+     * a later scruffier answer never takes a star away, and only stars not already held
+     * are paid for.
+     */
+    const starsNow = lessons.starCount(LESSON, ctx);
+    const held = state.stars[LESSON.id] || 0;
+    let starsGained = 0;
+    if (starsNow > held) {
+      starsGained = starsNow - held;
+      state.stars[LESSON.id] = starsNow;
+      state.xp += starsGained * lessons.XP_PER_STAR;
+      gained += starsGained * lessons.XP_PER_STAR;
+    }
+
     for (const badge of lessons.BADGES) {
       if (!state.badges[badge.id] && badge.check(ctx)) {
         state.badges[badge.id] = true;
@@ -1524,10 +1637,18 @@
     }
 
     /* A run that earned something was progress, so it does not count towards a hint. */
-    if (!allMet && !gained) state.failedRuns += 1;
+    if (!allMet && !gained && !progressed) state.failedRuns += 1;
     save();
     const nudge = LESSON.nudge && !allMet ? LESSON.nudge(ctx) : null;
-    return { gained: gained, badges: earned, passed: allMet, nudge: nudge };
+    return {
+      gained: gained,
+      badges: earned,
+      passed: allMet,
+      nudge: nudge,
+      stars: starsNow,
+      starsGained: starsGained,
+      starsHeld: state.stars[LESSON.id] || 0,
+    };
   }
 
   function run() {
@@ -1552,6 +1673,16 @@
       if (state.runs.length > RUNS_KEPT) state.runs.splice(0, state.runs.length - RUNS_KEPT);
     }
     state.lastRun = result;
+
+    /* Tell anything else on the page about this run, such as the creature panel. */
+    document.dispatchEvent(new CustomEvent('splice:run', {
+      detail: {
+        result: result,
+        validation: validation,
+        construct: state.construct.slice(),
+        chemicals: Object.assign({}, state.chemicals),
+      },
+    }));
 
     /*
      * Award before the animation plays, so nothing is ever lost part way through.
@@ -1590,9 +1721,17 @@
       extra.push({
         kind: 'good',
         mark: '★',
-        text: 'Lesson passed. ' + LESSON.goal +
-          (next ? ' Press Next lesson to carry on.' : ''),
+        text: 'Lesson passed, ' + outcome.stars + ' of ' + lessons.STARS_PER_LESSON +
+          ' stars. ' + LESSON.goal + (next ? ' Press Next lesson to carry on.' : ''),
       });
+      /* Name what the other stars wanted, so a second attempt knows what to aim at. */
+      const ctx = objectiveContext(result, validation);
+      ctx.lessonPassed = true;
+      for (const star of lessons.starsFor(LESSON, ctx)) {
+        if (!star.met) {
+          extra.push({ kind: 'warning', mark: '☆', text: 'Star missed: ' + star.text + '.' });
+        }
+      }
     }
     if (outcome.nudge) {
       extra.push({ kind: 'warning', mark: '→', text: outcome.nudge });
@@ -1617,6 +1756,8 @@
 
     renderMessages(validation, extra);
     renderObjectives();
+    renderStars();
+    renderLoad(validation);
     renderBadges();
     renderProgress();
     updateAdvance();

@@ -45,6 +45,12 @@
       chemicals: Object.freeze([]),
       /* The construct the canvas opens with, so the screen is never empty. */
       seed: Object.freeze(['J23119']),
+      /*
+       * Par for the second and third stars. parts is the block count of the tidiest
+       * answer: promoter, entry site, gene, stop. burden rules out the strong promoter,
+       * so the third star asks for the medium one, which still clears 300 AU at 375.
+       */
+      par: Object.freeze({ parts: 4, burden: 0.4 }),
       hintAfter: 3,
       hints: Object.freeze([
         'Order matters. Try a promoter, then a Start here block, then Green glow, then a Stop here block.',
@@ -86,6 +92,12 @@
         'holds it shut. IPTG pulls the blocker off. Make the cell stay dark with no ' +
         'IPTG, then glow when you add it, without changing the construct.',
       unlocks: Object.freeze(['pLac', 'B0032', 'LacI']),
+      /*
+       * The switch only reaches 300 AU on the strong entry site, so burden cannot go
+       * below 1.0 here. Par is therefore the clean four-block answer with nothing
+       * extra bolted on: an own-LacI attempt costs both of the later stars.
+       */
+      par: Object.freeze({ parts: 4, burden: 1.0 }),
       chemicals: Object.freeze(['IPTG']),
       /* Last lesson's answer, so the job is to make it switchable. */
       seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015']),
@@ -112,6 +124,9 @@
         'either after the first with its own Start here block, or in a whole second ' +
         'stretch with its own promoter. Get both colours above 300 AU.',
       unlocks: Object.freeze(['RFP']),
+      /* Two genes in one unit: promoter, entry, gene, entry, gene, stop. The medium
+         promoter lands both colours at 375 AU, which is how the burden star is met. */
+      par: Object.freeze({ parts: 6, burden: 0.8 }),
       chemicals: Object.freeze([]),
       /* Last lesson's green glow, so the job is to add red to it. */
       seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015']),
@@ -155,6 +170,7 @@
         'works the other way round: it stays shut until sugar arrives and switches it ' +
         'on. Make the cell dark with no sugar, then glow once you add it.',
       unlocks: Object.freeze(['pBAD']),
+      par: Object.freeze({ parts: 4, burden: 0.9 }),
       chemicals: Object.freeze(['arabinose']),
       seed: Object.freeze(['pBAD', 'B0034', 'GFP', 'B0015']),
       hintAfter: 3,
@@ -179,6 +195,9 @@
         'open and glows on its own. To control it, make the blocker yourself from a ' +
         'second stretch of DNA. Keep it dark with no aTc, then glow once you add aTc.',
       unlocks: Object.freeze(['pTet', 'TetR', 'B0010']),
+      /* The switch plus a second stretch making the blocker weakly: eight blocks,
+         and a weakly driven blocker is also the lightest one. */
+      par: Object.freeze({ parts: 8, burden: 1.21 }),
       chemicals: Object.freeze(['aTc']),
       /* The aTc switch, glowing on its own, so its default-on behaviour is visible. */
       seed: Object.freeze(['pTet', 'B0034', 'GFP', 'B0015']),
@@ -318,9 +337,61 @@
     });
   }
 
-    /* ----------------------------------------------------------- gamification */
+  /* ----------------------------------------------------------------- stars
 
-  const XP_PER_OBJECTIVE = 50;
+   Every lesson is graded out of three stars, and all three say what they want before
+   the first run. The first is the pass. The other two are properties of the construct
+   rather than of one run, which matters because a switch lesson is dark on one run and
+   lit on the next: grading the construct survives that split, grading a run would not.
+
+   The second star asks for no more blocks than par. The third asks for a light load on
+   the cell, unless the lesson names a bonus objective, in which case that is the third
+   star instead. Stars are only ever counted on a passing attempt.
+  */
+
+  /* How a construct is graded. ctx carries parts, burden, and lessonPassed. */
+  function starsFor(lesson, ctx) {
+    const par = (lesson && lesson.par) || { parts: 0, burden: 0 };
+    const out = [
+      {
+        id: 'goal',
+        text: 'Every objective met',
+        met: !!ctx.lessonPassed,
+      },
+      {
+        id: 'tidy',
+        text: par.parts + ' blocks or fewer',
+        met: !!ctx.lessonPassed && typeof ctx.parts === 'number' && ctx.parts <= par.parts,
+      },
+    ];
+    if (lesson && lesson.bonus) {
+      out.push({
+        id: 'bonus',
+        text: lesson.bonus.text,
+        met: !!ctx.lessonPassed && !!lesson.bonus.check(ctx),
+      });
+    } else {
+      out.push({
+        id: 'light',
+        text: 'Cell load ' + par.burden + ' or less',
+        /* A hair of slack, because burden is a sum of floats. */
+        met: !!ctx.lessonPassed && typeof ctx.burden === 'number' &&
+          ctx.burden <= par.burden + 1e-9,
+      });
+    }
+    return out;
+  }
+
+  /* How many of the three a given attempt earns. Zero unless the lesson is passed. */
+  function starCount(lesson, ctx) {
+    if (!ctx.lessonPassed) return 0;
+    return starsFor(lesson, ctx).filter(function (s) { return s.met; }).length;
+  }
+
+  /* ----------------------------------------------------------- gamification */
+
+  const XP_PER_STAR = 50;
+  const STARS_PER_LESSON = 3;
 
   const BADGES = Object.freeze([
     Object.freeze({
@@ -434,7 +505,10 @@
     LESSON_TITLES: LESSON_TITLES,
     BADGES: BADGES,
     LEVELS: LEVELS,
-    XP_PER_OBJECTIVE: XP_PER_OBJECTIVE,
+    XP_PER_STAR: XP_PER_STAR,
+    STARS_PER_LESSON: STARS_PER_LESSON,
+    starsFor: starsFor,
+    starCount: starCount,
     levelFor: levelFor,
     lessonById: lessonById,
     unlockedThrough: unlockedThrough,

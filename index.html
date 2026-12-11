@@ -95,6 +95,15 @@
           </span>
         </div>
 
+        <div class="load">
+          <span class="load-label">Load on the cell</span>
+          <span class="load-bar" role="img" id="load-bar">
+            <span class="load-fill" id="load-fill"></span>
+            <span class="load-par" id="load-par" hidden></span>
+          </span>
+          <span class="load-text" id="load-text">0.00</span>
+        </div>
+
         <div class="messages" id="messages" role="status" aria-live="polite"></div>
       </div>
 
@@ -115,6 +124,9 @@
         <p class="cutaway-note" id="cutaway-note"></p>
       </div>
 
+      <!-- Filled in by js/creature-view.js: the creature a run grows, and its petri dish. -->
+      <div class="panel creature-panel" id="creature-panel"></div>
+
     </section>
 
     <!-- ----------------------------------------------- right: mission panel -->
@@ -128,6 +140,9 @@
 
         <h3>Objectives</h3>
         <ul class="objectives" id="objectives"></ul>
+
+        <h3>Stars <span class="stars-count" id="stars-count"></span></h3>
+        <ul class="stars" id="stars"></ul>
 
         <div class="hint" id="hint" hidden>
           <p class="hint-label">Hint, free</p>
@@ -222,6 +237,8 @@
 <script src="js/audio.js"></script>
 <script src="js/pixelart.js"></script>
 <script src="js/app.js"></script>
+<script src="js/creature.js"></script>
+<script src="js/creature-view.js"></script>
 <script src="js/challenge-ui.js"></script>
 </body>
 </html>
