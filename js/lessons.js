@@ -37,6 +37,9 @@
     13: 'One at a time',
     14: 'Make it blink',
     15: 'Stop means stop',
+    101: 'The night shift',
+    102: 'The commission',
+    103: 'The inspection',
   });
 
   /*
@@ -50,6 +53,8 @@
       title: 'Learning to splice',
       blurb: 'Five lessons, each one building on the last.',
       levels: Object.freeze([1, 2, 3, 4, 5]),
+      /* The finale, opened by passing every level above it. Not one of them. */
+      boss: 101,
       starsNeeded: 0,
     }),
     Object.freeze({
@@ -57,6 +62,7 @@
       title: 'Harder problems',
       blurb: 'No teaching here. The hints are still free.',
       levels: Object.freeze([6, 7, 8, 9, 10]),
+      boss: 102,
       starsNeeded: 8,
     }),
     Object.freeze({
@@ -64,6 +70,7 @@
       title: 'Logic',
       blurb: 'Circuits that answer back: a no, a choice, and a rhythm.',
       levels: Object.freeze([11, 12, 13, 14, 15]),
+      boss: 103,
       starsNeeded: 20,
     }),
   ]);
@@ -742,7 +749,356 @@
         return null;
       },
     }),
+    /* ------------------------------------------------------------ the bosses
+
+     One per chapter, three stages each, and chaos on when you walk in. Every answer
+     below was run through the simulator first, calm and under all three surprises,
+     so no stage asks for something a surprise can take away.
+    */
+    Object.freeze({
+      id: 101,
+      chapter: 1,
+      boss: true,
+      /* A boss grants what its chapter taught, and nothing from the chapter after. */
+      grantsThrough: 5,
+      /* Chaos comes on when you enter. You may turn it off; nothing stops you. */
+      chaos: true,
+      eyebrow: 'Chapter one finale',
+      title: LESSON_TITLES[101],
+      goal: 'Three jobs in one night, with the lab misbehaving.',
+      intro:
+        'Everything chapter one taught, in one sitting: a bright lamp, two colours at ' +
+        'once, and a switch that holds. Chaos is on, so build with something to spare.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 8, burden: 1.3 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Each stage wants its own construct. Clear one, then build the next: what you have done stays done.',
+        'A surprise knocks a third off the end of a run. Aim comfortably past the bar, not at it.',
+        'The last stage is the aTc switch from level five: make the blocker, then let pTet answer to it.',
+      ]),
+      stages: Object.freeze([
+        Object.freeze({
+          title: 'Light the lab',
+          brief: 'The lamp over the bench has gone. Make one bright enough to work by.',
+          objectives: Object.freeze(['bright']),
+        }),
+        Object.freeze({
+          title: 'Two lamps',
+          brief: 'Both colours, lit at the same time, in the one cell.',
+          objectives: Object.freeze(['both']),
+        }),
+        Object.freeze({
+          title: 'The night switch',
+          brief: 'A lamp that stays dark until you ask for it, and answers aTc.',
+          objectives: Object.freeze(['dark', 'lit']),
+        }),
+      ]),
+      objectives: Object.freeze([
+        brightObjective('bright', 'GFP', 600, 'Green glow above 600 AU'),
+        bothBrightObjective('both', 300, 'Green and red both above 300 AU, in one run'),
+        conditionObjective({
+          id: 'dark',
+          text: 'Dark without aTc, below 100 AU',
+          name: 'GFP',
+          chemicals: { aTc: 'off' },
+          want: 'off',
+        }),
+        conditionObjective({
+          id: 'lit',
+          text: 'Lit by aTc, above 300 AU',
+          name: 'GFP',
+          chemicals: { aTc: 'on' },
+          want: 'on',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const g = reporterLevel(r, 'GFP');
+        if (g === undefined) return 'Nothing here makes Green glow yet.';
+        return 'Clear the stages in order. The one you are on is the first still open above.';
+      },
+    }),
+
+    Object.freeze({
+      id: 102,
+      chapter: 2,
+      boss: true,
+      grantsThrough: 10,
+      chaos: true,
+      eyebrow: 'Chapter two finale',
+      title: LESSON_TITLES[102],
+      goal: 'A commission in three parts, the last one cheap as well as bright.',
+      intro:
+        'A paying job. One light that answers to either chemical, a pair that answer ' +
+        'to one each, and then the whole thing done again on a single stretch, because ' +
+        'they have seen what the first two cost the cell. Chaos is on.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      /* Measured on the construct you end on, which is the lean one the last stage asks for. */
+      par: Object.freeze({ parts: 4, burden: 1.0 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Each stage wants its own construct, and an objective met is kept while you rebuild.',
+        'Two stretches, two promoters, one pool of protein: that is how either chemical reaches the same light.',
+        'The last stage undoes the first two: one stretch, nothing spare, and still bright.',
+      ]),
+      stages: Object.freeze([
+        Object.freeze({
+          title: 'Either way',
+          brief: 'One light, two ways in. Either chemical on its own should be enough.',
+          objectives: Object.freeze(['off-both', 'by-iptg', 'by-sugar']),
+        }),
+        Object.freeze({
+          title: 'Signal colours',
+          brief: 'Green for IPTG, red for sugar, and neither answering the other.',
+          objectives: Object.freeze(['green-iptg', 'red-sugar']),
+        }),
+        Object.freeze({
+          title: 'The invoice',
+          brief: 'They have seen the bill for the cell. Bright as before, on one stretch, nothing spare.',
+          objectives: Object.freeze(['lean-bright']),
+        }),
+      ]),
+      objectives: Object.freeze([
+        conditionObjective({
+          id: 'off-both',
+          /* Room above the usual off line: a sugar rush really does raise a sugar switch. */
+          text: 'Dark with neither chemical, below 200 AU',
+          name: 'GFP',
+          chemicals: { IPTG: 'off', arabinose: 'off' },
+          want: 'off',
+          below: 200,
+        }),
+        conditionObjective({
+          id: 'by-iptg',
+          text: 'Lit by IPTG alone, above 300 AU',
+          name: 'GFP',
+          chemicals: { IPTG: 'on', arabinose: 'off' },
+          want: 'on',
+        }),
+        conditionObjective({
+          id: 'by-sugar',
+          text: 'Lit by sugar alone, above 300 AU',
+          name: 'GFP',
+          chemicals: { IPTG: 'off', arabinose: 'on' },
+          want: 'on',
+        }),
+        conditionObjective({
+          id: 'green-iptg',
+          text: 'Green with IPTG, above 300 AU',
+          name: 'GFP',
+          chemicals: { IPTG: 'on', arabinose: 'off' },
+          want: 'on',
+        }),
+        conditionObjective({
+          id: 'red-sugar',
+          text: 'Red with sugar, above 300 AU',
+          name: 'RFP',
+          chemicals: { IPTG: 'off', arabinose: 'on' },
+          want: 'on',
+        }),
+        brightObjective('lean-bright', 'GFP', 600, 'Green glow above 600 AU'),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        return 'Clear the stages in order. The one you are on is the first still open above.';
+      },
+    }),
+
+    Object.freeze({
+      id: 103,
+      chapter: 3,
+      boss: true,
+      grantsThrough: 15,
+      chaos: true,
+      eyebrow: 'Chapter three finale',
+      title: LESSON_TITLES[103],
+      goal: 'An inspection: a gate that says no, a cell that picks a side, and a stop that holds.',
+      intro:
+        'Someone from the funding body is coming round the lab, and three of your ' +
+        'constructs are on the list. Chaos is on, as ever, and nobody has offered to ' +
+        'turn the incubator off while they are here.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      /* Measured on the construct you end on: the repaired pair from the last stage. */
+      par: Object.freeze({ parts: 8, burden: 1.1 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Each stage wants its own construct, and an objective met is kept while you rebuild.',
+        'A tag is what makes a blocker let go in time. Without one, nothing downstream of it ever comes back on.',
+        'The last stage is the repair job from level fifteen: a weak stopper lets the reading through to the stretch after it.',
+      ]),
+      stages: Object.freeze([
+        Object.freeze({
+          title: 'Say no',
+          brief: 'Lit while all is well, dark the moment IPTG arrives. The inspector will press the button.',
+          objectives: Object.freeze(['no-lit', 'no-dark']),
+        }),
+        Object.freeze({
+          title: 'One at a time',
+          brief: 'Two colours, one cell, and never both: green on its own, red once IPTG is in.',
+          objectives: Object.freeze(['tog-green', 'tog-red']),
+        }),
+        Object.freeze({
+          title: 'Stop means stop',
+          brief: 'Bright green, and a red stretch that stays where it was put.',
+          objectives: Object.freeze(['held']),
+        }),
+      ]),
+      objectives: Object.freeze([
+        conditionObjective({
+          id: 'no-lit',
+          text: 'Lit with no IPTG, above 300 AU',
+          name: 'GFP',
+          chemicals: { IPTG: 'off' },
+          want: 'on',
+        }),
+        conditionObjective({
+          id: 'no-dark',
+          text: 'Dark with IPTG, below 100 AU',
+          name: 'GFP',
+          chemicals: { IPTG: 'on' },
+          want: 'off',
+        }),
+        Object.freeze({
+          id: 'tog-green',
+          text: 'Green above 300 AU and red below 100 AU, with no IPTG',
+          check: function (ctx) {
+            return sameConstructRuns(ctx).some(function (run) {
+              if (chemLevel(run, 'IPTG') > 0) return false;
+              const g = reporterLevel(run, 'GFP');
+              const r = reporterLevel(run, 'RFP');
+              return g !== undefined && r !== undefined && g > ctx.onAbove && r < ctx.offBelow;
+            });
+          },
+          progress: function (ctx) {
+            if (!ctx.result || chemLevel(ctx.result, 'IPTG') > 0) return null;
+            return Math.round(reporterLevel(ctx.result, 'GFP') || 0) + ' and ' +
+              Math.round(reporterLevel(ctx.result, 'RFP') || 0) + ' AU';
+          },
+        }),
+        Object.freeze({
+          id: 'tog-red',
+          text: 'Red above 300 AU and green below 100 AU, with IPTG',
+          check: function (ctx) {
+            return sameConstructRuns(ctx).some(function (run) {
+              if (!(chemLevel(run, 'IPTG') > 0)) return false;
+              const g = reporterLevel(run, 'GFP');
+              const r = reporterLevel(run, 'RFP');
+              return g !== undefined && r !== undefined && r > ctx.onAbove && g < ctx.offBelow;
+            });
+          },
+          progress: function (ctx) {
+            if (!ctx.result || !(chemLevel(ctx.result, 'IPTG') > 0)) return null;
+            return Math.round(reporterLevel(ctx.result, 'RFP') || 0) + ' and ' +
+              Math.round(reporterLevel(ctx.result, 'GFP') || 0) + ' AU';
+          },
+        }),
+        brightAndQuietObjective(
+          'held', 'GFP', 'RFP', 600, 100,
+          'Green above 600 AU and red below 100 AU, in one run'
+        ),
+      ]),
+      nudge: function (ctx) {
+        if (!ctx.result) return null;
+        return 'Clear the stages in order. The one you are on is the first still open above.';
+      },
+    }),
   ]);
+
+  /* ------------------------------------------------- bosses, shared checks
+
+   A boss is one level in three stages. Its objectives are a flat list, as every other
+   level's are, and the stages only say which of them belong together and in what
+   order: a stage is reached once every objective of the stage before it is met. That
+   keeps the scoring, the saving and the stars exactly as they are everywhere else,
+   and lets each stage want a different construct, because an objective met is kept.
+
+   Chaos is on by default here, so no stage asks for a value a surprise can take away
+   through no fault of the player: nothing is graded as a band, and the dark side of a
+   gate is given room, because a sugar rush genuinely does raise a sugar switch.
+  */
+
+  /* One reporter, above a bar of this level's own choosing. */
+  function brightObjective(id, name, above, text) {
+    return Object.freeze({
+      id: id,
+      text: text,
+      check: function (ctx) {
+        const v = reporterLevel(ctx.result, name);
+        return v !== undefined && v > above;
+      },
+      progress: function (ctx) {
+        const v = reporterLevel(ctx.result, name);
+        return v === undefined ? null : Math.round(v) + ' AU';
+      },
+    });
+  }
+
+  /* Two reporters, both above the bar, in the one run. */
+  function bothBrightObjective(id, above, text) {
+    return Object.freeze({
+      id: id,
+      text: text,
+      check: function (ctx) {
+        const g = reporterLevel(ctx.result, 'GFP');
+        const r = reporterLevel(ctx.result, 'RFP');
+        return g !== undefined && r !== undefined && g > above && r > above;
+      },
+      progress: function (ctx) {
+        const g = reporterLevel(ctx.result, 'GFP');
+        const r = reporterLevel(ctx.result, 'RFP');
+        if (g === undefined && r === undefined) return null;
+        return 'green ' + Math.round(g || 0) + ', red ' + Math.round(r || 0) + ' AU';
+      },
+    });
+  }
+
+  /* One colour bright while the other stays down, in the one run. */
+  function brightAndQuietObjective(id, bright, quiet, above, below, text) {
+    return Object.freeze({
+      id: id,
+      text: text,
+      check: function (ctx) {
+        const b = reporterLevel(ctx.result, bright);
+        const q = reporterLevel(ctx.result, quiet);
+        return b !== undefined && q !== undefined && b > above && q < below;
+      },
+      progress: function (ctx) {
+        const b = reporterLevel(ctx.result, bright);
+        const q = reporterLevel(ctx.result, quiet);
+        if (b === undefined && q === undefined) return null;
+        return Math.round(b || 0) + ' and ' + Math.round(q || 0) + ' AU';
+      },
+    });
+  }
+
+  /* The stage a boss is on: the first whose objectives are not all met yet. */
+  function stageOf(lesson, met) {
+    const stages = (lesson && lesson.stages) || [];
+    for (let i = 0; i < stages.length; i += 1) {
+      const done = stages[i].objectives.every(function (id) { return !!met[id]; });
+      if (!done) return i;
+    }
+    return stages.length ? stages.length - 1 : 0;
+  }
+
+  /* The boss that ends a chapter, or null for a chapter without one. */
+  function bossOf(chapterId) {
+    const chapter = CHAPTERS.find(function (c) { return c.id === chapterId; });
+    return chapter && chapter.boss ? lessonById(chapter.boss) : null;
+  }
+
+  function isBoss(lesson) {
+    return !!(lesson && lesson.boss);
+  }
 
   /* ----------------------------------------- switch lessons, shared checks
 
@@ -983,8 +1339,8 @@
 
     function satisfies(run, ctx) {
       const v = reporterLevel(run, opts.name);
-      if (wantsOn) return v !== undefined && v > ctx.onAbove;
-      return v === undefined || v < ctx.offBelow;
+      if (wantsOn) return v !== undefined && v > (opts.above === undefined ? ctx.onAbove : opts.above);
+      return v === undefined || v < (opts.below === undefined ? ctx.offBelow : opts.below);
     }
 
     return Object.freeze({
@@ -1199,6 +1555,9 @@
     XP_PER_STAR: XP_PER_STAR,
     STARS_PER_LESSON: STARS_PER_LESSON,
     starsFor: starsFor,
+    stageOf: stageOf,
+    bossOf: bossOf,
+    isBoss: isBoss,
     starCount: starCount,
     lessonById: lessonById,
     unlockedThrough: unlockedThrough,

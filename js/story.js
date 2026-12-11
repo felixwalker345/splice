@@ -84,6 +84,12 @@
     15: 'A construct comes back from another bench with a complaint attached. The ' +
       'second colour is far brighter than the parts on the page say it should be, and ' +
       'nobody there can see why.',
+    101: 'Everyone else has gone home and three jobs are still on the bench, with the ' +
+      'incubator playing up. Nothing new to learn here, only everything at once.',
+    102: 'The first job that comes with money attached, from a lab that has read the ' +
+      'catalogue and knows exactly what it wants. The conditions are the usual ones.',
+    103: 'Someone from the funding body is coming round, with a list of three of your ' +
+      'constructs and an afternoon to spend on them. Nobody is turning the incubator off.',
   });
 
   /* What is said when the sandbox is opened for the first time. */
