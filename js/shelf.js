@@ -1,0 +1,177 @@
+/*
+ * Splice: the shelf, where kept constructs live. Plain data and pure functions, no
+ * DOM, no dependencies.
+ *
+ * A construct a player wants again is worth keeping, and the game forgets everything
+ * else: a level resets to its seed when you open it, and the sandbox holds only the
+ * one construct you have in hand. The shelf is the drawer beside the bench. Anything
+ * kept can be read back, copied into the sandbox, and thrown out again.
+ *
+ * It is stored under its own key, apart from the progress payload, so a shelf written
+ * by a later version of the game cannot break a save and neither can the reverse.
+ */
+(function (factory) {
+  'use strict';
+  const api = factory();
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  } else {
+    const ns = (globalThis.Splice = globalThis.Splice || {});
+    ns.shelf = api;
+  }
+})(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'splice.shelf.v1';
+  const LIMIT = 40; /* oldest fall off the end */
+  const NAME_LIMIT = 48;
+
+  /* A readable id that also sorts, with a counter so two in one millisecond differ. */
+  let counter = 0;
+  function nextId(now) {
+    counter += 1;
+    return String(now) + '-' + counter;
+  }
+
+  /*
+   * Build an entry. Everything is copied, so an entry never shares a reference with
+   * the bench it came from, and a name is trimmed, capped, and never empty.
+   */
+  function createEntry(fields) {
+    const f = fields || {};
+    const now = typeof f.at === 'number' ? f.at : Date.now();
+    const construct = Array.isArray(f.construct) ? f.construct.slice() : [];
+    const chemicals = {};
+    for (const id of Object.keys(f.chemicals || {})) {
+      const v = Number(f.chemicals[id]);
+      if (isFinite(v) && v > 0) chemicals[id] = v;
+    }
+    return {
+      id: f.id || nextId(now),
+      name: cleanName(f.name) || 'Untitled',
+      construct: construct,
+      chemicals: chemicals,
+      /* Where it came from: a level id, or 0 for the sandbox. */
+      source: typeof f.source === 'number' ? f.source : 0,
+      sourceTitle: typeof f.sourceTitle === 'string' ? f.sourceTitle : '',
+      stars: clampStars(f.stars),
+      burden: isFinite(Number(f.burden)) ? Number(f.burden) : 0,
+      at: now,
+    };
+  }
+
+  function cleanName(name) {
+    if (typeof name !== 'string') return '';
+    const trimmed = name.replace(/\s+/g, ' ').trim();
+    return trimmed.slice(0, NAME_LIMIT);
+  }
+
+  function clampStars(n) {
+    const v = Math.floor(Number(n));
+    if (!isFinite(v) || v < 0) return 0;
+    return Math.min(3, v);
+  }
+
+  /* A new list with the entry at the front. The oldest fall off at the limit. */
+  function addEntry(list, entry) {
+    const next = [entry].concat((list || []).filter(function (e) {
+      return e.id !== entry.id;
+    }));
+    return next.slice(0, LIMIT);
+  }
+
+  function removeEntry(list, id) {
+    return (list || []).filter(function (e) { return e.id !== id; });
+  }
+
+  function findEntry(list, id) {
+    return (list || []).find(function (e) { return e.id === id; }) || null;
+  }
+
+  /*
+   * Whether the shelf already holds this exact construct from this source, so the
+   * automatic keep after a three star run cannot pile up copies of one answer.
+   */
+  function holds(list, construct, source) {
+    const key = (construct || []).join(',');
+    return (list || []).some(function (e) {
+      return e.source === source && e.construct.join(',') === key;
+    });
+  }
+
+  /* Read a stored shelf. Anything unreadable or malformed gives an empty shelf. */
+  function parse(raw) {
+    if (typeof raw !== 'string' || !raw) return [];
+    let data = null;
+    try {
+      data = JSON.parse(raw);
+    } catch (e) {
+      return [];
+    }
+    if (!data || !Array.isArray(data.entries)) return [];
+    return data.entries
+      .filter(function (e) {
+        return e && typeof e === 'object' && Array.isArray(e.construct) && e.construct.length;
+      })
+      .map(function (e) { return createEntry(e); })
+      .slice(0, LIMIT);
+  }
+
+  function serialise(list) {
+    return JSON.stringify({ v: 1, entries: (list || []).slice(0, LIMIT) });
+  }
+
+  /* The line under a name: what it is made of and how it graded. */
+  function summarise(entry) {
+    const blocks = entry.construct.length;
+    const parts = [
+      blocks + (blocks === 1 ? ' block' : ' blocks'),
+      'load ' + entry.burden.toFixed(2),
+    ];
+    const chems = Object.keys(entry.chemicals);
+    if (chems.length) {
+      parts.push('with ' + chems.join(' and '));
+    }
+    if (entry.source > 0) {
+      parts.push(entry.stars + ' of 3 stars');
+    }
+    return parts.join(' · ');
+  }
+
+  /* Where it came from, in words. */
+  function sourceLine(entry) {
+    if (entry.source === 0) return 'From the sandbox';
+    return 'From level ' + entry.source + (entry.sourceTitle ? ', ' + entry.sourceTitle : '');
+  }
+
+  /*
+   * The day something was kept, as a plain date. Deliberately not "3 hours ago":
+   * a shelf is read weeks later, when an exact day is more use than a countdown.
+   */
+  function when(entry, now) {
+    const then = new Date(entry.at);
+    const today = new Date(typeof now === 'number' ? now : Date.now());
+    const sameDay = then.toDateString() === today.toDateString();
+    if (sameDay) {
+      return 'Today, ' + String(then.getHours()).padStart(2, '0') + ':' +
+        String(then.getMinutes()).padStart(2, '0');
+    }
+    return then.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  return {
+    STORAGE_KEY: STORAGE_KEY,
+    LIMIT: LIMIT,
+    NAME_LIMIT: NAME_LIMIT,
+    createEntry: createEntry,
+    addEntry: addEntry,
+    removeEntry: removeEntry,
+    findEntry: findEntry,
+    holds: holds,
+    parse: parse,
+    serialise: serialise,
+    summarise: summarise,
+    sourceLine: sourceLine,
+    when: when,
+  };
+});

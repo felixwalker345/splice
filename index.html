@@ -56,24 +56,26 @@
     </div>
 
     <button type="button" class="btn" id="to-map" hidden>Map</button>
+    <button type="button" class="btn" id="to-shelf">Shelf</button>
     <button type="button" class="btn btn-quiet" id="labbook-open" aria-expanded="false"
             aria-controls="labbook" title="Open the lab book (L)">
       <span aria-hidden="true">&#9638;</span> Lab book
       <span class="pip" id="labbook-pip" hidden aria-hidden="true"></span>
     </button>
-    <button type="button" class="btn btn-quiet" id="mute" aria-pressed="true">
-      <span aria-hidden="true">&#9834;</span> Sound off
-    </button>
-    <button type="button" class="btn btn-quiet" id="music" aria-pressed="false">
-      <span aria-hidden="true">&#9835;</span> Music off
-    </button>
+    <!-- Sound and music: both toggles and both volumes, under one button. -->
     <details class="mixer" id="mixer">
-      <summary class="btn btn-quiet" title="Volume" aria-label="Volume"><span aria-hidden="true">&#9662;</span></summary>
+      <summary class="btn btn-quiet" id="mixer-summary" title="Sound and music">
+        <span aria-hidden="true">&#9835;</span> Sound
+      </summary>
       <div class="mixer-panel">
-        <label for="music-volume">Music</label>
-        <input type="range" id="music-volume" min="0" max="100" step="5" value="80">
-        <label for="effects-volume">Sounds</label>
-        <input type="range" id="effects-volume" min="0" max="100" step="5" value="100">
+        <button type="button" class="btn btn-quiet" id="mute" aria-pressed="true">
+          <span aria-hidden="true">&#9834;</span> Sound off
+        </button>
+        <input type="range" id="effects-volume" min="0" max="100" step="5" value="100" aria-label="Sound effects volume">
+        <button type="button" class="btn btn-quiet" id="music" aria-pressed="false">
+          <span aria-hidden="true">&#9835;</span> Music off
+        </button>
+        <input type="range" id="music-volume" min="0" max="100" step="5" value="80" aria-label="Music volume">
       </div>
     </details>
   </header>
@@ -92,6 +94,23 @@
       <h3>Sandbox</h3>
       <p id="sandbox-state"></p>
       <button type="button" class="btn btn-run" id="enter-sandbox">Open the sandbox</button>
+    </div>
+  </main>
+
+  <!-- The shelf: constructs kept from a level or the sandbox. -->
+  <main class="map shelf-screen" id="shelf" hidden>
+    <div class="panel map-head">
+      <div>
+        <h2>The shelf</h2>
+        <p class="opening" id="shelf-note"></p>
+      </div>
+      <button type="button" class="btn" id="shelf-back">Back</button>
+    </div>
+    <div class="panel">
+      <ul class="kept" id="kept"></ul>
+      <p class="hint-line" id="shelf-empty" hidden>
+        Nothing kept yet. Press Keep under a construct and it will be here.
+      </p>
     </div>
   </main>
 
@@ -122,6 +141,14 @@
           <span class="keys" aria-hidden="true">
             Click a gap to choose where parts go &middot; &times; or Delete removes a block &middot; Arrow keys move it
           </span>
+        </div>
+
+        <div class="keep">
+          <label class="keep-label" for="keep-name">Keep this construct as</label>
+          <input class="keep-name" id="keep-name" type="text" maxlength="48"
+                 placeholder="a name you will recognise">
+          <button type="button" class="btn" id="keep">Keep</button>
+          <span class="keep-said" id="keep-said" role="status" aria-live="polite"></span>
         </div>
 
         <div class="load">
@@ -242,6 +269,7 @@
 <script src="js/engine.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/story.js"></script>
+<script src="js/shelf.js"></script>
 <script src="js/labbook.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/pixelart.js"></script>

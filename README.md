@@ -71,9 +71,9 @@ each file.
 ## The music
 
 The music is composed in the browser by `js/audio.js` while you play, one whole song at
-a time, so it never settles into a loop. It is off until you press Music, on the title card or in
-the top bar, and the small arrow beside the top bar's button opens a volume control for the music and the sound effects,
-each remembered between visits.
+a time, so it never settles into a loop. It is off until you turn it on, from the title card or
+from the Sound button in the top bar, which holds both on and off switches and a volume
+for the music and the sound effects, each remembered between visits.
 
 What it writes depends on where you are:
 
@@ -491,10 +491,6 @@ of promoter strength times entry site strength. The meter under the construct sh
 against the limit of 2.0, with a notch at par for the third star, and it updates as
 parts are placed rather than only after a run.
 
-<<<<<<< HEAD
-=======
-<<<<<<< HEAD
->>>>>>> origin/main
 ## The map, the chapters, and the sandbox
 
 The game opens on the map rather than on a level. Every level is a node showing its
@@ -516,7 +512,6 @@ Levels six to ten are, in order: land the glow in a band; one bright colour and 
 faint; a light either chemical can switch on; a colour per chemical; and dialling a
 dose until the glow sits just over the line.
 
-<<<<<<< HEAD
 ## The storyline and the briefings
 
 `js/story.js` holds two things, deliberately kept apart.
@@ -546,14 +541,12 @@ Deliberately not built yet: logic gates across more than two inputs, terminator 
 terminator are held out of the interface until the model reads `readthrough`), nested
 custom blocks, cell division, the chart toggle, and SBML or GenBank export. Where it
 cost nothing, the data model makes room for them.
-=======
 ## What this pass does not do
 
 Deliberately not built yet: logic gates across more than two inputs, terminator readthrough (B0010 and the weak
 terminator are held out of the interface until the model reads `readthrough`), nested
 custom blocks, cell division, the chart toggle, and SBML or GenBank export. Where it
 cost nothing, the data model makes room for them.
-=======
 ## What this pass does not do
 
 Deliberately not built yet: the sandbox mode with every BioBrick and no objective,
@@ -561,5 +554,3 @@ logic gates across more than two inputs, a lesson built around readthrough (the 
 reads it and lesson five grants the weak terminator, but no lesson asks for it yet),
 nested custom blocks, cell division, the chart toggle, and SBML or GenBank export.
 Where it cost nothing, the data model makes room for them.
->>>>>>> origin/main
->>>>>>> origin/main
