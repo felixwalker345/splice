@@ -1,0 +1,666 @@
+/*
+ * Splice: drawing the creatures and the petri dish.
+ *
+ * The model of both lives in js/creature.js and is pure. This file only draws it, on
+ * small canvases scaled up with image-rendering: pixelated, so every art pixel is a
+ * crisp square. Colours are read from the palette custom properties on :root at draw
+ * time, so the page's palette stays the single source of truth. Shading is done with
+ * a 4 by 4 Bayer dither rather than gradients or blur.
+ *
+ * It listens for the 'splice:run' event that js/app.js fires after every run, and
+ * otherwise stays out of the way. Two things are offered to the rest of the game:
+ *
+ *   Splice.creatureView.drawPortrait(canvas, creature, timeMs)
+ *       draws one frame of a creature from Splice.creature.describe, for thumbnails
+ *   Splice.creatureView.mountDish(container, { construct, chemicals })
+ *       puts a working petri dish in any element, and returns { reset, destroy }
+ */
+(function () {
+  'use strict';
+
+  const ns = (globalThis.Splice = globalThis.Splice || {});
+  const model = ns.creature;
+  const INDUCERS = ns.parts.INDUCERS;
+
+  /* Simulated minutes that pass on the dish for every real second. */
+  const DISH_SPEED = 20;
+  const PORTRAIT = { w: 120, h: 56 };
+  const DISH_PX = { w: 132, h: 104, r: 48 };
+
+  /* ------------------------------------------------------------ palette */
+
+  const FALLBACK = {
+    ink: '#181425', panel: '#262b44', slate: '#3a4466', paper: '#c0cbdc',
+    gold: '#feae34', cyan: '#2ce8f5', green: '#63c74d', coral: '#f6757a',
+  };
+
+  function readPalette() {
+    const out = Object.assign({}, FALLBACK);
+    if (!globalThis.getComputedStyle || !globalThis.document) return out;
+    const style = globalThis.getComputedStyle(document.documentElement);
+    for (const key of Object.keys(FALLBACK)) {
+      const v = style.getPropertyValue('--' + key).trim();
+      if (/^#[0-9a-f]{6}$/i.test(v)) out[key] = v.toLowerCase();
+    }
+    return out;
+  }
+
+  function rgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  /* Mix two palette colours, the canvas twin of color-mix in the stylesheet. */
+  function mix(a, b, t) {
+    const p = rgb(a);
+    const q = rgb(b);
+    const k = Math.max(0, Math.min(1, t));
+    const c = p.map(function (v, i) { return Math.round(v + (q[i] - v) * k); });
+    return '#' + c.map(function (v) { return v.toString(16).padStart(2, '0'); }).join('');
+  }
+
+  function glowColour(pal, colour) {
+    if (colour === 'green') return pal.green;
+    if (colour === 'red') return pal.coral;
+    if (colour === 'amber') return pal.gold;
+    return pal.slate;
+  }
+
+  function chemicalColour(pal, chemical) {
+    if (chemical === 'IPTG') return pal.cyan;
+    if (chemical === 'aTc') return pal.coral;
+    return pal.gold;
+  }
+
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function bayer(x, y) {
+    if (ns.pixel && typeof ns.pixel.bayer === 'function') {
+      const v = ns.pixel.bayer(x, y);
+      if (typeof v === 'number') return v;
+    }
+    return (BAYER[((y & 3) << 2) | (x & 3)] + 0.5) / 16;
+  }
+
+  function reducedMotion() {
+    return (
+      globalThis.matchMedia &&
+      globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+
+  function rng(seed) {
+    let s = seed >>> 0;
+    return function () {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  function makeCanvas(w, h, className, label) {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    canvas.className = className;
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', label);
+    return canvas;
+  }
+
+  /* ---------------------------------------------------------- the creature */
+
+  /* Signed distance, in pixels, from a point to a capsule centred on cx, cy. */
+  function capsuleDistance(x, y, cx, cy, half, radius) {
+    const dx = Math.max(0, Math.abs(x - cx) - (half - radius));
+    const dy = y - cy;
+    return Math.sqrt(dx * dx + dy * dy) - radius;
+  }
+
+  function drawWater(ctx, w, h, pal, t, swim, seed) {
+    ctx.fillStyle = mix(pal.ink, pal.panel, 0.35);
+    ctx.fillRect(0, 0, w, h);
+    /* Motes in the water drift past faster the better it swims. */
+    const random = rng(seed ^ 0x9e3779b9);
+    const speed = 0.004 + 0.03 * swim;
+    ctx.fillStyle = mix(pal.ink, pal.paper, 0.18);
+    for (let i = 0; i < 22; i++) {
+      const x0 = random() * w;
+      const y = Math.floor(random() * h);
+      const depth = 0.4 + random() * 0.6;
+      const x = Math.floor((((x0 - t * speed * depth) % w) + w) % w);
+      ctx.fillRect(x, y, depth > 0.8 ? 2 : 1, 1);
+    }
+  }
+
+  /*
+   * One creature: a rod shaped cell, shaded with a dither, a halo when it glows, dark
+   * freckles for the blocker it makes, eyes at the front, and one whipping tail per
+   * transcription unit at the back.
+   */
+  function drawCreature(ctx, c, cx, cy, t, pal, still) {
+    const glow = c.glow || 0;
+    const tint = glowColour(pal, c.colour);
+    const half = 16 + Math.round(4 * Math.min(1, (c.load || 0) / 2));
+    const radius = 7 + Math.round(2 * Math.min(1, (c.load || 0) / 2));
+    const swim = c.swim || 0;
+    const bob = still ? 0 : Math.round(Math.sin(t / 420) * (0.5 + 1.5 * swim));
+    const y0 = cy + bob;
+    const pulse = still ? 1 : 0.85 + 0.15 * Math.sin(t / 650);
+
+    /* Tails first, so the body sits over their roots. */
+    const tailColour = mix(pal.paper, pal.panel, 0.45);
+    const tails = c.tails || 1;
+    const beat = still ? 0 : t * (0.004 + 0.012 * swim);
+    ctx.fillStyle = tailColour;
+    for (let k = 0; k < tails; k++) {
+      const base = y0 + Math.round((k - (tails - 1) / 2) * 4);
+      for (let i = 0; i < 18; i++) {
+        const amp = (1 + 2 * swim) * (i / 18);
+        const y = base + Math.round(Math.sin(i * 0.55 - beat + k) * amp);
+        ctx.fillRect(cx - half - i + 1, y, 1, 1);
+      }
+    }
+
+    /* The halo, dithered so it reads as light without a blur. */
+    if (glow > 0.02) {
+      ctx.fillStyle = tint;
+      const reach = 5;
+      for (let y = y0 - radius - reach; y <= y0 + radius + reach; y++) {
+        for (let x = cx - half - reach; x <= cx + half + reach; x++) {
+          const d = capsuleDistance(x + 0.5, y + 0.5, cx + 0.5, y0 + 0.5, half, radius);
+          if (d <= 0 || d > reach) continue;
+          const strength = glow * pulse * (1 - d / (reach + 1)) * 0.9;
+          if (bayer(x, y) < strength) ctx.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+
+    /* The body: lit from the top left, darker underneath, edged with a bright rim. */
+    const body = mix(pal.slate, tint, c.colour === 'none' ? 0 : 0.25 + 0.65 * glow);
+    const shadow = mix(body, pal.ink, 0.35);
+    const light = mix(body, pal.paper, 0.35);
+    const rim = glow > 0.3 ? mix(tint, pal.paper, 0.45) : mix(pal.paper, pal.panel, 0.25);
+    for (let y = y0 - radius - 1; y <= y0 + radius + 1; y++) {
+      for (let x = cx - half - 1; x <= cx + half + 1; x++) {
+        const d = capsuleDistance(x + 0.5, y + 0.5, cx + 0.5, y0 + 0.5, half, radius);
+        if (d > 0) continue;
+        let colour = body;
+        if (d > -1.2) colour = rim;
+        else {
+          const v = (y - (y0 - radius)) / (2 * radius); /* 0 at the top, 1 at the bottom */
+          if (v > 0.62 && bayer(x, y) < (v - 0.62) * 3) colour = shadow;
+          else if (v < 0.3 && x < cx && bayer(x, y) < (0.3 - v) * 2.5) colour = light;
+        }
+        ctx.fillStyle = colour;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+
+    /* Freckles, placed by the construct's seed so they stay put. */
+    const random = rng(Math.imul((c.seed || 1) ^ 0x5bd1e995, 0x27d4eb2d));
+    for (let i = 0; i < 4; i++) random();
+    ctx.fillStyle = mix(pal.ink, body, 0.2);
+    const spots = [];
+    for (let i = 0, tries = 0; i < (c.freckles || 0) && tries < 60; tries++) {
+      const fx = cx - half + 4 + Math.floor(random() * (2 * half - radius - 10));
+      const fy = y0 - Math.floor(radius * 0.6) + Math.floor(random() * (radius * 1.2));
+      if (spots.some(function (s) { return Math.abs(s[0] - fx) < 4 && Math.abs(s[1] - fy) < 3; })) continue;
+      spots.push([fx, fy]);
+      ctx.fillRect(fx, fy, 2, 1);
+      ctx.fillRect(fx + (random() < 0.5 ? 0 : 1), fy + 1, 1, 1);
+      i++;
+    }
+
+    /* Eyes at the front, with a blink every few seconds. */
+    const blink = !still && (t % 3700) < 140;
+    const ex = cx + half - radius;
+    const ey = y0 - 3;
+    ctx.fillStyle = pal.ink;
+    for (const dx of [-4, 1]) {
+      if (blink) {
+        ctx.fillRect(ex + dx, ey + 1, 2, 1);
+      } else {
+        ctx.fillRect(ex + dx, ey, 2, 3);
+        ctx.fillStyle = pal.paper;
+        ctx.fillRect(ex + dx + 1, ey, 1, 1);
+        ctx.fillStyle = pal.ink;
+      }
+    }
+    /* A small mouth: a smile when it glows, flat when it is dark. */
+    ctx.fillRect(ex - 2, ey + 5, 3, 1);
+    if (glow > 0.3) {
+      ctx.fillRect(ex - 3, ey + 4, 1, 1);
+      ctx.fillRect(ex + 1, ey + 4, 1, 1);
+    }
+  }
+
+  function drawPortrait(canvas, creature, timeMs, options) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    const pal = (options && options.palette) || readPalette();
+    const still = !!(options && options.still);
+    const t = timeMs || 0;
+    drawWater(ctx, w, h, pal, still ? 0 : t, creature ? creature.swim : 0, creature ? creature.seed : 7);
+    if (!creature) return;
+    /* Swimmers drift forwards and back a little across the frame. */
+    const sway = still ? 0 : Math.round(Math.sin(t / 1900) * 6 * creature.swim);
+    drawCreature(ctx, creature, Math.round(w / 2) + 6 + sway, Math.round(h / 2), t, pal, still);
+  }
+
+  /* ------------------------------------------------------------- the dish */
+
+  function drawDish(ctx, colony, pal, t, still) {
+    const w = DISH_PX.w;
+    const h = DISH_PX.h;
+    const cx = Math.floor(w / 2);
+    const cy = Math.floor(h / 2);
+    const scale = DISH_PX.r / model.DISH.radius;
+
+    ctx.fillStyle = mix(pal.ink, pal.panel, 0.5);
+    ctx.fillRect(0, 0, w, h);
+
+    /* Agar, a rim of glass, and a highlight on the rim at the top left. */
+    const agar = mix(pal.ink, pal.slate, 0.45);
+    const agarDeep = mix(agar, pal.ink, 0.3);
+    const rim = mix(pal.paper, pal.slate, 0.55);
+    for (let y = cy - DISH_PX.r - 3; y <= cy + DISH_PX.r + 3; y++) {
+      for (let x = cx - DISH_PX.r - 3; x <= cx + DISH_PX.r + 3; x++) {
+        const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+        if (d > DISH_PX.r + 2.5) continue;
+        if (d > DISH_PX.r) {
+          const top = (x - cx) + (y - cy) < -DISH_PX.r * 0.6;
+          ctx.fillStyle = top ? pal.paper : rim;
+        } else {
+          ctx.fillStyle = bayer(x, y) < (d / DISH_PX.r) * 0.5 ? agarDeep : agar;
+        }
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+
+    /* Chemical drops: a dithered stain that widens and fades as it spreads. */
+    for (const drop of colony.drops) {
+      const age = colony.time - drop.time;
+      const s2 = model.DISH.dropWidth * model.DISH.dropWidth + 2 * model.DISH.diffusion * age;
+      const sigma = Math.sqrt(s2) * scale;
+      const strength = (model.DISH.dropWidth * model.DISH.dropWidth) / s2;
+      if (strength < 0.03) continue;
+      ctx.fillStyle = chemicalColour(pal, drop.chemical);
+      const px = cx + drop.x * scale;
+      const py = cy + drop.y * scale;
+      const reach = Math.ceil(sigma * 2);
+      for (let y = Math.floor(py - reach); y <= py + reach; y++) {
+        for (let x = Math.floor(px - reach); x <= px + reach; x++) {
+          if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) > DISH_PX.r) continue;
+          const d2 = (x + 0.5 - px) * (x + 0.5 - px) + (y + 0.5 - py) * (y + 0.5 - py);
+          const c = strength * Math.exp(-d2 / (2 * sigma * sigma)) * 0.6;
+          if (bayer(x, y) < c) ctx.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+
+    /* The cells. Each one flickers a little on its own beat. */
+    const swim = model.swimOf(colony.load);
+    for (const cell of colony.cells) {
+      const look = model.colourOf(cell.levels);
+      const flicker = still ? 1 : 0.88 + 0.12 * Math.sin(t / 260 + cell.phase);
+      const glow = look.glow * flicker;
+      const tint = glowColour(pal, look.colour);
+      const jiggle = still ? 0 : Math.sin(t / 500 + cell.phase) * 0.6 * swim;
+      const x = Math.round(cx + cell.x * scale + jiggle);
+      const y = Math.round(cy + cell.y * scale);
+      const across = Math.abs(Math.cos(cell.angle)) > 0.6;
+      if (glow > 0.35) {
+        ctx.fillStyle = tint;
+        const halo = across
+          ? [[-2, 0], [2, 0], [-1, -1], [0, -1], [1, -1], [-1, 1], [0, 1], [1, 1]]
+          : [[0, -2], [0, 2], [-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]];
+        for (const o of halo) {
+          if (bayer(x + o[0], y + o[1]) < (glow - 0.35) * 1.2) ctx.fillRect(x + o[0], y + o[1], 1, 1);
+        }
+      }
+      ctx.fillStyle = look.colour === 'none'
+        ? mix(pal.slate, pal.paper, 0.25)
+        : mix(pal.slate, tint, 0.3 + 0.7 * glow);
+      if (across) ctx.fillRect(x - 1, y, 3, 1);
+      else ctx.fillRect(x, y - 1, 1, 3);
+      if (glow > 0.7) {
+        ctx.fillStyle = mix(tint, pal.paper, 0.6);
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+
+  /*
+   * A working petri dish in any container. Click or tap the dish to drip the chosen
+   * chemical there. Returns { reset(options), destroy() }.
+   */
+  function mountDish(container, options) {
+    const root = document.createElement('div');
+    root.className = 'dish';
+    const canvas = makeCanvas(DISH_PX.w, DISH_PX.h, 'dish-canvas',
+      'A petri dish growing a colony of your cells.');
+    canvas.tabIndex = 0;
+    const side = document.createElement('div');
+    side.className = 'dish-side';
+    const stats = document.createElement('p');
+    stats.className = 'dish-stats';
+    stats.setAttribute('aria-live', 'polite');
+    const hint = document.createElement('p');
+    hint.className = 'dish-hint';
+    const chems = document.createElement('div');
+    chems.className = 'dish-chems';
+    chems.setAttribute('role', 'group');
+    chems.setAttribute('aria-label', 'Chemical to drip');
+    const fresh = document.createElement('button');
+    fresh.type = 'button';
+    fresh.className = 'btn btn-quiet';
+    fresh.textContent = 'Fresh dish';
+    side.append(stats, hint, chems, fresh);
+    root.append(canvas, side);
+    container.appendChild(root);
+
+    let colony = null;
+    let construct = [];
+    let bath = {};
+    let chosen = null;
+    let raf = null;
+    let last = 0;
+    let lastStats = 0;
+    let visible = true;
+    const pal = { current: readPalette() };
+
+    function updateStats() {
+      if (!colony) {
+        stats.textContent = 'Run a circuit to seed the dish.';
+        return;
+      }
+      const lit = model.litCount(colony);
+      stats.textContent =
+        colony.cells.length + ' cell' + (colony.cells.length === 1 ? '' : 's') + ', ' +
+        lit + ' lit, ' + Math.floor(colony.time) + ' minutes in.';
+    }
+
+    function renderChems() {
+      chems.textContent = '';
+      const list = model.chemicalsFor(construct);
+      if (!list.includes(chosen)) chosen = list[0] || null;
+      if (!colony) {
+        hint.textContent = 'One cell goes in the middle and divides every half hour or so.';
+      } else if (!list.length) {
+        hint.textContent = 'This circuit has no switch, so chemicals do nothing to it. Watch it grow.';
+      } else {
+        hint.textContent = 'Click the dish to drip ' + INDUCERS[chosen].plain +
+          ' on it, and watch the switch flip as it spreads.';
+      }
+      for (const id of list) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'seg' + (id === chosen ? ' is-on' : '');
+        b.setAttribute('aria-pressed', String(id === chosen));
+        b.textContent = INDUCERS[id].plain;
+        b.addEventListener('click', function () {
+          chosen = id;
+          renderChems();
+        });
+        chems.appendChild(b);
+      }
+    }
+
+    function draw(now) {
+      if (!colony) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) drawDish(ctx, { cells: [], drops: [], time: 0, load: 0 }, pal.current, 0, true);
+        return;
+      }
+      const ctx = canvas.getContext('2d');
+      if (ctx) drawDish(ctx, colony, pal.current, now, reducedMotion());
+    }
+
+    function tick(now) {
+      raf = null;
+      if (!visible || !colony) return;
+      const dt = Math.min(0.25, Math.max(0, (now - last) / 1000));
+      last = now;
+      model.stepColony(colony, dt * DISH_SPEED);
+      draw(now);
+      if (now - lastStats > 250) {
+        updateStats();
+        lastStats = now;
+      }
+      raf = globalThis.requestAnimationFrame(tick);
+    }
+
+    function start() {
+      if (raf !== null || !colony) return;
+      if (reducedMotion()) {
+        draw(0);
+        updateStats();
+        return;
+      }
+      last = globalThis.performance.now();
+      raf = globalThis.requestAnimationFrame(tick);
+    }
+
+    function stop() {
+      if (raf !== null) globalThis.cancelAnimationFrame(raf);
+      raf = null;
+    }
+
+    /* With reduced motion the dish jumps straight to the end of the run. */
+    function settle(minutes) {
+      for (let m = 0; m < minutes; m += 4) model.stepColony(colony, 4);
+    }
+
+    function reset(opts) {
+      const o = opts || {};
+      if (o.construct) construct = o.construct.slice();
+      if (o.chemicals) bath = Object.assign({}, o.chemicals);
+      pal.current = readPalette();
+      stop();
+      colony = construct.length ? model.createColony(construct, { chemicals: bath }) : null;
+      if (colony && reducedMotion()) settle(240);
+      renderChems();
+      updateStats();
+      draw(0);
+      if (visible) start();
+    }
+
+    function dripAt(event) {
+      if (!colony || !chosen) return;
+      const box = canvas.getBoundingClientRect();
+      const px = ((event.clientX - box.left) / box.width) * DISH_PX.w;
+      const py = ((event.clientY - box.top) / box.height) * DISH_PX.h;
+      const scale = DISH_PX.r / model.DISH.radius;
+      const x = (px - DISH_PX.w / 2) / scale;
+      const y = (py - DISH_PX.h / 2) / scale;
+      if (Math.hypot(x, y) > model.DISH.radius) return;
+      model.drip(colony, chosen, x, y);
+      if (ns.audio && typeof ns.audio.play === 'function') ns.audio.play('press');
+      if (reducedMotion()) {
+        settle(60);
+        draw(0);
+        updateStats();
+      }
+    }
+
+    canvas.addEventListener('click', dripAt);
+    /* From the keyboard, Enter drips in the middle of the dish. */
+    canvas.addEventListener('keydown', function (event) {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      if (!colony || !chosen) return;
+      model.drip(colony, chosen, 0, 0);
+      if (reducedMotion()) {
+        settle(60);
+        draw(0);
+        updateStats();
+      }
+    });
+    fresh.addEventListener('click', function () { reset(); });
+
+    reset(options);
+
+    return {
+      reset: reset,
+      setVisible: function (on) {
+        visible = !!on;
+        if (visible) start();
+        else stop();
+      },
+      destroy: function () {
+        stop();
+        root.remove();
+      },
+      get colony() { return colony; },
+    };
+  }
+
+  /* ------------------------------------------------------- the panel */
+
+  function mountPanel(panel) {
+    panel.textContent = '';
+
+    const head = document.createElement('div');
+    head.className = 'creature-head';
+    const h2 = document.createElement('h2');
+    h2.id = 'creature-h';
+    h2.textContent = 'Your creature';
+    const tabs = document.createElement('div');
+    tabs.className = 'naming creature-tabs';
+    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('aria-label', 'Creature view');
+    const tabCard = document.createElement('button');
+    tabCard.type = 'button';
+    tabCard.className = 'seg is-on';
+    tabCard.textContent = 'Creature';
+    tabCard.setAttribute('aria-pressed', 'true');
+    const tabDish = document.createElement('button');
+    tabDish.type = 'button';
+    tabDish.className = 'seg';
+    tabDish.textContent = 'Petri dish';
+    tabDish.setAttribute('aria-pressed', 'false');
+    tabs.append(tabCard, tabDish);
+    head.append(h2, tabs);
+
+    const card = document.createElement('div');
+    card.className = 'creature-card';
+    const portrait = makeCanvas(PORTRAIT.w, PORTRAIT.h, 'creature-canvas', 'Your creature.');
+    const info = document.createElement('div');
+    info.className = 'creature-info';
+    const name = document.createElement('p');
+    name.className = 'creature-name';
+    const lines = document.createElement('ul');
+    lines.className = 'creature-lines';
+    info.append(name, lines);
+    card.append(portrait, info);
+
+    const dishWrap = document.createElement('div');
+    dishWrap.className = 'creature-dish';
+    dishWrap.hidden = true;
+
+    panel.setAttribute('aria-labelledby', 'creature-h');
+    panel.append(head, card, dishWrap);
+
+    const dish = mountDish(dishWrap, {});
+    dish.setVisible(false);
+
+    let creature = null;
+    let raf = null;
+    let onScreen = true;
+    let tab = 'card';
+    let pal = readPalette();
+
+    function showCreature() {
+      lines.textContent = '';
+      if (!creature) {
+        name.textContent = 'Nothing grown yet';
+        const li = document.createElement('li');
+        li.textContent = 'Run a circuit and the cell it makes swims in here.';
+        lines.appendChild(li);
+        portrait.setAttribute('aria-label', 'An empty tank, waiting for your first creature.');
+        return;
+      }
+      name.textContent = creature.name;
+      for (const text of creature.lines) {
+        const li = document.createElement('li');
+        li.textContent = text;
+        lines.appendChild(li);
+      }
+      portrait.setAttribute('aria-label', 'Your creature, the ' + creature.name + '. ' + creature.lines.join(' '));
+    }
+
+    function frame(now) {
+      raf = null;
+      if (!onScreen || tab !== 'card') return;
+      drawPortrait(portrait, creature, now, { palette: pal });
+      raf = globalThis.requestAnimationFrame(frame);
+    }
+
+    function animate() {
+      if (raf !== null) globalThis.cancelAnimationFrame(raf);
+      raf = null;
+      if (reducedMotion()) {
+        drawPortrait(portrait, creature, 0, { palette: pal, still: true });
+        return;
+      }
+      if (onScreen && tab === 'card') raf = globalThis.requestAnimationFrame(frame);
+    }
+
+    function setTab(next) {
+      tab = next;
+      tabCard.classList.toggle('is-on', tab === 'card');
+      tabDish.classList.toggle('is-on', tab === 'dish');
+      tabCard.setAttribute('aria-pressed', String(tab === 'card'));
+      tabDish.setAttribute('aria-pressed', String(tab === 'dish'));
+      card.hidden = tab !== 'card';
+      dishWrap.hidden = tab !== 'dish';
+      dish.setVisible(onScreen && tab === 'dish');
+      animate();
+    }
+
+    tabCard.addEventListener('click', function () { setTab('card'); });
+    tabDish.addEventListener('click', function () { setTab('dish'); });
+
+    /* Only animate while the panel is on screen. */
+    if (globalThis.IntersectionObserver) {
+      const watch = new globalThis.IntersectionObserver(function (entries) {
+        onScreen = entries.some(function (e) { return e.isIntersecting; });
+        dish.setVisible(onScreen && tab === 'dish');
+        animate();
+      });
+      watch.observe(panel);
+    }
+
+    document.addEventListener('splice:run', function (event) {
+      const detail = event.detail || {};
+      if (!detail.result) return;
+      pal = readPalette();
+      creature = model.describe(detail.result, detail.construct);
+      showCreature();
+      dish.reset({ construct: detail.construct, chemicals: detail.chemicals || {} });
+      dish.setVisible(onScreen && tab === 'dish');
+      animate();
+    });
+
+    showCreature();
+    animate();
+  }
+
+  function init() {
+    const panel = document.getElementById('creature-panel');
+    if (panel) mountPanel(panel);
+  }
+
+  ns.creatureView = {
+    drawPortrait: drawPortrait,
+    mountDish: mountDish,
+    PORTRAIT: PORTRAIT,
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
