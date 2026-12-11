@@ -221,7 +221,7 @@
         'This cell makes no blocker for the aTc switch, so that switch starts wide ' +
         'open and glows on its own. To control it, make the blocker yourself from a ' +
         'second stretch of DNA. Keep it dark with no aTc, then glow once you add aTc.',
-      unlocks: Object.freeze(['pTet', 'TetR']),
+      unlocks: Object.freeze(['pTet', 'TetR', 'B0010']),
       /* The switch plus a second stretch making the blocker weakly: eight blocks,
          and a weakly driven blocker is also the lightest one. */
       par: Object.freeze({ parts: 8, burden: 1.21 }),
