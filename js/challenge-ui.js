@@ -11,6 +11,14 @@
 
   const ns = globalThis.Splice;
   const app = ns.app;
+
+  /*
+   * Hand a fact to the achievements, if this build has them. They are a separate
+   * module, so a page without them simply records nothing.
+   */
+  function note(id, value) {
+    if (app && typeof app.note === 'function') app.note(id, value);
+  }
   const engine = ns.engine;
   const parts = ns.parts;
   const lessons = ns.lessons;
@@ -299,6 +307,9 @@
         text: 'Your circuit survived the ' + event.name.toLowerCase() + '. ' + summary + '.' +
           (first ? ' First time through this one.' : ''),
       });
+      /* Tell the achievements, which count survival across every level. */
+      note('chaos-survived');
+      if (chaos.allSurvived(record.survived)) note('chaos-all-survived');
       if (first && chaos.allSurvived(record.survived) && !record.drops.chaos) {
         const found = giveDrop('chaos');
         if (found) lines.push(found);

@@ -847,9 +847,19 @@
   /* ============================================================= messages */
 
   function renderMessages(validation, extra) {
-    const host = el.messages;
-    host.textContent = '';
+    el.messages.textContent = '';
+    appendMessages(
+      validation.errors.map(function (item) { return { kind: 'error', mark: '✕', text: item.message }; })
+        .concat(validation.warnings.map(function (item) {
+          return { kind: 'warning', mark: '!', text: item.message };
+        }))
+        .concat(extra || [])
+    );
+  }
 
+  /* Add message rows, leaving whatever is already there in place. */
+  function appendMessages(lines) {
+    const host = el.messages;
     const add = function (kind, mark, text) {
       const row = document.createElement('div');
       row.className = 'msg msg-' + kind;
@@ -864,11 +874,7 @@
       host.appendChild(row);
     };
 
-    for (const item of validation.errors) add('error', '✕', item.message);
-    for (const item of validation.warnings) add('warning', '!', item.message);
-    if (extra) {
-      for (const item of extra) add(item.kind, item.mark, item.text);
-    }
+    for (const item of lines || []) add(item.kind, item.mark, item.text);
   }
 
   /* ============================================================ objectives */
@@ -1827,10 +1833,26 @@
    * achievement on its own, so anything it completes is awarded and said straight
    * away rather than waiting for the next run.
    */
+  /*
+   * While a run is being scored the page is told about it, and an add-on can answer
+   * with a fact of its own part way through. Anything earned that way is held here so
+   * it is shown with the run's own messages rather than being wiped by them.
+   */
+  let scoring = false;
+  let pendingNotes = [];
+
   function noteFact(id, value) {
     if (typeof id !== 'string' || !id) return;
     const before = state.stats;
     state.stats = achievements.note(state.stats, id, value);
+    /*
+     * Surviving chaos on a lean circuit is two facts, and only this side knows the
+     * second: how many blocks were on the bench when it happened.
+     */
+    if (id === 'chaos-survived' && value !== false &&
+        state.construct.length && state.construct.length <= achievements.LEAN_BLOCKS) {
+      state.stats = achievements.note(state.stats, 'chaos-survived-lean');
+    }
     const ctx = objectiveContext(state.lastRun, state.lastValidation);
     ctx.lessonPassed = lessonPassed(LESSON.id);
     const earned = achievementsEarned(
@@ -1847,10 +1869,15 @@
     save();
     renderAchievements();
     renderProgress();
-    renderMessages(state.lastValidation || { errors: [], warnings: [] },
-      earned.map(function (got) {
-        return { kind: 'good', mark: '\u2605', text: 'Achievement, ' + got.name + '. ' + got.desc };
-      }).concat(gained ? [{ kind: 'good', mark: '+', text: gained + ' XP.' }] : []));
+    const lines = earned.map(function (got) {
+      return { kind: 'good', mark: '\u2605', text: 'Achievement, ' + got.name + '. ' + got.desc };
+    });
+    if (gained) lines.push({ kind: 'good', mark: '+', text: gained + ' XP.' });
+    if (scoring) {
+      for (const line of lines) pendingNotes.push(line);
+      return;
+    }
+    appendMessages(lines);
     audio.play('success');
   }
 
@@ -1938,6 +1965,8 @@
   function run() {
     /* Pressing Run again during a run starts it over, rather than doing nothing. */
     if (state.running) stopAnimation();
+    scoring = true;
+    pendingNotes = [];
 
     const validation = engine.validate(state.construct, { naming: state.naming });
     state.lastValidation = validation;
@@ -1958,16 +1987,6 @@
     }
     state.lastRun = result;
 
-    /* Tell anything else on the page about this run, such as the creature panel. */
-    document.dispatchEvent(new CustomEvent('splice:run', {
-      detail: {
-        result: result,
-        validation: validation,
-        construct: state.construct.slice(),
-        chemicals: Object.assign({}, state.chemicals),
-      },
-    }));
-
     /*
      * Award before the animation plays, so nothing is ever lost part way through.
      * Objectives are only ever awarded from a run that actually simulated, which is
@@ -1981,6 +2000,20 @@
       save();
       outcome = { gained: 0, badges: [], passed: false, stars: 0 };
     }
+
+    /*
+     * Now the run is scored, tell anything else on the page about it, such as the
+     * creature panel. It comes after the award so that a fact it answers with cannot
+     * be judged against a half-scored run.
+     */
+    document.dispatchEvent(new CustomEvent('splice:run', {
+      detail: {
+        result: result,
+        validation: validation,
+        construct: state.construct.slice(),
+        chemicals: Object.assign({}, state.chemicals),
+      },
+    }));
 
     /* Rebuild the scene for this run, then animate it, errors and all. */
     buildScene(validation);
@@ -2039,6 +2072,11 @@
     }
 
     if (outcome.passed) keepIfBest(outcome);
+
+    /* Achievements an add-on completed mid-run, shown with the rest of the run. */
+    for (const line of pendingNotes) extra.push(line);
+    pendingNotes = [];
+    scoring = false;
 
     renderMessages(validation, extra);
     renderObjectives();
@@ -2436,6 +2474,22 @@
   }
 
   /* =================================================================== wire */
+
+  /*
+   * The creature panel counts things this file cannot see: how many kinds have been
+   * grown, and how much of the dish is alight. They arrive as events, and go straight
+   * into the achievement notes.
+   */
+  function wireAchievements() {
+    document.addEventListener('splice:creature', function (event) {
+      const detail = event.detail || {};
+      if (typeof detail.found === 'number') noteFact('creatures-found', detail.found);
+    });
+    document.addEventListener('splice:dish', function (event) {
+      const detail = event.detail || {};
+      if (typeof detail.lit === 'number') noteFact('cells-lit', detail.lit);
+    });
+  }
 
   function wire() {
     el['to-map'].addEventListener('click', function () {
@@ -3120,6 +3174,7 @@
     updateVolume();
     armMusicResume();
     wire();
+    wireAchievements();
     render();
     updateLabBookPip();
     showTitle();

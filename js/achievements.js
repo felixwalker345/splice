@@ -35,6 +35,9 @@
 
   const { PARTS, INDUCERS } = parts;
 
+  /* What counts as lean: a construct of this many blocks or fewer. */
+  const LEAN_BLOCKS = 4;
+
   /* Every part a player can actually reach, which is what "all of them" means. */
   function shownParts() {
     return PARTS.filter(function (p) { return p.shown; }).map(function (p) { return p.id; });
@@ -196,10 +199,10 @@
       id: 'minimalist',
       name: 'Minimalist',
       xp: 25,
-      desc: 'Passed a level with four blocks or fewer.',
+      desc: 'Passed a level with ' + LEAN_BLOCKS + ' blocks or fewer.',
       wants: 'Pass a level without a block to spare.',
       check: function (v) {
-        return !!v.outcome.passed && v.ctx.construct.length <= 4;
+        return !!v.outcome.passed && v.ctx.construct.length <= LEAN_BLOCKS;
       },
     }),
     Object.freeze({
@@ -315,13 +318,15 @@
       id: 'shoestring',
       name: 'Shoestring',
       xp: 75,
-      desc: 'Survived a chaos event with four blocks or fewer.',
+      desc: 'Survived a chaos event with ' + LEAN_BLOCKS + ' blocks or fewer.',
       wants: 'Live through chaos on the leanest circuit that works.',
       needs: 'chaos',
-      check: function (v) {
-        const blocks = noteValue(v.stats, 'chaos-survived-leanest');
-        return blocks > 0 && blocks <= 4;
-      },
+      /*
+       * A note holding a number is kept at its highest, which is the wrong way round
+       * for a smallest-ever block count, so this one is a plain fact: whoever records
+       * it has the construct in hand and can measure it against LEAN_BLOCKS.
+       */
+      check: function (v) { return noted(v.stats, 'chaos-survived-lean'); },
     }),
     Object.freeze({
       id: 'glowing-city',
@@ -375,6 +380,7 @@
 
   return {
     ACHIEVEMENTS: ACHIEVEMENTS,
+    LEAN_BLOCKS: LEAN_BLOCKS,
     byId: byId,
     newStats: newStats,
     cloneStats: cloneStats,

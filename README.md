@@ -46,6 +46,10 @@ js/chaos.js         chaos events and how a run survives them. Pure
 js/challenges.js    speedruns, personal bests, and the parts album. Pure
 js/challenge-ui.js  the challenge panel, the album and the daily puzzle, on app.js's hooks
 js/daily.js         the daily puzzle: made from the date, streaks, share text. Pure
+js/story.js         the storyline and the one-sentence briefings. Plain data
+js/shelf.js         kept constructs. Plain data and pure helpers
+js/ranks.js         the rank ladder and what each one unlocks. Plain data
+js/achievements.js  the achievements, their counters and their notes. Pure
 test/engine.test.mjs
 test/lessons.test.mjs
 test/labbook.test.mjs
@@ -56,6 +60,12 @@ test/creature.test.mjs
 test/chaos.test.mjs
 test/challenges.test.mjs
 test/daily.test.mjs
+test/stars.test.mjs
+test/chapter-two.test.mjs
+test/story.test.mjs
+test/shelf.test.mjs
+test/ranks.test.mjs
+test/achievements.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
@@ -381,7 +391,7 @@ DOM, so the strip is always redrawn from the construct.
 
 ## Challenges
 
-The Challenges panel, under the badges, holds three things to do once a level is
+The Challenges panel, under the achievements, holds three things to do once a level is
 cleared. None of them touches the main save: they keep their own record under
 `splice.challenges.v1`, and the free build never records anything.
 
@@ -529,7 +539,7 @@ explanation elsewhere in the game say "read more" without repeating the prose.
 3. **Two colours.** Unlocks RFP. Build one cell that glows green and red at once,
    above 300 AU each, with no errors. Either route works and the hints name both: a
    second gene in the same unit, each with its own entry site, or a whole second
-   transcription unit with its own promoter. Earns the Full Spectrum badge.
+   transcription unit with its own promoter. Earns the Full Spectrum achievement.
 4. **Switch on with sugar.** Unlocks pBAD and the sugar chemical (arabinose). The same
    dark/lit/one-construct shape as lesson two, but the opposite mechanism: pBAD is an
    activator, off until sugar switches it on, rather than a promoter held shut by a
@@ -633,8 +643,37 @@ Two kinds of thing are unlocked, kept apart on purpose:
   `js/creature-view.js` owns how it looks, so neither file reaches into the other.
 
 A rank reached is a rank held. A test checks the top rank asks for more than every star
-and badge together, so Professor means something, but not so much more that
-achievements and bosses cannot close the gap.
+on every level, so Professor means something, but that taking every star and every
+achievement does reach it.
+
+## Achievements
+
+Stars grade one level. Achievements are for everything that cuts across levels: the
+lean answer, the hundredth run, every chemical tried at least once, a circuit that came
+through a chaos event still glowing. `js/achievements.js` holds all eighteen and is
+pure: no DOM, no storage, nothing but `parts.js` under it.
+
+Each one says what it wants *before* it is earned, because an achievement nobody can
+aim at is only a surprise. The board swaps that line for what you did once it is yours.
+
+Three pieces keep it testable:
+
+- a **view** of one run: the same context the level's own objectives are checked
+  against, plus the level and what the run scored.
+- the **stats**, the counters that outlive a run. `recordRun(stats, view)` is pure, so
+  a caller can compare before and after.
+- **notes**, for facts only another module knows: a chaos event survived, a creature
+  grown, a dish full of light. They arrive through `Splice.app.note(id, value)`, which
+  is the only way in. A number is kept at its highest; leave the value out for a plain
+  fact. The ids are `chaos-survived`, `chaos-all-survived`, `chaos-survived-lean`,
+  `cells-lit` and `creatures-found`.
+
+An achievement that names a module in `needs` is left off the board entirely when that
+module is not on the page, rather than sitting there unreachable. An achievement is
+earned once and never lost, so a later scruffier run cannot take one back.
+
+The three badges that came before kept their ids, so a save made before this carries
+its badges straight over.
 
 ## What this pass does not do
 

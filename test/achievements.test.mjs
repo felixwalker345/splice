@@ -275,13 +275,12 @@ test('the chaos achievements wait for a note', () => {
   assert.ok(ids(achievements.earnedNow(view({ stats: stats }), null)).includes('hardy'));
 });
 
-test('Shoestring wants a lean circuit, not just any survival', () => {
-  let stats = achievements.note(achievements.newStats(), 'chaos-survived-leanest', 7);
+test('Shoestring waits for a lean survival, recorded as its own fact', () => {
+  let stats = achievements.note(achievements.newStats(), 'chaos-survived');
   assert.ok(!ids(achievements.earnedNow(view({ stats: stats }), null)).includes('shoestring'));
-  /* The note is kept at its highest, so the leanest is reported on its own id. */
-  stats = achievements.newStats();
-  stats = achievements.note(stats, 'chaos-survived-leanest', 4);
+  stats = achievements.note(stats, 'chaos-survived-lean');
   assert.ok(ids(achievements.earnedNow(view({ stats: stats }), null)).includes('shoestring'));
+  assert.equal(achievements.LEAN_BLOCKS, 4);
 });
 
 test('the creature achievements wait for their numbers', () => {
