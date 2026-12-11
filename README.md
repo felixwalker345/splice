@@ -693,7 +693,7 @@ just granted is tagged in the palette with what it is for.
 
 Experience buys a rank, and a rank hands over something you can see: Undergrad at a
 borrowed bench, Postgrad at 150, Postdoc at 450, Lecturer at 900, Reader at 1,600, and
-Professor at 2,000. `js/ranks.js` holds the ladder and is plain data, like the lesson
+Professor at 2,500. `js/ranks.js` holds the ladder and is plain data, like the lesson
 layer.
 
 Two kinds of thing are unlocked, kept apart on purpose:
