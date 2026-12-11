@@ -24,6 +24,7 @@
     <!-- The storyline's opening, kept in js/story.js and written in here at load. -->
     <p class="title-hook" id="title-hook">You have a bench in the corner of a teaching lab, a drawer of parts, and one cell to try them in. What the cell does next is the only thing anybody is going to ask you about.</p>
     <button type="button" class="btn btn-run title-start" id="title-start">Start</button>
+    <button type="button" class="btn btn-quiet title-music" id="title-music" aria-pressed="false">&#9835; Music off</button>
     <p class="title-keys" aria-hidden="true">Press Enter to begin</p>
   </div>
 </section>
@@ -61,12 +62,22 @@
       <span aria-hidden="true">&#9638;</span> Lab book
       <span class="pip" id="labbook-pip" hidden aria-hidden="true"></span>
     </button>
-    <button type="button" class="btn btn-quiet" id="mute" aria-pressed="true">
-      <span aria-hidden="true">&#9834;</span> Sound off
-    </button>
-    <button type="button" class="btn btn-quiet" id="music" aria-pressed="false">
-      <span aria-hidden="true">&#9835;</span> Music off
-    </button>
+    <!-- Sound and music: both toggles and both volumes, under one button. -->
+    <details class="mixer" id="mixer">
+      <summary class="btn btn-quiet" id="mixer-summary" title="Sound and music">
+        <span aria-hidden="true">&#9835;</span> Sound
+      </summary>
+      <div class="mixer-panel">
+        <button type="button" class="btn btn-quiet" id="mute" aria-pressed="true">
+          <span aria-hidden="true">&#9834;</span> Sound off
+        </button>
+        <input type="range" id="effects-volume" min="0" max="100" step="5" value="100" aria-label="Sound effects volume">
+        <button type="button" class="btn btn-quiet" id="music" aria-pressed="false">
+          <span aria-hidden="true">&#9835;</span> Music off
+        </button>
+        <input type="range" id="music-volume" min="0" max="100" step="5" value="80" aria-label="Music volume">
+      </div>
+    </details>
   </header>
 
   <!-- The map: every level, its stars, and the way into the sandbox. -->
