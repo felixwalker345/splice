@@ -37,13 +37,15 @@ js/engine.js        parse, validate, simulate. Pure functions
 js/lessons.js       lesson definitions and the gamification config
 js/app.js           everything that touches the DOM
 js/audio.js         sound effects, the generated music bed, and their toggles
+js/pixelart.js      the pixel art: backdrop, title card, cell view, chrome, effects
 test/engine.test.mjs
 test/lessons.test.mjs
 test/music.test.mjs
+test/pixelart.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
-assets/fonts/       see CREDITS.md
+assets/fonts/       Pixelify Sans and Silkscreen, with their licences
 ```
 
 `js/engine.js` depends on `js/parts.js` and on nothing else, and it never touches
