@@ -56,6 +56,12 @@
   --heading: var(--sand);
   --sunk:   var(--ink);
 
+  /* ---- glow colours, one per reporter; the colour-safe setting swaps these ---- */
+  --reporter-green:  #63c74d;
+  --reporter-red:    #f6757a;
+  --reporter-yellow: #feae34;
+  --reporter-cyan:   #2ce8f5;
+
   /* ---- part colours by type ---- */
   --promoter:   var(--gold);
   --rbs:        var(--cyan);
@@ -254,33 +260,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 .bar { gap: 10px; }
 .bar .btn { padding-left: 8px; padding-right: 8px; }
 .bar .xp-bar { width: 120px; }
-
-/* The volume drop-down: two sliders under a button, over the page. */
-.mixer { position: relative; }
-.mixer > summary { list-style: none; padding-left: 8px; padding-right: 8px; }
-.mixer > summary::-webkit-details-marker { display: none; }
-.mixer-panel {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 20;
-  display: grid;
-  grid-template-columns: 150px 140px;
-  gap: 8px 12px;
-  align-items: center;
-  padding: 10px 14px;
-  background: var(--panel);
-  border: 2px solid var(--ink);
-  box-shadow:
-    inset 0 var(--bevel) 0 var(--edge-light),
-    inset 0 calc(var(--bevel) * -1) 0 var(--ink);
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.mixer-panel input[type="range"] { accent-color: var(--gold); width: 140px; margin: 0; }
-.mixer-panel .btn { white-space: nowrap; }
-.mixer > summary { white-space: nowrap; }
 
 /* ------------------------------------------------------------- buttons */
 
@@ -1320,6 +1299,9 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 /* ------------------------------------------------------- reduced motion */
 
+/* Calmer effects, from the settings, does what reduced motion does. */
+html.calm *, html.calm *::before, html.calm *::after { transition: none !important; animation: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
@@ -1464,3 +1446,134 @@ ul { margin: 0; padding: 0; list-style: none; }
 .dish-stats { color: var(--paper); }
 .dish-hint { color: var(--muted); font-size: 15px; }
 .dish-chems { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+
+/* ------------------------------------------------------------- settings */
+
+/*
+ * Colour-safe glows: sky blue, orange, lemon and near white, which stay apart under
+ * the common kinds of colour blindness.
+ */
+html.colour-safe {
+  --reporter-green:  #0099db;
+  --reporter-red:    #f77622;
+  --reporter-yellow: #fee761;
+  --reporter-cyan:   #ffffff;
+}
+
+.settings { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; }
+.settings[hidden] { display: none; }
+.settings .labbook-veil { position: absolute; inset: 0; }
+.settings-dialog {
+  position: relative;
+  width: min(760px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 8px 16px 16px;
+}
+.settings-head { display: flex; align-items: center; gap: 12px; }
+.settings-head h2 { margin: 0; font-size: 22px; }
+.settings-head .btn { margin-left: auto; }
+.settings-body { display: grid; gap: 6px; }
+.settings-group h3 { margin: 12px 0 8px; }
+.set-row {
+  display: grid;
+  grid-template-columns: 290px 1fr;
+  gap: 8px 16px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.set-row .btn { text-align: left; white-space: nowrap; }
+.set-toggle { display: flex; gap: 10px; align-items: center; width: 100%; }
+.toggle-state {
+  margin-left: auto;
+  padding: 1px 6px;
+  background: var(--ink);
+  color: var(--steel);
+}
+.set-toggle[aria-pressed="true"] .toggle-state { background: var(--orange); color: var(--plum); }
+.set-note { margin: 0; color: var(--muted); font-size: 14px; }
+.set-slider { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: center; color: var(--muted); font-size: 14px; }
+
+.swatch { padding: 0 4px; color: var(--ink); }
+.swatch-green  { background: var(--reporter-green); }
+.swatch-red    { background: var(--reporter-red); }
+.swatch-yellow { background: var(--reporter-yellow); }
+.swatch-cyan   { background: var(--reporter-cyan); }
+
+/* A hard-edged, pixel slider: a sunk track and a square lit knob. */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 21px;
+  background: transparent;
+  margin: 0;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 9px;
+  background: var(--ink);
+  box-shadow: 0 0 0 3px var(--slate);
+}
+input[type="range"]::-moz-range-track {
+  height: 9px;
+  background: var(--ink);
+  box-shadow: 0 0 0 3px var(--slate);
+}
+input[type="range"]::-moz-range-progress { height: 9px; background: var(--orange); }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 15px;
+  height: 21px;
+  margin-top: -6px;
+  background: var(--gold);
+  border: 3px solid var(--plum);
+  box-shadow: inset 0 3px 0 var(--lemon), inset 0 -3px 0 var(--orange);
+  border-radius: 0;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 9px;
+  height: 15px;
+  background: var(--gold);
+  border: 3px solid var(--plum);
+  border-radius: 0;
+}
+input[type="range"]:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+
+.key-guide {
+  display: grid;
+  grid-template-columns: 150px 1fr 150px 1fr;
+  gap: 8px 12px;
+  align-items: center;
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.key-guide dt, .key-guide dd { margin: 0; }
+.key-guide dd { color: var(--paper); }
+.key-guide.is-off .is-shortcut { opacity: 0.4; text-decoration: line-through; }
+kbd {
+  display: inline-block;
+  font-family: 'Silkscreen', monospace;
+  font-size: 12px;
+  padding: 2px 7px 1px;
+  color: var(--sand);
+  background: var(--slate);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 -3px 0 var(--panel), 0 3px 0 var(--ink);
+}
+
+/* The number key that adds a part, in its tile's corner, while shortcuts are on. */
+.part { position: relative; }
+.part[data-key]::after {
+  content: attr(data-key);
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-family: 'Silkscreen', monospace;
+  font-size: 11px;
+  line-height: 1;
+  padding: 2px 4px 1px;
+  color: var(--sand);
+  background: var(--ink);
+}
+html.no-shortcuts .part[data-key]::after { display: none; }

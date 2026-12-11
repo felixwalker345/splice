@@ -1206,9 +1206,12 @@
   }
 
   /* The palette colour a gene's colour token maps to. Green is the default. */
-  const GENE_COLOURS = { red: 'var(--coral)', yellow: 'var(--gold)', cyan: 'var(--cyan)' };
+  /* Through the --reporter-* properties, so the colour-safe setting can swap them. */
+  const GENE_COLOURS = {
+    red: 'var(--reporter-red)', yellow: 'var(--reporter-yellow)', cyan: 'var(--reporter-cyan)',
+  };
   function geneColour(part) {
-    return GENE_COLOURS[part.colour] || 'var(--cds)';
+    return GENE_COLOURS[part.colour] || 'var(--reporter-green)';
   }
 
   /* The light ramp a gene's colour token glows with in the pixel cell view. */
@@ -1410,7 +1413,7 @@
     const particles = [];
     for (let i = 0; i < MAX_PARTICLES; i++) {
       const g = spriteGroup('protein', 'sprite-protein');
-      g.style.fill = reporter ? reporter.colour : 'var(--cds)';
+      g.style.fill = reporter ? reporter.colour : 'var(--reporter-green)';
       g.setAttribute('visibility', 'hidden');
       animLayer.appendChild(g);
       particles.push({
@@ -1427,7 +1430,7 @@
     const fromX = reporter ? reporter.spawnX : (CIRC.x0 + CIRC.x1) / 2;
     for (let i = 0; i < TRANSIT; i++) {
       const g = spriteGroup('protein', 'sprite-protein');
-      g.style.fill = reporter ? reporter.colour : 'var(--cds)';
+      g.style.fill = reporter ? reporter.colour : 'var(--reporter-green)';
       g.setAttribute('visibility', 'hidden');
       animLayer.appendChild(g);
       transit.push({ node: g, slot: i / TRANSIT, fromX: fromX });
@@ -1441,7 +1444,7 @@
       validation: validation, run: null,
     };
 
-    el['cell-panel'].style.setProperty('--reporter', reporter ? reporter.colour : 'var(--cds)');
+    el['cell-panel'].style.setProperty('--reporter', reporter ? reporter.colour : 'var(--reporter-green)');
     return scene;
   }
 
@@ -2106,6 +2109,9 @@
       }
       if (event.key !== 'l' && event.key !== 'L') return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      /* Single-key shortcuts can be turned off in the settings. */
+      const prefs = globalThis.Splice.settings;
+      if (prefs && (!prefs.get().shortcuts || prefs.isOpen())) return;
       const tag = document.activeElement ? document.activeElement.tagName : '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       event.preventDefault();
@@ -2304,11 +2310,6 @@
     });
     el['effects-volume'].addEventListener('input', function () {
       audio.setEffectsVolume(Number(el['effects-volume'].value) / 100);
-    });
-    /* The volume drop-down closes on a click anywhere else. */
-    document.addEventListener('pointerdown', function (event) {
-      const mixer = document.getElementById('mixer');
-      if (mixer && mixer.open && !mixer.contains(event.target)) mixer.open = false;
     });
     /* A tick at the new level, so the effects slider can be judged by ear. */
     el['effects-volume'].addEventListener('change', function () {
@@ -2784,15 +2785,70 @@
     el.advance.hidden = !(nextLessonId() !== null && lessonPassed(state.lessonId));
   }
 
+  /* ============================================================== shortcuts
+
+   The single-key shortcuts the settings screen lists. js/settings.js decides which
+   key means what, and when keys are off; these say what each one does on the bench.
+  */
+
+  function onBench() {
+    return state.screen === 'build' && !state.running;
+  }
+
+  const SHORTCUT_ACTIONS = {
+    run: function () {
+      if (state.screen === 'build' && !el.run.disabled) el.run.click();
+    },
+    undo: function () {
+      if (onBench() && !el.undo.disabled) el.undo.click();
+    },
+    part: function (n) {
+      if (!onBench()) return;
+      const usable = el.palette.querySelectorAll('.part:not([disabled])');
+      const button = usable[n - 1];
+      if (button) button.click();
+    },
+    markLeft: function () {
+      if (onBench()) chooseGap(Math.max(0, insertIndex() - 1));
+    },
+    markRight: function () {
+      if (onBench()) chooseGap(Math.min(state.construct.length, insertIndex() + 1));
+    },
+    strip: function () {
+      if (state.screen !== 'build') return;
+      const target = el.strip.querySelector('.block.is-selected') || el.strip.querySelector('.block') ||
+        el.strip.querySelector('.gap');
+      if (target) target.focus();
+    },
+    palette: function () {
+      if (state.screen !== 'build') return;
+      const first = el.palette.querySelector('.part:not([disabled])');
+      if (first) first.focus();
+    },
+    map: function () {
+      if (!el['to-map'].hidden) el['to-map'].click();
+    },
+  };
+
+  function mountSettings() {
+    const prefs = globalThis.Splice.settings;
+    if (!prefs) return;
+    prefs.mount({
+      actions: SHORTCUT_ACTIONS,
+      blocked: function () { return titleUp || state.labbookOpen; },
+    });
+  }
+
   function init() {
     grab();
+    mountSettings();
     const pixel = globalThis.Splice.pixel;
     if (pixel) {
       pixel.init();
       const canvas = document.getElementById('cutaway-art');
       if (canvas && canvas.getContext) {
         cellArt = new pixel.CellArt(canvas);
-        cellArt.start(reducedMotion());
+        cellArt.start(reducedMotion() || pixel.reducedMotion());
       }
     }
     audio.init();
