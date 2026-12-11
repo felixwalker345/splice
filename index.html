@@ -55,6 +55,7 @@
     </div>
 
     <button type="button" class="btn" id="to-map" hidden>Map</button>
+    <button type="button" class="btn" id="to-shelf">Shelf</button>
     <button type="button" class="btn btn-quiet" id="labbook-open" aria-expanded="false"
             aria-controls="labbook" title="Open the lab book (L)">
       <span aria-hidden="true">&#9638;</span> Lab book
@@ -85,6 +86,23 @@
     </div>
   </main>
 
+  <!-- The shelf: constructs kept from a level or the sandbox. -->
+  <main class="map shelf-screen" id="shelf" hidden>
+    <div class="panel map-head">
+      <div>
+        <h2>The shelf</h2>
+        <p class="opening" id="shelf-note"></p>
+      </div>
+      <button type="button" class="btn" id="shelf-back">Back</button>
+    </div>
+    <div class="panel">
+      <ul class="kept" id="kept"></ul>
+      <p class="hint-line" id="shelf-empty" hidden>
+        Nothing kept yet. Press Keep under a construct and it will be here.
+      </p>
+    </div>
+  </main>
+
   <main class="columns" id="columns">
 
     <!-- ------------------------------------------------ left: parts palette -->
@@ -112,6 +130,14 @@
           <span class="keys" aria-hidden="true">
             Click a gap to choose where parts go &middot; &times; or Delete removes a block &middot; Arrow keys move it
           </span>
+        </div>
+
+        <div class="keep">
+          <label class="keep-label" for="keep-name">Keep this construct as</label>
+          <input class="keep-name" id="keep-name" type="text" maxlength="48"
+                 placeholder="a name you will recognise">
+          <button type="button" class="btn" id="keep">Keep</button>
+          <span class="keep-said" id="keep-said" role="status" aria-live="polite"></span>
         </div>
 
         <div class="load">
@@ -232,6 +258,7 @@
 <script src="js/engine.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/story.js"></script>
+<script src="js/shelf.js"></script>
 <script src="js/labbook.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/pixelart.js"></script>
