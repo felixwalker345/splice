@@ -12,6 +12,7 @@
   const parts = globalThis.Splice.parts;
   const engine = globalThis.Splice.engine;
   const lessons = globalThis.Splice.lessons;
+  const labbook = globalThis.Splice.labbook;
   const audio = globalThis.Splice.audio;
 
   const { CONSTANTS, HOST, INDUCERS, PARTS, TYPE_ORDER, TYPE_LABELS, getPart } = parts;
@@ -136,6 +137,10 @@
     lastRun: null,
     lastValidation: null,
     running: false,
+    /* Lab book: pages already read, so a newly unlocked page can be flagged. */
+    seenPages: Object.create(null),
+    labbookOpen: false,
+    labbookPage: null,
   };
 
   for (const id of Object.keys(INDUCERS)) state.chemicals[id] = 0;
@@ -189,6 +194,18 @@
     renderLessonHeader();
     audio.play('success');
     render();
+
+    /* Say what the new lesson has added to the lab book, so the pip is never a mystery. */
+    const fresh = labbook.newAt(next);
+    if (fresh.length) {
+      renderMessages(state.lastValidation || { errors: [], warnings: [] }, [{
+        kind: 'good',
+        mark: '\u25a6',
+        text: 'The lab book has ' + (fresh.length === 1 ? 'a new page' : fresh.length + ' new pages') +
+          ': ' + fresh.map(function (page) { return labbook.title(page, state.naming); }).join(', ') +
+          '. Press L to read.',
+      }]);
+    }
   }
 
   /* ---------------------------------------------------------- persistence */
@@ -241,6 +258,11 @@
           run.chemicals && typeof run.chemicals === 'object';
       }).slice(-RUNS_KEPT);
     }
+    if (data.seenPages && typeof data.seenPages === 'object') {
+      for (const key of Object.keys(data.seenPages)) {
+        if (data.seenPages[key]) state.seenPages[key] = true;
+      }
+    }
     if (Array.isArray(data.construct)) {
       const kept = data.construct.filter(function (id) {
         return typeof id === 'string' && getPart(id) && UNLOCKED.has(id);
@@ -260,6 +282,7 @@
       failedRuns: state.failedRuns,
       runs: state.runs,
       construct: state.construct,
+      seenPages: state.seenPages,
     };
     try {
       globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -389,6 +412,8 @@
       'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'music',
       'lesson-goal', 'lesson-intro', 'lesson-number', 'mission-h', 'advance',
       'app', 'cutaway-art',
+      'labbook', 'labbook-open', 'labbook-close', 'labbook-veil', 'labbook-contents',
+      'labbook-page', 'labbook-count', 'labbook-pip',
     ];
     for (const id of ids) el[id] = document.getElementById(id);
   }
@@ -836,6 +861,12 @@
         state.failedRuns - LESSON.hintAfter
       );
       el['hint-text'].textContent = LESSON.hints[index];
+    }
+
+    updateLabBookPip();
+    if (state.labbookOpen) {
+      renderLabBookContents();
+      if (state.labbookPage) showLabBookPage(state.labbookPage);
     }
 
     drawScene(validation);
@@ -1517,6 +1548,241 @@
     });
   }
 
+  /* ============================================================== lab book
+
+   The reference, over the top of the game. It never changes the construct or the
+   lesson, so opening it costs the player nothing. Pages unlock with the lessons, and
+   a locked page still shows its title and which lesson will open it, so the book is
+   also a map of what is still to come.
+
+   Other code reaches it through globalThis.Splice.openLabBook(id), which is how a
+   first-time explanation elsewhere in the game can say "read more" and land on the
+   right page.
+  */
+
+  /* Pages unlocked at the lesson in play that the player has not read yet. */
+  function unreadPages() {
+    return labbook.PAGES.filter(function (page) {
+      return page.unlockedIn <= state.lessonId && !state.seenPages[page.id];
+    });
+  }
+
+  function updateLabBookPip() {
+    const unread = unreadPages().length;
+    el['labbook-pip'].hidden = unread === 0;
+    el['labbook-open'].title = unread
+      ? unread + (unread === 1 ? ' new page' : ' new pages') + ' in the lab book (L)'
+      : 'Open the lab book (L)';
+  }
+
+  function labBookEntry(page, unlocked) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'labbook-entry';
+    const name = labbook.title(page, state.naming);
+
+    if (!unlocked) {
+      button.classList.add('is-locked');
+      button.disabled = true;
+      const title = lessons.LESSON_TITLES[page.unlockedIn];
+      button.innerHTML = '';
+      button.appendChild(document.createTextNode(name + ' '));
+      const lock = document.createElement('span');
+      lock.className = 'labbook-lock';
+      lock.textContent = '(lesson ' + page.unlockedIn + (title ? ', ' + title : '') + ')';
+      button.appendChild(lock);
+      return button;
+    }
+
+    button.textContent = name;
+    if (!state.seenPages[page.id]) button.classList.add('is-new');
+    if (state.labbookPage === page.id) {
+      button.classList.add('is-open');
+      button.setAttribute('aria-current', 'true');
+      /* Keep the open page in view, since a See also link can jump across sections. */
+      openEntry = button;
+    }
+    button.addEventListener('click', function () {
+      showLabBookPage(page.id);
+    });
+    return button;
+  }
+
+  let openEntry = null;
+
+  function renderLabBookContents() {
+    const host = el['labbook-contents'];
+    host.innerHTML = '';
+    openEntry = null;
+    for (const section of labbook.contents(state.lessonId)) {
+      const heading = document.createElement('p');
+      heading.className = 'labbook-section';
+      heading.textContent = section.title;
+      host.appendChild(heading);
+      for (const entry of section.pages) {
+        host.appendChild(labBookEntry(entry.page, entry.unlocked));
+      }
+    }
+    if (openEntry && openEntry.scrollIntoView) {
+      openEntry.scrollIntoView({ block: 'nearest' });
+    }
+
+    const counts = labbook.counts(state.lessonId);
+    el['labbook-count'].textContent =
+      counts.unlocked + ' of ' + counts.total + ' pages open. The rest arrive with the lessons.';
+  }
+
+  function paragraphs(host, texts) {
+    for (const text of texts || []) {
+      const p = document.createElement('p');
+      p.textContent = text;
+      host.appendChild(p);
+    }
+  }
+
+  /* Render one page, mark it read, and refresh the contents so the flags keep up. */
+  function showLabBookPage(id) {
+    const page = labbook.getPage(id);
+    const host = el['labbook-page'];
+    host.innerHTML = '';
+
+    if (!page) {
+      const p = document.createElement('p');
+      p.className = 'labbook-blocked';
+      p.textContent = 'There is no page for that yet.';
+      host.appendChild(p);
+      return;
+    }
+
+    state.labbookPage = page.id;
+
+    const heading = document.createElement('h3');
+    heading.textContent = labbook.title(page, state.naming);
+    host.appendChild(heading);
+
+    const other = labbook.otherTitle(page, state.naming);
+    if (other) {
+      const line = document.createElement('p');
+      line.className = 'labbook-other';
+      line.textContent = state.naming === 'lab' ? 'In plain words: ' + other
+                                                : 'In lab words: ' + other;
+      host.appendChild(line);
+    }
+
+    if (!labbook.isUnlocked(page.id, state.lessonId)) {
+      const p = document.createElement('p');
+      p.className = 'labbook-blocked';
+      const title = lessons.LESSON_TITLES[page.unlockedIn];
+      p.textContent = 'This page opens at lesson ' + page.unlockedIn +
+        (title ? ', ' + title : '') + '.';
+      host.appendChild(p);
+      renderLabBookContents();
+      return;
+    }
+
+    const summary = document.createElement('p');
+    summary.className = 'labbook-summary';
+    summary.textContent = page.summary;
+    host.appendChild(summary);
+
+    paragraphs(host, page.body);
+
+    if (page.inSplice && page.inSplice.length) {
+      const h = document.createElement('h4');
+      h.textContent = 'In Splice';
+      host.appendChild(h);
+      paragraphs(host, page.inSplice);
+    }
+
+    const related = (page.related || [])
+      .map(function (rid) { return labbook.getPage(rid); })
+      .filter(function (other) {
+        return other && other.id !== page.id && labbook.isUnlocked(other.id, state.lessonId);
+      });
+    if (related.length) {
+      const h = document.createElement('h4');
+      h.textContent = 'See also';
+      host.appendChild(h);
+      const row = document.createElement('div');
+      row.className = 'labbook-related';
+      for (const other of related) {
+        const link = document.createElement('button');
+        link.type = 'button';
+        link.className = 'labbook-link';
+        link.textContent = labbook.title(other, state.naming);
+        link.addEventListener('click', function () { showLabBookPage(other.id); });
+        row.appendChild(link);
+      }
+      host.appendChild(row);
+    }
+
+    if (!state.seenPages[page.id]) {
+      state.seenPages[page.id] = true;
+      save();
+    }
+    renderLabBookContents();
+    updateLabBookPip();
+    host.scrollTop = 0;
+  }
+
+  /* What the book should open on: the page asked for, else the last one read. */
+  function openLabBook(id) {
+    const wanted = labbook.getPage(id);
+    const fallback = labbook.getPage(state.labbookPage) ||
+      labbook.pagesInOrder().filter(function (page) {
+        return labbook.isUnlocked(page.id, state.lessonId);
+      })[0];
+    const page = wanted || fallback;
+
+    state.labbookOpen = true;
+    el.labbook.hidden = false;
+    el['labbook-open'].setAttribute('aria-expanded', 'true');
+    renderLabBookContents();
+    if (page) showLabBookPage(page.id);
+    el['labbook-page'].focus();
+    audio.play('press');
+  }
+
+  function closeLabBook() {
+    if (!state.labbookOpen) return;
+    state.labbookOpen = false;
+    el.labbook.hidden = true;
+    el['labbook-open'].setAttribute('aria-expanded', 'false');
+    updateLabBookPip();
+    el['labbook-open'].focus();
+  }
+
+  function wireLabBook() {
+    el['labbook-open'].addEventListener('click', function () {
+      if (state.labbookOpen) closeLabBook();
+      else openLabBook(null);
+    });
+    el['labbook-close'].addEventListener('click', closeLabBook);
+    el['labbook-veil'].addEventListener('click', closeLabBook);
+
+    /*
+     * Escape closes it, and L opens it from anywhere that is not a text field or a
+     * slider, so a player can look something up without reaching for the mouse.
+     */
+    globalThis.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && state.labbookOpen) {
+        event.preventDefault();
+        closeLabBook();
+        return;
+      }
+      if (event.key !== 'l' && event.key !== 'L') return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      event.preventDefault();
+      if (state.labbookOpen) closeLabBook();
+      else openLabBook(null);
+    });
+
+    /* The hook other parts of the game link through. */
+    globalThis.Splice.openLabBook = openLabBook;
+  }
+
   /* ================================================================== juice
 
    Small, loud moments: a part snapping in, one coming out, a circuit that works.
@@ -1644,6 +1910,7 @@
     });
 
     el.advance.addEventListener('click', advance);
+    wireLabBook();
 
     el.music.addEventListener('click', function () {
       audio.toggleMusic();
@@ -1724,6 +1991,7 @@
     armMusicResume();
     wire();
     render();
+    updateLabBookPip();
     showTitle();
   }
 

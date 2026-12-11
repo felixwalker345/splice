@@ -35,11 +35,13 @@ css/splice.css      all styling
 js/parts.js         the parts library, as plain data
 js/engine.js        parse, validate, simulate. Pure functions
 js/lessons.js       lesson definitions and the gamification config
+js/labbook.js       the lab book: reference pages, as data
 js/app.js           everything that touches the DOM
 js/audio.js         sound effects, the generated music bed, and their toggles
 js/pixelart.js      the pixel art: backdrop, title card, cell view, chrome, effects
 test/engine.test.mjs
 test/lessons.test.mjs
+test/labbook.test.mjs
 test/music.test.mjs
 test/pixelart.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
@@ -292,8 +294,46 @@ rest depends on the type:
 anything the current lesson has not granted appears with a padlock saying which lesson
 will.
 
+A new part also needs no new lab book page. Pages for parts and chemicals are built
+from `js/parts.js`, so the figures quoted on a page are the figures the model uses, and
+a new part appears in the book as soon as it appears in the palette.
+
 A new part needs no new glyph. Glyphs are chosen by `type`, so the four SBOL shapes
 cover every part there will ever be.
+
+## The lab book
+
+The lab book is the reference the player can open at any time, with the L key or the
+button in the top bar. It opens over the game rather than replacing it, so looking
+something up never costs anyone their construct.
+
+`js/labbook.js` holds it, as plain data and pure helpers. It depends on `js/parts.js`
+and nothing else, and a test asserts that it touches neither `window` nor `document`, so
+the prose can be read and checked on its own.
+
+There are two kinds of page:
+
+- **Concept pages**, written by hand: DNA, the construct, from DNA to protein, a
+  stretch, arbitrary units, the four kinds of block, readthrough, blockers, inducers,
+  activators, dose, target bands, inverters, the chassis, load on the cell, reporters,
+  and tuning by part choice.
+- **Part and chemical pages**, generated from `js/parts.js`. Their numbers cannot drift
+  from the model, because they are the model's own numbers, and the tests pin several
+  of them.
+
+Each page carries a plain title and a lab title, so it follows the naming the player
+chose, a one-line summary, what the thing is and how it works, an "In Splice" section
+saying how the game models it, and links to related pages.
+
+A page unlocks at the lesson that first uses it, and a locked page still shows its title
+and which lesson will open it, so the contents is also a map of what is still to come.
+A page the player has not read yet is flagged, and the button in the bar carries a dot
+while anything is unread.
+
+Other code links into the book through `Splice.openLabBook(id)`, which opens it at that
+page. Ids are stable, and common synonyms resolve too, so `openLabBook('cds')` and
+`openLabBook('gene')` reach the same page. That hook is what lets a first-time
+explanation elsewhere in the game say "read more" without repeating the prose.
 
 ## The lessons
 

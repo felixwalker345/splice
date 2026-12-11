@@ -696,6 +696,149 @@ ul { margin: 0; padding: 0; list-style: none; }
 .badges li.is-earned .badge-name { color: var(--gold); }
 .badge-desc { color: var(--muted); font-size: 13px; display: block; }
 
+/* ------------------------------------------------------------ lab book
+
+   Opens over the game rather than replacing it, so looking something up never
+   costs the player their construct. Two columns: contents on the left, the page
+   on the right. Same bevels and palette as every other surface.
+*/
+
+/* The unread dot on the header button, shown when new pages have unlocked. */
+.pip {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  background: var(--gold);
+  vertical-align: middle;
+}
+.pip[hidden] { display: none; }
+
+.labbook[hidden] { display: none; }
+.labbook {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.labbook-veil {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--ink) 82%, transparent);
+}
+.labbook-book {
+  position: relative;
+  width: min(960px, 100%);
+  height: min(84vh, 760px);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.labbook-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 10px 14px;
+  border-bottom: 2px solid var(--ink);
+  background: var(--slate);
+}
+.labbook-head h2 { margin: 0; color: var(--gold); }
+.labbook-count { margin: 0; color: var(--muted); font-size: 14px; }
+.labbook-head .btn { margin-left: auto; }
+
+.labbook-body {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  min-height: 0;
+  flex: 1;
+}
+
+.labbook-contents {
+  overflow-y: auto;
+  border-right: 2px solid var(--ink);
+  background: var(--sunk);
+  padding: 8px 0 16px;
+}
+.labbook-section {
+  margin: 10px 12px 2px;
+  font-size: 14px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.labbook-entry {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--paper);
+  background: none;
+  border: 0;
+  border-left: 3px solid transparent;
+  padding: 4px 12px 4px 13px;
+  cursor: pointer;
+}
+.labbook-entry:hover { background: color-mix(in srgb, var(--paper) 10%, var(--sunk)); }
+.labbook-entry.is-open {
+  border-left-color: var(--cyan);
+  background: var(--panel);
+  color: var(--cyan);
+}
+.labbook-entry.is-locked { color: var(--faint); cursor: default; }
+.labbook-entry.is-new::after {
+  content: " new";
+  color: var(--gold);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.labbook-lock { color: var(--faint); font-size: 12px; }
+
+.labbook-page {
+  overflow-y: auto;
+  padding: 16px 22px 28px;
+}
+.labbook-page h3 {
+  margin: 0 0 2px;
+  font-size: 22px;
+  color: var(--paper);
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+.labbook-other {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+.labbook-summary {
+  color: var(--gold);
+  border-left: 3px solid var(--gold);
+  padding-left: 10px;
+  margin-bottom: 14px;
+}
+.labbook-page h4 {
+  margin: 18px 0 6px;
+  font-size: 15px;
+  color: var(--cyan);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.labbook-page p { max-width: 62ch; }
+.labbook-related { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.labbook-related .labbook-link {
+  font: inherit;
+  color: var(--cyan);
+  background: var(--panel);
+  border: 2px solid var(--slate);
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.labbook-related .labbook-link:hover { border-color: var(--cyan); }
+.labbook-blocked { color: var(--muted); }
+
 /* ------------------------------------------------------- reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
