@@ -41,6 +41,15 @@
     <button type="button" class="btn btn-quiet" id="music" aria-pressed="false">
       <span aria-hidden="true">&#9835;</span> Music off
     </button>
+    <details class="mixer" id="mixer">
+      <summary class="btn btn-quiet" title="Volume" aria-label="Volume"><span aria-hidden="true">&#9662;</span></summary>
+      <div class="mixer-panel">
+        <label for="music-volume">Music</label>
+        <input type="range" id="music-volume" min="0" max="100" step="5" value="80">
+        <label for="effects-volume">Sounds</label>
+        <input type="range" id="effects-volume" min="0" max="100" step="5" value="100">
+      </div>
+    </details>
   </header>
 
   <main class="columns">

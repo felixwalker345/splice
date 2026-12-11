@@ -187,7 +187,9 @@
     state.lastValidation = null;
     save();
     renderLessonHeader();
-    audio.play('success');
+    /* The music moves on with the player: a cadence home, then the next chapter. */
+    if (!audio.cue('chapter')) audio.play('success');
+    audio.setScene('level', { chapter: LESSON.id });
     render();
   }
 
@@ -385,6 +387,7 @@
       'counter', 'cutaway', 'cutaway-note', 'chassis', 'cell-panel', 'xp-fill',
       'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'music',
       'lesson-goal', 'lesson-intro', 'lesson-number', 'mission-h', 'advance',
+      'music-volume', 'effects-volume',
     ];
     for (const id of ids) el[id] = document.getElementById(id);
   }
@@ -1523,8 +1526,12 @@
 
     setBaseNote(noteFor(validation, result));
 
+    /* With the music on, good news is answered in the music's own key; otherwise by
+       the plain effect. */
     if (validation.errors.length) audio.play('error');
-    else if (outcome.gained) audio.play('success');
+    else if (outcome.passed && outcome.gained) cueOr('unlock');
+    else if (outcome.badges.length) cueOr('star');
+    else if (outcome.gained) cueOr('success');
     else audio.play('press');
 
     startAnimation(function () {
@@ -1576,6 +1583,22 @@
       audio.toggleMusic();
       updateMusic();
     });
+
+    el['music-volume'].addEventListener('input', function () {
+      audio.setMusicVolume(Number(el['music-volume'].value) / 100);
+    });
+    el['effects-volume'].addEventListener('input', function () {
+      audio.setEffectsVolume(Number(el['effects-volume'].value) / 100);
+    });
+    /* The volume drop-down closes on a click anywhere else. */
+    document.addEventListener('pointerdown', function (event) {
+      const mixer = document.getElementById('mixer');
+      if (mixer && mixer.open && !mixer.contains(event.target)) mixer.open = false;
+    });
+    /* A tick at the new level, so the effects slider can be judged by ear. */
+    el['effects-volume'].addEventListener('change', function () {
+      audio.play('press');
+    });
   }
 
   function updateMute() {
@@ -1583,6 +1606,16 @@
     el.mute.setAttribute('aria-pressed', muted ? 'false' : 'true');
     el.mute.textContent = muted ? '♪ Sound off' : '♪ Sound on';
     el.mute.title = muted ? 'Turn sound on' : 'Turn sound off';
+  }
+
+  function cueOr(name) {
+    if (!audio.cue(name)) audio.play('success');
+  }
+
+  function updateVolume() {
+    const v = audio.getVolume();
+    el['music-volume'].value = String(Math.round(v.music * 100));
+    el['effects-volume'].value = String(Math.round(v.effects * 100));
   }
 
   function updateMusic() {
@@ -1634,11 +1667,13 @@
     grab();
     audio.init();
     load();
+    audio.setScene('level', { chapter: LESSON.id });
 
     renderLessonHeader();
     renderChassis();
     updateMute();
     updateMusic();
+    updateVolume();
     armMusicResume();
     wire();
     render();

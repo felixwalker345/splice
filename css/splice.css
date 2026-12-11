@@ -168,6 +168,31 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .xp-text { color: var(--muted); min-width: 72px; }
 
+/* The volume drop-down: two sliders under a button, over the page. */
+.mixer { position: relative; }
+.mixer > summary { list-style: none; padding-left: 8px; padding-right: 8px; }
+.mixer > summary::-webkit-details-marker { display: none; }
+.mixer-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  display: grid;
+  grid-template-columns: auto 140px;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 0 var(--bevel) 0 var(--edge-light),
+    inset 0 calc(var(--bevel) * -1) 0 var(--ink);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.mixer-panel input[type="range"] { accent-color: var(--gold); width: 140px; margin: 0; }
+
 /* ------------------------------------------------------------- buttons */
 
 .btn, .seg {

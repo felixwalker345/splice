@@ -36,7 +36,7 @@ js/parts.js         the parts library, as plain data
 js/engine.js        parse, validate, simulate. Pure functions
 js/lessons.js       lesson definitions and the gamification config
 js/app.js           everything that touches the DOM
-js/audio.js         sound effects, the generated music bed, and their toggles
+js/audio.js         sound effects, the generated music, its scenes and cues, and volume
 test/engine.test.mjs
 test/lessons.test.mjs
 test/music.test.mjs
@@ -60,6 +60,58 @@ through `module.exports` in Node. The test file imports `js/engine.js` directly,
 engine still has exactly one dependency. If you would rather have modules and are happy
 to serve the directory, the change is small and local to the four lines at the top of
 each file.
+
+## The music
+
+The music is composed in the browser by `js/audio.js` while you play, one whole song at
+a time, so it never settles into a loop. It is off until you press Music, and the small
+arrow beside that button opens a volume control for the music and the sound effects,
+each remembered between visits.
+
+What it writes depends on where you are:
+
+| Scene | What it sounds like |
+|---|---|
+| `title` | The signature theme on a chanter over drones, alone and then with the band under it |
+| `map` | Calm, mostly pipe songs that open by quoting the theme |
+| `level` | Grows with the chapter: chapter 1 is slow and sparse, and each chapter after adds pace, busier drums, brighter sounds, and a likelier lift into the last chorus |
+| `study` | Quiet and slow with no drums, for reading |
+
+Some songs in every scene are pipe songs, after the Great Highland bagpipe: a melody kept
+to the chanter's nine notes, low G to high A, over a bass drone and two tenor drones on
+A, with a gracenote on each beat and between repeated notes, and no gaps inside a
+phrase. Their bridges move to D, which uses the same nine notes, and they never lift a
+key, because a chanter cannot. The signature theme is an eight bar slow air written for
+this game.
+
+Good news in the game is answered in the music's own key, and the music dips under it:
+
+| Cue | When the game plays it |
+|---|---|
+| `success` | A run earns experience |
+| `star` | A run earns a badge |
+| `unlock` | A run passes the lesson, opening the next one |
+| `chapter` | The player moves on to the next lesson |
+
+With the music off, the plain sound effects play instead.
+
+### Hooks for other screens
+
+Everything is on `Splice.audio`, safe to call at any time, music on or off:
+
+```js
+Splice.audio.setScene('title');                  // or 'map', 'study'
+Splice.audio.setScene('level', { chapter: 3 });  // chapters 1 to 8; later ones hold at 8
+Splice.audio.cue('star');                        // true if it played, false if the music is off
+if (!Splice.audio.cue('unlock')) Splice.audio.play('success');
+Splice.audio.nowPlaying();                       // scene, chapter, key, section, or null
+Splice.audio.setMusicVolume(0.5);                // 0 to 1; setEffectsVolume likewise
+```
+
+A scene change waits for the next bar line, so the music never cuts off mid-beat.
+Setting the scene that is already playing changes nothing. `test/music.test.mjs` holds the
+composer to all of this, from the chapter growth to every pipe note being one a chanter
+can play.
 
 ## The model
 
