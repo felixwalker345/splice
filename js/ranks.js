@@ -1,0 +1,215 @@
+/*
+ * Splice: lab ranks, and the cosmetics they unlock. Plain data and pure functions,
+ * no DOM, no dependencies.
+ *
+ * Experience used to buy four flat titles and nothing else. A rank now says where you
+ * are in a lab: an undergraduate at a borrowed bench, then a postgraduate with a bench
+ * of their own, and on to a professor whose name is on the door. Each promotion hands
+ * over something you can see, because a title nobody can point at is not a reward.
+ *
+ * Two kinds of thing are unlocked, and they are deliberately different:
+ *
+ *   bench   dressing on your own bench, drawn by js/app.js and css/splice.css
+ *   hat     something the creature wears, drawn by js/creature-view.js when it is
+ *           loaded. Hats are data here and nothing more, so the creature code owns
+ *           how one looks and this file never reaches into it.
+ *
+ * Nothing here is ever taken away: a rank reached is a rank held, and the cosmetics
+ * with it stay unlocked even if experience is later spent on nothing at all.
+ */
+(function (factory) {
+  'use strict';
+  const api = factory();
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  } else {
+    const ns = (globalThis.Splice = globalThis.Splice || {});
+    ns.ranks = api;
+  }
+})(function () {
+  'use strict';
+
+  /*
+   * The ranks. `at` is the experience that earns the promotion.
+   *
+   * The thresholds are set against what the game can actually pay out: ten levels at
+   * three stars is 1,500, the badges and achievements are worth a few hundred more,
+   * and the bosses more again. Professor is meant to be the end of a long road rather
+   * than a participation line, but it is reachable without perfect play.
+   */
+  const RANKS = Object.freeze([
+    Object.freeze({
+      id: 'undergrad',
+      name: 'Undergrad',
+      at: 0,
+      blurb: 'A borrowed bench in the corner, and nobody watching too closely.',
+      unlocks: Object.freeze([]),
+    }),
+    Object.freeze({
+      id: 'postgrad',
+      name: 'Postgrad',
+      at: 150,
+      blurb: 'The bench is yours now, and it has your name on it.',
+      unlocks: Object.freeze([
+        Object.freeze({
+          kind: 'bench',
+          id: 'nameplate',
+          name: 'A nameplate',
+          desc: 'Your rank, on the edge of the bench, where visitors can read it.',
+        }),
+      ]),
+    }),
+    Object.freeze({
+      id: 'postdoc',
+      name: 'Postdoc',
+      at: 400,
+      blurb: 'Other benches have started asking you questions.',
+      unlocks: Object.freeze([
+        Object.freeze({
+          kind: 'hat',
+          id: 'goggles',
+          name: 'Goggles',
+          desc: 'Safety goggles, pushed up. Your creatures wear them too.',
+        }),
+      ]),
+    }),
+    Object.freeze({
+      id: 'lecturer',
+      name: 'Lecturer',
+      at: 800,
+      blurb: 'You teach the thing you were being taught five levels ago.',
+      unlocks: Object.freeze([
+        Object.freeze({
+          kind: 'bench',
+          id: 'lamp',
+          name: 'A bench lamp',
+          desc: 'A warm lamp over the construct, so the bench is lit rather than loomed over.',
+        }),
+      ]),
+    }),
+    Object.freeze({
+      id: 'reader',
+      name: 'Reader',
+      at: 1300,
+      blurb: 'Your circuits turn up in other people’s write-ups.',
+      unlocks: Object.freeze([
+        Object.freeze({
+          kind: 'hat',
+          id: 'mortarboard',
+          name: 'A mortarboard',
+          desc: 'Worn at an angle, as they always are.',
+        }),
+      ]),
+    }),
+    Object.freeze({
+      id: 'professor',
+      name: 'Professor',
+      at: 2000,
+      blurb: 'The lab is named after what you did at that borrowed bench.',
+      unlocks: Object.freeze([
+        Object.freeze({
+          kind: 'bench',
+          id: 'plaque',
+          name: 'A brass plaque',
+          desc: 'Screwed to the bench. It outlasts everything else in the room.',
+        }),
+        Object.freeze({
+          kind: 'hat',
+          id: 'laurel',
+          name: 'A laurel',
+          desc: 'Faintly ridiculous on a cell, which is the point.',
+        }),
+      ]),
+    }),
+  ]);
+
+  /* Every cosmetic, by id, whichever rank hands it over. */
+  const COSMETICS = Object.freeze(RANKS.reduce(function (out, rank) {
+    for (const item of rank.unlocks) {
+      out[item.id] = Object.freeze(Object.assign({ rank: rank.id, at: rank.at }, item));
+    }
+    return out;
+  }, Object.create(null)));
+
+  function clampXp(xp) {
+    const v = Number(xp);
+    return isFinite(v) && v > 0 ? v : 0;
+  }
+
+  /*
+   * The rank a given amount of experience has reached, and how far it is to the next.
+   * The shape matches what the old four-title ladder returned, so the header bar needs
+   * no special case: index, name, at, next, fraction, toNext.
+   */
+  function rankFor(xp) {
+    const have = clampXp(xp);
+    let index = 0;
+    for (let i = 0; i < RANKS.length; i++) {
+      if (have >= RANKS[i].at) index = i;
+    }
+    const current = RANKS[index];
+    const next = RANKS[index + 1] || null;
+    const span = next ? next.at - current.at : 0;
+    const into = have - current.at;
+    return {
+      index: index,
+      id: current.id,
+      name: current.name,
+      blurb: current.blurb,
+      at: current.at,
+      next: next,
+      fraction: next ? Math.max(0, Math.min(1, into / span)) : 1,
+      toNext: next ? next.at - have : 0,
+    };
+  }
+
+  function rankById(id) {
+    return RANKS.find(function (r) { return r.id === id; }) || null;
+  }
+
+  /* Every cosmetic unlocked at this much experience, in the order they are handed over. */
+  function unlockedCosmetics(xp) {
+    const have = clampXp(xp);
+    const out = [];
+    for (const rank of RANKS) {
+      if (have < rank.at) continue;
+      for (const item of rank.unlocks) out.push(COSMETICS[item.id]);
+    }
+    return out;
+  }
+
+  function cosmeticsOfKind(xp, kind) {
+    return unlockedCosmetics(xp).filter(function (item) { return item.kind === kind; });
+  }
+
+  function hasCosmetic(xp, id) {
+    return unlockedCosmetics(xp).some(function (item) { return item.id === id; });
+  }
+
+  /*
+   * The hat a creature wears at this much experience: the last one unlocked, or null.
+   * js/creature-view.js reads this, so a hat needs no state of its own anywhere.
+   */
+  function hatFor(xp) {
+    const hats = cosmeticsOfKind(xp, 'hat');
+    return hats.length ? hats[hats.length - 1] : null;
+  }
+
+  /* What the next promotion hands over, for the line that says why it is worth it. */
+  function nextUnlocks(xp) {
+    const rank = rankFor(xp);
+    return rank.next ? rank.next.unlocks.slice() : [];
+  }
+
+  return {
+    RANKS: RANKS,
+    COSMETICS: COSMETICS,
+    rankFor: rankFor,
+    rankById: rankById,
+    unlockedCosmetics: unlockedCosmetics,
+    cosmeticsOfKind: cosmeticsOfKind,
+    hasCosmetic: hasCosmetic,
+    hatFor: hatFor,
+    nextUnlocks: nextUnlocks,
+  };
+});

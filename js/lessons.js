@@ -815,33 +815,6 @@
     }),
   ]);
 
-  const LEVELS = Object.freeze([
-    Object.freeze({ name: 'Starter', at: 0 }),
-    Object.freeze({ name: 'Builder', at: 100 }),
-    Object.freeze({ name: 'Designer', at: 250 }),
-    Object.freeze({ name: 'Engineer', at: 500 }),
-  ]);
-
-  /* The level a given amount of XP has reached, and how far it is to the next one. */
-  function levelFor(xp) {
-    let index = 0;
-    for (let i = 0; i < LEVELS.length; i++) {
-      if (xp >= LEVELS[i].at) index = i;
-    }
-    const current = LEVELS[index];
-    const next = LEVELS[index + 1] || null;
-    const span = next ? next.at - current.at : 0;
-    const into = xp - current.at;
-    return {
-      index: index,
-      name: current.name,
-      at: current.at,
-      next: next,
-      fraction: next ? Math.max(0, Math.min(1, into / span)) : 1,
-      toNext: next ? next.at - xp : 0,
-    };
-  }
-
   /* The chapter a level belongs to, or null for an id no chapter lists. */
   function chapterOf(lessonId) {
     return CHAPTERS.find(function (c) {
@@ -859,7 +832,7 @@
     return total;
   }
 
-  /* A chapter opens on stars held, so chapter two is earned rather than arrived at. */
+  /* A chapter opens on stars held, so a later chapter is earned rather than arrived at. */
   function chapterOpen(chapter, stars) {
     return totalStars(stars) >= chapter.starsNeeded;
   }
@@ -917,12 +890,10 @@
     chapterOpen: chapterOpen,
     totalStars: totalStars,
     BADGES: BADGES,
-    LEVELS: LEVELS,
     XP_PER_STAR: XP_PER_STAR,
     STARS_PER_LESSON: STARS_PER_LESSON,
     starsFor: starsFor,
     starCount: starCount,
-    levelFor: levelFor,
     lessonById: lessonById,
     unlockedThrough: unlockedThrough,
     chemicalsThrough: chemicalsThrough,
