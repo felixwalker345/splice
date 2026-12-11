@@ -375,6 +375,24 @@ briefing explains an idea and never hands over the answer.
 Parts carry their own first-time note: from level two on, a part the current level has
 just granted is tagged in the palette with what it is for.
 
+## The shelf
+
+A level resets to its seed when it is opened and the sandbox holds one construct, so
+without somewhere to put them the game forgets everything a player builds. The shelf is
+that drawer: Keep under the construct puts the construct, the chemicals in it, where it
+came from, its grade and its load on the shelf, under a name. Anything kept can be
+opened in the sandbox to carry on with, or thrown out.
+
+A three star answer is kept automatically, once per answer, because that is the
+construct a player comes back for and the game would otherwise throw it away.
+
+The shelf lives under its own storage key, `splice.shelf.v1`, apart from the progress
+payload, so neither can break the other. It holds forty constructs and the oldest fall
+off the end. `js/shelf.js` is pure data and pure functions, and the tests cover the
+things that matter: an entry never shares a reference with the bench it came from, a
+malformed or hostile store gives an empty shelf rather than an error, and a stored
+entry missing its fields is filled in rather than trusted.
+
 ## What this pass does not do
 
 Deliberately not built yet: logic gates across more than two inputs, terminator readthrough (B0010 and the weak

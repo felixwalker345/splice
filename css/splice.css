@@ -536,6 +536,54 @@ ul { margin: 0; padding: 0; list-style: none; }
 .sandbox-card p { color: var(--muted); }
 .sandbox-card .btn:disabled { opacity: 0.5; cursor: default; }
 
+/* ----------------------------------------------------------- the shelf */
+
+.keep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.keep-label { color: var(--muted); }
+.keep-name {
+  font: inherit;
+  font-size: 15px;
+  color: var(--paper);
+  background: var(--sunk);
+  border: 2px solid var(--ink);
+  padding: 4px 6px;
+  min-width: 220px;
+}
+.keep-name:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
+.keep-said { color: var(--green); }
+
+.kept { display: grid; gap: 12px; }
+.kept-item {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  background: var(--slate);
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 2px 0 var(--edge-light), inset 0 -2px 0 var(--ink);
+}
+.kept-name { font-size: 17px; }
+.kept-from, .kept-sum { color: var(--muted); font-size: 14px; }
+.kept-strip { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.kept-chip {
+  font-size: 13px;
+  padding: 2px 6px;
+  background: var(--sunk);
+  border: 2px solid var(--ink);
+  color: var(--paper);
+}
+.kept-chip.chip-promoter { border-color: var(--promoter); }
+.kept-chip.chip-rbs { border-color: var(--rbs); }
+.kept-chip.chip-cds { border-color: var(--cds); }
+.kept-chip.chip-terminator { border-color: var(--terminator); }
+.kept-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
 /* ------------------------------------------------- story and briefings */
 
 .opening { color: var(--muted); margin: 4px 0 0; max-width: 60ch; }

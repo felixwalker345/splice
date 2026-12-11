@@ -13,6 +13,7 @@
   const engine = globalThis.Splice.engine;
   const lessons = globalThis.Splice.lessons;
   const story = globalThis.Splice.story;
+  const shelf = globalThis.Splice.shelf;
   const audio = globalThis.Splice.audio;
 
   const { CONSTANTS, HOST, INDUCERS, PARTS, TYPE_ORDER, TYPE_LABELS, getPart } = parts;
@@ -134,6 +135,10 @@
     stars: Object.create(null),
     /* Which screen is up: the map, or a level on the bench. */
     screen: 'map',
+    /* Constructs kept on the shelf, newest first. Stored under its own key. */
+    shelf: [],
+    /* The screen to come back to when the shelf is closed. */
+    cameFrom: 'map',
     /* The sandbox keeps its own construct, so neither mode overwrites the other. */
     sandboxConstruct: [],
     campaignConstruct: null,
@@ -455,6 +460,8 @@
       'map', 'columns', 'chapters', 'map-total', 'sandbox-card', 'sandbox-state',
       'enter-sandbox', 'to-map', 'panel-stars', 'panel-chemicals',
       'opening', 'story', 'briefings', 'briefing-list',
+      'shelf', 'shelf-note', 'shelf-back', 'to-shelf', 'kept', 'shelf-empty',
+      'keep', 'keep-name', 'keep-said',
     ];
     for (const id of ids) el[id] = document.getElementById(id);
   }
@@ -1701,6 +1708,8 @@
       extra.push({ kind: 'good', mark: '+', text: outcome.gained + ' XP.' });
     }
 
+    if (outcome.passed) keepIfBest(outcome);
+
     renderMessages(validation, extra);
     renderObjectives();
     renderStars();
@@ -1732,6 +1741,22 @@
     el['to-map'].addEventListener('click', function () {
       audio.play('press');
       toMap();
+    });
+    el['to-shelf'].addEventListener('click', function () {
+      audio.play('press');
+      if (state.screen !== 'shelf') state.cameFrom = state.screen;
+      showScreen('shelf');
+    });
+    el['shelf-back'].addEventListener('click', function () {
+      audio.play('press');
+      showScreen(state.cameFrom === 'build' ? 'build' : 'map');
+    });
+    el.keep.addEventListener('click', function () {
+      const entry = keepConstruct({ name: el['keep-name'].value });
+      if (!entry) return;
+      el['keep-name'].value = '';
+      audio.play('success');
+      say('Kept as "' + entry.name + '". It is on the shelf.');
     });
     el['enter-sandbox'].addEventListener('click', function () {
       audio.play('press');
@@ -1885,8 +1910,11 @@
     state.screen = name;
     el.map.hidden = name !== 'map';
     el.columns.hidden = name !== 'build';
-    el['to-map'].hidden = name === 'map';
+    el.shelf.hidden = name !== 'shelf';
+    el['to-map'].hidden = name === 'map' || name === 'shelf';
+    el['to-shelf'].hidden = name === 'shelf';
     if (name === 'map') renderMap();
+    if (name === 'shelf') renderShelf();
     save();
   }
 
@@ -2053,6 +2081,166 @@
     if (sandbox) el.fine.open = true;
   }
 
+  /* ================================================================= shelf
+
+   Kept constructs. The shelf is stored under its own key, so it survives changes to
+   the progress payload, and a shelf that cannot be read is simply empty rather than
+   fatal.
+  */
+
+  function loadShelf() {
+    let raw = null;
+    try {
+      raw = globalThis.localStorage.getItem(shelf.STORAGE_KEY);
+    } catch (e) {
+      return;
+    }
+    state.shelf = shelf.parse(raw);
+  }
+
+  function saveShelf() {
+    try {
+      globalThis.localStorage.setItem(shelf.STORAGE_KEY, shelf.serialise(state.shelf));
+    } catch (e) {
+      /* Nothing to do: the shelf simply will not survive a reload. */
+    }
+  }
+
+  /* The name offered when the player keeps something without typing one. */
+  function defaultName() {
+    if (inSandbox()) return 'Sandbox build';
+    return LESSON.title;
+  }
+
+  /* Keep what is on the bench. A construct with nothing in it is not worth keeping. */
+  function keepConstruct(options) {
+    const opts = options || {};
+    if (!state.construct.length) {
+      say('There is nothing on the bench to keep.');
+      return null;
+    }
+    const validation = state.lastValidation ||
+      engine.validate(state.construct, { naming: state.naming });
+    const entry = shelf.createEntry({
+      name: opts.name || defaultName(),
+      construct: state.construct,
+      chemicals: state.chemicals,
+      source: inSandbox() ? 0 : LESSON.id,
+      sourceTitle: inSandbox() ? '' : LESSON.title,
+      stars: inSandbox() ? 0 : (state.stars[LESSON.id] || 0),
+      burden: validation.burden,
+    });
+    state.shelf = shelf.addEntry(state.shelf, entry);
+    saveShelf();
+    return entry;
+  }
+
+  function say(text) {
+    el['keep-said'].textContent = text;
+    globalThis.setTimeout(function () {
+      if (el['keep-said'].textContent === text) el['keep-said'].textContent = '';
+    }, 4000);
+  }
+
+  /*
+   * A three star answer is kept without being asked for, once per answer, because the
+   * construct that earned it is exactly the one a player comes back for and the game
+   * would otherwise throw it away when the level is reopened.
+   */
+  function keepIfBest(outcome) {
+    if (inSandbox() || outcome.stars < lessons.STARS_PER_LESSON) return;
+    if (shelf.holds(state.shelf, state.construct, LESSON.id)) return;
+    keepConstruct({ name: LESSON.title + ', three stars' });
+  }
+
+  /* Copy a kept construct into the sandbox and open it there. */
+  function openKept(id) {
+    const entry = shelf.findEntry(state.shelf, id);
+    if (!entry || !sandboxOpen()) return;
+    enterSandbox();
+    state.construct = entry.construct.slice();
+    state.sandboxConstruct = state.construct.slice();
+    for (const chem of Object.keys(state.chemicals)) {
+      state.chemicals[chem] = entry.chemicals[chem] || 0;
+    }
+    state.selected = null;
+    state.insertAt = null;
+    state.history = [];
+    state.lastRun = null;
+    save();
+    render();
+  }
+
+  function renderShelf() {
+    const host = el.kept;
+    host.textContent = '';
+    el['shelf-note'].textContent = sandboxOpen()
+      ? 'Everything you have kept. Open one in the sandbox to carry on with it.'
+      : 'Everything you have kept. The sandbox opens at the end of chapter one, and ' +
+        'these can be opened there.';
+    el['shelf-empty'].hidden = state.shelf.length > 0;
+
+    for (const entry of state.shelf) {
+      const li = document.createElement('li');
+      li.className = 'kept-item';
+
+      const name = document.createElement('span');
+      name.className = 'kept-name';
+      name.textContent = entry.name;
+
+      const from = document.createElement('span');
+      from.className = 'kept-from';
+      from.textContent = shelf.sourceLine(entry) + ' · ' + shelf.when(entry);
+
+      const sum = document.createElement('span');
+      sum.className = 'kept-sum';
+      sum.textContent = shelf.summarise(entry);
+
+      const strip = document.createElement('span');
+      strip.className = 'kept-strip';
+      for (const id of entry.construct) {
+        const part = getPart(id);
+        if (!part) continue;
+        const chip = document.createElement('span');
+        chip.className = 'kept-chip chip-' + part.type;
+        chip.textContent = nameOf(part);
+        chip.title = part.desc;
+        strip.appendChild(chip);
+      }
+
+      const actions = document.createElement('span');
+      actions.className = 'kept-actions';
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'btn';
+      open.textContent = 'Open in the sandbox';
+      open.disabled = !sandboxOpen();
+      open.addEventListener('click', function () {
+        audio.play('press');
+        openKept(entry.id);
+      });
+      const drop = document.createElement('button');
+      drop.type = 'button';
+      drop.className = 'btn btn-quiet';
+      drop.textContent = 'Throw out';
+      drop.addEventListener('click', function () {
+        audio.play('remove');
+        state.shelf = shelf.removeEntry(state.shelf, entry.id);
+        saveShelf();
+        renderShelf();
+      });
+      actions.appendChild(open);
+      actions.appendChild(drop);
+
+      li.appendChild(name);
+      li.appendChild(from);
+      li.appendChild(sum);
+      li.appendChild(strip);
+      li.appendChild(actions);
+      host.appendChild(li);
+    }
+  }
+
   /* Show the Next level button once this level is passed and another is built. */
   function updateAdvance() {
     el.advance.hidden = !(nextLessonId() !== null && lessonPassed(state.lessonId));
@@ -2062,6 +2250,7 @@
     grab();
     audio.init();
     load();
+    loadShelf();
 
     renderLessonHeader();
     renderChassis();
