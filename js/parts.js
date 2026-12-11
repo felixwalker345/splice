@@ -30,6 +30,7 @@
     offBelow: 100, //  AU, a protein reads as OFF below this
     burdenLimit: 2.0, // sum over genes of pmax times RBS strength
     inducerHill: 2, // the exponent on I/Ki in the free repressor calculation
+    leakyAbove: 0.05, // readthrough past which a stopper is worth warning about
   });
 
   /*
@@ -84,6 +85,7 @@
    *   rbs         strength, relative to B0034
    *   cds         protein species the simulation tracks, and a colour token
    *   terminator  readthrough, the fraction of polymerases that carry on past it
+   *               and transcribe whatever stretch comes next
    *
    * unlockedIn names the lesson that grants the part. shown false keeps a part in the
    * model but out of the interface for this pass.
@@ -174,8 +176,8 @@
     },
     {
       id: 'B0010', type: 'terminator', plain: 'Stop here, weak', lab: 'B0010',
-      desc: 'Stops most of the reading, but some gets past.',
-      readthrough: 0.15, unlockedIn: 6, shown: false,
+      desc: 'Stops most of the reading, but about one reading in seven gets past.',
+      readthrough: 0.15, unlockedIn: 5, shown: true,
     },
   ]);
 

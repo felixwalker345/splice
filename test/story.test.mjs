@@ -8,6 +8,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { readFileSync } from 'node:fs';
+
 import story from '../js/story.js';
 import lessons from '../js/lessons.js';
 
@@ -125,4 +127,12 @@ test('an idea can be looked up on its own', () => {
   assert.equal(one.id, 'burden');
   assert.equal(story.briefingById('nonsense'), null);
   assert.deepEqual(story.briefingsFor(99), []);
+});
+
+test('the title card hook and the opening are one text, not two', () => {
+  /* index.html carries the opening so the card reads right before scripts run, and
+     app.js writes it again from here at load. The two must not drift apart. */
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const opening = story.OPENING.lines.join(' ');
+  assert.ok(html.indexOf(opening) !== -1, 'index.html carries the storyline opening');
 });
