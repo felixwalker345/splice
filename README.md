@@ -35,15 +35,19 @@ css/splice.css      all styling
 js/parts.js         the parts library, as plain data
 js/engine.js        parse, validate, simulate. Pure functions
 js/lessons.js       lesson definitions and the gamification config
+js/labbook.js       the lab book: reference pages, as data
 js/app.js           everything that touches the DOM
 js/audio.js         sound effects, the generated music bed, and their toggles
+js/pixelart.js      the pixel art: backdrop, title card, cell view, chrome, effects
 test/engine.test.mjs
 test/lessons.test.mjs
+test/labbook.test.mjs
 test/music.test.mjs
+test/pixelart.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
-assets/fonts/       see CREDITS.md
+assets/fonts/       Pixelify Sans and Silkscreen, with their licences
 ```
 
 `js/engine.js` depends on `js/parts.js` and on nothing else, and it never touches
@@ -72,6 +76,25 @@ published measurements. See "What is not yet sourced" below.
 A promoter starts a unit. The unit collects (ribosome entry site, gene) pairs until a
 terminator or the next promoter. Blocks before the first promoter belong to no unit, and
 nothing is made from them.
+
+### Readthrough
+
+A terminator is not a wall. Each one carries a `readthrough`, the fraction of
+polymerases that carry on past it and transcribe whatever stretch comes next, so a gene
+is transcribed by its own promoter plus every promoter upstream of it, each discounted
+by the terminators in between:
+
+```
+A_gene = sum over units u at or before the gene of  A_u * product of readthrough
+         of every terminator between u and the gene
+```
+
+A unit with no terminator stops nothing, so it counts as a readthrough of 1 and drives
+the next stretch at full rate. That is what the missing-terminator warning means. Two
+weak terminators in a row multiply: 0.15 past the first and 0.15 past the second leaves
+2.25 percent getting through to the third stretch. A terminator with readthrough above
+`leakyAbove` (0.05) earns a warning, but only when a later unit has a gene for the
+reading to run into.
 
 ### Promoter activity
 
@@ -102,7 +125,7 @@ integrator, not bolted on afterwards.
 ### Per gene
 
 ```
-dm/dt = A - kdm * m
+dm/dt = A_gene - kdm * m
 dp/dt = ktl * rbs * m - kdp * p
 ```
 
@@ -139,8 +162,9 @@ same pool, which is why the interface warns that they add together.
 | B0015 | 0.02 |
 | B0010 | 0.15 |
 
-Readthrough is carried in the data but nothing reads it yet. It is there so that the
-lesson which needs it does not have to change the parts file.
+Readthrough is live in the model: see "Readthrough" above. The strong terminator B0015
+still lets 2 percent through, which is why two copies of the same gene in a row land at
+2.02 times one copy rather than exactly twice.
 
 | Chemical | Parameter |
 |---|---|
@@ -266,13 +290,50 @@ rest depends on the type:
   shown on the counter, or `blocks` if it is a blocker.
 - `terminator` needs `readthrough`.
 
-`shown: false` keeps a part in the model but out of the interface, which is how the weak
-terminator B0010 is held back until the model reads `readthrough`. `unlockedIn` names the lesson that grants the part;
+`shown: false` keeps a part in the model but out of the interface. `unlockedIn` names the lesson that grants the part;
 anything the current lesson has not granted appears with a padlock saying which lesson
 will.
 
+A new part also needs no new lab book page. Pages for parts and chemicals are built
+from `js/parts.js`, so the figures quoted on a page are the figures the model uses, and
+a new part appears in the book as soon as it appears in the palette.
+
 A new part needs no new glyph. Glyphs are chosen by `type`, so the four SBOL shapes
 cover every part there will ever be.
+
+## The lab book
+
+The lab book is the reference the player can open at any time, with the L key or the
+button in the top bar. It opens over the game rather than replacing it, so looking
+something up never costs anyone their construct.
+
+`js/labbook.js` holds it, as plain data and pure helpers. It depends on `js/parts.js`
+and nothing else, and a test asserts that it touches neither `window` nor `document`, so
+the prose can be read and checked on its own.
+
+There are two kinds of page:
+
+- **Concept pages**, written by hand: DNA, the construct, from DNA to protein, a
+  stretch, arbitrary units, the four kinds of block, readthrough, blockers, inducers,
+  activators, dose, target bands, inverters, the chassis, load on the cell, reporters,
+  and tuning by part choice.
+- **Part and chemical pages**, generated from `js/parts.js`. Their numbers cannot drift
+  from the model, because they are the model's own numbers, and the tests pin several
+  of them.
+
+Each page carries a plain title and a lab title, so it follows the naming the player
+chose, a one-line summary, what the thing is and how it works, an "In Splice" section
+saying how the game models it, and links to related pages.
+
+A page unlocks at the lesson that first uses it, and a locked page still shows its title
+and which lesson will open it, so the contents is also a map of what is still to come.
+A page the player has not read yet is flagged, and the button in the bar carries a dot
+while anything is unread.
+
+Other code links into the book through `Splice.openLabBook(id)`, which opens it at that
+page. Ids are stable, and common synonyms resolve too, so `openLabBook('cds')` and
+`openLabBook('gene')` reach the same page. That hook is what lets a first-time
+explanation elsewhere in the game say "read more" without repeating the prose.
 
 ## The lessons
 
@@ -293,7 +354,8 @@ cover every part there will ever be.
    dark/lit/one-construct shape as lesson two, but the opposite mechanism: pBAD is an
    activator, off until sugar switches it on, rather than a promoter held shut by a
    blocker. B0032 is again the deliberate near miss, landing at 218 AU with sugar.
-5. **Make your own blocker.** Unlocks pTet, the TetR gene, and the aTc chemical. The
+5. **Make your own blocker.** Unlocks pTet, the TetR gene, the weak terminator B0010,
+   and the aTc chemical. The
    host makes no TetR, so the aTc switch starts wide open: the seed glows on its own.
    The job is to build the blocker yourself in a second transcription unit, keeping
    the switch dark without aTc and lit with it. The trap is quantitative and is the
@@ -334,7 +396,7 @@ parts are placed rather than only after a run.
 ## What this pass does not do
 
 Deliberately not built yet: the sandbox mode with every BioBrick and no objective,
-logic gates across more than two inputs, terminator readthrough (B0010 and the weak
-terminator are held out of the interface until the model reads `readthrough`), nested
-custom blocks, cell division, the chart toggle, and SBML or GenBank export. Where it
-cost nothing, the data model makes room for them.
+logic gates across more than two inputs, a lesson built around readthrough (the model
+reads it and lesson five grants the weak terminator, but no lesson asks for it yet),
+nested custom blocks, cell division, the chart toggle, and SBML or GenBank export.
+Where it cost nothing, the data model makes room for them.

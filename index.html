@@ -9,6 +9,24 @@
 </head>
 <body>
 
+<!-- A pixel art night behind the page, drawn by js/pixelart.js. -->
+<canvas class="backdrop" id="backdrop" aria-hidden="true"></canvas>
+<!-- Bursts of pixels for the moments that matter, drawn over everything. -->
+<canvas class="fx" id="fx" aria-hidden="true"></canvas>
+
+<!-- The title card. Shown at every load; Start, Enter or a click carries on. -->
+<section class="title" id="title" aria-labelledby="title-h">
+  <canvas class="title-art" id="title-art" width="320" height="180" aria-hidden="true"></canvas>
+  <div class="title-card">
+    <h1 class="title-word" id="title-h">Splice</h1>
+    <p class="title-tag">Snap genes together. Light up a cell.</p>
+    <!-- The story hook. Filled from the story, if there is one; this is the fallback. -->
+    <p class="title-hook" id="title-hook">A dark lab, one empty cell, and a box of genetic parts. Build the right circuit and the cell will glow.</p>
+    <button type="button" class="btn btn-run title-start" id="title-start">Start</button>
+    <p class="title-keys" aria-hidden="true">Press Enter to begin</p>
+  </div>
+</section>
+
 <!-- Shown instead of the game on a narrow screen. -->
 <div class="too-small" id="too-small">
   <div class="panel">
@@ -35,6 +53,11 @@
       <span class="xp-text" id="xp-text">0 XP</span>
     </div>
 
+    <button type="button" class="btn btn-quiet" id="labbook-open" aria-expanded="false"
+            aria-controls="labbook" title="Open the lab book (L)">
+      <span aria-hidden="true">&#9638;</span> Lab book
+      <span class="pip" id="labbook-pip" hidden aria-hidden="true"></span>
+    </button>
     <button type="button" class="btn btn-quiet" id="mute" aria-pressed="true">
       <span aria-hidden="true">&#9834;</span> Sound off
     </button>
@@ -90,11 +113,14 @@
           <p class="chassis" id="chassis"></p>
           <output class="counter" id="counter" for="run"></output>
         </div>
+        <div class="cutaway-stage">
+        <canvas class="cutaway-art" id="cutaway-art" width="225" height="80" aria-hidden="true"></canvas>
         <svg class="cutaway" id="cutaway" viewBox="0 0 900 300" preserveAspectRatio="xMidYMid meet"
              role="img" aria-labelledby="cutaway-desc">
           <desc id="cutaway-desc">A cutaway of the cell, showing the DNA, the parts on it, and
             what the cell does with them.</desc>
         </svg>
+        </div>
         <p class="cutaway-note" id="cutaway-note"></p>
       </div>
 
@@ -144,6 +170,27 @@
 
   </main>
 
+  <!-- -------------------------------------------------------- the lab book
+
+   A reference the player can open at any time, over the top of the game rather than
+   instead of it, so nothing is lost by looking something up. Pages unlock as the
+   lessons introduce them.
+  -->
+  <div class="labbook" id="labbook" hidden>
+    <div class="labbook-veil" id="labbook-veil"></div>
+    <div class="labbook-book panel" role="dialog" aria-modal="true" aria-labelledby="labbook-h">
+      <header class="labbook-head">
+        <h2 id="labbook-h">Lab book</h2>
+        <p class="labbook-count" id="labbook-count"></p>
+        <button type="button" class="btn btn-quiet" id="labbook-close">Close</button>
+      </header>
+      <div class="labbook-body">
+        <nav class="labbook-contents" id="labbook-contents" aria-label="Lab book contents"></nav>
+        <article class="labbook-page" id="labbook-page" tabindex="-1"></article>
+      </div>
+    </div>
+  </div>
+
   <footer class="foot">
     <p>Values are in arbitrary units (AU). The parameters are internally consistent but
        not yet traced to published measurements. See the README.</p>
@@ -154,7 +201,9 @@
 <script src="js/parts.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/lessons.js"></script>
+<script src="js/labbook.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/pixelart.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
