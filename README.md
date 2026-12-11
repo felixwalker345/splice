@@ -39,7 +39,7 @@ js/labbook.js       the lab book: reference pages, as data
 js/app.js           everything that touches the DOM
 js/creature.js      creatures and the petri dish colony. Pure functions, like the engine
 js/creature-view.js draws the creature and the dish on pixel canvases
-js/audio.js         sound effects, the generated music bed, and their toggles
+js/audio.js         sound effects, the generated music, its scenes and cues, and volume
 js/pixelart.js      the pixel art: backdrop, title card, cell view, chrome, effects
 js/chaos.js         chaos events and how a run survives them. Pure
 js/challenges.js    speedruns, personal bests, and the parts album. Pure
@@ -74,6 +74,50 @@ through `module.exports` in Node. The test file imports `js/engine.js` directly,
 engine still has exactly one dependency. If you would rather have modules and are happy
 to serve the directory, the change is small and local to the four lines at the top of
 each file.
+
+## The music
+
+The music is composed in the browser by `js/audio.js` while you play, one whole song at
+a time, so it never settles into a loop. It is off until you turn it on, from the title card or
+from the Sound button in the top bar, which holds both on and off switches and a volume
+for the music and the sound effects, each remembered between visits.
+
+What it writes depends on where you are:
+
+| Scene | What it sounds like |
+|---|---|
+| `title` | The signature theme, an eight bar slow air written for this game, over held chords and then with the band under it |
+| `map` | Calm songs that open by quoting the theme |
+| `level` | Grows level by level: level 1 is slow and sparse, and each level after adds pace, busier drums, brighter sounds, and a likelier lift into the last chorus |
+| `study` | Quiet and slow with no drums, for reading the lab book |
+
+Good news in the game is answered in the music's own key, and the music dips under it:
+
+| Cue | When the game plays it |
+|---|---|
+| `success` | A run earns experience |
+| `star` | A run earns a star or a badge |
+| `unlock` | A run passes the level, opening the next one |
+| `chapter` | The player moves on to the next level |
+
+With the music off, the plain sound effects play instead.
+
+### Hooks for other screens
+
+Everything is on `Splice.audio`, safe to call at any time, music on or off:
+
+```js
+Splice.audio.setScene('title');                  // or 'map', 'study'
+Splice.audio.setScene('level', { chapter: 3 });  // chapters 1 to 8; later ones hold at 8
+Splice.audio.cue('star');                        // true if it played, false if the music is off
+if (!Splice.audio.cue('unlock')) Splice.audio.play('success');
+Splice.audio.nowPlaying();                       // scene, chapter, key, section, or null
+Splice.audio.setMusicVolume(0.5);                // 0 to 1; setEffectsVolume likewise
+```
+
+A scene change waits for the next beat, so the music never cuts off mid-note.
+Setting the scene that is already playing changes nothing. `test/music.test.mjs` holds the
+composer to all of this, from the chapter growth to the theme being played in full.
 
 ## The model
 

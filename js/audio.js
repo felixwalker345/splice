@@ -14,6 +14,11 @@
  * original to this project, so it needs no licence and no download. It has its own
  * toggle, separate from the effects, and is off until asked for.
  *
+ * Other screens steer it through a few hooks, all safe to call at any time:
+ * setScene('title' | 'map' | 'level' | 'study', { chapter }), cue('success' | 'star' |
+ * 'unlock' | 'chapter'), nowPlaying(), and setMusicVolume and setEffectsVolume. The
+ * README's music section says what each one does.
+ *
  * Nothing here runs until the first click, because a browser will not start audio
  * before a gesture.
  */
@@ -81,6 +86,7 @@
   function init() {
     muted = read();
     musicEnabled = musicRead();
+    volumeRead();
   }
 
   function isMuted() {
@@ -125,7 +131,7 @@
       gain.gain.linearRampToValueAtTime(0, start + length);
 
       osc.connect(gain);
-      gain.connect(audio.destination);
+      gain.connect(effectsBus(audio));
       osc.start(start);
       osc.stop(start + length + 0.01);
     }
@@ -278,6 +284,14 @@
     return notes;
   }
 
+  /* Keep a degree in range by turning back off the edge, so a line at the top of its
+     range comes down again rather than sticking on one note. */
+  function bounce(v, lo, hi) {
+    if (v > hi) v = 2 * hi - v;
+    if (v < lo) v = 2 * lo - v;
+    return clamp(v, lo, hi);
+  }
+
   /* One bar of melody: notes with a step, a length, and a scale degree off the tonic. */
   function makeMotif(rng, density, lo, hi) {
     const notes = [];
@@ -289,7 +303,7 @@
       const rest = rng() < (strong ? 0.08 : 0.28) * (1.6 - density);
       const len = Math.min(pick(rng, lengths), STEPS_PER_BAR - t);
       if (!rest) notes.push({ t: t, len: len, deg: deg });
-      deg = clamp(deg + pick(rng, [-2, -1, -1, 0, 1, 1, 2, 3, -3]), lo, hi);
+      deg = bounce(deg + pick(rng, [-2, -1, -1, 0, 1, 1, 2, 3, -3]), lo, hi);
       t += len;
     }
     if (!notes.length) notes.push({ t: 0, len: 8, deg: lo + 2 });
@@ -392,6 +406,42 @@
     return out;
   }
 
+  /* ------------------------------------------------------------- the theme */
+
+  /*
+   * The signature theme: eight bars of slow air, original to this project. Each note
+   * is [step, length, degree] with 0 the home note, 7 the octave above, and -1 the
+   * note below. Three ideas: the climb up the home chord that opens bars 1 and 5, the
+   * fall from the top that answers it, and a first half that rests on the fifth
+   * against a second that comes home. The chords under it are degrees of the same
+   * key, bar by bar. The title plays it in D major.
+   */
+  const THEME = [
+    [[0, 6, 0], [6, 2, 2], [8, 6, 4], [14, 2, 5]],
+    [[0, 4, 7], [4, 4, 5], [8, 8, 4]],
+    [[0, 6, 3], [6, 2, 2], [8, 4, 1], [12, 4, 2]],
+    [[0, 4, 2], [4, 4, 1], [8, 8, 4]],
+    [[0, 6, 0], [6, 2, 2], [8, 6, 4], [14, 2, 7]],
+    [[0, 6, 6], [6, 2, 5], [8, 4, 4], [12, 4, 5]],
+    [[0, 4, 4], [4, 4, 2], [8, 6, 1], [14, 2, -1]],
+    [[0, 16, 0]],
+  ];
+  const THEME_CHORDS = [0, 3, 6, 4, 0, 6, 4, 0];
+
+  const TITLE_KEY = { root: 50, scale: MODES.ionian, mode: 'ionian' };
+
+  /* Theme bars as lead notes in a key. */
+  function themeBars(key, from, to, vel) {
+    const out = [];
+    for (let b = from; b < to; b++) {
+      const lead = THEME[b].map(function (n) {
+        return { voice: 'lead', midi: degreeMidi(key, n[2], 1), t: n[0], len: n[1], vel: vel };
+      });
+      out.push(lead);
+    }
+    return out;
+  }
+
   function pattern(str, t) {
     return !!str && str[t] !== '.' && str[t] !== undefined;
   }
@@ -488,32 +538,128 @@
       /* Drums: the groove, with a fill into the next section. */
       if (opts.groove) {
         const g = lastBar && opts.fill ? FILL : GROOVES[opts.groove];
+        const e = fade * (opts.energy || 1);
         for (let t = 0; t < STEPS_PER_BAR; t++) {
-          if (pattern(g.kick, t)) drums.push({ kind: 'kick', t: t, vel: fade });
-          if (pattern(g.snare, t)) drums.push({ kind: 'snare', t: t, vel: fade * (t % 4 === 0 ? 1 : 0.6) });
-          if (pattern(g.hat, t)) drums.push({ kind: 'hat', t: t, vel: fade * (g.hat[t] === 'o' ? 1 : t % 2 ? 0.55 : 0.8) });
+          if (pattern(g.kick, t)) drums.push({ kind: 'kick', t: t, vel: e });
+          if (pattern(g.snare, t)) drums.push({ kind: 'snare', t: t, vel: e * (t % 4 === 0 ? 1 : 0.6) });
+          if (pattern(g.hat, t)) drums.push({ kind: 'hat', t: t, vel: e * (g.hat[t] === 'o' ? 1 : t % 2 ? 0.55 : 0.8) });
         }
       }
 
-      out.push({ section: type, deg: deg, notes: notes, drums: drums });
+      out.push({
+        section: type, deg: deg, root: key.root, mode: key.mode, notes: notes, drums: drums,
+      });
     }
     return out;
   }
 
+  /* ------------------------------------------------------------ profiles
+
+   What the composer is asked to write depends on where the player is. A scene and,
+   for a level, a chapter number pick a profile: the keys, tempos, grooves, sounds,
+   and how much energy a song has. Early chapters are slower and sparser, and each
+   chapter after adds pace, busier drums, brighter sounds, and a likelier lift into
+   the last chorus, so the music grows with the player. Map songs open by quoting
+   the title's theme; study, for reading, has no drums at all.
+  */
+
+  const SCENES = ['title', 'map', 'level', 'study'];
+  const MAX_CHAPTER = 8;
+
+  /* The profile the composer used before scenes existed. composeSong(rng) gets this. */
+  const DEFAULT_PROFILE = {
+    scene: null, chapter: 0,
+    modes: MODE_NAMES, roots: [50, 52, 53, 55, 57], bpms: [86, 90, 94, 98, 102, 108],
+    swings: [0, 0, 0, 0.1, 0.16],
+    leadWaves: LEAD_WAVES, arpWaves: ARP_WAVES, padWaves: PAD_WAVES,
+    verseGrooves: ['light', 'half', 'skip', 'light'],
+    chorusGroovesA: ['groove', 'four', 'shuffle'],
+    chorusGroovesB: ['busy', 'skip', 'groove', 'four'],
+    bridgeGrooves: ['half', 'shuffle', 'light'],
+    introGroove: 0.4, forms: FORMS, energy: 1, arp: 1, lift: 0.75, quote: false,
+  };
+
+  function chapterOf(n) {
+    const c = Math.floor(Number(n));
+    return isFinite(c) ? clamp(c, 1, MAX_CHAPTER) : 1;
+  }
+
+  /* The profile for a scene, and for a level its chapter. Unknown scenes play as levels. */
+  function profileFor(scene, chapter) {
+    const p = Object.assign({}, DEFAULT_PROFILE);
+    const s = SCENES.indexOf(scene) >= 0 ? scene : 'level';
+    p.scene = s;
+    if (s === 'map') {
+      p.modes = ['mixolydian', 'dorian', 'ionian'];
+      p.bpms = [80, 84, 88];
+      p.swings = [0, 0.08];
+      p.verseGrooves = ['light', 'light', 'half'];
+      p.chorusGroovesA = ['half', 'shuffle'];
+      p.chorusGroovesB = ['groove', 'shuffle'];
+      p.bridgeGrooves = ['light', 'half'];
+      p.energy = 0.7;
+      p.arp = 0.8;
+      p.lift = 0.3;
+      p.quote = true;
+    } else if (s === 'study') {
+      p.modes = ['dorian', 'ionian', 'mixolydian', 'aeolian'];
+      p.bpms = [72, 76, 80];
+      p.swings = [0];
+      p.leadWaves = ['triangle', 'triangle', 'pulse25'];
+      p.arpWaves = ['triangle', 'pulse25'];
+      p.verseGrooves = [null];
+      p.chorusGroovesA = [null];
+      p.chorusGroovesB = [null];
+      p.bridgeGrooves = [null];
+      p.introGroove = 0;
+      p.energy = 0;
+      p.arp = 0.6;
+      p.lift = 0;
+    } else if (s === 'level' || s === 'title') {
+      const c = chapterOf(chapter);
+      p.chapter = c;
+      p.bpms = [84, 88, 92].map(function (b) { return Math.min(110, b + 4 * (c - 1)); /* past 110 a song would run under two minutes */ });
+      p.swings = c < 3 ? [0, 0, 0.1] : DEFAULT_PROFILE.swings;
+      if (c === 1) {
+        p.leadWaves = ['triangle', 'pulse25', 'pulse25'];
+        p.verseGrooves = ['light', 'light', 'half'];
+        p.chorusGroovesA = ['half', 'groove'];
+        p.chorusGroovesB = ['groove', 'four'];
+        p.bridgeGrooves = ['light', 'half'];
+      } else if (c === 2) {
+        p.leadWaves = ['triangle', 'pulse25', 'square'];
+        p.verseGrooves = ['light', 'half', 'skip'];
+        p.chorusGroovesA = ['groove', 'four', 'shuffle'];
+        p.chorusGroovesB = ['skip', 'groove', 'four', 'busy'];
+      } else {
+        p.verseGrooves = ['half', 'skip', 'groove'];
+        p.chorusGroovesA = ['groove', 'four', 'shuffle', 'busy'];
+        p.chorusGroovesB = ['busy', 'busy', 'skip', 'four'];
+      }
+      p.energy = Math.min(1, 0.6 + 0.1 * (c - 1));
+      p.arp = Math.min(1, 0.7 + 0.1 * (c - 1));
+      p.lift = Math.min(0.85, 0.4 + 0.1 * c);
+    }
+    return p;
+  }
+
   /*
-   * Write one whole song. Returns { bpm, swing, voices, key, form, bars }.
-   * rng is any function returning numbers in [0, 1).
+   * Write one whole song. Returns { bpm, swing, voices, key, form, bars, scene,
+   * chapter }. rng is any function returning numbers in [0, 1). Without a
+   * profile, it writes as it always has.
    */
-  function composeSong(rng) {
-    const mode = pick(rng, MODE_NAMES);
-    const key = { root: pick(rng, [50, 52, 53, 55, 57]), scale: MODES[mode], mode: mode };
-    const bpm = pick(rng, [86, 90, 94, 98, 102, 108]);
-    const swing = pick(rng, [0, 0, 0, 0.1, 0.16]);
+  function composeSong(rng, profile) {
+    const p = profile || DEFAULT_PROFILE;
+    const mode = pick(rng, p.modes);
+    const key = { root: pick(rng, p.roots), scale: MODES[mode], mode: mode };
+    const bpm = pick(rng, p.bpms);
+    const swing = pick(rng, p.swings);
     const voices = {
-      lead: pick(rng, LEAD_WAVES),
-      arp: pick(rng, ARP_WAVES),
-      pad: pick(rng, PAD_WAVES),
+      lead: pick(rng, p.leadWaves),
+      arp: pick(rng, p.arpWaves),
+      pad: pick(rng, p.padWaves),
     };
+    const arpLevel = function (v) { return v * p.arp; };
 
     const verse = makeMaterial(rng, key, 0.4, [2, 9]);
     const chorus = makeMaterial(rng, key, 0.7, [4, 11]);
@@ -521,10 +667,10 @@
     const bridge = makeMaterial(rng, bridgeKey, 0.55, [3, 10]);
 
     /* Grooves per section, so the verse and the chorus feel different. */
-    const verseGroove = pick(rng, ['light', 'half', 'skip', 'light']);
-    const chorusGrooves = [pick(rng, ['groove', 'four', 'shuffle']), pick(rng, ['busy', 'skip', 'groove', 'four'])];
+    const verseGroove = pick(rng, p.verseGrooves);
+    const chorusGrooves = [pick(rng, p.chorusGroovesA), pick(rng, p.chorusGroovesB)];
 
-    const form = pick(rng, FORMS);
+    const form = pick(rng, p.forms);
     const choruses = form.filter(function (s) { return s === 'chorus'; }).length;
     const seen = Object.create(null);
     const bars = [];
@@ -538,68 +684,209 @@
 
       if (type === 'intro') {
         const mat = rng() < 0.5 ? chorus : verse;
-        section = renderSection(rng, type, mat, key, len, {
-          pad: 1, arp: 0.7, arpFrom: pick(rng, [0, 1, 2]), bass: rng() < 0.5 ? 0.8 : 0,
-          bassPattern: BASS_PATTERNS[0], groove: rng() < 0.4 ? 'light' : null,
-        });
+        section = renderSection(rng, type, mat, key, len, ({
+          pad: 1, arp: arpLevel(0.7), arpFrom: pick(rng, [0, 1, 2]), bass: rng() < 0.5 ? 0.8 : 0,
+          bassPattern: BASS_PATTERNS[0], groove: rng() < p.introGroove ? 'light' : null,
+        }));
+        /* A map song opens by quoting the head of the signature theme. */
+        if (p.quote) {
+          const quote = themeBars(key, 0, len, 0.7);
+          section.forEach(function (bar, b) {
+            bar.notes = bar.notes.filter(function (x) { return x.voice !== 'arp'; }).concat(quote[b]);
+          });
+        }
       } else if (type === 'verse') {
-        section = renderSection(rng, type, verse, key, len, {
-          pad: 0.8, arp: n > 1 ? 0.6 : 0.45, bass: 1, lead: 0.8,
+        section = renderSection(rng, type, verse, key, len, ({
+          pad: 0.8, arp: arpLevel(n > 1 ? 0.6 : 0.45), bass: 1, lead: 0.8,
           bassPattern: n > 1 ? pick(rng, BASS_PATTERNS) : verse.bass,
           arpPattern: n > 1 ? pick(rng, ARP_PATTERNS) : verse.arp,
           groove: n > 1 && verseGroove === 'light' ? 'half' : verseGroove,
-          variation: n > 1 ? 0.35 : 0, fill: nextType === 'chorus',
-        });
+          variation: n > 1 ? 0.35 : 0, fill: nextType === 'chorus', energy: p.energy,
+        }));
       } else if (type === 'chorus') {
         const final = n === choruses && choruses > 1;
-        const lift = final && rng() < 0.75 ? 2 : 0;
+        const lift = final && rng() < p.lift ? 2 : 0;
         const k = { root: key.root + lift, scale: key.scale, mode: mode };
-        section = renderSection(rng, type, chorus, k, len, {
-          pad: 0.6, arp: 1, bass: 1, lead: 1,
+        section = renderSection(rng, type, chorus, k, len, ({
+          pad: 0.6, arp: arpLevel(1), bass: 1, lead: 1,
           arpPattern: n > 1 ? pick(rng, ARP_PATTERNS) : chorus.arp,
           arpUp: n > 1 && rng() < 0.4,
           groove: chorusGrooves[n > 1 ? 1 : 0], variation: n > 1 ? 0.2 : 0,
-          fill: !last && nextType !== 'break' && nextType !== 'outro',
-        });
+          fill: !last && nextType !== 'break' && nextType !== 'outro', energy: p.energy,
+        }));
       } else if (type === 'bridge') {
-        section = renderSection(rng, type, bridge, bridgeKey, len, {
-          pad: 1, arp: 0.7, bass: 1, lead: 0.8, groove: pick(rng, ['half', 'shuffle', 'light']),
-          fill: true,
-        });
+        section = renderSection(rng, type, bridge, bridgeKey, len, ({
+          pad: 1, arp: arpLevel(0.7), bass: 1, lead: 0.8, groove: pick(rng, p.bridgeGrooves),
+          fill: true, energy: p.energy,
+        }));
       } else if (type === 'break') {
         const mat = pick(rng, [verse, chorus]);
         const thin = pick(rng, ['pad-lead', 'bass-arp', 'arp-only']);
-        section = renderSection(rng, type, mat, key, len, {
+        section = renderSection(rng, type, mat, key, len, ({
           pad: thin === 'pad-lead' ? 1 : 0,
           lead: thin === 'pad-lead' ? 0.6 : 0,
           bass: thin === 'bass-arp' ? 0.9 : 0,
-          arp: thin === 'pad-lead' ? 0 : 0.8,
+          arp: thin === 'pad-lead' ? 0 : arpLevel(0.8),
           arpPattern: pick(rng, ARP_PATTERNS),
           variation: 0.4,
-        });
+        }));
       } else {
-        section = renderSection(rng, type, chorus, key, len, {
-          pad: 1, arp: 0.6, bass: 0.8, bassPattern: BASS_PATTERNS[0], fade: true, outroHold: true,
-        });
+        section = renderSection(rng, type, chorus, key, len, ({
+          pad: 1, arp: arpLevel(0.6), bass: 0.8, bassPattern: BASS_PATTERNS[0], fade: true, outroHold: true,
+        }));
       }
       for (const bar of section) bars.push(bar);
     });
 
-    return { bpm: bpm, swing: swing, voices: voices, key: key, form: form, bars: bars };
+    return {
+      bpm: bpm, swing: swing, voices: voices, key: key, form: form, bars: bars,
+      scene: p.scene, chapter: p.chapter,
+    };
   }
 
-  /* ------------------------------------------------------------- player */
+  /*
+   * The title music: the pad swells in, the lead plays the signature theme over
+   * held chords, then plays it again with the band under it, and the last chord
+   * rings on. The harmony, the bass, the arpeggio, and the sounds are chosen fresh
+   * each time round.
+   */
+  function composeTitle(rng) {
+    const key = TITLE_KEY;
+    const bars = [];
+    const harmony = makeMaterial(rng, key, 0.5, [0, 7]);
+    const arp = pick(rng, ARP_PATTERNS.filter(function (a) { return a.rate >= 2; }));
+    const bassPat = pick(rng, [BASS_PATTERNS[0], BASS_PATTERNS[1], BASS_PATTERNS[6], BASS_PATTERNS[7]]);
+    const groove = pick(rng, ['light', 'half', null]);
+    const matFor = function (b) {
+      const prog = [THEME_CHORDS[b], 0, 0, 0];
+      return Object.assign({}, harmony, { prog: prog, second: prog, bass: bassPat, arp: arp, padStyle: 'hold' });
+    };
+
+    /* Two bars of the home chord swelling in. */
+    for (let b = 0; b < 2; b++) {
+      const bar = renderSection(rng, 'intro', matFor(7), key, 1, { pad: 0.5 + 0.4 * b })[0];
+      bars.push(bar);
+    }
+
+    /* The theme over held chords alone, then with the band. */
+    for (const pass of [0, 1]) {
+      const lead = themeBars(key, 0, 8, pass ? 1 : 0.9);
+      lead.forEach(function (line, b) {
+        const opts = pass
+          ? { pad: 0.8, arp: b < 4 ? 0.5 : 0.8, bass: 0.9, groove: b < 4 ? null : groove, energy: 0.6 }
+          : { pad: 0.7, bass: b >= 4 ? 0.6 : 0, bassPattern: BASS_PATTERNS[0] };
+        const bar = renderSection(rng, pass ? 'chorus' : 'verse', matFor(b), key, 1, opts)[0];
+        bar.notes = bar.notes.concat(line);
+        bars.push(bar);
+      });
+    }
+
+    /* The home chord rings on, then fades. */
+    bars.push({ section: 'outro', deg: 0, root: key.root, mode: key.mode, drums: [], notes: [
+      { voice: 'pad', midi: key.root + 12, t: 0, len: 16, vel: 0.5 },
+      { voice: 'pad', midi: key.root + 16, t: 0, len: 16, vel: 0.5 },
+      { voice: 'pad', midi: key.root + 19, t: 0, len: 16, vel: 0.5 },
+      { voice: 'bass', midi: key.root - 12, t: 0, len: 16, vel: 0.6 },
+    ] });
+
+    return {
+      bpm: pick(rng, [72, 76]), swing: 0, key: key,
+      voices: { lead: pick(rng, ['triangle', 'pulse25']), arp: pick(rng, ['triangle', 'pulse25']), pad: pick(rng, ['triangle', 'pulse25']) },
+      form: ['intro', 'verse', 'chorus', 'outro'], bars: bars, scene: 'title', chapter: 0,
+    };
+  }
+
+  /* Write the next song for a scene and chapter. */
+  function compose(rng, scene, chapter) {
+    if (scene === 'title') return composeTitle(rng);
+    return composeSong(rng, profileFor(scene, chapter));
+  }
+
+  /* ---------------------------------------------------------------- cues
+
+   Short musical answers to what happens in the game, played in the key of whatever
+   song is on so they sit inside the music rather than on top of it. The bed dips
+   while a cue sounds. Each note: { voice, midi, t, len, vel } in sixteenths.
+  */
+
+  const CUES = ['success', 'star', 'unlock', 'chapter'];
+
+  function composeCue(name, key) {
+    const k = key || TITLE_KEY;
+    const lead = function (deg, t, len, vel) {
+      let midi = degreeMidi(k, deg, 1);
+      while (midi > 88) midi -= 12;
+      return { voice: 'lead', midi: midi, t: t, len: len, vel: vel || 1 };
+    };
+    const pad = function (deg, t, len) {
+      return chordMidis(k, deg, 'plain').map(function (m) {
+        return { voice: 'pad', midi: m + 12, t: t, len: len, vel: 0.7 };
+      });
+    };
+    let notes;
+    if (name === 'success') {
+      /* A rising answer that lands on the home note above. */
+      notes = [lead(0, 0, 2), lead(2, 2, 2), lead(4, 4, 2), lead(7, 6, 6)].concat(pad(0, 6, 6));
+    } else if (name === 'star') {
+      /* A quick sparkle up the home chord, high and light. */
+      notes = [4, 7, 9, 11].map(function (d, i) {
+        let midi = degreeMidi(k, d, 1);
+        while (midi > 88) midi -= 12;
+        return { voice: 'arp', midi: midi, t: i, len: i === 3 ? 6 : 1, vel: 1 };
+      });
+    } else if (name === 'unlock') {
+      /* The head of the signature theme: something new has opened up. */
+      notes = THEME[0].map(function (n) { return lead(n[2], n[0], n[1], 0.9); }).concat(pad(0, 0, 16));
+    } else if (name === 'chapter') {
+      /* The theme's last two bars, home, with the chords under them. */
+      notes = [];
+      [6, 7].forEach(function (b, i) {
+        for (const n of THEME[b]) notes.push(lead(n[2], n[0] + 16 * i, n[1], 1));
+        notes = notes.concat(pad(THEME_CHORDS[b], 16 * i, 16));
+        notes.push({ voice: 'bass', midi: degreeMidi(k, THEME_CHORDS[b], -1), t: 16 * i, len: 16, vel: 0.8 });
+      });
+    } else {
+      return null;
+    }
+    const steps = notes.reduce(function (m, n) { return Math.max(m, n.t + n.len); }, 0);
+    return { name: name, notes: notes, steps: steps };
+  }
+
+  /* ------------------------------------------------------------- player
+
+   The signal path, so the mix holds together:
+
+     effects ─ effects volume ──────────────────────────────┐
+     pitched voices ─ low-pass ─┐                            ├─ limiter ─ speakers
+     drums ─────────────────────┴─ duck ─ music master ──────┘
+                                              │
+     cues ─ low-pass ─────────────────────────┘
+
+   The music master fades the bed in and out and carries the music volume. The duck
+   dips the bed while a cue plays, so the cue is heard without being loud. The
+   limiter stops the two together from clipping.
+  */
 
   let musicEnabled = false;
-  let musicMaster = null; /* fades the whole bed in and out */
+  let output = null; /* the limiter everything passes through last */
+  let fxGain = null; /* effects volume */
+  let musicMaster = null; /* fades the whole bed in and out, and the music volume */
+  let musicDuck = null; /* dips the bed under a cue */
   let musicTonal = null; /* low-pass for everything with a pitch */
+  let cueBus = null; /* cues, above the duck */
   let musicTimer = null;
   let musicNextTime = 0;
   let song = null;
   let songBar = 0;
   let songStep = 0;
   let noiseBuffer = null;
+  let scene = 'level';
+  let chapter = 1;
+  let sceneChanged = false;
   const pulseWaves = Object.create(null);
+
+  const VOLUME_KEY = 'splice.volume.v1';
+  const volume = { music: 0.8, effects: 1 };
 
   /* Level and envelope per voice: [level, attack, release] in gain and seconds. */
   const VOICE = {
@@ -608,6 +895,7 @@
     arp: [0.022, 0.004, 0.04],
     lead: [0.034, 0.01, 0.08],
   };
+  const DUCK = 0.45; /* how far the bed dips under a cue */
 
   function musicRead() {
     try {
@@ -625,16 +913,75 @@
     }
   }
 
+  function volumeRead() {
+    try {
+      const raw = JSON.parse(globalThis.localStorage.getItem(VOLUME_KEY) || 'null');
+      if (raw && typeof raw === 'object') {
+        if (typeof raw.music === 'number') volume.music = clamp(raw.music, 0, 1);
+        if (typeof raw.effects === 'number') volume.effects = clamp(raw.effects, 0, 1);
+      }
+    } catch (e) {
+      /* Unreadable or unavailable: keep the defaults. */
+    }
+  }
+
+  function volumeWrite() {
+    try {
+      globalThis.localStorage.setItem(VOLUME_KEY, JSON.stringify(volume));
+    } catch (e) {
+      /* Nothing to do: the setting simply will not survive a reload. */
+    }
+  }
+
+  /* The last stage before the speakers: a gentle limiter shared by music and effects. */
+  function out(audio) {
+    if (output) return output;
+    if (audio.createDynamicsCompressor) {
+      output = audio.createDynamicsCompressor();
+      /* A limiter, not a squeeze: it only touches the loudest peaks. A low threshold
+         would also bring in the compressor's own make-up gain and lift everything. */
+      output.threshold.setValueAtTime(-4, audio.currentTime);
+      output.knee.setValueAtTime(0, audio.currentTime);
+      output.ratio.setValueAtTime(20, audio.currentTime);
+      output.attack.setValueAtTime(0.003, audio.currentTime);
+      output.release.setValueAtTime(0.25, audio.currentTime);
+    } else {
+      output = audio.createGain();
+    }
+    output.connect(audio.destination);
+    return output;
+  }
+
+  function effectsBus(audio) {
+    if (fxGain) return fxGain;
+    fxGain = audio.createGain();
+    fxGain.gain.setValueAtTime(volume.effects, audio.currentTime);
+    fxGain.connect(out(audio));
+    return fxGain;
+  }
+
   function musicBus(audio) {
     if (musicMaster) return musicMaster;
+    const t = audio.currentTime;
     musicMaster = audio.createGain();
-    musicMaster.gain.setValueAtTime(0, audio.currentTime);
-    musicMaster.connect(audio.destination);
+    musicMaster.gain.value = 0;
+    musicMaster.connect(out(audio));
+    musicDuck = audio.createGain();
+    musicDuck.gain.setValueAtTime(1, t);
+    musicDuck.connect(musicMaster);
     musicTonal = audio.createBiquadFilter();
     musicTonal.type = 'lowpass';
-    musicTonal.frequency.setValueAtTime(2600, audio.currentTime);
-    musicTonal.connect(musicMaster);
+    musicTonal.frequency.setValueAtTime(2600, t);
+    musicTonal.connect(musicDuck);
+    cueBus = audio.createBiquadFilter();
+    cueBus.type = 'lowpass';
+    cueBus.frequency.setValueAtTime(3400, t);
+    cueBus.connect(musicMaster);
     return musicMaster;
+  }
+
+  function musicTarget() {
+    return MUSIC_LEVEL * volume.music;
   }
 
   /* A pulse wave of the given duty, the thin reedy chiptune sound. Cached. */
@@ -658,7 +1005,7 @@
     return 440 * Math.pow(2, (m - 69) / 12);
   }
 
-  function musicNote(audio, voice, wave, midi, start, length, vel) {
+  function musicNote(audio, voice, wave, midi, start, length, vel, dest) {
     const spec = VOICE[voice];
     const level = spec[0] * vel * (wave === 'triangle' ? 1.6 : wave === 'sawtooth' ? 0.7 : 1);
     const attack = Math.min(spec[1], length * 0.4);
@@ -684,7 +1031,7 @@
     gain.gain.setValueAtTime(level, start + Math.max(attack, length - release));
     gain.gain.linearRampToValueAtTime(0, start + length);
     osc.connect(gain);
-    gain.connect(musicTonal);
+    gain.connect(dest || musicTonal);
     osc.start(start);
     osc.stop(start + length + 0.02);
   }
@@ -700,7 +1047,7 @@
 
   function musicDrum(audio, kind, start, vel) {
     const gain = audio.createGain();
-    gain.connect(musicMaster);
+    gain.connect(musicDuck);
     if (kind === 'kick') {
       const osc = audio.createOscillator();
       osc.type = 'sine';
@@ -742,7 +1089,7 @@
   }
 
   function newSong() {
-    song = composeSong(Math.random);
+    song = compose(Math.random, scene, chapter);
     songBar = 0;
     songStep = 0;
   }
@@ -761,6 +1108,12 @@
       musicScheduleStep(audio, musicNextTime + late, stepLen);
       musicNextTime += stepLen;
       songStep += 1;
+      /* A new scene takes over on the next beat, after a beat of breath. */
+      if (sceneChanged && songStep % 4 === 0) {
+        sceneChanged = false;
+        songStep = STEPS_PER_BAR;
+        songBar = song.bars.length - 1;
+      }
       if (songStep >= STEPS_PER_BAR) {
         songStep = 0;
         songBar += 1;
@@ -778,6 +1131,7 @@
       musicTimer = null;
     }
     song = null; /* a fresh song next time, rather than picking up mid-phrase */
+    sceneChanged = false;
     if (musicMaster && ctx) {
       const t = ctx.currentTime;
       musicMaster.gain.cancelScheduledValues(t);
@@ -796,7 +1150,7 @@
     const t = audio.currentTime;
     bus.gain.cancelScheduledValues(t);
     bus.gain.setValueAtTime(bus.gain.value, t);
-    bus.gain.linearRampToValueAtTime(MUSIC_LEVEL, t + 0.4);
+    bus.gain.linearRampToValueAtTime(musicTarget(), t + 0.4);
     if (musicTimer === null) {
       musicNextTime = t + 0.1;
       musicTick();
@@ -819,6 +1173,96 @@
     return musicEnabled;
   }
 
+  /* ------------------------------------------------------------ the hooks */
+
+  /*
+   * Tell the music where the player is: 'title', 'map', 'level', or 'study' (quiet
+   * music for reading, such as the lab book). For a level, opts.chapter is the
+   * chapter number, from 1. The change waits for the next beat, so the music never
+   * cuts off mid-note. Safe to call before the music starts, and as often as
+   * you like: calling it with the scene already playing changes nothing.
+   */
+  function setScene(name, opts) {
+    const next = SCENES.indexOf(name) >= 0 ? name : 'level';
+    const nextChapter = opts && opts.chapter !== undefined ? chapterOf(opts.chapter) : chapter;
+    const changed = next !== scene || (next === 'level' && nextChapter !== chapter);
+    scene = next;
+    chapter = nextChapter;
+    if (changed && song) sceneChanged = true;
+    return { scene: scene, chapter: chapter };
+  }
+
+  function getScene() {
+    return { scene: scene, chapter: chapter };
+  }
+
+  /* What is playing, for anything that wants to show or follow it. Null when silent. */
+  function nowPlaying() {
+    if (!song || musicTimer === null) return null;
+    const bar = song.bars[Math.min(songBar, song.bars.length - 1)];
+    return {
+      scene: song.scene, chapter: song.chapter, bpm: song.bpm,
+      key: currentKey(), section: bar ? bar.section : null, bar: songBar, bars: song.bars.length,
+    };
+  }
+
+  /* The key the music is in right now, for a cue to match. */
+  function currentKey() {
+    if (!song) return null;
+    const bar = song.bars[Math.min(songBar, song.bars.length - 1)];
+    const mode = (bar && bar.mode) || song.key.mode;
+    return { root: bar ? bar.root : song.key.root, scale: MODES[mode], mode: mode };
+  }
+
+  /*
+   * Play a short musical cue in the key of the music: 'success', 'star', 'unlock', or
+   * 'chapter'. The bed dips under it. Returns true when it played, and false when the
+   * music is off or the cue is unknown, so a caller can fall back to a sound effect:
+   *
+   *   if (!Splice.audio.cue('star')) Splice.audio.play('success');
+   */
+  function cue(name) {
+    if (!musicEnabled || musicTimer === null || !song) return false;
+    const audio = context();
+    if (!audio || !musicMaster) return false;
+    const spec = composeCue(name, currentKey());
+    if (!spec) return false;
+    const stepLen = 60 / song.bpm / 4;
+    /* Start on the next eighth note of the music, so the cue falls in time with it. */
+    const start = Math.max(audio.currentTime + 0.02, musicNextTime + (songStep % 2 ? stepLen : 0));
+    const end = start + spec.steps * stepLen;
+    musicDuck.gain.cancelScheduledValues(start - 0.05);
+    musicDuck.gain.setTargetAtTime(DUCK, start - 0.05, 0.03);
+    musicDuck.gain.setTargetAtTime(1, end, 0.2);
+    for (const n of spec.notes) {
+      const wave = n.voice === 'bass' ? 'triangle' : song.voices[n.voice] || 'pulse25';
+      musicNote(audio, n.voice, wave, n.midi, start + n.t * stepLen, n.len * stepLen * 0.95, n.vel, cueBus);
+    }
+    return true;
+  }
+
+  /* Music and effects volume, each 0 to 1, remembered when storage works. */
+  function setMusicVolume(v) {
+    volume.music = clamp(Number(v) || 0, 0, 1);
+    volumeWrite();
+    if (musicMaster && ctx && musicTimer !== null) {
+      musicMaster.gain.cancelScheduledValues(ctx.currentTime);
+      musicMaster.gain.setTargetAtTime(musicTarget(), ctx.currentTime, 0.05);
+    }
+    return volume.music;
+  }
+
+  function setEffectsVolume(v) {
+    volume.effects = clamp(Number(v) || 0, 0, 1);
+    volumeWrite();
+    if (fxGain && ctx) fxGain.gain.setTargetAtTime(volume.effects, ctx.currentTime, 0.05);
+    return volume.effects;
+  }
+
+  function getVolume() {
+    return { music: volume.music, effects: volume.effects };
+  }
+
   return {
     init: init,
     play: play,
@@ -829,8 +1273,21 @@
     stopMusic: stopMusic,
     toggleMusic: toggleMusic,
     isMusicOn: isMusicOn,
+    setScene: setScene,
+    getScene: getScene,
+    nowPlaying: nowPlaying,
+    cue: cue,
+    setMusicVolume: setMusicVolume,
+    setEffectsVolume: setEffectsVolume,
+    getVolume: getVolume,
     names: Object.keys(SOUNDS),
+    scenes: SCENES.slice(),
+    cues: CUES.slice(),
     /* The composer, exposed for the tests. Pure: no audio, no DOM. */
-    composer: { composeSong: composeSong, makeRng: makeRng, STEPS_PER_BAR: STEPS_PER_BAR },
+    composer: {
+      composeSong: composeSong, composeTitle: composeTitle, composeCue: composeCue,
+      compose: compose, profileFor: profileFor, makeRng: makeRng,
+      STEPS_PER_BAR: STEPS_PER_BAR, THEME: THEME, TITLE_KEY: TITLE_KEY, MODES: MODES,
+    },
   };
 });
