@@ -109,14 +109,15 @@ test('the opening lesson already has enough of the book to be useful', () => {
   assert.ok(labbook.isUnlocked('inverter', 5));
 });
 
-test('unlocking only ever adds pages', () => {
+test('unlocking only ever adds pages, and the last level opens the book', () => {
+  const last = Math.max(...Object.keys(lessons.LESSON_TITLES).map(Number));
   let previous = 0;
-  for (let lesson = 1; lesson <= 8; lesson++) {
+  for (let lesson = 1; lesson <= last; lesson++) {
     const count = labbook.counts(lesson).unlocked;
     assert.ok(count >= previous, 'lesson ' + lesson + ' lost pages');
     previous = count;
   }
-  assert.equal(labbook.counts(8).unlocked, labbook.PAGES.length);
+  assert.equal(labbook.counts(last).unlocked, labbook.PAGES.length);
 });
 
 test('a part page quotes the part data rather than a copy of it', () => {

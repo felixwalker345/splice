@@ -32,10 +32,11 @@
   /*
    * The ranks. `at` is the experience that earns the promotion.
    *
-   * The thresholds are set against what the game can actually pay out: ten levels at
-   * three stars is 1,500, the badges and achievements are worth a few hundred more,
-   * and the bosses more again. Professor is meant to be the end of a long road rather
-   * than a participation line, but it is reachable without perfect play.
+   * The thresholds are set against what the game can actually pay out: fifteen levels
+   * at three stars is 2,250, and the badges and achievements are worth several hundred
+   * more. Professor is meant to be the end of a long road rather than a participation
+   * line, so it asks for more than every star, but it is reachable without perfect
+   * play. A test keeps that true as levels are added.
    */
   const RANKS = Object.freeze([
     Object.freeze({
@@ -62,7 +63,7 @@
     Object.freeze({
       id: 'postdoc',
       name: 'Postdoc',
-      at: 400,
+      at: 450,
       blurb: 'Other benches have started asking you questions.',
       unlocks: Object.freeze([
         Object.freeze({
@@ -76,7 +77,7 @@
     Object.freeze({
       id: 'lecturer',
       name: 'Lecturer',
-      at: 800,
+      at: 900,
       blurb: 'You teach the thing you were being taught five levels ago.',
       unlocks: Object.freeze([
         Object.freeze({
@@ -90,7 +91,7 @@
     Object.freeze({
       id: 'reader',
       name: 'Reader',
-      at: 1300,
+      at: 1600,
       blurb: 'Your circuits turn up in other people’s write-ups.',
       unlocks: Object.freeze([
         Object.freeze({
@@ -104,7 +105,7 @@
     Object.freeze({
       id: 'professor',
       name: 'Professor',
-      at: 2000,
+      at: 2500,
       blurb: 'The lab is named after what you did at that borrowed bench.',
       unlocks: Object.freeze([
         Object.freeze({

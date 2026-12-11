@@ -32,6 +32,11 @@
     8: 'Either will do',
     9: 'Traffic lights',
     10: 'Hold it steady',
+    11: 'Make it spoil',
+    12: 'Say no',
+    13: 'One at a time',
+    14: 'Make it blink',
+    15: 'Stop means stop',
   });
 
   /*
@@ -53,6 +58,13 @@
       blurb: 'No teaching here. The hints are still free.',
       levels: Object.freeze([6, 7, 8, 9, 10]),
       starsNeeded: 8,
+    }),
+    Object.freeze({
+      id: 3,
+      title: 'Logic',
+      blurb: 'Circuits that answer back: a no, a choice, and a rhythm.',
+      levels: Object.freeze([11, 12, 13, 14, 15]),
+      starsNeeded: 20,
     }),
   ]);
 
@@ -478,6 +490,258 @@
       ]),
       nudge: bandNudge('GFP', 300, 350, 'Nothing here makes Green glow yet.'),
     }),
+
+    /* ------------------------------------------------- chapter three: logic
+
+     These five use the newest parts in the model. A degradation tag sets how fast a
+     protein is destroyed, which is what lets a blocker fall away again, and that is
+     what makes a no, a choice and a rhythm possible. Every target below was checked
+     against the simulator before it was written; see test/chapter-three.test.mjs.
+    */
+
+    Object.freeze({
+      id: 11,
+      chapter: 3,
+      title: LESSON_TITLES[11],
+      goal: 'Keep the strong parts, but land the green glow between 40 and 100 AU, and get there inside ten minutes.',
+      intro:
+        'A protein you never destroy only thins out as the cell grows, which takes ' +
+        'half an hour to go halfway. A tag put straight after a gene marks that ' +
+        'protein for destruction, so it sits lower and settles sooner.',
+      unlocks: Object.freeze(['LVA', 'AAV', 'ASV']),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015']),
+      par: Object.freeze({ parts: 5, burden: 1.0 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'A tag goes straight after the gene it marks, before the Stop here block.',
+        'Weaker parts can land in the band too, but they are just as slow as before. Only a tag makes it quick.',
+        'Spoils slowly lands near 470 AU and Spoils medium near 188. The fast one is the one left.',
+      ]),
+      objectives: Object.freeze([
+        bandObjective('band', 'GFP', 40, 100, 'Green glow between 40 and 100 AU'),
+        Object.freeze({
+          id: 'quick',
+          text: 'Halfway there inside 10 minutes',
+          check: function (ctx) { return halfwayAt(ctx.result, 'GFP') !== null && halfwayAt(ctx.result, 'GFP') <= 10; },
+          progress: function (ctx) {
+            const t = halfwayAt(ctx.result, 'GFP');
+            return t === null ? null : Math.round(t) + ' min';
+          },
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const v = reporterLevel(r, 'GFP');
+        if (v === undefined) return 'Nothing here makes Green glow yet.';
+        if (v > 100) return 'That is ' + Math.round(v) + ' AU, over the band. A tag after the gene is what holds it down.';
+        if (v < 40) return 'That is ' + Math.round(v) + ' AU, under the band. This tag is spoiling it too fast.';
+        const t = halfwayAt(r, 'GFP');
+        if (t !== null && t > 10) return 'The level is right, but it takes ' + Math.round(t) + ' minutes to get halfway. A tagged protein settles sooner.';
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 12,
+      chapter: 3,
+      title: LESSON_TITLES[12],
+      goal: 'Build a cell that glows on its own and goes dark when you add IPTG.',
+      intro:
+        'Every switch so far turned on with its chemical. This one has to turn off ' +
+        'with it. Put a blocker in the way: the chemical makes the blocker, and the ' +
+        'blocker shuts the light.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['pTet', 'B0034', 'GFP', 'B0015']),
+      par: Object.freeze({ parts: 9, burden: 1.3 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'The aTc switch is wide open on its own. Shutting it needs the TetR blocker, made by a stretch that answers to IPTG.',
+        'Drive the blocker from the IPTG switch, so IPTG makes it and no IPTG makes almost none.',
+        'Almost none is still too much: an untagged blocker never clears. Tag it, and hold it back with the weak Start here block.',
+      ]),
+      objectives: Object.freeze([
+        conditionObjective({
+          id: 'lit',
+          name: 'GFP',
+          chemicals: { IPTG: 'off' },
+          want: 'on',
+          text: 'Glows with no IPTG, above 300 AU',
+        }),
+        conditionObjective({
+          id: 'dark',
+          name: 'GFP',
+          chemicals: { IPTG: 'on' },
+          want: 'off',
+          text: 'Dark with IPTG, below 100 AU',
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const v = reporterLevel(r, 'GFP');
+        if (v === undefined) return 'Nothing here makes Green glow yet.';
+        const iptg = (r.chemicals || {}).IPTG > 0;
+        if (!iptg && v < ctx.onAbove) return 'With no IPTG this should be its brightest. Something is blocking it already: make less blocker, or spoil it faster.';
+        if (iptg && v > ctx.offBelow) return 'IPTG is in but the light is still on. The blocker is not being made fast enough to shut the switch.';
+        if (!iptg) return 'Lit with no IPTG, as it should be. Now press IPTG and run this same construct again.';
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 13,
+      chapter: 3,
+      title: LESSON_TITLES[13],
+      goal: 'One cell, two colours, and only ever one of them at a time: green on its own, red with IPTG.',
+      intro:
+        'Two blockers can hold each other down. Whichever one is ahead shuts the ' +
+        'other off, so the cell picks a side and stays there. IPTG is what decides ' +
+        'which side it picks.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['pLac', 'B0031', 'TetR', 'LVA', 'B0015']),
+      par: Object.freeze({ parts: 14, burden: 1.6 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Two stretches: the IPTG switch makes the aTc blocker, and the aTc switch makes the IPTG blocker.',
+        'Hang a colour off each stretch, so you can see which side won.',
+        'Tag both blockers, or neither side ever lets go. Keep the blockers on the weak Start here block and the colours on a stronger one.',
+      ]),
+      objectives: Object.freeze([
+        conditionObjective({
+          id: 'green',
+          name: 'GFP',
+          chemicals: { IPTG: 'off' },
+          want: 'on',
+          text: 'Green above 300 AU with no IPTG',
+        }),
+        conditionObjective({
+          id: 'green-only',
+          name: 'RFP',
+          chemicals: { IPTG: 'off' },
+          want: 'off',
+          text: 'Red below 100 AU at the same time',
+        }),
+        conditionObjective({
+          id: 'red',
+          name: 'RFP',
+          chemicals: { IPTG: 'on' },
+          want: 'on',
+          text: 'Red above 300 AU with IPTG',
+        }),
+        conditionObjective({
+          id: 'red-only',
+          name: 'GFP',
+          chemicals: { IPTG: 'on' },
+          want: 'off',
+          text: 'Green below 100 AU at the same time',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const g = reporterLevel(r, 'GFP');
+        const red = reporterLevel(r, 'RFP');
+        if (g === undefined || red === undefined) return 'This needs both colours in the cell at once, each on its own stretch.';
+        const iptg = (r.chemicals || {}).IPTG > 0;
+        if (g > ctx.offBelow && red > ctx.offBelow) return 'Both colours are on together. Neither side is shutting the other: each stretch has to make the blocker for the other one.';
+        if (!iptg && g < ctx.onAbove) return 'With no IPTG the green side should win. Make sure the green stretch is the one the IPTG switch holds off.';
+        if (iptg && red < ctx.onAbove) return 'IPTG is in, so the red side should win. The IPTG switch has to be what drives the red.';
+        return iptg ? null : 'The green side has it. Now press IPTG and run this same construct again.';
+      },
+    }),
+
+    Object.freeze({
+      id: 14,
+      chapter: 3,
+      title: LESSON_TITLES[14],
+      goal: 'Make the green glow rise and fall three times in one run.',
+      intro:
+        'Two blockers settle into a standoff. Three in a ring never settle: each one ' +
+        'shuts the next, so they chase each other round and the light blinks. It is a ' +
+        'heavy circuit, and it only keeps time if the blockers spoil quickly.',
+      unlocks: Object.freeze(['cI', 'pLam']),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['pLac', 'B0034', 'TetR', 'AAV', 'B0015']),
+      par: Object.freeze({ parts: 19, burden: 4.5 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Three stretches in a ring: the IPTG switch makes the aTc blocker, the aTc switch makes the lambda blocker, and the lambda switch makes the IPTG blocker.',
+        'Hang the green glow off one of the three switches, so you can watch the rhythm on the chart.',
+        'Untagged blockers are too slow to keep time inside one run, and the fastest tag damps the ring. The middle tag on strong Start here blocks is the one that blinks.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'blink',
+          text: 'Green rises and falls three times',
+          check: function (ctx) { return swingsOf(ctx.result, 'GFP') >= 3; },
+          progress: function (ctx) {
+            if (!ctx.result) return null;
+            const n = swingsOf(ctx.result, 'GFP');
+            return n === 1 ? '1 so far' : n + ' so far';
+          },
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        if (reporterLevel(r, 'GFP') === undefined) return 'Nothing here makes Green glow yet. Hang it off one of the switches in the ring.';
+        const n = swingsOf(r, 'GFP');
+        if (n === 0) return 'The light is steady. A ring of three blockers is what makes it blink, not one or two.';
+        if (n < 3) return 'It blinks ' + n + ' time' + (n === 1 ? '' : 's') + ' and then settles. Faster blockers keep time for longer.';
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 15,
+      chapter: 3,
+      title: LESSON_TITLES[15],
+      goal: 'Green above 600 AU and red between 40 and 120 AU. The construct on the bench is wrong: work out why.',
+      intro:
+        'This one is a repair job. Both stretches look right, the parts are the ones ' +
+        'you know, and the red still comes out far too bright. Nothing is reading the ' +
+        'red stretch harder than it should: something is reading it as well.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0010', 'J23117', 'B0034', 'RFP', 'B0015']),
+      par: Object.freeze({ parts: 8, burden: 1.1 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'The red stretch is driven by the weak starter, which on its own lands near 20 AU. It is reading at ten times that.',
+        'A Stop here block does not stop everything. Hover the weak one and read what it says gets past.',
+        'Swap the weak stopper at the end of the green stretch for a strong one.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'bright',
+          text: 'Green glow above 600 AU',
+          check: function (ctx) { return (reporterLevel(ctx.result, 'GFP') || 0) > 600; },
+          progress: function (ctx) {
+            const v = reporterLevel(ctx.result, 'GFP');
+            return v === undefined ? null : Math.round(v) + ' AU';
+          },
+        }),
+        bandObjective('faint', 'RFP', 40, 120, 'Red glow between 40 and 120 AU'),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const red = reporterLevel(r, 'RFP');
+        if (red === undefined) return 'Nothing here makes Red glow yet.';
+        if (red > 120) return 'The red is at ' + Math.round(red) + ' AU. The reading from the green stretch is getting past its stopper and into the red one.';
+        if (red < 40) return 'The red is at ' + Math.round(red) + ' AU, too faint now. The weak starter and the strong Start here block are the pair that lands in the band.';
+        if ((reporterLevel(r, 'GFP') || 0) <= 600) return 'The red is right, but the green has dropped under 600 AU. Leave the green stretch on the strong parts.';
+        return null;
+      },
+    }),
   ]);
 
   /* ----------------------------------------- switch lessons, shared checks
@@ -621,6 +885,48 @@
         return n === 0 ? 'none' : n === 1 ? '1 to fix' : n + ' to fix';
       },
     });
+  }
+
+  /*
+   * How long the reporter took to reach half of where it ended up, in minutes, or null
+   * when it never does. A protein that is only thinned out as the cell grows takes
+   * about half an hour; a tagged one takes a few minutes, which is what level eleven
+   * is asking for.
+   */
+  function halfwayAt(run, name) {
+    if (!run || !run.series || !run.series[name] || !run.time) return null;
+    const line = run.series[name];
+    const end = line[line.length - 1];
+    if (!(end > 0)) return null;
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] >= end / 2) return run.time[i];
+    }
+    return null;
+  }
+
+  /*
+   * How many times the reporter rose and then fell away again, which is what a blinker
+   * does and a settled circuit does not. A swing counts only when the level climbs to a
+   * peak and then drops to two thirds of it or less, so the small wobble of a circuit
+   * easing into its steady state is not mistaken for a beat.
+   */
+  function swingsOf(run, name) {
+    if (!run || !run.series || !run.series[name]) return 0;
+    const line = run.series[name];
+    const factor = 1.5;
+    let count = 0;
+    let rising = true;
+    let mark = line[0];
+    for (const v of line) {
+      if (rising) {
+        if (v > mark) mark = v;
+        else if (v * factor <= mark) { count++; rising = false; mark = v; }
+      } else {
+        if (v < mark) mark = v;
+        else if (v >= mark * factor) { rising = true; mark = v; }
+      }
+    }
+    return count;
   }
 
   /* A reporter asked to land inside a band rather than simply over a line. */

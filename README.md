@@ -182,11 +182,37 @@ integrator, not bolted on afterwards.
 
 ```
 dm/dt = A_gene - kdm * m
-dp/dt = ktl * rbs * m - kdp * p
+dp/dt = ktl * rbs * m - loss * p
 ```
 
-One mRNA per gene, one pool per protein species. Two copies of the same gene feed the
-same pool, which is why the interface warns that they add together.
+One mRNA per gene. `loss` is the gene's own protein loss rate: `kdp` for an untagged
+gene, and `ln 2 / halfLife` for one carrying a degradation tag.
+
+Protein is held in pools rather than one lump per species: a pool is one protein at one
+loss rate, and the level reported for a species is the sum of its pools. Two copies of
+the same gene feed the same pool and add together, which is what the interface warns
+about, but a tagged copy and an untagged copy are held apart, because they are not being
+destroyed at the same speed.
+
+### Degradation tags
+
+A tag goes straight after the gene it marks and sets how fast that protein is destroyed.
+An untagged protein is only thinned out as the cell grows, a half life of 30 minutes,
+which is `kdp`. A tag replaces that with its own:
+
+| Tag | Half life | Loss rate |
+|---|---|---|
+| ssrA-LVA | 2 min | 0.347 per minute |
+| ssrA-AAV | 6 min | 0.116 per minute |
+| ssrA-ASV | 15 min | 0.046 per minute |
+
+The ordering is the published one, LVA fastest and ASV slowest, but the figures are
+scaled for a 240 minute run rather than taken from a measurement; see "What is not yet
+sourced".
+
+Speed is the point rather than level. Without a tag a blocker never falls far enough to
+let its promoter open again inside a run, so a NOT gate reads dark whatever its input. A
+tag is what makes the inverter, the latch and the blinker of chapter three possible.
 
 ### Constants
 
@@ -206,12 +232,19 @@ same pool, which is why the interface warns that they add together.
 | pLac | 1.00 | repressed by LacI, K = 0.15, n = 2 |
 | pTet | 1.20 | repressed by TetR, K = 0.10, n = 2 |
 | pBAD | 0.90 | activated by arabinose, Ks = 0.20, n = 2 |
+| pLam | 1.10 | repressed by cI, K = 0.10, n = 2 |
 
 | Ribosome entry site | Strength |
 |---|---|
 | B0034 | 1.00 |
 | B0032 | 0.30 |
 | B0031 | 0.07 |
+
+| Degradation tag | Half life |
+|---|---|
+| ssrA-LVA | 2 min |
+| ssrA-AAV | 6 min |
+| ssrA-ASV | 15 min |
 
 | Terminator | Readthrough |
 |---|---|
@@ -236,11 +269,13 @@ The chassis is a standard laboratory strain, and its genome supplies some regula
 LacI  1.0 AU
 AraC  present, so pBAD responds to arabinose with no AraC part needed
 TetR  0.0
+cI    0.0
 ```
 
 The absence of TetR is deliberate and is stated in the interface. It means pTet sits
 fully on until the user expresses TetR themselves, which is the job of lesson five.
-It is not a bug and it has not been papered over.
+It is not a bug and it has not been papered over. cI is absent for the same reason, so
+pLam also starts wide open and only closes once the circuit makes its own cI.
 
 ### Integration
 
@@ -289,7 +324,12 @@ TODO, the citation pass:
 - Anderson promoter relative strengths, from the iGEM Registry of Standard Biological
   Parts.
 - Repressor response functions, from the Voigt lab's Cello work.
-- The original repressilator parameters.
+- The original repressilator parameters. The ring in level fourteen is a repressilator
+  in shape but not in numbers: its period comes out near 80 minutes, against the two to
+  three hours reported for the real one.
+- ssrA tag half lives. The three tags here are 2, 6 and 15 minutes, which keeps the
+  published ordering but is faster than the measured half lives, so that a tagged
+  protein clears well inside a 240 minute run.
 
 Each of the three needs its numbers pulled across, the units reconciled with the AU
 scale used here, and a note in this file recording what was changed and what was kept.
@@ -469,6 +509,7 @@ rest depends on the type:
 - `cds` needs `protein` and `colour`, and sets `reporter: true` if its level should be
   shown on the counter, or `blocks` if it is a blocker.
 - `terminator` needs `readthrough`.
+- `tag` needs `halfLife`, in minutes.
 
 `shown: false` keeps a part in the model but out of the interface. `unlockedIn` names the lesson that grants the part;
 anything the current lesson has not granted appears with a padlock saying which lesson
@@ -542,6 +583,35 @@ explanation elsewhere in the game say "read more" without repeating the prose.
    point of the lesson: a strong promoter and strong entry site make so much TetR that
    aTc cannot pull it off, so the blocker has to be driven weakly (J23117 + B0031).
 
+### Chapter three, Logic
+
+Opens on 20 stars. These five are the first to ask the cell for a decision rather than a
+reading, and all of them lean on degradation tags.
+
+11. **Make it spoil.** Unlocks the three tags. The strong starter and strong entry site
+    have to stay, so the only way into the 40 to 100 AU band is a tag, and the second
+    objective rules out the weak-parts route: the glow has to be halfway there inside
+    ten minutes, which an untagged protein never is. LVA lands at 63 AU, AAV at 188 and
+    ASV at 470, so one of the three is right and the hints say what the other two do.
+12. **Say no.** The NOT gate. pLac drives tagged TetR, and TetR shuts pTet, which drives
+    the green. Lit at 582 AU with no IPTG and dark at 19 AU with it. Both dials matter:
+    the blocker needs the weak entry site B0031 and the fast tag, and every other
+    combination leaves the gate dark in both states, which is the trap the level is
+    about.
+13. **One at a time.** The toggle. Two stretches, each making the blocker for the
+    other's starter, with a colour hung off each side. Green alone at 337 AU with no
+    IPTG, red alone at 932 AU with it, and never both.
+14. **Make it blink.** The repressilator: pLac makes TetR, pTet makes cI, pLam makes
+    LacI, all three tagged, with the green hung off one of them. Unlocks cI and pLam.
+    The objective is the rhythm rather than the brightness, three rises and falls in one
+    run, which is what the model actually gives: a period near 80 minutes and a swing of
+    about 12 to 29 AU. The middle tag is the one that keeps time, because untagged
+    blockers are too slow to come round inside a run and the fastest tag damps the ring.
+15. **Stop means stop.** A repair job, and the only level that opens on a broken
+    construct. The red stretch reads at 197 AU instead of 75 because the weak terminator
+    B0010 in front of it is letting 15 percent of the reading through. Swapping it for a
+    strong one is the fix.
+
 Objectives are awarded one at a time and kept, because a switch cannot be dark and
 lit in the same run. Lessons two, four, and five share one set of switch checks, each
 naming only its reporter and its chemical. A lesson can also declare a `nudge`, one
@@ -581,6 +651,8 @@ data, so a level added to `js/lessons.js` appears there with no further work.
 
 - **Chapter one, Learning to splice.** The five lessons. Each one opens when the one
   before it is passed.
+- **Chapter three, Logic.** Five levels, open together once 20 stars are held, built on
+  degradation tags: an inverter, a toggle, a blinker, and a readthrough repair.
 - **Chapter two, Harder problems.** Five challenge levels, open together once eight
   stars are held across chapter one. They unlock no new parts, because the lessons
   granted them all, and they carry no teaching: a goal, a hint ladder, and a target
@@ -620,7 +692,7 @@ just granted is tagged in the palette with what it is for.
 ## Lab ranks
 
 Experience buys a rank, and a rank hands over something you can see: Undergrad at a
-borrowed bench, Postgrad at 150, Postdoc at 400, Lecturer at 800, Reader at 1,300, and
+borrowed bench, Postgrad at 150, Postdoc at 450, Lecturer at 900, Reader at 1,600, and
 Professor at 2,000. `js/ranks.js` holds the ladder and is plain data, like the lesson
 layer.
 
@@ -638,7 +710,6 @@ achievements and bosses cannot close the gap.
 
 ## What this pass does not do
 
-Deliberately not built yet: logic gates across more than two inputs, a lesson built
-around readthrough (the model reads it and lesson five grants the weak terminator, but
-no lesson asks for it yet), nested custom blocks, cell division, the chart toggle, and
-SBML or GenBank export. Where it cost nothing, the data model makes room for them.
+Deliberately not built yet: logic across more than two inputs, nested custom blocks,
+cell division, the chart toggle, and SBML or GenBank export. Where it cost nothing, the
+data model makes room for them.

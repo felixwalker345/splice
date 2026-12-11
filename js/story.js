@@ -44,6 +44,8 @@
       'cell to do something you asked it for rather than something it felt like.',
     2: 'Word gets round that your bench works. Other benches start sending requests, ' +
       'and they are fussier than your tutor ever was.',
+    3: 'The requests stop asking for a reading and start asking for a decision. The ' +
+      'cell has to answer back now: say no, pick a side, and keep time.',
   });
 
   /* Who asked, and why. One or two lines a level, and never a hint. */
@@ -69,6 +71,19 @@
       'the second, and neither should answer for the other.',
     10: 'The last request is the fussiest. They want the glow sitting just over the ON ' +
       'line and staying there, which means the dial is the dose rather than the parts.',
+    11: 'A visiting group wants a marker that keeps up with what the cell is doing, not ' +
+      'one that is still catching up an hour later. Dim is fine. Late is not.',
+    12: 'The safety office wants the opposite of everything you have built so far: a ' +
+      'cell that is lit while all is well and goes dark the moment their chemical shows ' +
+      'up in the medium.',
+    13: 'A group down the corridor is sorting cells by colour and keeps getting ones ' +
+      'that are both. They want a cell that commits: one colour or the other, never a ' +
+      'mixture.',
+    14: 'Somebody has been reading about clocks. They would like a cell that blinks on ' +
+      'its own, with nothing added and nobody watching the timer.',
+    15: 'A construct comes back from another bench with a complaint attached. The ' +
+      'second colour is far brighter than the parts on the page say it should be, and ' +
+      'nobody there can see why.',
   });
 
   /* What is said when the sandbox is opened for the first time. */
@@ -187,6 +202,46 @@
       lab: 'units',
     }),
     Object.freeze({
+      id: 'spoiling',
+      title: 'Proteins that spoil',
+      line:
+        'A tag put after a gene marks its protein for destruction, so that protein sits ' +
+        'lower and, more to the point, clears in minutes rather than half an hour.',
+      lab: 'degradation',
+    }),
+    Object.freeze({
+      id: 'inverting',
+      title: 'Saying no',
+      line:
+        'Drive a blocker with one signal and the answer flips: the signal that makes ' +
+        'plenty of blocker turns the output off, which is a NOT gate.',
+      lab: 'inverter',
+    }),
+    Object.freeze({
+      id: 'latching',
+      title: 'Picking a side',
+      line:
+        'Two blockers that shut each other cannot both win, so the cell settles into one ' +
+        'of two states and stays there.',
+      lab: 'latch',
+    }),
+    Object.freeze({
+      id: 'ring',
+      title: 'Three that never settle',
+      line:
+        'Three blockers in a ring each shut the next, so none of them can hold, and the ' +
+        'circuit keeps time instead of settling.',
+      lab: 'oscillator',
+    }),
+    Object.freeze({
+      id: 'leaking',
+      title: 'Stoppers leak',
+      line:
+        'A stopper works by chance rather than by rule, so some of the reading carries ' +
+        'on into the next stretch and expresses it whether you wanted that or not.',
+      lab: 'readthrough',
+    }),
+    Object.freeze({
       id: 'dose',
       title: 'How much, not whether',
       line:
@@ -208,6 +263,11 @@
     8: Object.freeze(['two-inputs']),
     9: Object.freeze(['routing']),
     10: Object.freeze(['dose']),
+    11: Object.freeze(['spoiling']),
+    12: Object.freeze(['inverting']),
+    13: Object.freeze(['latching']),
+    14: Object.freeze(['ring']),
+    15: Object.freeze(['leaking']),
   });
 
   function briefingById(id) {

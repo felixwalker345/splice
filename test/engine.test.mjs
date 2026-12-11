@@ -525,3 +525,78 @@ test('a weak stopper with nothing after it is not worth a warning', () => {
 test('a strong stopper is not warned about', () => {
   assert.deepEqual(codes(engine.validate(TIGHT).warnings), []);
 });
+
+/* ------------------------------------------------------ degradation tags
+ *
+ * A tag goes straight after a gene and sets how fast that protein is destroyed.
+ * Without one a protein is only thinned out as the cell grows, at kdp.
+ */
+
+const TAGGED = ['J23119', 'B0034', 'GFP', 'LVA', 'B0015'];
+
+test('a tag attaches to the gene in front of it', () => {
+  const gene = engine.parse(TAGGED).units[0].genes[0];
+  assert.equal(gene.tag.id, 'LVA');
+  assert.ok(Math.abs(gene.loss - Math.LN2 / 2) < 1e-12, 'got ' + gene.loss);
+});
+
+test('an untagged gene is only thinned out as the cell grows', () => {
+  const gene = engine.parse(GLOW).units[0].genes[0];
+  assert.equal(gene.tag, null);
+  assert.equal(gene.loss, CONSTANTS.kdp);
+});
+
+test('a tag with no gene in front of it is an error', () => {
+  const result = engine.validate(['J23119', 'B0034', 'LVA', 'GFP', 'B0015']);
+  assert.equal(result.ok, false);
+  const error = result.errors.find((e) => e.code === 'tag-without-cds');
+  assert.equal(
+    error.message,
+    'This Spoils fast block has nothing to tag. Put it right after a gene.'
+  );
+  assert.deepEqual(error.indices, [2]);
+});
+
+test('a second tag on the same gene is an error', () => {
+  const result = engine.validate(['J23119', 'B0034', 'GFP', 'LVA', 'AAV', 'B0015']);
+  assert.equal(result.ok, false);
+  assert.deepEqual(
+    result.errors.filter((e) => e.code === 'tag-without-cds').map((e) => e.indices[0]),
+    [4]
+  );
+});
+
+test('a tagged protein settles far lower, at ktl * rbs * m / its own loss', () => {
+  const exact = engine.analyticSteadyState(TAGGED);
+  const expected =
+    (CONSTANTS.ktl * 1.0 * (1.0 / CONSTANTS.kdm)) / (Math.LN2 / 2);
+  assert.ok(relative(exact.final.GFP, expected) < 1e-12);
+  assert.ok(Math.abs(exact.final.GFP - 62.7) < 0.1, 'expected about 62.7 AU, got ' + exact.final.GFP);
+
+  const run = engine.simulate(TAGGED);
+  assert.ok(relative(run.final.GFP, exact.final.GFP) < 0.01);
+  assert.equal(run.state.GFP, 'off');
+});
+
+test('a tagged copy and a plain copy of one gene keep their own loss rates', () => {
+  const ids = [
+    'J23119', 'B0034', 'GFP', 'LVA', 'B0015',
+    'J23119', 'B0034', 'GFP', 'B0015',
+  ];
+  const exact = engine.analyticSteadyState(ids);
+  /* The first stretch reads through its stopper into the second, at 2 percent. */
+  const tagged = (CONSTANTS.ktl * (1.0 / CONSTANTS.kdm)) / (Math.LN2 / 2);
+  const plain = (CONSTANTS.ktl * (1.02 / CONSTANTS.kdm)) / CONSTANTS.kdp;
+  assert.ok(relative(exact.final.GFP, tagged + plain) < 1e-12);
+
+  const run = engine.simulate(ids);
+  assert.ok(relative(run.final.GFP, exact.final.GFP) < 0.01);
+});
+
+test('a tag speeds up the approach as well as lowering the level', () => {
+  /* Half the final level is reached within a few minutes rather than tens of them. */
+  const run = engine.simulate(TAGGED);
+  const half = run.final.GFP / 2;
+  const t = run.time[run.series.GFP.findIndex((v) => v >= half)];
+  assert.ok(t > 0 && t < 10, 'expected the halfway point inside 10 minutes, got ' + t);
+});
