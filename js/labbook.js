@@ -1,0 +1,710 @@
+/*
+ * Splice: the lab book. Plain data and small pure helpers. Nothing here touches the DOM.
+ *
+ * The lab book is the reference the player can open at any time. It has a page for every
+ * idea the game uses and a page for every part and chemical. A page unlocks once the
+ * player reaches the lesson that first uses it, so the book grows as they play.
+ *
+ * Concept pages are written by hand below. Part and chemical pages are built from
+ * js/parts.js, so their numbers can never disagree with the model, and a new part gets a
+ * page without anyone having to remember to write one.
+ *
+ * Each page has:
+ *   id         a stable id that other code links to, for example Splice.openLabBook('rbs')
+ *   section    which group of pages it sits in
+ *   plain      the plain title
+ *   lab        the lab title
+ *   unlockedIn the lesson that unlocks it
+ *   summary    one sentence
+ *   body       paragraphs, what it is and how it works
+ *   inSplice   paragraphs, how the game models it, with the real numbers
+ *   related    ids of other pages
+ */
+(function (factory) {
+  'use strict';
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory(require('./parts.js'));
+  } else {
+    const ns = (globalThis.Splice = globalThis.Splice || {});
+    ns.labbook = factory(ns.parts);
+  }
+})(function (parts) {
+  'use strict';
+
+  const { CONSTANTS, HOST, INDUCERS, PARTS } = parts;
+
+  /* Page groups, in the order the contents list shows them. */
+  const SECTIONS = Object.freeze([
+    Object.freeze({ id: 'basics', title: 'The basics' }),
+    Object.freeze({ id: 'types', title: 'The four kinds of block' }),
+    Object.freeze({ id: 'control', title: 'Switching things on and off' }),
+    Object.freeze({ id: 'cell', title: 'The cell' }),
+    Object.freeze({ id: 'promoter', title: 'Starters' }),
+    Object.freeze({ id: 'rbs', title: 'Start here blocks' }),
+    Object.freeze({ id: 'cds', title: 'Recipes' }),
+    Object.freeze({ id: 'terminator', title: 'Stoppers' }),
+    Object.freeze({ id: 'chemicals', title: 'Chemicals' }),
+  ]);
+
+  /* The steady protein level of one gene, as the README works it out. */
+  function steadyProtein(pmax, rbs) {
+    return (CONSTANTS.ktl * rbs * pmax) / (CONSTANTS.kdm * CONSTANTS.kdp);
+  }
+
+  const FULL = Math.round(steadyProtein(1, 1));
+
+  const CONCEPTS = [];
+
+  function page(p) {
+    CONCEPTS.push(p);
+  }
+
+  /* ------------------------------------------------------------ the basics */
+
+  page({
+    id: 'dna', section: 'basics', plain: 'DNA', lab: 'DNA', unlockedIn: 1,
+    summary: 'The long strip of instructions inside every cell.',
+    body: [
+      'DNA stores instructions as a code written in four letters: A, C, G and T. A cell ' +
+      'reads short stretches of it and uses them to build the things it needs.',
+      'Biologists can write their own stretch of DNA and put it into a cell. The cell ' +
+      'reads the new DNA just as it reads its own. That is what you are doing here.',
+    ],
+    inSplice: [
+      'You never type letters. Each block stands for a real, well known piece of DNA, and ' +
+      'you snap the blocks together in order.',
+    ],
+    related: ['construct', 'expression'],
+  });
+
+  page({
+    id: 'construct', section: 'basics', plain: 'Your construct', lab: 'Construct', unlockedIn: 1,
+    summary: 'The row of blocks you build, read from left to right.',
+    body: [
+      'A construct is a piece of DNA designed for a job, made of parts placed one after ' +
+      'another. The order matters, because the cell reads DNA in one direction only.',
+      'A block in the wrong place is not merely wasted. A gene with nothing to start its ' +
+      'reading is never made, and a gene sitting after a stopper is never reached.',
+    ],
+    inSplice: [
+      'The construct is read left to right. Click a gap to choose where the next block ' +
+      'goes, use the arrow keys to move a block, and press Fix order to have the blocks ' +
+      'sorted into a working order when that is possible.',
+    ],
+    related: ['dna', 'units', 'promoter'],
+  });
+
+  page({
+    id: 'expression', section: 'basics', plain: 'From DNA to protein', lab: 'Gene expression',
+    unlockedIn: 1,
+    summary: 'How a cell turns a gene into a working protein, in two steps.',
+    body: [
+      'Step one, transcription. A machine called RNA polymerase lands on a starter and ' +
+      'crawls along the DNA, making a working copy called messenger RNA, or mRNA.',
+      'Step two, translation. Ribosomes land on the mRNA at a Start here block and read ' +
+      'it, joining building blocks into a protein. The protein is what does the job: it ' +
+      'glows, or it blocks, or it switches something on.',
+      'Copies do not last. mRNA is broken down within minutes, and protein is shared out ' +
+      'between daughter cells every time the cell divides, so a cell keeps a protein only ' +
+      'while it keeps making it.',
+    ],
+    inSplice: [
+      'Press Run and watch the cutaway: the polymerase crawls along the DNA, mRNA peels ' +
+      'off, ribosomes ride the mRNA, and protein gathers above.',
+      'In the model mRNA breaks down at ' + CONSTANTS.kdm + ' per minute and protein is ' +
+      'lost at ' + CONSTANTS.kdp + ' per minute, which is a cell dividing every 30 ' +
+      'minutes. A run lasts ' + CONSTANTS.tEnd + ' minutes, long enough to settle close ' +
+      'to a steady level.',
+    ],
+    related: ['promoter', 'rbs', 'gene', 'au'],
+  });
+
+  page({
+    id: 'units', section: 'basics', plain: 'A stretch', lab: 'Transcription unit', unlockedIn: 1,
+    summary: 'Everything from a starter to the next stopper is copied as one piece.',
+    body: [
+      'The polymerase starts at a starter and keeps going until a stopper halts it. ' +
+      'Everything in between is copied into one mRNA. Biologists call that run of DNA a ' +
+      'transcription unit. Here it is a stretch.',
+      'One stretch can carry several genes, each with its own Start here block in front ' +
+      'of it. They are all copied together, so one starter drives the lot.',
+      'A block before the very first starter belongs to no stretch at all, and nothing is ' +
+      'made from it.',
+    ],
+    inSplice: [
+      'Run the circuit and the cutaway draws one mRNA per stretch. A block that belongs ' +
+      'to no stretch is drawn greyed out, because it does nothing.',
+      'Two stretches let you do two unrelated jobs in one cell: glow with one, and make a ' +
+      'blocker with the other.',
+    ],
+    related: ['construct', 'promoter', 'terminator', 'readthrough'],
+  });
+
+  page({
+    id: 'au', section: 'basics', plain: 'Arbitrary units and on or off', lab: 'AU and thresholds',
+    unlockedIn: 1,
+    summary: 'Amounts are in AU, and a protein reads as on above ' + CONSTANTS.onAbove +
+      ' AU and off below ' + CONSTANTS.offBelow + ' AU.',
+    body: [
+      'Measuring the exact number of protein molecules in a cell is hard, so results are ' +
+      'often reported on a scale of their own, against a reference. That is what an ' +
+      'arbitrary unit, AU, is: a number that is meaningful compared with other numbers on ' +
+      'the same scale.',
+      'A real cell has no sharp line between on and off either. A level counts as on or ' +
+      'off only once it is clearly above or below what the instrument can tell apart.',
+    ],
+    inSplice: [
+      'Every amount in Splice is in AU. A protein reads as on above ' + CONSTANTS.onAbove +
+      ' AU and off below ' + CONSTANTS.offBelow + ' AU. In between it is neither, which is ' +
+      'a real answer and not a bug: a switch that lands there is leaky.',
+      'For scale, the strongest always-on starter with the strongest Start here block ' +
+      'settles near ' + FULL + ' AU.',
+      'The parameters are internally consistent but not yet traced to published ' +
+      'measurements. The README says so plainly.',
+    ],
+    related: ['expression', 'strength', 'band'],
+  });
+
+  /* -------------------------------------------------- the four kinds of block */
+
+  page({
+    id: 'promoter', section: 'types', plain: 'Starters', lab: 'Promoters', unlockedIn: 1,
+    summary: 'Where the polymerase lands and starts reading. Nothing happens without one.',
+    body: [
+      'A promoter is a short piece of DNA that RNA polymerase recognises and sits down on. ' +
+      'It decides two things: where reading begins, and how often it begins.',
+      'Some promoters are always on, at a fixed pace. Others are controlled, so a blocker ' +
+      'or a signal decides whether reading happens at all. That is where circuits come ' +
+      'from: a promoter you can control is a promoter you can switch.',
+    ],
+    inSplice: [
+      'Every starter carries Pmax, how fast it reads when nothing holds it back, and a ' +
+      'regulation rule. Activity is Pmax times regulation, and regulation is 1 for an ' +
+      'always-on starter.',
+      'With no starter in the construct you get an error, because the polymerase has ' +
+      'nowhere to begin.',
+    ],
+    related: ['units', 'repressor', 'activator', 'strength'],
+  });
+
+  page({
+    id: 'rbs', section: 'types', plain: 'Start here blocks', lab: 'Ribosome entry sites',
+    unlockedIn: 1,
+    summary: 'A landing pad on the mRNA. A gene with no Start here block is never built.',
+    body: [
+      'A ribosome entry site, usually shortened to RBS, is a short piece of the mRNA that ' +
+      'ribosomes recognise and grip. It is the handle by which translation begins.',
+      'How well it grips varies a great deal. A strong one is read by many ribosomes at ' +
+      'once, a weak one only now and then, from the very same mRNA. That is the cheapest ' +
+      'dial in the whole toolkit: change the landing pad, keep everything else, and get ' +
+      'ten times less protein.',
+    ],
+    inSplice: [
+      'Each gene needs its own Start here block directly in front of it. Two genes cannot ' +
+      'share one, and a Start here block with no gene after it does nothing.',
+      'Strength is relative to B0034, which is 1.0. Protein made per mRNA per minute is ' +
+      CONSTANTS.ktl + ' times that strength.',
+    ],
+    related: ['gene', 'expression', 'strength', 'burden'],
+  });
+
+  page({
+    id: 'gene', section: 'types', plain: 'Recipes', lab: 'Coding sequences', unlockedIn: 1,
+    summary: 'The stretch of DNA that says which protein to build.',
+    body: [
+      'A coding sequence, or CDS, is the part of the DNA that spells out a protein. The ' +
+      'ribosome reads it three letters at a time, and each triplet names one building ' +
+      'block, until it reaches a stop.',
+      'The protein is the point of all of it. Some proteins glow, which makes them easy to ' +
+      'measure. Some sit on promoters and hold them shut. Some do chemistry.',
+    ],
+    inSplice: [
+      'A gene adds a protein the simulation tracks. Two copies of the same gene feed the ' +
+      'same pool, so their output adds up rather than being counted twice, and the ' +
+      'interface warns you about the duplicate.',
+    ],
+    related: ['rbs', 'reporter', 'repressor', 'expression'],
+  });
+
+  page({
+    id: 'terminator', section: 'types', plain: 'Stoppers', lab: 'Terminators', unlockedIn: 1,
+    summary: 'Where the polymerase lets go, so one stretch does not run into the next.',
+    body: [
+      'A terminator is a shape in the RNA that makes the polymerase fall off the DNA. ' +
+      'Without one, the polymerase carries on into whatever follows and copies that too.',
+      'That is why a stopper is not optional tidiness. It is what keeps two stretches ' +
+      'independent, so a change to one does not quietly change the other.',
+    ],
+    inSplice: [
+      'A stopper ends the stretch. Leave it out and you get a warning rather than an ' +
+      'error, because the circuit still runs: it is just no longer tidy.',
+      'No stopper is perfect. Each carries a readthrough figure, the fraction of ' +
+      'polymerases that get past it.',
+    ],
+    related: ['readthrough', 'units', 'promoter'],
+  });
+
+  /* ------------------------------------------- switching things on and off */
+
+  page({
+    id: 'readthrough', section: 'control', plain: 'Leaky stoppers', lab: 'Readthrough',
+    unlockedIn: 1,
+    summary: 'The fraction of polymerases that slip past a stopper and keep reading.',
+    body: [
+      'Stoppers work by chance, not by rule. A strong one stops almost everything, a weak ' +
+      'one lets a noticeable fraction through. Those polymerases carry on into the next ' +
+      'stretch and express it a little, whether you wanted that or not.',
+      'Readthrough is one of the reasons a circuit that works on paper misbehaves in a ' +
+      'cell: a gene you thought was off is quietly being read from upstream.',
+    ],
+    inSplice: [
+      'Each stopper carries a readthrough fraction. B0015, the strong one, lets ' +
+      Math.round(0.02 * 100) + ' per cent through; the weak B0010 lets about 15 per cent ' +
+      'through. The figures live in js/parts.js, so the numbers here and in the model are ' +
+      'the same numbers.',
+      'The practical upshot: if something downstream glows faintly when it should be dark, ' +
+      'look at the stopper in front of it.',
+    ],
+    related: ['terminator', 'units', 'band'],
+  });
+
+  page({
+    id: 'repressor', section: 'control', plain: 'Blockers', lab: 'Repressors', unlockedIn: 2,
+    summary: 'A protein that sits on a promoter and holds it shut.',
+    body: [
+      'A repressor is a protein that recognises a particular promoter and binds to it, ' +
+      'getting in the way of the polymerase. While it sits there, the promoter is shut.',
+      'This is how a cell says no. It is also how you build a switch, because a repressor ' +
+      'can be pulled off again by the right chemical.',
+      'Because a repressor is itself a protein, it has to be made by a gene. So a blocker ' +
+      'can be supplied by the cell you work in, or built by your own circuit.',
+    ],
+    inSplice: [
+      'A repressed starter carries the blocker it responds to, a threshold K, and a ' +
+      'steepness n. Regulation is 1 / (1 + (R / K) ^ n), where R is how much blocker is ' +
+      'about, host supply and your own circuit added together.',
+      'That coupling is live: a circuit that makes its own blocker shuts its own starter ' +
+      'while it runs, which is exactly what lesson five is about.',
+    ],
+    related: ['inducer', 'inverter', 'chassis', 'promoter'],
+  });
+
+  page({
+    id: 'inducer', section: 'control', plain: 'Chemicals that open a switch', lab: 'Inducers',
+    unlockedIn: 2,
+    summary: 'A small molecule that pulls a blocker off its promoter.',
+    body: [
+      'An inducer is a small chemical that binds the blocker protein and changes its ' +
+      'shape, so it can no longer hold the promoter. Add the chemical and the promoter ' +
+      'opens; wash it out and the blocker goes back on.',
+      'Because the chemical comes from outside the cell, it is a handle you hold: the cell ' +
+      'does one thing until you decide otherwise.',
+    ],
+    inSplice: [
+      'Each chemical carries Ki, the amount that takes away a useful share of the blocker. ' +
+      'Free blocker is R / (1 + (I / Ki) ^ ' + CONSTANTS.inducerHill + '), where I is how ' +
+      'much chemical you added.',
+      'Set a chemical before you press Run. The run remembers what was in it, which is how ' +
+      'a lesson can tell that one unchanged construct was dark one way and lit the other.',
+    ],
+    related: ['repressor', 'dose', 'activator'],
+  });
+
+  page({
+    id: 'activator', section: 'control', plain: 'Switches that need a signal', lab: 'Activators',
+    unlockedIn: 4,
+    summary: 'The other way round: the promoter stays shut until a signal arrives.',
+    body: [
+      'Some promoters are not blocked but simply inactive. They need a helper protein, an ' +
+      'activator, which only works once it has bound its signal, often a sugar. No signal, ' +
+      'no reading.',
+      'A blocked promoter and an activated one both give you a switch, but they fail in ' +
+      'opposite directions. A blocked one leaks when the blocker runs short. An activated ' +
+      'one is dark by default, which is safer when something should start off.',
+    ],
+    inSplice: [
+      'Regulation of an activated starter is (S / Ks) ^ n / (1 + (S / Ks) ^ n), where S is ' +
+      'the signal you added. The cell already makes the helper protein AraC, so the sugar ' +
+      'switch needs no extra part from you.',
+    ],
+    related: ['repressor', 'inducer', 'dose'],
+  });
+
+  page({
+    id: 'dose', section: 'control', plain: 'How much you add', lab: 'Dose response', unlockedIn: 2,
+    summary: 'A switch is not just on or off. How much chemical you add sets how far it opens.',
+    body: [
+      'Add a little inducer and a promoter opens a little. Add plenty and it opens nearly ' +
+      'all the way. Plot output against dose and you get an S-shaped curve: flat at the ' +
+      'bottom, steep through the middle, flat again once the promoter is as open as it can ' +
+      'be.',
+      'Two numbers describe that curve. The threshold says where the steep part sits, and ' +
+      'the steepness says how sharp the change is. A steep switch behaves like a toggle; a ' +
+      'shallow one behaves like a dial.',
+    ],
+    inSplice: [
+      'The chemical buttons add a sensible full dose. Open Fine control to set any amount ' +
+      'with the sliders, run the same construct at several doses, and watch the final ' +
+      'level climb.',
+      'The steepness n is 2 everywhere in Splice, which is steep enough to feel like a ' +
+      'switch and shallow enough that a middling dose lands between on and off.',
+    ],
+    related: ['inducer', 'activator', 'band'],
+  });
+
+  page({
+    id: 'band', section: 'control', plain: 'Hitting a band', lab: 'Target bands', unlockedIn: 1,
+    summary: 'Sometimes the job is not as much as possible but a particular amount.',
+    body: [
+      'More is not always better. Too much of a protein poisons a cell, wastes its ' +
+      'resources, or swamps the next step of a circuit. Real design briefs usually ask for ' +
+      'an amount within a range, not a maximum.',
+      'Hitting a range means tuning rather than piling on: a weaker starter, a weaker ' +
+      'landing pad, a smaller dose, or a leakier stopper feeding a little through.',
+    ],
+    inSplice: [
+      'An objective that names a range wants the final level between its two figures. ' +
+      'Change one block at a time and run again. Starters and Start here blocks come in ' +
+      'strong, medium and weak, which between them cover a wide span.',
+    ],
+    related: ['strength', 'dose', 'au'],
+  });
+
+  page({
+    id: 'inverter', section: 'control', plain: 'Making a NOT gate', lab: 'Inverters', unlockedIn: 5,
+    summary: 'Drive a blocker with one signal and you have flipped the answer.',
+    body: [
+      'Put a blocker gene under one promoter, and put the thing you care about under the ' +
+      'promoter that blocker shuts. Now a signal that makes plenty of blocker turns the ' +
+      'output off, and no signal leaves it on. Input high, output low: that is a NOT gate.',
+      'Inverters matter because once you can invert, you can combine. Nearly every larger ' +
+      'genetic circuit is built from a handful of inverters wired together.',
+    ],
+    inSplice: [
+      'Build it as two stretches: one that makes the blocker, one that the blocker shuts. ' +
+      'How much blocker you make is the whole game. Too much and the chemical cannot pull ' +
+      'enough off, so drive the blocker gene with weak parts and keep the strong ones for ' +
+      'the output.',
+    ],
+    related: ['repressor', 'inducer', 'units', 'burden'],
+  });
+
+  /* ---------------------------------------------------------------- the cell */
+
+  page({
+    id: 'chassis', section: 'cell', plain: 'The cell you build in', lab: 'The chassis',
+    unlockedIn: 1,
+    summary: 'Your circuit runs inside a living cell that already has plans of its own.',
+    body: [
+      'The host cell, or chassis, is not an empty box. It grows, divides, and already ' +
+      'makes thousands of proteins, some of which your circuit will meet. Which host you ' +
+      'pick changes what your construct does, without a single block changing.',
+      'In particular, a blocker the host already makes will shut your promoter from the ' +
+      'moment you put it in, and a blocker the host does not make leaves that promoter ' +
+      'wide open.',
+    ],
+    inSplice: [
+      HOST.name + '. ' + HOST.notes.join(' '),
+      'That is why the aTc switch glows on its own until you make TetR yourself, and why ' +
+      'the IPTG switch starts shut. Both are stated in the cell panel rather than hidden.',
+    ],
+    related: ['repressor', 'burden', 'inverter'],
+  });
+
+  page({
+    id: 'burden', section: 'cell', plain: 'Load on the cell', lab: 'Metabolic burden',
+    unlockedIn: 1,
+    summary: 'Making protein costs the cell. Ask for too much and it grows badly.',
+    body: [
+      'A cell has a fixed supply of ribosomes, building blocks and energy. Anything your ' +
+      'circuit uses is taken from the cell. Push hard enough and it grows slowly, loses ' +
+      'the construct, or mutates it to stop the drain.',
+      'This is the limit experienced designers respect first. A circuit that works in a ' +
+      'sick cell is not a working circuit.',
+    ],
+    inSplice: [
+      'Load is the sum over genes of the starter strength times the landing pad strength. ' +
+      'Above ' + CONSTANTS.burdenLimit + ' you get a warning that a real cell would grow ' +
+      'slowly.',
+      'If you are over, ask whether every gene truly needs the strong parts. A blocker ' +
+      'rarely does.',
+    ],
+    related: ['rbs', 'strength', 'chassis'],
+  });
+
+  page({
+    id: 'reporter', section: 'cell', plain: 'Glowing proteins', lab: 'Reporters', unlockedIn: 1,
+    summary: 'A protein you can see, standing in for the one you care about.',
+    body: [
+      'Most proteins give away nothing about how much of them there is. A reporter does: ' +
+      'green fluorescent protein glows green under blue light, and the brightness tracks ' +
+      'how much is there.',
+      'So reporters are measuring instruments. Put one where the protein you care about ' +
+      'would go, and the glow tells you whether your promoter, your landing pad, or your ' +
+      'switch is doing what you hoped.',
+    ],
+    inSplice: [
+      'Green glow and Red glow are reporters, so the cell panel colours itself with them ' +
+      'and the objectives are written in AU of reporter. Blockers are not reporters: you ' +
+      'see their effect rather than the protein itself.',
+    ],
+    related: ['gene', 'au', 'expression'],
+  });
+
+  page({
+    id: 'strength', section: 'cell', plain: 'Strong, medium and weak', lab: 'Tuning by part choice',
+    unlockedIn: 1,
+    summary: 'Two dials set how much protein you get: the starter and the landing pad.',
+    body: [
+      'Output is roughly the starter strength multiplied by the landing pad strength. The ' +
+      'starter sets how many copies of mRNA exist; the landing pad sets how much protein ' +
+      'comes off each copy.',
+      'Because they multiply, a weak starter with a strong pad can land in the same place ' +
+      'as a strong starter with a weak pad, but they are not the same circuit: the first ' +
+      'makes fewer mRNA copies, so it is cheaper for the cell and quieter.',
+    ],
+    inSplice: [
+      'Starters run from ' + 0.06 + ' to ' + 1.2 + ' times full speed and landing pads ' +
+      'from 0.07 to 1.00, so the two together span more than two hundredfold. The ' +
+      'strongest pair settles near ' + FULL + ' AU.',
+      'Change one block, run, and compare. That habit of changing one thing at a time is ' +
+      'the whole method.',
+    ],
+    related: ['promoter', 'rbs', 'burden', 'band'],
+  });
+
+  /* -------------------------------------------- pages built from the parts data
+
+   One page per part and per chemical, so the figures on the page are the figures the
+   model uses. A part added to js/parts.js gets a page with no further work.
+  */
+
+  function promoterHow(part) {
+    const r = part.regulation;
+    if (r.kind === 'constitutive') {
+      return 'Always on. Nothing regulates it, so it reads at ' + part.pmax +
+        ' times full speed whatever else is happening.';
+    }
+    if (r.kind === 'repressed') {
+      return 'Held shut by the ' + r.blocker + ' blocker. Regulation is 1 / (1 + (R / ' +
+        r.K + ') ^ ' + r.n + '), where R is how much ' + r.blocker + ' is about. Full ' +
+        'speed is ' + part.pmax + '.';
+    }
+    return 'Switched on by ' + (INDUCERS[r.inducer] ? INDUCERS[r.inducer].lab : r.inducer) +
+      '. Regulation is (S / ' + r.Ks + ') ^ ' + r.n + ' / (1 + (S / ' + r.Ks + ') ^ ' +
+      r.n + '). Full speed is ' + part.pmax + '.';
+  }
+
+  function partPage(part) {
+    const body = [part.desc];
+    const inSplice = [];
+    const related = [];
+
+    if (part.type === 'promoter') {
+      body.push(promoterHow(part));
+      inSplice.push('On its own with the strong B0034 landing pad and nothing holding it ' +
+        'back, this starter settles near ' + Math.round(steadyProtein(part.pmax, 1)) +
+        ' AU of protein.');
+      related.push('promoter');
+      if (part.regulation.kind === 'repressed') related.push('repressor', 'inducer');
+      if (part.regulation.kind === 'activated') related.push('activator');
+      related.push('strength');
+    } else if (part.type === 'rbs') {
+      body.push('Strength ' + part.strength.toFixed(2) + ', measured against B0034 at ' +
+        '1.00. Protein made per mRNA per minute is ' + CONSTANTS.ktl + ' times that.');
+      inSplice.push('Behind the strong always-on starter J23119 this landing pad settles ' +
+        'near ' + Math.round(steadyProtein(1, part.strength)) + ' AU.');
+      related.push('rbs', 'strength', 'burden');
+    } else if (part.type === 'cds') {
+      body.push(part.reporter
+        ? 'A reporter, so you can see how much of it there is. The cell panel colours ' +
+          'itself with it and objectives are written in AU of it.'
+        : 'Not a reporter. You see what it does rather than the protein itself: it shuts ' +
+          'every starter that answers to ' + part.blocks + '.');
+      inSplice.push('Tracked in the simulation as ' + part.protein + '. Two copies of ' +
+        'this gene feed the same pool, so their output adds up.');
+      related.push('gene', part.reporter ? 'reporter' : 'repressor', 'rbs');
+    } else if (part.type === 'terminator') {
+      body.push('Readthrough ' + part.readthrough + ', so about ' +
+        Math.round(part.readthrough * 100) + ' per cent of polymerases carry on past it ' +
+        'into whatever follows.');
+      inSplice.push(part.readthrough <= 0.05
+        ? 'Tight enough to treat as a clean break between two stretches.'
+        : 'Leaky on purpose. Use it when you want a little expression to carry through, ' +
+          'and avoid it when the next stretch must be properly dark.');
+      related.push('terminator', 'readthrough', 'units');
+    }
+
+    return {
+      id: part.id,
+      section: part.type,
+      plain: part.plain,
+      lab: part.lab,
+      unlockedIn: part.unlockedIn,
+      kind: 'part',
+      partType: part.type,
+      summary: part.desc,
+      body: body,
+      inSplice: inSplice,
+      related: related,
+    };
+  }
+
+  function chemicalPage(chem) {
+    const body = [chem.desc];
+    const related = ['dose'];
+    if (chem.kind === 'derepressor') {
+      body.push('It works by binding the ' + chem.blocker + ' blocker and changing its ' +
+        'shape, so the blocker lets go of the DNA. Ki is ' + chem.Ki + ' ' + chem.unit +
+        ': free blocker is R / (1 + (I / ' + chem.Ki + ') ^ ' + CONSTANTS.inducerHill +
+        ').');
+      related.push('inducer', 'repressor');
+    } else {
+      body.push('It acts as a signal that switches its promoter on, working through the ' +
+        'helper protein the cell already makes. How far it opens the promoter is set on ' +
+        'the promoter itself rather than here.');
+      related.push('activator');
+    }
+    return {
+      id: chem.id,
+      section: 'chemicals',
+      plain: chem.plain,
+      lab: chem.lab,
+      unlockedIn: chem.unlockedIn,
+      kind: 'chemical',
+      summary: chem.desc,
+      body: body,
+      inSplice: [
+        'Measured in ' + chem.unit + '. The button adds ' + chem.onValue + ' ' +
+        chem.unit + '; Fine control goes from 0 to ' + chem.max + ' in steps of ' +
+        chem.step + '.',
+      ],
+      related: related,
+    };
+  }
+
+  /* ------------------------------------------------------------------- the book */
+
+  const PAGES = Object.freeze(
+    CONCEPTS.map(function (p) {
+      return Object.freeze(Object.assign({ kind: 'concept' }, p));
+    })
+      .concat(PARTS.filter(function (p) {
+        /* Collectable parts have no lesson to unlock a page by; the parts album is their page. */
+        return p.shown !== false && !p.collectable;
+      }).map(function (p) {
+        return Object.freeze(partPage(p));
+      }))
+      .concat(Object.keys(INDUCERS).map(function (id) {
+        return Object.freeze(chemicalPage(INDUCERS[id]));
+      }))
+  );
+
+  const byId = Object.freeze(PAGES.reduce(function (acc, p) {
+    acc[p.id] = p;
+    return acc;
+  }, Object.create(null)));
+
+  /*
+   * Other names for a page, so a caller can link by the word it happens to use.
+   * Splice.openLabBook('cds') and ('gene') reach the same page.
+   */
+  const ALIASES = Object.freeze({
+    cds: 'gene',
+    gene_expression: 'expression',
+    promoters: 'promoter',
+    rbs_site: 'rbs',
+    ribosome: 'rbs',
+    stretch: 'units',
+    'transcription-unit': 'units',
+    terminators: 'terminator',
+    repressors: 'repressor',
+    blocker: 'repressor',
+    inducers: 'inducer',
+    activators: 'activator',
+    reporters: 'reporter',
+    host: 'chassis',
+    load: 'burden',
+    thresholds: 'au',
+    not: 'inverter',
+  });
+
+  function getPage(id) {
+    if (!id) return null;
+    return byId[id] || byId[ALIASES[id]] || null;
+  }
+
+  /* Pages in contents order: by section, and within a section by unlock order. */
+  function pagesInOrder() {
+    const out = [];
+    for (const section of SECTIONS) {
+      const group = PAGES.filter(function (p) { return p.section === section.id; });
+      for (const p of group) out.push(p);
+    }
+    /* A page in no listed section would otherwise vanish, so sweep up the rest. */
+    for (const p of PAGES) if (out.indexOf(p) === -1) out.push(p);
+    return out;
+  }
+
+  /* The contents, section by section, with each page marked unlocked or not. */
+  function contents(lessonId) {
+    const reached = typeof lessonId === 'number' ? lessonId : 1;
+    return SECTIONS.map(function (section) {
+      const pages = pagesInOrder()
+        .filter(function (p) { return p.section === section.id; })
+        .map(function (p) {
+          return { page: p, unlocked: p.unlockedIn <= reached };
+        });
+      return {
+        id: section.id,
+        title: section.title,
+        pages: pages,
+        unlockedCount: pages.filter(function (e) { return e.unlocked; }).length,
+      };
+    }).filter(function (section) { return section.pages.length > 0; });
+  }
+
+  function isUnlocked(id, lessonId) {
+    const page = getPage(id);
+    if (!page) return false;
+    return page.unlockedIn <= (typeof lessonId === 'number' ? lessonId : 1);
+  }
+
+  /* Pages unlocked by reaching exactly this lesson, for the "new pages" note. */
+  function newAt(lessonId) {
+    return PAGES.filter(function (p) { return p.unlockedIn === lessonId; });
+  }
+
+  function counts(lessonId) {
+    const reached = typeof lessonId === 'number' ? lessonId : 1;
+    return {
+      total: PAGES.length,
+      unlocked: PAGES.filter(function (p) { return p.unlockedIn <= reached; }).length,
+    };
+  }
+
+  function title(page, naming) {
+    if (!page) return '';
+    return naming === 'lab' ? page.lab : page.plain;
+  }
+
+  function otherTitle(page, naming) {
+    if (!page) return '';
+    const other = naming === 'lab' ? page.plain : page.lab;
+    return other === title(page, naming) ? '' : other;
+  }
+
+  return {
+    SECTIONS: SECTIONS,
+    PAGES: PAGES,
+    ALIASES: ALIASES,
+    getPage: getPage,
+    pagesInOrder: pagesInOrder,
+    contents: contents,
+    isUnlocked: isUnlocked,
+    newAt: newAt,
+    counts: counts,
+    title: title,
+    otherTitle: otherTitle,
+  };
+});

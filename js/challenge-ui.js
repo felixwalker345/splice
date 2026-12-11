@@ -53,6 +53,10 @@
     return globalThis.performance ? globalThis.performance.now() : Date.now();
   }
 
+  function reducedMotion() {
+    return !!(globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
   function scored(level) {
     return !!level && level.id !== SANDBOX_ID;
   }
@@ -248,6 +252,11 @@
     bannerTimers.push(globalThis.setTimeout(function () {
       banner.classList.add('is-live');
       el['cell-panel'].classList.add('is-chaos');
+      /* A jolt as it strikes, and a 'splice:fx' event so sound can join in. */
+      if (ns.pixel && typeof ns.pixel.shake === 'function' && !reducedMotion()) {
+        ns.pixel.shake(document.getElementById('app'), 2);
+      }
+      document.dispatchEvent(new CustomEvent('splice:fx', { detail: { kind: 'chaos', event: event.id } }));
     }, at));
     bannerTimers.push(globalThis.setTimeout(function () {
       banner.classList.remove('is-live');
