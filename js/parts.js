@@ -88,7 +88,8 @@
    *               and transcribe whatever stretch comes next
    *
    * unlockedIn names the lesson that grants the part. shown false keeps a part in the
-   * model but out of the interface for this pass.
+   * model but out of the interface for this pass. collectable true marks a part that
+   * comes from the parts album rather than from a lesson.
    */
   const PARTS = Object.freeze([
     {
@@ -178,6 +179,47 @@
       id: 'B0010', type: 'terminator', plain: 'Stop here, weak', lab: 'B0010',
       desc: 'Stops most of the reading, but about one reading in seven gets past.',
       readthrough: 0.15, unlockedIn: 5, shown: true,
+    },
+
+    /*
+     * Collectable parts. No lesson grants these: each one drops into the parts album
+     * from a three-star clear or from surviving every chaos event, and from then on it
+     * sits in the palette like any other part. collectable true marks them, unlockedIn
+     * null says no lesson owns them, and rarity is flavour for the album.
+     */
+    {
+      id: 'YFP', type: 'cds', plain: 'Yellow glow', lab: 'YFP',
+      desc: 'The recipe for a protein that glows yellow.',
+      protein: 'YFP', colour: 'yellow', reporter: true,
+      unlockedIn: null, shown: true, collectable: true, rarity: 'rare',
+    },
+    {
+      id: 'CFP', type: 'cds', plain: 'Cyan glow', lab: 'CFP',
+      desc: 'The recipe for a protein that glows cyan.',
+      protein: 'CFP', colour: 'cyan', reporter: true,
+      unlockedIn: null, shown: true, collectable: true, rarity: 'rare',
+    },
+    {
+      id: 'J23104', type: 'promoter', plain: 'Always-on, fairly strong', lab: 'J23104',
+      desc: 'Reads the DNA after it all the time, at about three quarters speed.',
+      pmax: 0.72, regulation: { kind: 'constitutive' },
+      unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
+    },
+    {
+      id: 'J23105', type: 'promoter', plain: 'Always-on, gentle', lab: 'J23105',
+      desc: 'Reads the DNA after it all the time, at about a quarter speed.',
+      pmax: 0.24, regulation: { kind: 'constitutive' },
+      unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
+    },
+    {
+      id: 'B0030', type: 'rbs', plain: 'Start here, fairly strong', lab: 'B0030',
+      desc: 'A landing pad that pulls in ribosomes fairly well.',
+      strength: 0.60, unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
+    },
+    {
+      id: 'B0012', type: 'terminator', plain: 'Stop here, compact', lab: 'B0012',
+      desc: 'A short stopper that halts nearly all of the reading.',
+      readthrough: 0.05, unlockedIn: null, shown: true, collectable: true, rarity: 'rare',
     },
   ]);
 

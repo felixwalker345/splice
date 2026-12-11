@@ -423,13 +423,59 @@
   }
 
   /*
+   * Events: timed changes to the cell part way through a run, used by chaos mode.
+   *
+   * Each event is { from, to, scale, add }, in simulated minutes. scale multiplies the
+   * named rate constants (kdm, kdp, ktl) and every promoter's output (pmax) while the
+   * event is live; add raises the named chemicals by the given amounts. Events that
+   * overlap combine: scales multiply and additions sum. Outside every event nothing
+   * changes, so a run with no events is exactly the run it always was.
+   */
+  const NO_CHANGE = Object.freeze({ kdm: 1, kdp: 1, ktl: 1, pmax: 1, add: null });
+
+  function conditionsAt(events, t) {
+    if (!events || !events.length) return NO_CHANGE;
+    let out = null;
+    for (const ev of events) {
+      if (!(t >= ev.from && t < ev.to)) continue;
+      if (!out) out = { kdm: 1, kdp: 1, ktl: 1, pmax: 1, add: null };
+      const scale = ev.scale || {};
+      for (const key of ['kdm', 'kdp', 'ktl', 'pmax']) {
+        if (typeof scale[key] === 'number') out[key] *= scale[key];
+      }
+      if (ev.add) {
+        out.add = out.add || Object.create(null);
+        for (const id of Object.keys(ev.add)) out.add[id] = (out.add[id] || 0) + ev.add[id];
+      }
+    }
+    return out || NO_CHANGE;
+  }
+
+  /* The chemicals in the cell at one moment: the ones added before the run, plus any an
+     event pours in. */
+  function chemicalsWith(chemicals, add) {
+    if (!add) return chemicals;
+    const out = Object.assign({}, chemicals);
+    for (const id of Object.keys(add)) out[id] = (out[id] || 0) + add[id];
+    return out;
+  }
+
+  /*
    * The right hand side of the system.
    *
    *   dm/dt = A - kdm * m            one per gene, A summed over the units that
    *                                  drive it, each discounted by the stoppers between
    *   dp/dt = ktl * rbs * m - kdp * p   summed over every gene making that protein
+   *
+   * cond carries the event scaling live at this moment; NO_CHANGE leaves the
+   * equations as written.
    */
-  function derivatives(state, plan, chemicals) {
+  function derivatives(state, plan, chemicals, cond) {
+    const c = cond || NO_CHANGE;
+    const kdm = CONSTANTS.kdm * c.kdm;
+    const kdp = CONSTANTS.kdp * c.kdp;
+    const ktl = CONSTANTS.ktl * c.ktl;
+    const chem = chemicalsWith(chemicals, c.add);
     const { genes, species } = plan;
     const n = genes.length;
     const proteins = Object.create(null);
@@ -439,35 +485,38 @@
     const levels = blockerLevels(proteins);
 
     const unitActivity = plan.units.map(function (unit) {
-      return activity(unit.promoter, chemicals, levels);
+      return c.pmax * activity(unit.promoter, chem, levels);
     });
 
     const d = new Array(state.length).fill(0);
     for (let i = 0; i < n; i++) {
       const gene = genes[i];
-      d[i] = transcription(gene, unitActivity) - CONSTANTS.kdm * state[i];
+      d[i] = transcription(gene, unitActivity) - kdm * state[i];
     }
     for (let s = 0; s < species.length; s++) {
       let made = 0;
       for (let i = 0; i < n; i++) {
         if (genes[i].protein === species[s]) {
-          made += CONSTANTS.ktl * genes[i].strength * state[i];
+          made += ktl * genes[i].strength * state[i];
         }
       }
-      d[n + s] = made - CONSTANTS.kdp * state[n + s];
+      d[n + s] = made - kdp * state[n + s];
     }
     return d;
   }
 
-  /* One RK4 step. */
-  function step(state, plan, chemicals, dt) {
-    const k1 = derivatives(state, plan, chemicals);
+  /* One RK4 step from time t. Events are read at the start, middle, and end. */
+  function step(state, plan, chemicals, dt, t, events) {
+    const c0 = conditionsAt(events, t || 0);
+    const cm = conditionsAt(events, (t || 0) + dt / 2);
+    const c1 = conditionsAt(events, (t || 0) + dt);
+    const k1 = derivatives(state, plan, chemicals, c0);
     const s2 = state.map(function (v, i) { return v + (dt / 2) * k1[i]; });
-    const k2 = derivatives(s2, plan, chemicals);
+    const k2 = derivatives(s2, plan, chemicals, cm);
     const s3 = state.map(function (v, i) { return v + (dt / 2) * k2[i]; });
-    const k3 = derivatives(s3, plan, chemicals);
+    const k3 = derivatives(s3, plan, chemicals, cm);
     const s4 = state.map(function (v, i) { return v + dt * k3[i]; });
-    const k4 = derivatives(s4, plan, chemicals);
+    const k4 = derivatives(s4, plan, chemicals, c1);
     return state.map(function (v, i) {
       return v + (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
     });
@@ -475,13 +524,15 @@
 
   /*
    * Run the construct. Returns the full time course plus the final value per protein.
-   * Options: { dt, tEnd, chemicals }. Starts from an empty cell.
+   * Options: { dt, tEnd, chemicals, events }. Starts from an empty cell. events is a
+   * list of timed changes, see conditionsAt; leave it out for a calm run.
    */
   function simulate(ids, options) {
     const opts = options || {};
     const chemicals = opts.chemicals || {};
     const dt = opts.dt || CONSTANTS.dt;
     const tEnd = opts.tEnd === undefined ? CONSTANTS.tEnd : opts.tEnd;
+    const events = Array.isArray(opts.events) ? opts.events : [];
 
     const tree = parse(ids);
     const plan = layout(tree);
@@ -497,7 +548,7 @@
     for (const name of plan.species) series[name] = [0];
 
     for (let k = 0; k < steps; k++) {
-      state = step(state, plan, chemicals, dt);
+      state = step(state, plan, chemicals, dt, k * dt, events);
       time.push((k + 1) * dt);
       for (let i = 0; i < n; i++) mrna[i].push(state[i]);
       for (let s = 0; s < plan.species.length; s++) {
@@ -517,8 +568,11 @@
     const finalProteins = Object.create(null);
     for (const name of plan.species) finalProteins[name] = final[name];
     const levels = blockerLevels(finalProteins);
+    /* Promoter output in the last moment of the run, so an event still live counts. */
+    const last = conditionsAt(events, tEnd - dt / 2);
+    const lastChem = chemicalsWith(chemicals, last.add);
     const unitActivity = tree.units.map(function (unit) {
-      return activity(unit.promoter, chemicals, levels);
+      return last.pmax * activity(unit.promoter, lastChem, levels);
     });
 
     const finalMrna = plan.genes.map(function (gene, i) {
@@ -537,6 +591,7 @@
       units: tree.units,
       unitActivity: unitActivity,
       chemicals: chemicals,
+      events: events,
       dt: dt,
       tEnd: tEnd,
     };
@@ -605,5 +660,6 @@
     simulate: simulate,
     analyticSteadyState: analyticSteadyState,
     burdenOf: burdenOf,
+    conditionsAt: conditionsAt,
   };
 });

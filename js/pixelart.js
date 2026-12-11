@@ -460,7 +460,7 @@
     /* the glow breathes, a little faster and deeper while the level is still climbing */
     const fl = flicker(t, 1) * (1 + (snap.rising ? 0.14 : 0.06) * Math.sin(t * (snap.rising ? 0.011 : 0.005)));
     const frac = snap.frac || 0;
-    const repRamp = snap.reporter === 'red' ? 'red' : 'green';
+    const repRamp = RAMP_ORDER.indexOf(snap.reporter) !== -1 ? snap.reporter : 'green';
     const repK = RAMP_ORDER.indexOf(repRamp);
 
     /* the reporter: the cell fills with light, and a halo spills out of it */

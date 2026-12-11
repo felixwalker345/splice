@@ -16,13 +16,20 @@ import lessons from '../js/lessons.js';
 const { PARTS, INDUCERS, CONSTANTS } = parts;
 
 test('every shown part has a page, unlocked by the same lesson as the part', () => {
-  for (const part of PARTS.filter((p) => p.shown !== false)) {
+  /* Collectable parts come from the parts album, not a lesson, so the album is their page. */
+  for (const part of PARTS.filter((p) => p.shown !== false && !p.collectable)) {
     const page = labbook.getPage(part.id);
     assert.ok(page, 'no lab book page for ' + part.id);
     assert.equal(page.unlockedIn, part.unlockedIn);
     assert.equal(page.plain, part.plain);
     assert.equal(page.lab, part.lab);
     assert.equal(page.section, part.type);
+  }
+});
+
+test('collectable parts have no lab book page', () => {
+  for (const part of PARTS.filter((p) => p.collectable)) {
+    assert.equal(labbook.getPage(part.id), null, part.id);
   }
 });
 

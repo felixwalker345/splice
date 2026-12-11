@@ -589,7 +589,10 @@
     CONCEPTS.map(function (p) {
       return Object.freeze(Object.assign({ kind: 'concept' }, p));
     })
-      .concat(PARTS.filter(function (p) { return p.shown !== false; }).map(function (p) {
+      .concat(PARTS.filter(function (p) {
+        /* Collectable parts have no lesson to unlock a page by; the parts album is their page. */
+        return p.shown !== false && !p.collectable;
+      }).map(function (p) {
         return Object.freeze(partPage(p));
       }))
       .concat(Object.keys(INDUCERS).map(function (id) {

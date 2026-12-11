@@ -160,6 +160,19 @@
 
   /* ------------------------------------------------------- lesson control */
 
+  /*
+   * The parts on the bench for a level. The sandbox grants everything a lesson can
+   * teach; a lesson grants what it has taught. Collected parts from the album join
+   * either, and an uncollected one is never granted.
+   */
+  function unlockedFor(id) {
+    const out = id === lessons.SANDBOX.id
+      ? new Set(PARTS.filter(function (p) { return p.shown && !p.collectable; }).map(function (p) { return p.id; }))
+      : new Set(lessons.unlockedThrough(id));
+    for (const extra of extraUnlocked()) out.add(extra);
+    return out;
+  }
+
   /* Point LESSON and UNLOCKED at a lesson by id. Returns false for an unbuilt id. */
   function applyLesson(id) {
     const sandbox = id === lessons.SANDBOX.id;
@@ -167,15 +180,13 @@
     if (!lesson) return false;
     state.lessonId = id;
     LESSON = lesson;
-    /* The sandbox grants everything on the bench; a lesson grants what it has taught. */
-    UNLOCKED = sandbox
-      ? new Set(PARTS.filter(function (p) { return p.shown; }).map(function (p) { return p.id; }))
-      : new Set(lessons.unlockedThrough(id));
+    UNLOCKED = unlockedFor(id);
     CHEMS = sandbox ? new Set(Object.keys(INDUCERS)) : new Set(lessons.chemicalsThrough(id));
     /* A chemical this lesson has not granted is never left switched on. */
     for (const chem of Object.keys(state.chemicals)) {
       if (!CHEMS.has(chem)) state.chemicals[chem] = 0;
     }
+    emit('level', { level: LESSON });
     return true;
   }
 
@@ -219,21 +230,10 @@
     const next = nextLessonId();
     if (next === null || !lessonPassed(state.lessonId)) return;
     applyLesson(next);
-    state.construct = LESSON.seed.slice();
-    state.selected = null;
-    state.history = [];
-    state.failedRuns = 0; /* hints count failures on the current lesson only */
-    state.insertAt = null;
-    state.runs = [];
-    for (const chem of Object.keys(state.chemicals)) state.chemicals[chem] = 0;
-    state.lastRun = null;
-    state.lastValidation = null;
-    save();
-    renderLessonHeader();
+    resetBench();
     /* The music moves on with the player: a cadence home, then the next level's music. */
     if (!audio.cue('chapter')) audio.play('success');
     syncMusic();
-    render();
 
     /* Say what the new lesson has added to the lab book, so the pip is never a mystery. */
     const fresh = labbook.newAt(next);
@@ -247,6 +247,91 @@
       }]);
     }
   }
+
+  /* Put the bench back to the lesson's own seed, with a clean slate. */
+  function resetBench() {
+    if (state.running) stopAnimation();
+    state.construct = LESSON.seed.slice();
+    state.selected = null;
+    state.history = [];
+    state.failedRuns = 0; /* hints count failures on the current lesson only */
+    state.insertAt = null;
+    state.runs = [];
+    for (const chem of Object.keys(state.chemicals)) state.chemicals[chem] = 0;
+    state.lastRun = null;
+    state.lastValidation = null;
+    save();
+    renderLessonHeader();
+    render();
+  }
+
+  /* ================================================================= hooks
+
+   A small seam for add-on modules, such as the challenge panel in
+   js/challenge-ui.js, so they can follow the game without reaching into its state.
+
+     on('level', fn)    a level was entered, fn({ level })
+     on('run', fn)      a run finished scoring, fn({ level, construct, chemicals,
+                        result, validation, outcome, ctx }); fn may return a list of
+                        { kind, mark, text } lines to show with the run's messages
+     setSimOptions(fn)  fn({ level, construct, chemicals }) returns extra options for
+                        engine.simulate, such as chaos events, or null
+     setExtraUnlocked(fn)  fn() returns part ids to add to the palette, such as
+                        collected parts; call refreshUnlocked() when it changes
+  */
+  const listeners = Object.create(null);
+  let simOptionsHook = null;
+  let extraUnlockedHook = null;
+
+  function emit(name, payload) {
+    const out = [];
+    for (const fn of listeners[name] || []) {
+      try {
+        const lines = fn(payload);
+        if (Array.isArray(lines)) for (const line of lines) out.push(line);
+      } catch (e) {
+        /* An add-on failing must never break a run. */
+        if (globalThis.console) globalThis.console.error(e);
+      }
+    }
+    return out;
+  }
+
+  function extraUnlocked() {
+    if (!extraUnlockedHook) return [];
+    try {
+      return extraUnlockedHook() || [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function extraSimOptions(construct, chemicals) {
+    if (!simOptionsHook) return null;
+    try {
+      return simOptionsHook({ level: LESSON, construct: construct, chemicals: chemicals });
+    } catch (e) {
+      if (globalThis.console) globalThis.console.error(e);
+      return null;
+    }
+  }
+
+  globalThis.Splice.app = {
+    on: function (name, fn) {
+      (listeners[name] = listeners[name] || []).push(fn);
+    },
+    setSimOptions: function (fn) { simOptionsHook = fn; },
+    setExtraUnlocked: function (fn) { extraUnlockedHook = fn; },
+    refreshUnlocked: function () {
+      UNLOCKED = unlockedFor(state.lessonId);
+      render();
+    },
+    restartLevel: resetBench,
+    level: function () { return LESSON; },
+    isRunning: function () { return state.running; },
+    /* How long a run's animation lasts, in ms, so timed effects can line up with it. */
+    animationMs: function () { return reducedMotion() ? 0 : DURATION; },
+  };
 
   /* ---------------------------------------------------------- persistence */
 
@@ -506,7 +591,8 @@
 
     for (const type of TYPE_ORDER) {
       const group = PARTS.filter(function (p) {
-        return p.type === type && p.shown;
+        /* A collectable part shows once it is in the album, never as a padlock. */
+        return p.type === type && p.shown && (!p.collectable || UNLOCKED.has(p.id));
       });
       if (!group.length) continue;
 
@@ -1119,10 +1205,22 @@
     return blockX(index) + (GLYPH_FRAME.w * geom.scale) / 2;
   }
 
+  /* The palette colour a gene's colour token maps to. Green is the default. */
+  const GENE_COLOURS = { red: 'var(--coral)', yellow: 'var(--gold)', cyan: 'var(--cyan)' };
+  function geneColour(part) {
+    return GENE_COLOURS[part.colour] || 'var(--cds)';
+  }
+
+  /* The light ramp a gene's colour token glows with in the pixel cell view. */
+  const GENE_KINDS = { red: 'red', yellow: 'warm', cyan: 'cyan' };
+  function geneKind(part) {
+    return GENE_KINDS[part.colour] || 'green';
+  }
+
   function colourFor(part) {
     if (part.type === 'promoter') return 'var(--promoter)';
     if (part.type === 'rbs') return 'var(--rbs)';
-    if (part.type === 'cds') return part.colour === 'red' ? 'var(--coral)' : 'var(--cds)';
+    if (part.type === 'cds') return geneColour(part);
     return 'var(--terminator)';
   }
 
@@ -1281,8 +1379,8 @@
       if (reporter || !part.reporter) return;
       reporter = {
         name: part.protein,
-        kind: part.colour === 'red' ? 'red' : 'green',
-        colour: part.colour === 'red' ? 'var(--coral)' : 'var(--cds)',
+        kind: geneKind(part),
+        colour: geneColour(part),
         spawnX: blockCentre(index),
       };
     };
@@ -1644,7 +1742,10 @@
     let result = null;
     if (validation.ok && state.construct.length) {
       /* A copy of the chemicals, so changing them later does not rewrite this run. */
-      result = engine.simulate(state.construct, { chemicals: Object.assign({}, state.chemicals) });
+      const options = { chemicals: Object.assign({}, state.chemicals) };
+      const extraOptions = extraSimOptions(state.construct.slice(), Object.assign({}, state.chemicals));
+      if (extraOptions && Array.isArray(extraOptions.events)) options.events = extraOptions.events;
+      result = engine.simulate(state.construct, options);
       state.runs.push({
         construct: state.construct.slice(),
         chemicals: Object.assign({}, state.chemicals),
@@ -1722,6 +1823,17 @@
     if (outcome.gained) {
       extra.push({ kind: 'good', mark: '+', text: outcome.gained + ' XP.' });
     }
+    for (const line of emit('run', {
+      level: LESSON,
+      construct: state.construct.slice(),
+      chemicals: Object.assign({}, state.chemicals),
+      result: result,
+      validation: validation,
+      outcome: outcome,
+      ctx: objectiveContext(result, validation),
+    })) {
+      extra.push(line);
+    }
 
     if (outcome.passed) keepIfBest(outcome);
 
@@ -1758,7 +1870,7 @@
       setBaseNote(noteFor(validation, result));
       /* The payoff lands when the cell has finished filling, not before. */
       if (outcome.passed || outcome.gained) {
-        const ramp = scene && scene.reporterKind === 'red' ? 'red' : 'green';
+        const ramp = (scene && scene.reporterKind) || 'green';
         juice('success', el['cutaway-art'] ? el['cutaway-art'].getBoundingClientRect() : null, ramp,
           { passed: !!outcome.passed });
         el['cell-panel'].classList.remove('is-cheering');
