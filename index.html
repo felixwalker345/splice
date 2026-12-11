@@ -72,6 +72,15 @@
           </span>
         </div>
 
+        <div class="load">
+          <span class="load-label">Load on the cell</span>
+          <span class="load-bar" role="img" id="load-bar">
+            <span class="load-fill" id="load-fill"></span>
+            <span class="load-par" id="load-par" hidden></span>
+          </span>
+          <span class="load-text" id="load-text">0.00</span>
+        </div>
+
         <div class="messages" id="messages" role="status" aria-live="polite"></div>
       </div>
 
@@ -102,6 +111,9 @@
 
         <h3>Objectives</h3>
         <ul class="objectives" id="objectives"></ul>
+
+        <h3>Stars <span class="stars-count" id="stars-count"></span></h3>
+        <ul class="stars" id="stars"></ul>
 
         <div class="hint" id="hint" hidden>
           <p class="hint-label">Hint, free</p>
