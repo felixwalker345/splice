@@ -303,6 +303,7 @@
     if (state.insertAt !== null) state.insertAt = at + 1;
     audio.play('place');
     setConstruct(next, { focusIndex: at });
+    snapFx(at, getPart(id));
   }
 
   /* Choose a gap. Choosing the end gap goes back to adding at the end. */
@@ -325,6 +326,8 @@
   }
 
   function removeBlock(index) {
+    const gone = el.strip.querySelectorAll('.block')[index];
+    if (gone) juice('remove', gone.getBoundingClientRect(), 'stone');
     const next = engine.removeAt(state.construct, index);
     /* Keep the marker on the same gap, relative to the blocks around it. */
     if (state.insertAt !== null && state.insertAt > index) state.insertAt -= 1;
@@ -385,6 +388,7 @@
       'counter', 'cutaway', 'cutaway-note', 'chassis', 'cell-panel', 'xp-fill',
       'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'music',
       'lesson-goal', 'lesson-intro', 'lesson-number', 'mission-h', 'advance',
+      'app', 'cutaway-art',
     ];
     for (const id of ids) el[id] = document.getElementById(id);
   }
@@ -851,8 +855,8 @@
   const VIEW = { w: 900, h: 320 };
   const BACKBONE_Y = 176;
   const MRNA_Y = 230;
-  const PITCH = 58;
-  const GSCALE = 1.05;
+  const PITCH = 84;
+  const GSCALE = 1.5;
   const DURATION = 9000; /* ms of animation for the 240 simulated minutes */
   const MAX_PARTICLES = 40;
 
@@ -869,6 +873,7 @@
   const DETAIL = { cx: CELL.x + CELL.w - 26, cy: 150, r: 21 };
 
   let scene = null;
+  let cellArt = null;
   let raf = null;
   let animStart = 0;
 
@@ -920,23 +925,6 @@
     return 'var(--terminator)';
   }
 
-  /* The colour the cell fills with: the first reporter's, else a default green. The
-     wash is drawn before the reporter object is built, so it reads the tree directly. */
-  function reporterColour(validation) {
-    const units = (validation.tree && validation.tree.units) || [];
-    for (const unit of units) {
-      for (const gene of unit.genes) {
-        if (gene.cds.reporter) return gene.cds.colour === 'red' ? 'var(--coral)' : 'var(--cds)';
-      }
-    }
-    for (const unit of units) {
-      for (const block of unit.genesWithoutRbs) {
-        if (block.part.reporter) return block.part.colour === 'red' ? 'var(--coral)' : 'var(--cds)';
-      }
-    }
-    return 'var(--cds)';
-  }
-
   function buildScene(validation) {
     const svg = el.cutaway;
     const desc = svg.querySelector('desc');
@@ -950,73 +938,27 @@
     const width = VIEW.w;
     svg.setAttribute('viewBox', '0 0 ' + width + ' ' + VIEW.h);
 
-    /* --- the whole cell, on the left --- */
-    const defs = svgEl('defs', {});
-    const clip = svgEl('clipPath', { id: 'cell-clip' });
-    clip.appendChild(svgEl('rect', {
-      x: CELL.x, y: CELL.y, width: CELL.w, height: CELL.h, rx: CELL.w / 2, ry: CELL.w / 2,
-    }));
-    defs.appendChild(clip);
-    svg.appendChild(defs);
-
-    /* The colour wash that rises as protein builds up. Clipped to the capsule. */
-    const washClip = svgEl('g', { 'clip-path': 'url(#cell-clip)' });
-    const wash = svgEl('rect', {
-      x: CELL.x, y: CELL.y, width: CELL.w, height: CELL.h, opacity: '0',
-    });
-    wash.style.fill = reporterColour(validation);
-    washClip.appendChild(wash);
-    svg.appendChild(washClip);
-
-    /* The membrane. */
-    const membrane = svgEl('rect', {
-      x: CELL.x, y: CELL.y, width: CELL.w, height: CELL.h, rx: CELL.w / 2, ry: CELL.w / 2,
-      'stroke-width': '3', fill: 'none',
-    });
-    membrane.style.stroke = 'var(--paper)';
-    svg.appendChild(membrane);
-
-    /* The detail ring, and two callout lines out to the circuit frame: the right
-       panel is a zoom of this little stretch of the cell's DNA. */
-    const callout = svgEl('g', { 'stroke-width': '2', fill: 'none' });
-    callout.style.stroke = 'var(--faint)';
-    callout.appendChild(svgEl('line', { x1: DETAIL.cx + DETAIL.r * 0.7, y1: DETAIL.cy - DETAIL.r * 0.7, x2: CIRC.x0 - 10, y2: CIRC.top }));
-    callout.appendChild(svgEl('line', { x1: DETAIL.cx + DETAIL.r * 0.7, y1: DETAIL.cy + DETAIL.r * 0.7, x2: CIRC.x0 - 10, y2: CIRC.bottom }));
-    callout.appendChild(svgEl('circle', { cx: DETAIL.cx, cy: DETAIL.cy, r: DETAIL.r }));
-    /* A hint of coiled DNA inside the ring. */
-    callout.appendChild(svgEl('path', {
-      d: 'M ' + (DETAIL.cx - 12) + ' ' + DETAIL.cy + ' q 6 -9 12 0 q 6 9 12 0',
-      'stroke-width': '2',
-    }));
-    svg.appendChild(callout);
-
-    /* The circuit frame, around the detail on the right. */
-    const frame = svgEl('rect', {
-      x: CIRC.x0 - 10, y: CIRC.top, width: CIRC.x1 - CIRC.x0 + 20, height: CIRC.bottom - CIRC.top,
-      rx: 4, ry: 4, 'stroke-width': '2', fill: 'none',
-    });
-    frame.style.stroke = 'var(--faint)';
-    svg.appendChild(frame);
+    /*
+     * The cell, the detail ring, the circuit window and the DNA itself are pixel art,
+     * drawn on the canvas under this SVG by js/pixelart.js. The SVG keeps what the
+     * player reads: the captions, their own part glyphs, and the molecules.
+     */
+    const wash = null;
+    const membrane = null;
 
     /* Small captions. */
     const cap = function (x, y, text, anchor) {
       const t = svgEl('text', { x: x, y: y, 'text-anchor': anchor || 'middle' });
-      t.style.fill = 'var(--muted)';
-      t.style.font = '13px monogram, monospace';
+      t.style.fill = 'var(--sand)';
+      t.style.font = '14px "Pixelify Sans", monospace';
       t.textContent = text;
       return t;
     };
     svg.appendChild(cap(CELL.cx, CELL.y - 16, 'the cell'));
     svg.appendChild(cap(CIRC.x0 - 6, CIRC.top - 10, 'the circuit', 'start'));
 
-    /* The DNA of the circuit, a horizontal double line across the detail frame. */
-    const dna = svgEl('g', { 'stroke-width': '3', fill: 'none' });
-    dna.style.stroke = 'var(--faint)';
-    dna.appendChild(svgEl('line', { x1: CIRC.x0 - 6, y1: BACKBONE_Y, x2: CIRC.x1 + 6, y2: BACKBONE_Y }));
-    dna.appendChild(svgEl('line', { x1: CIRC.x0 - 6, y1: BACKBONE_Y + 7, x2: CIRC.x1 + 6, y2: BACKBONE_Y + 7 }));
-    svg.appendChild(dna);
-
-    /* The user's glyphs, sitting on the backbone. */
+    /* The user's glyphs, sitting on the backbone, each casting a little light. */
+    const glyphLights = [];
     state.construct.forEach(function (id, index) {
       const part = getPart(id);
       if (!part) return;
@@ -1025,9 +967,9 @@
         transform:
           'translate(' + blockX(index) + ' ' + (BACKBONE_Y - GLYPH_FRAME.backbone * geom.scale) +
           ') scale(' + geom.scale + ')',
-        'stroke-width': '3',
+        'stroke-width': '4',
         fill: 'none',
-        'stroke-linecap': 'round',
+        'stroke-linecap': 'square',
         'stroke-linejoin': 'round',
       });
       g.style.stroke = orphan.has(index) ? 'var(--faint)' : colourFor(part);
@@ -1035,6 +977,13 @@
       for (const d of spec.paths) inner.appendChild(svgEl('path', { d: d }));
       g.appendChild(inner);
       svg.appendChild(g);
+      if (!orphan.has(index)) {
+        glyphLights.push({
+          x: blockCentre(index), y: BACKBONE_Y - 18, r: 34, s: 0.32,
+          kind: part.type === 'promoter' ? 'warm' : part.type === 'rbs' ? 'cyan'
+            : part.type === 'terminator' ? 'red' : part.colour === 'red' ? 'red' : 'green',
+        });
+      }
     });
 
     const animLayer = svgEl('g', {});
@@ -1073,8 +1022,8 @@
       const line = svgEl('line', {
         x1: 0, y1: MRNA_Y, x2: 0, y2: MRNA_Y, 'stroke-width': '3',
       });
+      /* Kept for its geometry; the strand itself is drawn as pixel art. */
       line.style.stroke = 'var(--paper)';
-      animLayer.appendChild(line);
       return line;
     });
 
@@ -1131,6 +1080,7 @@
       if (reporter || !part.reporter) return;
       reporter = {
         name: part.protein,
+        kind: part.colour === 'red' ? 'red' : 'green',
         colour: part.colour === 'red' ? 'var(--coral)' : 'var(--cds)',
         spawnX: blockCentre(index),
       };
@@ -1187,7 +1137,8 @@
     scene = {
       svg: svg, width: width, units: units, mrna: mrna, polys: polys,
       riders: riders, strays: strays, particles: particles, transit: transit,
-      reporter: reporter, wash: wash, membrane: membrane,
+      reporter: reporter, wash: wash, membrane: membrane, glyphLights: glyphLights,
+      reporterKind: reporter ? reporter.kind : null,
       validation: validation, run: null,
     };
 
@@ -1200,6 +1151,7 @@
     if (!scene) return;
     const t = progress * DURATION;
     const run = scene.run;
+    const lights = scene.glyphLights.slice();
 
     /* Promoter output sets how fast the polymerase crawls. */
     scene.units.forEach(function (u, i) {
@@ -1230,6 +1182,10 @@
       }
       u.headX = headX;
       u.activeNow = activity > 0.001;
+      lights.push({
+        x: headX, y: BACKBONE_Y - 12, r: u.activeNow ? 64 : 40,
+        s: u.activeNow ? 0.9 : 0.35, kind: 'warm',
+      });
     });
 
     /* Ribosomes ride the part of the mRNA that has been made. */
@@ -1247,6 +1203,7 @@
         continue;
       }
       rider.node.setAttribute('visibility', 'visible');
+      lights.push({ x: x, y: MRNA_Y - 6, r: 24, s: 0.55, kind: 'cyan' });
       rider.node.setAttribute(
         'transform',
         'translate(' + (x - 10) + ' ' + (MRNA_Y - 18) + ') scale(1.3)'
@@ -1318,7 +1275,21 @@
       const x = tr.fromX + (DETAIL.cx - tr.fromX) * lap;
       const y = (BACKBONE_Y - 8) + (DETAIL.cy - (BACKBONE_Y - 8)) * lap;
       tr.node.setAttribute('visibility', lap < 0.92 ? 'visible' : 'hidden');
+      if (lap < 0.92) lights.push({ x: x, y: y, r: 20, s: 0.5, kind: scene.reporterKind });
       tr.node.setAttribute('transform', 'translate(' + (x - 7) + ' ' + (y - 7) + ') scale(0.9)');
+    }
+
+    /* Hand the pixel art layer what it needs to light the scene. */
+    if (cellArt) {
+      cellArt.update({
+        frac: frac,
+        reporter: scene.reporterKind,
+        units: scene.units.map(function (u) {
+          return { x0: u.x0, headX: u.headX, active: u.activeNow };
+        }),
+        lights: lights,
+        rising: progress < 1 && frac < 1,
+      });
     }
 
     /* The counter, and the panel border brightening toward the reporter colour. */
@@ -1537,9 +1508,111 @@
     else if (outcome.gained) audio.play('success');
     else audio.play('press');
 
+    if (validation.errors.length) {
+      const flagged = el.strip.querySelector('.block.is-flagged') || el.strip;
+      juice('error', flagged.getBoundingClientRect(), 'red');
+    }
+
     startAnimation(function () {
       setBaseNote(noteFor(validation, result));
+      /* The payoff lands when the cell has finished filling, not before. */
+      if (outcome.passed || outcome.gained) {
+        const ramp = scene && scene.reporterKind === 'red' ? 'red' : 'green';
+        juice('success', el['cutaway-art'] ? el['cutaway-art'].getBoundingClientRect() : null, ramp,
+          { passed: !!outcome.passed });
+        el['cell-panel'].classList.remove('is-cheering');
+        void el['cell-panel'].offsetWidth;
+        el['cell-panel'].classList.add('is-cheering');
+      }
     });
+  }
+
+  /* ================================================================== juice
+
+   Small, loud moments: a part snapping in, one coming out, a circuit that works.
+   Each also announces itself as a 'splice:fx' event on the document, with the kind
+   in event.detail, so the sound side can hook any of them without touching this.
+  */
+
+  const RAMP_FOR_TYPE = { promoter: 'warm', rbs: 'cyan', cds: 'green', terminator: 'red' };
+
+  function juice(kind, rect, ramp, extra) {
+    const pixel = globalThis.Splice.pixel;
+    const fx = pixel && pixel.fx;
+    if (fx && rect) {
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      if (kind === 'snap') fx.burst(cx, cy + rect.height * 0.15, { ramp: ramp, count: 22, speed: 1.5, up: 0.6 });
+      if (kind === 'remove') fx.burst(cx, cy, { ramp: 'stone', count: 14, speed: 1.1, gravity: 0.08 });
+      if (kind === 'success') {
+        fx.burst(cx, cy, { ramp: ramp, count: 90, speed: 2.6, up: 1, life: 1300, big: 0.4 });
+        fx.burst(cx, cy, { ramp: 'warm', count: 40, speed: 1.8, up: 1.4, life: 1100 });
+      }
+      if (kind === 'error') fx.burst(cx, cy, { ramp: 'red', count: 12, speed: 1, gravity: 0.1 });
+    }
+    if (pixel) {
+      if (kind === 'success') pixel.shake(el.app, 3);
+      if (kind === 'error') pixel.shake(el.app, 1);
+    }
+    document.dispatchEvent(new CustomEvent('splice:fx', { detail: Object.assign({ kind: kind }, extra || {}) }));
+  }
+
+  function snapFx(index, part) {
+    const block = el.strip.querySelectorAll('.block')[index];
+    if (!block || !part) return;
+    block.classList.remove('is-new');
+    void block.offsetWidth;
+    block.classList.add('is-new');
+    juice('snap', block.getBoundingClientRect(), RAMP_FOR_TYPE[part.type], { type: part.type });
+  }
+
+  /* ================================================================== title */
+
+  let titleArt = null;
+
+  function showTitle() {
+    const title = document.getElementById('title');
+    if (!title) return;
+    const pixel = globalThis.Splice.pixel;
+    const canvas = document.getElementById('title-art');
+    if (pixel && canvas && canvas.getContext) {
+      titleArt = new pixel.TitleArt(canvas);
+      titleArt.start(reducedMotion());
+    }
+    /* A returning player gets Continue rather than Start. */
+    const start = document.getElementById('title-start');
+    if (state.xp > 0 || state.lessonId !== FIRST_LESSON.id) start.textContent = 'Continue';
+    el.app.setAttribute('aria-hidden', 'true');
+    el.app.inert = true;
+    start.focus();
+
+    const close = function () {
+      if (title.classList.contains('is-leaving')) return;
+      title.classList.add('is-leaving');
+      el.app.removeAttribute('aria-hidden');
+      el.app.inert = false;
+      audio.play('press');
+      document.removeEventListener('keydown', onKey);
+      const finish = function () {
+        title.hidden = true;
+        if (titleArt) titleArt.stop();
+        el.run.focus();
+      };
+      if (reducedMotion()) finish();
+      else globalThis.setTimeout(finish, 420);
+      document.dispatchEvent(new CustomEvent('splice:fx', { detail: { kind: 'start' } }));
+    };
+    const onKey = function (event) {
+      if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') {
+        event.preventDefault();
+        close();
+      }
+    };
+    start.addEventListener('click', close);
+    title.addEventListener('click', function (event) {
+      if (event.target === title || event.target.id === 'title-art') close();
+    });
+    document.addEventListener('keydown', onKey);
   }
 
   /* =================================================================== wire */
@@ -1642,6 +1715,15 @@
 
   function init() {
     grab();
+    const pixel = globalThis.Splice.pixel;
+    if (pixel) {
+      pixel.init();
+      const canvas = document.getElementById('cutaway-art');
+      if (canvas && canvas.getContext) {
+        cellArt = new pixel.CellArt(canvas);
+        cellArt.start(reducedMotion());
+      }
+    }
     audio.init();
     load();
 
@@ -1652,6 +1734,7 @@
     armMusicResume();
     wire();
     render();
+    showTitle();
   }
 
   if (document.readyState === 'loading') {

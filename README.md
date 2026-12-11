@@ -39,14 +39,16 @@ js/app.js           everything that touches the DOM
 js/creature.js      creatures and the petri dish colony. Pure functions, like the engine
 js/creature-view.js draws the creature and the dish on pixel canvases
 js/audio.js         sound effects, the generated music bed, and their toggles
+js/pixelart.js      the pixel art: backdrop, title card, cell view, chrome, effects
 test/engine.test.mjs
 test/lessons.test.mjs
 test/music.test.mjs
+test/pixelart.test.mjs
 test/creature.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
-assets/fonts/       see CREDITS.md
+assets/fonts/       Pixelify Sans and Silkscreen, with their licences
 ```
 
 `js/engine.js` depends on `js/parts.js` and on nothing else, and it never touches
