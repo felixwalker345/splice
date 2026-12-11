@@ -8,8 +8,9 @@
  * What each trait means, so the creature always says something true about the circuit:
  *
  *   glow      how bright it is, from the reporter proteins (green glow, red glow)
- *   colour    green, red, or amber when it makes both, because red and green light
- *             together look yellow. none when it is dark
+ *   colour    green, red, yellow or cyan from one reporter. amber from green with red,
+ *             because red and green light together look yellow-orange. mixed for any
+ *             other blend, worn as stripes. none when it is dark
  *   freckles  dark spots, one for every FRECKLE_AU of blocker the circuit makes itself
  *   load      the burden from the engine, the sum of promoter strength times entry site
  *             strength over every gene
@@ -93,28 +94,42 @@
 
   /* ------------------------------------------------------------- appearance */
 
+  /* The colours of light a reporter can give, in the order they are listed. */
+  const LIGHTS = Object.freeze(['green', 'red', 'yellow', 'cyan']);
+
   /*
    * The glow and colour for a set of protein levels. Used for the creature, and for
    * every cell on the dish, so it has to be cheap.
+   *
+   * Every reporter that makes up at least MIX_SHARE of the light counts. One colour
+   * is that colour. Green with red is amber, because red and green light together
+   * look yellow-orange. Any other blend is mixed, and the creature wears stripes of
+   * each colour, listed brightest first in colours.
    */
   function colourOf(levels) {
     const l = levels || {};
-    let green = 0;
-    let red = 0;
+    const by = { green: 0, red: 0, yellow: 0, cyan: 0 };
     for (const p of reporterParts()) {
       const v = Math.max(0, l[p.protein] || 0);
-      if (p.colour === 'red') red += v;
-      else green += v;
+      const key = LIGHTS.includes(p.colour) ? p.colour : 'green';
+      by[key] += v;
     }
-    const total = green + red;
+    const total = by.green + by.red + by.yellow + by.cyan;
     const glow = clamp01(total / GLOW_FULL);
     let colour = 'none';
+    let colours = [];
     if (total >= CONSTANTS.offBelow) {
-      if (red < MIX_SHARE * total) colour = 'green';
-      else if (green < MIX_SHARE * total) colour = 'red';
-      else colour = 'amber';
+      colours = LIGHTS
+        .filter(function (k) { return by[k] >= MIX_SHARE * total; })
+        .sort(function (a, b) { return by[b] - by[a]; });
+      if (colours.length === 1) colour = colours[0];
+      else if (colours.length === 2 && colours.includes('green') && colours.includes('red')) colour = 'amber';
+      else colour = 'mixed';
     }
-    return { colour: colour, glow: glow, green: green, red: red, total: total };
+    return {
+      colour: colour, colours: colours, glow: glow, total: total,
+      green: by.green, red: by.red, yellow: by.yellow, cyan: by.cyan,
+    };
   }
 
   /* Freckles from the blockers the circuit makes itself. The host's own LacI does not count. */
@@ -138,12 +153,23 @@
     green: ['Moss', 'Fern', 'Lime', 'Clover'],
     red: ['Ember', 'Rose', 'Coral', 'Cherry'],
     amber: ['Amber', 'Honey', 'Marigold', 'Saffron'],
+    yellow: ['Lemon', 'Buttercup', 'Primrose', 'Sunny'],
+    cyan: ['Glacier', 'Lagoon', 'Frost', 'Aqua'],
+    mixed: ['Prism', 'Opal', 'Harlequin', 'Patchwork'],
     none: ['Shadow', 'Dusk', 'Pebble', 'Murk'],
   });
 
-  const COLOUR_PLAIN = Object.freeze({
-    green: 'green', red: 'red', amber: 'amber, because it makes green and red together', none: '',
-  });
+  function listWords(words) {
+    if (words.length < 2) return words.join('');
+    return words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1];
+  }
+
+  /* How the colour reads in a sentence, after the word Glows. */
+  function colourPlain(look) {
+    if (look.colour === 'amber') return 'amber, because it makes green and red together';
+    if (look.colour === 'mixed') return 'in stripes of ' + listWords(look.colours);
+    return look.colour;
+  }
 
   function swimWord(swim) {
     if (swim > 0.66) return 'Darter';
@@ -180,7 +206,7 @@
       lines.push('Stays dark. Its reporters add up to ' + Math.round(look.total) +
         ' AU, under the ' + CONSTANTS.offBelow + ' AU it takes to show.');
     } else {
-      lines.push('Glows ' + COLOUR_PLAIN[look.colour] + ', at ' + Math.round(look.total) + ' AU.');
+      lines.push('Glows ' + colourPlain(look) + ', at ' + Math.round(look.total) + ' AU.');
     }
     if (freckles > 0) {
       lines.push('Wears ' + NUMBER_WORDS[freckles] + ' dark freckle' + (freckles === 1 ? '' : 's') +
@@ -196,9 +222,12 @@
       construct: construct,
       levels: levels,
       colour: look.colour,
+      colours: look.colours,
       glow: look.glow,
       green: look.green,
       red: look.red,
+      yellow: look.yellow,
+      cyan: look.cyan,
       freckles: freckles,
       load: load,
       swim: swim,
@@ -435,6 +464,76 @@
     return lit;
   }
 
+  /* ------------------------------------------------------------ the bestiary */
+
+  /*
+   * A creature's type is its colour, whether it wears freckles, and how it swims.
+   * That gives 7 colours, by 2, by 3: 42 types to collect. The bestiary is a plain
+   * object of type id to { creature, first, count }, kept by the view in local storage.
+   */
+  const COLOUR_ORDER = Object.freeze(['none', 'green', 'red', 'yellow', 'cyan', 'amber', 'mixed']);
+  const SWIM_ORDER = Object.freeze(['Darter', 'Paddler', 'Drifter']);
+
+  const COLOUR_HINT = Object.freeze({
+    none: 'Stays dark',
+    green: 'Glows green',
+    red: 'Glows red',
+    yellow: 'Glows yellow',
+    cyan: 'Glows cyan',
+    amber: 'Glows amber, from green and red together',
+    mixed: 'Glows in stripes of other colours',
+  });
+
+  const SWIM_HINT = Object.freeze({
+    Darter: 'swims briskly, so its load is light',
+    Paddler: 'paddles along, with a middling load',
+    Drifter: 'drifts, under a heavy load',
+  });
+
+  const TYPES = Object.freeze((function () {
+    const list = [];
+    for (const colour of COLOUR_ORDER) {
+      for (const freckled of [false, true]) {
+        for (const swim of SWIM_ORDER) {
+          list.push(Object.freeze({
+            id: colour + '-' + (freckled ? 'freckled' : 'plain') + '-' + swim.toLowerCase(),
+            colour: colour,
+            freckled: freckled,
+            swim: swim,
+            hint: COLOUR_HINT[colour] + (freckled ? ', wears freckles,' : ',') +
+              ' and ' + SWIM_HINT[swim] + '.',
+          }));
+        }
+      }
+    }
+    return list;
+  })());
+
+  function typeOf(c) {
+    return c.colour + '-' + (c.freckles > 0 ? 'freckled' : 'plain') + '-' + swimWord(c.swim).toLowerCase();
+  }
+
+  /*
+   * Record a creature in a bestiary. Returns a new bestiary, never changing the one
+   * passed in, plus whether this was the first of its type. The first creature of
+   * each type is the one kept, because that is the discovery.
+   */
+  function record(book, c, when) {
+    const next = Object.assign({}, book || {});
+    const id = typeOf(c);
+    const had = next[id];
+    next[id] = had
+      ? { creature: had.creature, first: had.first, count: (had.count || 1) + 1 }
+      : { creature: c, first: when || null, count: 1 };
+    return { book: next, type: id, isNew: !had };
+  }
+
+  function progress(book) {
+    let found = 0;
+    for (const t of TYPES) if (book && book[t.id]) found++;
+    return { found: found, total: TYPES.length };
+  }
+
   return {
     GLOW_FULL: GLOW_FULL,
     FRECKLE_AU: FRECKLE_AU,
@@ -454,5 +553,12 @@
     stepColony: stepColony,
     drip: drip,
     litCount: litCount,
+    LIGHTS: LIGHTS,
+    TYPES: TYPES,
+    COLOUR_ORDER: COLOUR_ORDER,
+    SWIM_ORDER: SWIM_ORDER,
+    typeOf: typeOf,
+    record: record,
+    progress: progress,
   };
 });
