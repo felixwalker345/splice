@@ -12,6 +12,7 @@
   const parts = globalThis.Splice.parts;
   const engine = globalThis.Splice.engine;
   const lessons = globalThis.Splice.lessons;
+  const story = globalThis.Splice.story;
   const labbook = globalThis.Splice.labbook;
   const audio = globalThis.Splice.audio;
 
@@ -479,6 +480,7 @@
       'stars', 'stars-count', 'load-bar', 'load-fill', 'load-par', 'load-text',
       'map', 'columns', 'chapters', 'map-total', 'sandbox-card', 'sandbox-state',
       'enter-sandbox', 'to-map', 'panel-stars', 'panel-chemicals',
+      'opening', 'story', 'briefings', 'briefing-list', 'title-hook',
       'app', 'cutaway-art',
       'labbook', 'labbook-open', 'labbook-close', 'labbook-veil', 'labbook-contents',
       'labbook-page', 'labbook-count', 'labbook-pip',
@@ -519,12 +521,25 @@
           const lock = document.createElement('span');
           lock.className = 'lock';
           const lesson = part.unlockedIn;
-          const title = lessons.LESSON_TITLES[lesson] || 'a later lesson';
-          lock.textContent = 'Locked until lesson ' + lesson + ', ' + title;
+          const title = lessons.LESSON_TITLES[lesson] || 'a later level';
+          lock.textContent = 'Locked until level ' + lesson + ', ' + title;
           names.appendChild(lock);
-          button.title = 'Locked. Unlocks in lesson ' + lesson + ', ' + title + '.';
+          button.title = 'Locked. Unlocks in level ' + lesson + ', ' + title + '.';
         } else {
           button.title = part.desc;
+          /*
+           * A part this level has just granted is called out, with what it is for.
+           * Not on level one, where everything is new and the briefings cover it:
+           * the tag is for an opportunity that has just appeared, not for a full
+           * drawer.
+           */
+          if (!inSandbox() && LESSON.id > 1 && part.unlockedIn === LESSON.id) {
+            button.classList.add('is-new');
+            const tag = document.createElement('span');
+            tag.className = 'new-tag';
+            tag.textContent = 'New: ' + part.desc;
+            names.appendChild(tag);
+          }
         }
         button.appendChild(names);
 
@@ -2159,6 +2174,54 @@
     el['mission-h'].textContent = LESSON.title;
     el['lesson-goal'].textContent = LESSON.goal;
     el['lesson-intro'].textContent = LESSON.intro;
+    el.story.textContent = inSandbox()
+      ? story.SANDBOX_STORY
+      : (story.storyFor(LESSON.id) || '');
+    renderBriefings();
+  }
+
+  /*
+   * The ideas this level is the first to lean on, one line each. They are shown on the
+   * level that introduces them and not again, which is what makes them worth reading.
+   * The long version lives in the lab book, so Read more appears whenever the lab book
+   * is loaded and nothing breaks when it is not.
+   */
+  function renderBriefings() {
+    const host = el['briefing-list'];
+    host.textContent = '';
+    const items = inSandbox() ? [] : story.briefingsFor(LESSON.id);
+    el.briefings.hidden = items.length === 0;
+    if (!items.length) return;
+
+    for (const item of items) {
+      const li = document.createElement('li');
+      li.className = 'briefing';
+
+      const title = document.createElement('span');
+      title.className = 'briefing-title';
+      title.textContent = item.title;
+      const line = document.createElement('span');
+      line.className = 'briefing-line';
+      line.textContent = item.line;
+
+      li.appendChild(title);
+      li.appendChild(line);
+
+      if (typeof globalThis.Splice.openLabBook === 'function') {
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'btn btn-quiet btn-small';
+        more.textContent = 'Read more';
+        more.setAttribute('aria-label', 'Read more about ' + item.title + ' in the lab book');
+        more.addEventListener('click', function () {
+          audio.play('press');
+          globalThis.Splice.openLabBook(item.lab);
+        });
+        li.appendChild(more);
+      }
+
+      host.appendChild(li);
+    }
   }
 
   /* =================================================================== map
@@ -2239,6 +2302,7 @@
   }
 
   function renderMap() {
+    el['opening'].textContent = story.OPENING.lines.join(' ');
     const total = lessons.totalStars(state.stars);
     const most = lessons.LESSONS.length * lessons.STARS_PER_LESSON;
     el['map-total'].textContent = total + ' of ' + most + ' stars.';
@@ -2253,6 +2317,9 @@
 
       const head = document.createElement('h3');
       head.textContent = 'Chapter ' + chapter.id + '. ' + chapter.title;
+      const tale = document.createElement('p');
+      tale.className = 'chapter-story';
+      tale.textContent = story.chapterStory(chapter.id) || '';
       const blurb = document.createElement('p');
       blurb.className = 'chapter-blurb';
       blurb.textContent = open
@@ -2260,6 +2327,7 @@
         : 'Locked. ' + chapter.starsNeeded + ' stars opens this chapter, and you have ' +
           lessons.totalStars(state.stars) + '.';
       section.appendChild(head);
+      if (open && tale.textContent) section.appendChild(tale);
       section.appendChild(blurb);
 
       const list = document.createElement('div');
@@ -2315,8 +2383,8 @@
 
     const open = sandboxOpen();
     el['sandbox-state'].textContent = open
-      ? 'Every part, every chemical, nothing to meet. Your constructs are kept here.'
-      : 'Opens once every lesson in chapter one is passed.';
+      ? story.SANDBOX_STORY + ' Every part, every chemical, and your construct is kept here.'
+      : 'Opens once every level in chapter one is passed.';
     el['enter-sandbox'].disabled = !open;
   }
 
@@ -2353,6 +2421,9 @@
     }
     audio.init();
     load();
+
+    /* The title card carries the storyline's opening, from the one place it lives. */
+    if (el['title-hook']) el['title-hook'].textContent = story.OPENING.lines.join(' ');
 
     renderLessonHeader();
     renderChassis();
