@@ -523,3 +523,24 @@ ul { margin: 0; padding: 0; list-style: none; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ------------------------------------------------------- creature panel */
+
+.creature-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.creature-card { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; align-items: center; margin-top: 8px; }
+.creature-card[hidden], .creature-dish[hidden] { display: none; }
+.creature-canvas, .dish-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  border: 2px solid var(--ink);
+}
+.creature-name { color: var(--gold); text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 6px; }
+.creature-lines li { color: var(--paper); font-size: 15px; margin-bottom: 4px; }
+.creature-dish { margin-top: 8px; }
+.dish { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; align-items: start; }
+.dish-canvas { cursor: crosshair; }
+.dish-stats { color: var(--paper); }
+.dish-hint { color: var(--muted); font-size: 15px; }
+.dish-chems { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }

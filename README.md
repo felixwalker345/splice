@@ -36,10 +36,13 @@ js/parts.js         the parts library, as plain data
 js/engine.js        parse, validate, simulate. Pure functions
 js/lessons.js       lesson definitions and the gamification config
 js/app.js           everything that touches the DOM
+js/creature.js      creatures and the petri dish colony. Pure functions, like the engine
+js/creature-view.js draws the creature and the dish on pixel canvases
 js/audio.js         sound effects, the generated music bed, and their toggles
 test/engine.test.mjs
 test/lessons.test.mjs
 test/music.test.mjs
+test/creature.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
@@ -250,6 +253,49 @@ reporter, as before.
 The panel fits whatever width the centre column has: the construct strip scrolls
 sideways when it is long, and the cell picture scales, so the right column is never
 pushed off the page.
+
+## Your creature and the petri dish
+
+Every run grows a little creature, in the panel under the cell. It is not decoration:
+each trait reads off the run, so the creature says something true about the circuit.
+
+| Trait | Comes from |
+|---|---|
+| Glow | the reporter proteins, full at 900 AU |
+| Colour | green, red, or amber when it makes both, as red and green light look yellow. Dark below 100 AU |
+| Freckles | one dark spot per 150 AU of blocker the circuit makes itself, up to six. The host's own LacI does not count |
+| Swimming | the load: `1 - burden / 2.0`. A light load leaves energy to swim, a heavy one drifts |
+| Tails | one per transcription unit, up to three |
+| Size | a little plumper as the load climbs |
+
+The name is built from the same traits, so a heavy amber circuit that represses itself
+is a Freckled Marigold Drifter. The same construct always grows the same creature.
+`Splice.creature.describe(run, construct)` returns it as plain JSON, and
+`Splice.creatureView.drawPortrait(canvas, creature, timeMs)` draws it, for thumbnails.
+
+The Petri dish tab seeds one of your cells in the middle of a dish and lets it grow.
+
+- Cells divide every `ln 2 / kdp` minutes, which is the 30 minute doubling time the
+  dilution rate already assumes, slowed by up to half again under a heavy load. The dish
+  holds 200 cells.
+- Each cell's proteins head for the level a 240 minute run of the real engine gives
+  under that cell's own chemicals, at the rate `kdp`, which is how fast a dividing cell
+  can change what it holds.
+- Each cell carries its own expression noise, and a daughter inherits her mother's with a
+  small nudge, so the colony grows patches of brighter and dimmer cousins.
+- Click the dish to drip a chemical. Only the chemicals the circuit's switches answer to
+  are offered. A drop spreads by diffusion, as a Gaussian whose width grows as
+  `sigma^2 = s0^2 + 2 D t` with `s0 = 5` and `D = 0.6` dish units squared per minute, and
+  whose peak falls so the total amount is kept. Cells near the drop flip first, and a
+  wave of light spreads out from it.
+
+One real second is 20 simulated minutes. With reduced motion turned on, the dish jumps
+straight to the end of the run, and each drop jumps an hour on. The panel only animates
+while it is on screen.
+
+`js/app.js` fires a `splice:run` event on `document` after every run, with the run, the
+validation, the construct, and the chemicals in `detail`. The creature panel listens for
+it, and anything else can too.
 
 ## Editing the construct
 

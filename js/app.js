@@ -1458,6 +1458,16 @@
     }
     state.lastRun = result;
 
+    /* Tell anything else on the page about this run, such as the creature panel. */
+    document.dispatchEvent(new CustomEvent('splice:run', {
+      detail: {
+        result: result,
+        validation: validation,
+        construct: state.construct.slice(),
+        chemicals: Object.assign({}, state.chemicals),
+      },
+    }));
+
     /*
      * Award before the animation plays, so nothing is ever lost part way through.
      * Objectives are only ever awarded from a run that actually simulated, which is

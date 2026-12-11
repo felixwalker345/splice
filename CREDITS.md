@@ -66,6 +66,11 @@ SVG rects on a 16 by 16 integer grid. In `assets/ui/`. No open pack covers molec
 biology at sprite scale, so these three are drawn rather than sourced. Released under
 the same terms as the rest of this repository.
 
+**Creatures and the petri dish**: drawn in code, pixel by pixel, by
+`js/creature-view.js`, from the palette colours and a 4 by 4 Bayer dither. No image
+files are used and none were generated. Released under the same terms as the rest of
+this repository.
+
 ## Palette
 
 **Endesga 32**, by Endesga. Source: <https://lospec.com/palette-list/endesga-32>.
