@@ -518,6 +518,102 @@ ul { margin: 0; padding: 0; list-style: none; }
 .badges li.is-earned .badge-name { color: var(--gold); }
 .badge-desc { color: var(--muted); font-size: 13px; display: block; }
 
+/* ------------------------------------------------------------ challenges */
+
+.challenge-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.challenge-row .hint-line { margin: 0; font-size: 13px; }
+.chaos-toggle.is-on { background: var(--coral); color: var(--ink); }
+
+.chaos-survived {
+  list-style: none;
+  display: flex;
+  gap: 12px;
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 14px;
+  color: var(--faint);
+}
+.chaos-survived li.is-earned { color: var(--gold); }
+.chaos-mark { margin-right: 4px; }
+
+.speedrun-time {
+  font-size: 20px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.speedrun-time.is-live { color: var(--gold); }
+
+.bests {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.bests dt { color: var(--muted); }
+.bests dd { margin: 0; color: var(--paper); }
+
+.album-open { display: block; width: 100%; margin-top: 12px; }
+.album-open.is-new { color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
+
+/* The chaos banner sits over the cell while the event is live. */
+.cell-panel { position: relative; }
+.chaos-banner {
+  position: absolute;
+  top: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 4px 12px;
+  background: var(--coral);
+  color: var(--ink);
+  font-size: 18px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms steps(3);
+}
+.chaos-banner.is-live { opacity: 1; animation: chaos-blink 600ms steps(2) infinite; }
+.chaos-banner[data-event="heat"] { background: var(--gold); }
+.chaos-banner[data-event="sugar"] { background: var(--cyan); }
+.cell-panel.is-chaos { box-shadow: inset 0 0 0 3px var(--coral); }
+@keyframes chaos-blink { 50% { opacity: 0.6; } }
+
+/* The parts album. */
+.album {
+  max-width: 640px;
+  color: var(--paper);
+}
+.album::backdrop { background: color-mix(in srgb, var(--ink) 80%, transparent); }
+.album-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 12px 0;
+  padding: 0;
+}
+.album-card {
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  min-height: 110px;
+  background: var(--sunk);
+  border: 2px dashed var(--slate);
+  color: var(--faint);
+}
+.album-card.is-owned { border-style: solid; color: var(--paper); background: var(--slate); }
+.album-card.is-owned.album-promoter { border-color: var(--promoter); }
+.album-card.is-owned.album-rbs { border-color: var(--rbs); }
+.album-card.is-owned.album-terminator { border-color: var(--terminator); }
+.album-card.is-owned.album-cds { border-color: var(--cds); }
+.album-card.is-owned[data-colour="yellow"] { border-color: var(--gold); }
+.album-card.is-owned[data-colour="cyan"] { border-color: var(--cyan); }
+.album-rarity { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold); }
+.album-card:not(.is-owned) .album-rarity { color: var(--faint); }
+.album-name { font-size: 18px; }
+.album-lab { font-size: 13px; color: var(--muted); }
+.album-desc { font-size: 13px; }
+
 /* ------------------------------------------------------- reduced motion */
 
 @media (prefers-reduced-motion: reduce) {

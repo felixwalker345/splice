@@ -37,9 +37,14 @@ js/engine.js        parse, validate, simulate. Pure functions
 js/lessons.js       lesson definitions and the gamification config
 js/app.js           everything that touches the DOM
 js/audio.js         sound effects, the generated music bed, and their toggles
+js/chaos.js         chaos events and how a run survives them. Pure
+js/challenges.js    speedruns, personal bests, and the parts album. Pure
+js/challenge-ui.js  the challenge panel and the album, on app.js's hooks
 test/engine.test.mjs
 test/lessons.test.mjs
 test/music.test.mjs
+test/chaos.test.mjs
+test/challenges.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
@@ -259,6 +264,49 @@ be dropped in anywhere along the strip. Each block has a small `×` that takes i
 out from any position, and the keyboard still works on a focused block: the arrow keys
 move it and Delete removes it. The marker and the selection are plain state, not the
 DOM, so the strip is always redrawn from the construct.
+
+## Challenges
+
+The Challenges panel, under the badges, holds three things to do once a level is
+cleared. None of them touches the main save: they keep their own record under
+`splice.challenges.v1`, and the free build never records anything.
+
+### Chaos events
+
+Press Chaos on, and every run in which something glows gets a surprise part way
+through. Each event is a timed change to the model, handed to `engine.simulate` as its
+`events` option, so the maths is the same maths:
+
+| Event | When | What changes |
+|---|---|---|
+| Virus | 150 to 200 min | `ktl` times 0.2, the ribosomes are taken over |
+| Heat shock | 140 to 200 min | `kdp` times 5, proteins unfold and are cleared |
+| Sugar rush | 150 to 200 min | `kdp` times 2.5 as the cell grows in a rush, and arabinose up by 0.5 |
+
+A circuit survives when every reporter that glows on a calm run of the same construct
+and chemicals still reads ON at the end of the chaotic one. The numbers are set so the
+strong four-block answer to lesson one survives all three, ending around 640 to 730 AU,
+while the lean one on the medium promoter, which settles at 375 AU, survives none. That
+makes chaos a trade against the light load star: spare glow costs load. The tests pin
+both of those facts.
+
+With no events, `simulate` is exactly what it was, and a test checks that too.
+
+### Speedruns and fewest blocks
+
+Start speedrun puts the level back to its seed and starts the clock; the clock stops
+on the run that clears it. A clear means one construct met every objective, so a switch
+still has to be dark and then lit from the same design. Every clear, timed or not, also
+counts towards the fewest blocks record. Both bests are kept per level.
+
+### The parts album
+
+Six collectable parts are in `js/parts.js`, marked `collectable: true` with
+`unlockedIn: null`: Yellow glow (YFP), Cyan glow (CFP), J23104, J23105, B0030, and
+B0012. One drops, at random from those not yet owned, the first time each level reaches
+three stars, and one more the first time every chaos event has been survived. A part
+found goes straight into the palette. A collectable part never shows as a padlock: the
+album is where the missing ones are.
 
 ## Adding a part
 
