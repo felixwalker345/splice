@@ -40,18 +40,20 @@
   const HOST = Object.freeze({
     name: 'E. coli, standard lab strain',
     plainName: 'The cell you build in',
-    regulators: Object.freeze({ LacI: 1.0, TetR: 0.0 }),
+    regulators: Object.freeze({ LacI: 1.0, TetR: 0.0, cI: 0.0 }),
     hasAraC: true,
     /* The lab notes are the precise ones; the plain notes say the same in plainer words. */
     notes: Object.freeze([
       'Makes the LacI blocker at 1.0 AU, so an IPTG switch starts shut.',
       'Makes AraC, so a sugar switch works with no extra parts.',
       'Makes no TetR at all, so an aTc switch starts wide open.',
+      'Makes no cI either, so a lambda switch starts wide open too.',
     ]),
     plainNotes: Object.freeze([
       'It already makes the blocker for the IPTG switch, so that switch starts off.',
       'It is ready for the sugar switch, so that one needs no extra blocker.',
       'It makes no blocker for the aTc switch, so that one starts on.',
+      'It makes no blocker for the lambda switch either, so that one starts on as well.',
     ]),
   });
 
@@ -84,6 +86,7 @@
    *   promoter    pmax, plus a regulation block
    *   rbs         strength, relative to B0034
    *   cds         protein species the simulation tracks, and a colour token
+   *   tag         halfLife in minutes for the protein of the gene it follows
    *   terminator  readthrough, the fraction of polymerases that carry on past it
    *               and transcribe whatever stretch comes next
    *
@@ -182,6 +185,46 @@
     },
 
     /*
+     * Degradation tags. A tag goes straight after a gene and sets how fast that
+     * protein is destroyed, as a half life in minutes. Without one a protein is only
+     * thinned out as the cell grows, which is a half life of 30 minutes, so even the
+     * weak tag is a large change. The ordering is the real one: LVA is destroyed
+     * fastest, then AAV, then ASV. The numbers are game-scaled; see README.
+     */
+    {
+      id: 'LVA', type: 'tag', plain: 'Spoils fast', lab: 'ssrA-LVA',
+      desc: 'Marks the protein for destruction. Half of it is gone in two minutes.',
+      halfLife: 2, unlockedIn: 11, shown: true,
+    },
+    {
+      id: 'AAV', type: 'tag', plain: 'Spoils medium', lab: 'ssrA-AAV',
+      desc: 'Marks the protein for destruction. Half of it is gone in six minutes.',
+      halfLife: 6, unlockedIn: 11, shown: true,
+    },
+    {
+      id: 'ASV', type: 'tag', plain: 'Spoils slowly', lab: 'ssrA-ASV',
+      desc: 'Marks the protein for destruction. Half of it is gone in fifteen minutes.',
+      halfLife: 15, unlockedIn: 11, shown: true,
+    },
+
+    /*
+     * The third blocker and its switch. Two blockers can hold each other down; three
+     * in a ring chase each other round, which is what makes a blinker possible.
+     */
+    {
+      id: 'cI', type: 'cds', plain: 'Blocker: lambda switch', lab: 'cI',
+      desc: 'The recipe for a blocker that shuts lambda switches.',
+      protein: 'cI', colour: 'blocker', reporter: false, blocks: 'cI',
+      unlockedIn: 13, shown: true,
+    },
+    {
+      id: 'pLam', type: 'promoter', plain: 'Switch, shut by lambda blocker', lab: 'pLam',
+      desc: 'Wide open until the lambda blocker shuts it. No chemical opens it again.',
+      pmax: 1.10, regulation: { kind: 'repressed', blocker: 'cI', K: 0.10, n: 2 },
+      unlockedIn: 13, shown: true,
+    },
+
+    /*
      * Collectable parts. No lesson grants these: each one drops into the parts album
      * from a three-star clear or from surviving every chaos event, and from then on it
      * sits in the palette like any other part. collectable true marks them, unlockedIn
@@ -224,12 +267,13 @@
   ]);
 
   /* Type order, used for the palette and for the Fix order button. */
-  const TYPE_ORDER = Object.freeze(['promoter', 'rbs', 'cds', 'terminator']);
+  const TYPE_ORDER = Object.freeze(['promoter', 'rbs', 'cds', 'tag', 'terminator']);
 
   const TYPE_LABELS = Object.freeze({
     promoter: { plain: 'Starters', lab: 'Promoters' },
     rbs: { plain: 'Start here', lab: 'Ribosome entry sites' },
     cds: { plain: 'Recipes', lab: 'Coding sequences' },
+    tag: { plain: 'Spoil quickly', lab: 'Degradation tags' },
     terminator: { plain: 'Stoppers', lab: 'Terminators' },
   });
 

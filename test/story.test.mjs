@@ -120,8 +120,9 @@ test('briefings accumulate, which is what a reference page wants', () => {
     assert.ok(throughTwo.indexOf(item) !== -1, 'nothing met is forgotten later');
   }
   assert.equal(story.briefingsThrough(0).length, 0);
+  const last = Math.max(...lessons.LESSONS.map((l) => l.id));
   assert.equal(
-    story.briefingsThrough(10).length, story.BRIEFINGS.length,
+    story.briefingsThrough(last).length, story.BRIEFINGS.length,
     'by the last level every idea has been met'
   );
 });

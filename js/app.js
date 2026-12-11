@@ -51,6 +51,18 @@
         'm 5.2562231,33.900582 23.6111729,0 10.876433,-11.400584 -10.876433,-11.400585 -23.6111729,0 z',
       ],
     },
+    /*
+     * The tag mark is not an SBOL glyph: the published set used here has none for a
+     * degradation tag, so this one is plain geometry written out as path data, a stem
+     * with a pennant on it. See CREDITS.md.
+     */
+    tag: {
+      dy: 0,
+      paths: [
+        'm 22.5,45 0,-21',
+        'm 22.5,24 13,6 -13,6 z',
+      ],
+    },
     terminator: {
       dy: 8.314501,
       paths: [

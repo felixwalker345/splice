@@ -88,6 +88,23 @@ const ANSWERS = {
       chemicals: [{}],
     },
   ],
+  103: [
+    {
+      construct: ['pLac', 'B0031', 'TetR', 'LVA', 'B0015', 'pTet', 'B0034', 'GFP', 'B0015'],
+      chemicals: [{}, { IPTG: 0.5 }],
+    },
+    {
+      construct: [
+        'pLac', 'B0031', 'TetR', 'LVA', 'B0015', 'pTet', 'B0034', 'GFP', 'B0015',
+        'pTet', 'B0031', 'LacI', 'LVA', 'B0015', 'pLac', 'B0034', 'RFP', 'B0015',
+      ],
+      chemicals: [{}, { IPTG: 0.5 }],
+    },
+    {
+      construct: ['J23119', 'B0034', 'GFP', 'B0015', 'J23117', 'B0034', 'RFP', 'B0015'],
+      chemicals: [{}],
+    },
+  ],
 };
 
 /* ---------------------------------------------------------------- shape */
@@ -129,6 +146,7 @@ test('a boss grants only what its own chapter taught', () => {
     'the chapter one finale is held to chapter one'
   );
   assert.equal(lessons.bossOf(2).grantsThrough, 10);
+  assert.equal(lessons.bossOf(3).grantsThrough, 15);
 });
 
 test('a boss walks in with chaos on', () => {
