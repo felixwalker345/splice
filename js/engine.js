@@ -80,6 +80,7 @@
           genes: [],
           danglingRbs: [],
           genesWithoutRbs: [],
+          strayTags: [],
           terminator: null,
           end: null,
         };
@@ -104,10 +105,22 @@
             rbsIndex: pendingRbs.index,
             strength: pendingRbs.part.strength,
             protein: part.protein,
+            /* A tag may follow and change these two. */
+            tag: null,
+            loss: CONSTANTS.kdp,
           });
           pendingRbs = null;
         } else {
           unit.genesWithoutRbs.push(block);
+        }
+      } else if (part.type === 'tag') {
+        /* A tag belongs to the gene right in front of it, and only the first one does. */
+        const last = unit.genes[unit.genes.length - 1];
+        if (last && !last.tag && last.cdsIndex === block.index - 1) {
+          last.tag = part;
+          last.loss = Math.LN2 / part.halfLife;
+        } else {
+          unit.strayTags.push(block);
         }
       } else if (part.type === 'terminator') {
         closeUnit(block);
@@ -250,6 +263,16 @@
             'Nothing will be made from ' +
             nameOf(block.part, naming) +
             '. Put a Start here block in front of it.',
+          indices: [block.index],
+        });
+      }
+      for (const block of unit.strayTags) {
+        errors.push({
+          code: 'tag-without-cds',
+          message:
+            'This ' +
+            nameOf(block.part, naming) +
+            ' block has nothing to tag. Put it right after a gene.',
           indices: [block.index],
         });
       }
@@ -419,7 +442,24 @@
     for (const gene of genes) {
       if (species.indexOf(gene.protein) === -1) species.push(gene.protein);
     }
-    return { genes: genes, species: species };
+    /*
+     * Protein is held in pools rather than one lump per species, because two copies of
+     * a gene can be destroyed at different speeds and a tagged copy must not drag an
+     * untagged one down with it. A pool is one protein at one loss rate, and the level
+     * reported for a species is the sum of its pools.
+     */
+    const pools = [];
+    genes.forEach(function (gene, i) {
+      let pool = pools.find(function (p) {
+        return p.protein === gene.protein && p.loss === gene.loss;
+      });
+      if (!pool) {
+        pool = { protein: gene.protein, loss: gene.loss, genes: [] };
+        pools.push(pool);
+      }
+      pool.genes.push(i);
+    });
+    return { genes: genes, species: species, pools: pools };
   }
 
   /*
@@ -476,11 +516,12 @@
     const kdp = CONSTANTS.kdp * c.kdp;
     const ktl = CONSTANTS.ktl * c.ktl;
     const chem = chemicalsWith(chemicals, c.add);
-    const { genes, species } = plan;
+    const { genes, species, pools } = plan;
     const n = genes.length;
     const proteins = Object.create(null);
-    for (let s = 0; s < species.length; s++) {
-      proteins[species[s]] = state[n + s];
+    for (const name of species) proteins[name] = 0;
+    for (let s = 0; s < pools.length; s++) {
+      proteins[pools[s].protein] += state[n + s];
     }
     const levels = blockerLevels(proteins);
 
@@ -493,14 +534,12 @@
       const gene = genes[i];
       d[i] = transcription(gene, unitActivity) - kdm * state[i];
     }
-    for (let s = 0; s < species.length; s++) {
+    for (let s = 0; s < pools.length; s++) {
+      const pool = pools[s];
       let made = 0;
-      for (let i = 0; i < n; i++) {
-        if (genes[i].protein === species[s]) {
-          made += ktl * genes[i].strength * state[i];
-        }
-      }
-      d[n + s] = made - kdp * state[n + s];
+      for (const i of pool.genes) made += ktl * genes[i].strength * state[i];
+      /* kdp scaling from an event applies to whatever the pool's own loss rate is. */
+      d[n + s] = made - pool.loss * (kdp / CONSTANTS.kdp) * state[n + s];
     }
     return d;
   }
@@ -539,7 +578,7 @@
     plan.units = tree.units;
 
     const n = plan.genes.length;
-    let state = new Array(n + plan.species.length).fill(0);
+    let state = new Array(n + plan.pools.length).fill(0);
 
     const steps = Math.round(tEnd / dt);
     const time = [0];
@@ -551,8 +590,11 @@
       state = step(state, plan, chemicals, dt, k * dt, events);
       time.push((k + 1) * dt);
       for (let i = 0; i < n; i++) mrna[i].push(state[i]);
-      for (let s = 0; s < plan.species.length; s++) {
-        series[plan.species[s]].push(state[n + s]);
+      /* Pools of the same protein are added back together for the time course. */
+      for (const name of plan.species) series[name].push(0);
+      for (let s = 0; s < plan.pools.length; s++) {
+        const line = series[plan.pools[s].protein];
+        line[line.length - 1] += state[n + s];
       }
     }
 
@@ -620,8 +662,8 @@
     const final = Object.create(null);
     for (const name of plan.species) final[name] = 0;
     plan.genes.forEach(function (gene, i) {
-      final[gene.protein] +=
-        (CONSTANTS.ktl * gene.strength * mrna[i]) / CONSTANTS.kdp;
+      /* Each gene's protein is lost at its own rate, set by its tag if it has one. */
+      final[gene.protein] += (CONSTANTS.ktl * gene.strength * mrna[i]) / gene.loss;
     });
 
     return { final: final, mrna: mrna, unitActivity: unitActivity, species: plan.species };

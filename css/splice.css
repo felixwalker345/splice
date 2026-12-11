@@ -67,6 +67,7 @@
   --rbs:        var(--cyan);
   --cds:        var(--green);
   --terminator: var(--coral);
+  --tag:        var(--orchid);
 
   /* one art pixel of interface chrome, in CSS pixels */
   --px: 3px;
@@ -440,6 +441,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .part-promoter   .part-glyph { color: var(--promoter);   background-image: var(--glow-warm, none); }
 .part-rbs        .part-glyph { color: var(--rbs);        background-image: var(--glow-cyan, none); }
 .part-cds        .part-glyph { color: var(--cds);        background-image: var(--glow-green, none); }
+.part-tag        .part-glyph { color: var(--tag);        background-image: var(--glow-red, none); }
 .part-terminator .part-glyph { color: var(--terminator); background-image: var(--glow-red, none); }
 .part[disabled]  .part-glyph { background-image: none; }
 
@@ -550,6 +552,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .block-promoter   .block-glyph { color: var(--promoter);   background-image: var(--glow-warm, none); }
 .block-rbs        .block-glyph { color: var(--rbs);        background-image: var(--glow-cyan, none); }
 .block-cds        .block-glyph { color: var(--cds);        background-image: var(--glow-green, none); }
+.block-tag        .block-glyph { color: var(--tag);        background-image: var(--glow-red, none); }
 .block-terminator .block-glyph { color: var(--terminator); background-image: var(--glow-red, none); }
 
 .controls {
@@ -914,6 +917,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .kept-chip.chip-promoter { border-color: var(--promoter); }
 .kept-chip.chip-rbs { border-color: var(--rbs); }
 .kept-chip.chip-cds { border-color: var(--cds); }
+.kept-chip.chip-tag { border-color: var(--tag); }
 .kept-chip.chip-terminator { border-color: var(--terminator); }
 .kept-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 

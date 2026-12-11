@@ -42,6 +42,7 @@
     Object.freeze({ id: 'promoter', title: 'Starters' }),
     Object.freeze({ id: 'rbs', title: 'Start here blocks' }),
     Object.freeze({ id: 'cds', title: 'Recipes' }),
+    Object.freeze({ id: 'tag', title: 'Spoil quickly blocks' }),
     Object.freeze({ id: 'terminator', title: 'Stoppers' }),
     Object.freeze({ id: 'chemicals', title: 'Chemicals' }),
   ]);
@@ -389,6 +390,72 @@
     related: ['repressor', 'inducer', 'units', 'burden'],
   });
 
+  page({
+    id: 'degradation', section: 'control', plain: 'Spoiling on purpose',
+    lab: 'Degradation tags', unlockedIn: 11,
+    summary: 'A tag on the end of a protein marks it for destruction, so it clears fast.',
+    body: [
+      'A protein that nothing destroys still goes away, slowly, because the cell keeps ' +
+      'growing and each new cell carries half as much. That takes about half an hour ' +
+      'here, which is a long time to wait for a circuit to change its mind.',
+      'A degradation tag is a short tail added to the protein that the cell reads as ' +
+      'rubbish, so it is taken apart in minutes rather than hours. The real ones are the ' +
+      'ssrA family, and they come in strengths.',
+      'Speed is the point, not level. A tagged protein sits lower because it is cleared ' +
+      'faster, and that lower level is reached sooner and dropped sooner, which is what ' +
+      'lets one part of a circuit answer another in time to matter.',
+    ],
+    inSplice: [
+      'A tag goes straight after the gene it marks. The gene then loses its protein at ' +
+      'ln 2 divided by the tag half life instead of at kdp, and every other gene keeps ' +
+      'its own rate: a tagged copy and a plain copy of one gene are held apart.',
+      'Without a tag a blocker never falls far enough to let a starter open again, which ' +
+      'is why the NOT gate, the latch and the blinker all need one.',
+    ],
+    related: ['inverter', 'repressor', 'gene', 'latch', 'oscillator'],
+  });
+
+  page({
+    id: 'latch', section: 'control', plain: 'Picking a side', lab: 'Toggle switches',
+    unlockedIn: 13,
+    summary: 'Two blockers that shut each other, so the cell settles into one of two states.',
+    body: [
+      'Put two blockers in the way of each other: the first shuts the starter that makes ' +
+      'the second, and the second shuts the starter that makes the first. Whichever gets ' +
+      'ahead stays ahead, so the cell picks a side.',
+      'That is a memory, in the sense that matters to a cell: the state is held by the ' +
+      'circuit rather than by whatever is in the medium, and a chemical is only needed to ' +
+      'flip it.',
+    ],
+    inSplice: [
+      'Both blockers need tags, or neither side ever lets go. Hang a colour off each ' +
+      'side and the cell tells you which one won.',
+    ],
+    related: ['repressor', 'degradation', 'inducer', 'inverter'],
+  });
+
+  page({
+    id: 'oscillator', section: 'control', plain: 'Making it blink', lab: 'Oscillators',
+    unlockedIn: 14,
+    summary: 'Three blockers in a ring never settle, so the light keeps time.',
+    body: [
+      'Two blockers hold each other down and stop. Three in a ring cannot: the first ' +
+      'shuts the second, the second shuts the third, and the third shuts the first, so ' +
+      'each one rises as the one before it clears. The pattern chases itself round.',
+      'The published version is the repressilator, built in 2000 from three repressors ' +
+      'and a reporter. It blinks because the proteins are destroyed fast enough to fall ' +
+      'away before the next one is needed.',
+    ],
+    inSplice: [
+      'The ring needs all three blockers tagged. Untagged ones are too slow to come ' +
+      'round inside one run, and the fastest tag damps the ring instead of driving it, so ' +
+      'the middle tag is the one that keeps time.',
+      'It is a heavy circuit: three stretches plus a reporter is well over the burden ' +
+      'line, and a real cell carrying it would grow slowly.',
+    ],
+    related: ['repressor', 'degradation', 'latch', 'burden'],
+  });
+
   /* ---------------------------------------------------------------- the cell */
 
   page({
@@ -524,6 +591,15 @@
       inSplice.push('Tracked in the simulation as ' + part.protein + '. Two copies of ' +
         'this gene feed the same pool, so their output adds up.');
       related.push('gene', part.reporter ? 'reporter' : 'repressor', 'rbs');
+    } else if (part.type === 'tag') {
+      body.push('Half of the protein is gone in ' + part.halfLife + ' minutes once this ' +
+        'tag is on it, against half an hour for an untagged one, which only thins out as ' +
+        'the cell grows.');
+      inSplice.push('Behind the strong always-on starter J23119 and the strong B0034 ' +
+        'landing pad, a gene carrying this tag settles near ' +
+        Math.round((CONSTANTS.ktl * 1) / (CONSTANTS.kdm * (Math.LN2 / part.halfLife))) +
+        ' AU instead of ' + FULL + ' AU.');
+      related.push('degradation', 'gene', 'inverter');
     } else if (part.type === 'terminator') {
       body.push('Readthrough ' + part.readthrough + ', so about ' +
         Math.round(part.readthrough * 100) + ' per cent of polymerases carry on past it ' +
@@ -627,6 +703,12 @@
     load: 'burden',
     thresholds: 'au',
     not: 'inverter',
+    tag: 'degradation',
+    tags: 'degradation',
+    ssrA: 'degradation',
+    toggle: 'latch',
+    repressilator: 'oscillator',
+    blinker: 'oscillator',
   });
 
   function getPage(id) {
