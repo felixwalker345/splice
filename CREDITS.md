@@ -66,23 +66,60 @@ SVG rects on a 16 by 16 integer grid. In `assets/ui/`. No open pack covers molec
 biology at sprite scale, so these three are drawn rather than sourced. Released under
 the same terms as the rest of this repository.
 
+**Creatures and the petri dish**: drawn in code, pixel by pixel, by
+`js/creature-view.js`, from the palette colours and a 4 by 4 Bayer dither. No image
+files are used and none were generated. Released under the same terms as the rest of
+this repository.
+
 ## Palette
 
 **Endesga 32**, by Endesga. Source: <https://lospec.com/palette-list/endesga-32>.
-Lospec records the palette as free to use. Eight of its thirty two colours are used, and
-they are declared once in the `:root` block of `css/splice.css`. Every other colour in
-the project is mixed from those eight, so the palette is the single source of truth.
+Lospec records the palette as free to use. All thirty two colours are used. They are
+declared once in the `:root` block of `css/splice.css` and once in `js/pixelart.js`,
+and `test/pixelart.test.mjs` checks that the stylesheet uses no other colour and that
+everything the pixel art layer draws comes from that list.
 
-| Variable | Hex | Used for |
-|---|---|---|
-| `--ink` | `#181425` | page, and the dark edge of every bevel |
-| `--panel` | `#262b44` | panel faces |
-| `--slate` | `#3a4466` | raised faces |
-| `--paper` | `#c0cbdc` | text, light edges, mRNA |
-| `--gold` | `#feae34` | promoters, experience, RNA polymerase |
-| `--cyan` | `#2ce8f5` | ribosome entry sites, ribosomes, focus ring |
-| `--green` | `#63c74d` | genes, the Run button, success |
-| `--coral` | `#f6757a` | terminators, errors |
+The first version used eight of the thirty two. The pixel art redesign (cool dark stone
+and cytoplasm lit by warm glowing light) needs ramps, dark to light, for stone, teal
+shadow, firelight, glow green, red and cyan, and eight colours cannot make a ramp of
+more than two or three steps. Taking the rest of the same palette keeps the single
+source of truth and the existing credit, and adds no new licence.
+
+The eight original names and values are unchanged: `--ink #181425`, `--panel #262b44`,
+`--slate #3a4466`, `--paper #c0cbdc`, `--gold #feae34`, `--cyan #2ce8f5`,
+`--green #63c74d`, `--coral #f6757a`.
+
+## Pixel art
+
+Everything pixel art in the interface, the backdrop, the title card, the cell view,
+the panel textures and stone frames, the part glows and the particle effects, is drawn
+by code in `js/pixelart.js`, a pixel at a time, from the palette above. There are no
+image files for any of it. It is original to this project and carries the same terms as
+the rest of the repository. The reference that set the mood was a picture Felix shared;
+nothing was copied or traced from it, and no image model was used.
+
+## Fonts
+
+**Pixelify Sans**, by Stefie Justprince. Copyright 2021 The Pixelify Sans Project
+Authors (<https://github.com/eifetx/Pixelify-Sans>). Used for reading text.
+
+**Silkscreen**, by Jason Kottke. Copyright 2001 The Silkscreen Project Authors
+(<https://github.com/googlefonts/silkscreen>). Used for headings, buttons and the
+wordmark.
+
+Both are licensed under the **SIL Open Font License, Version 1.1**, read in full; the
+licence text for each is in `assets/fonts/` beside the font files, as the licence
+requires. The files are the Latin subsets as packaged by Fontsource from Google Fonts,
+fetched from the npm registry (`@fontsource/pixelify-sans@5.3.1`,
+`@fontsource/silkscreen@5.3.1`), and are unmodified:
+
+| File | Font |
+|---|---|
+| `assets/fonts/pixelify-sans-latin-400-normal.woff2` | Pixelify Sans, regular |
+| `assets/fonts/pixelify-sans-latin-600-normal.woff2` | Pixelify Sans, semibold |
+| `assets/fonts/silkscreen-latin-400-normal.woff2` | Silkscreen, regular |
+| `assets/fonts/OFL-pixelify-sans.txt` | its licence |
+| `assets/fonts/OFL-silkscreen.txt` | its licence |
 
 ## Asset licences that could not be read, and what was done instead
 
@@ -139,23 +176,20 @@ browser, not recorded.
 ### Font: monogram by datagoblin, not bundled
 
 The font's page at <https://datagoblin.itch.io/monogram> states its licence as **Creative
-Commons Zero v1.0 Universal**, and the page carries itch.io's "No generative AI was used"
-marker. The licence was read and is CC0. The TTF itself could not be downloaded here,
-because the download route was not available to this environment.
-
-**Instead:** `css/splice.css` declares `@font-face` for `monogram` pointing at
-`assets/fonts/monogram.ttf`, with a fallback stack of `ui-monospace, monospace`. The page
-falls back cleanly and nothing breaks. To get the intended look, download `monogram.zip`
-from the link above and put `monogram.ttf` into `assets/fonts/`. No other change is
-needed. Until then the browser logs one harmless 404 for the missing file.
+Commons Zero v1.0 Universal**. The TTF could not be downloaded in the environment this
+was built in. Pixelify Sans and Silkscreen, above, now give the pixel look, so monogram
+is no longer needed. It is not declared any more.
 
 ## Summary of licence checks
 
 | Asset | Licence | Verified | In this repository |
 |---|---|---|---|
 | SBOL Visual glyphs | CC0, by explicit exception in a CC BY 4.0 repository | Yes, read in full from `LICENSE.html` | Yes |
-| Endesga 32 palette | Free to use, per Lospec | Yes, read from the palette page | Yes, as eight hex values |
-| monogram font | CC0 | Yes, read from the font's page | No, could not download |
+| Endesga 32 palette | Free to use, per Lospec | Yes, read from the palette page | Yes, all 32 hex values |
+| monogram font | CC0 | Yes, read from the font's page | No, could not download, and no longer used |
+| Pixelify Sans font | SIL OFL 1.1 | Yes, read in full, included | Yes |
+| Silkscreen font | SIL OFL 1.1 | Yes, read in full, included | Yes |
+| Pixel art, title card, effects | Same terms as this repository | Drawn by code for this project | Yes |
 | Kenney Pixel UI Pack | CC0 | Not read, site returned 403 | No |
 | Kenney Interface Sounds | CC0 | Not read, site returned 403 | No |
 | Kenney Digital Audio | CC0 | Not read, site returned 403 | No |

@@ -1292,15 +1292,16 @@
       musicScheduleStep(audio, musicNextTime + late, stepLen);
       musicNextTime += stepLen;
       songStep += 1;
+      /* A new scene takes over on the next beat, after a beat of breath. */
+      if (sceneChanged && songStep % 4 === 0) {
+        sceneChanged = false;
+        songStep = STEPS_PER_BAR;
+        songBar = song.bars.length - 1;
+        droneLevel(musicNextTime, 0);
+      }
       if (songStep >= STEPS_PER_BAR) {
         songStep = 0;
         songBar += 1;
-        /* A new scene takes over at the next bar line, after a beat of breath. */
-        if (sceneChanged && songBar < song.bars.length) {
-          sceneChanged = false;
-          songBar = song.bars.length;
-          droneLevel(musicNextTime, 0);
-        }
         /* A beat of breath between one song and the next. */
         if (songBar >= song.bars.length) musicNextTime += stepLen * 4;
       }
@@ -1363,8 +1364,8 @@
   /*
    * Tell the music where the player is: 'title', 'map', 'level', or 'study' (quiet
    * music for reading, such as the lab book). For a level, opts.chapter is the
-   * chapter number, from 1. The change waits for the next bar line, so the music
-   * never cuts off mid-beat. Safe to call before the music starts, and as often as
+   * chapter number, from 1. The change waits for the next beat, so the music never
+   * cuts off mid-note. Safe to call before the music starts, and as often as
    * you like: calling it with the scene already playing changes nothing.
    */
   function setScene(name, opts) {

@@ -35,6 +35,12 @@
    * A promoter starts a unit. The unit collects (start here, gene) pairs until a
    * stopper or the next promoter. Blocks before the first promoter belong to no unit.
    *
+   * A stopper is not a wall. Each unit carries a readthrough, the fraction of the
+   * reading that gets past its stopper and on into the next unit, and each gene
+   * carries the list of units that drive it: its own at the full rate, and every unit
+   * upstream discounted by the stoppers in between. A unit with no stopper stops
+   * nothing, so its readthrough is 1.
+   *
    * Returns { units, orphans, blocks }, where every reported position is an index
    * into the input list so the interface can point at the offending block.
    */
@@ -56,6 +62,7 @@
       }
       unit.terminator = terminator;
       unit.end = terminator ? terminator.index : null;
+      unit.readthrough = terminator ? terminator.part.readthrough : 1;
       units.push(unit);
       unit = null;
     }
@@ -108,7 +115,32 @@
     }
     closeUnit(null);
 
+    /*
+     * Work out what drives each gene. Walking back from the gene's own unit, the
+     * fraction surviving from an upstream unit is the product of the readthroughs of
+     * every stopper between the two.
+     */
+    for (let k = 0; k < units.length; k++) {
+      const sources = [{ unit: k, fraction: 1 }];
+      let fraction = 1;
+      for (let j = k - 1; j >= 0; j--) {
+        fraction *= units[j].readthrough;
+        if (fraction === 0) break;
+        sources.unshift({ unit: j, fraction: fraction });
+      }
+      for (const gene of units[k].genes) gene.sources = sources;
+    }
+
     return { units: units, orphans: orphans, blocks: blocks };
+  }
+
+  /* The rate a gene is transcribed at, summed over every unit that drives it. */
+  function transcription(gene, unitActivity) {
+    let rate = 0;
+    for (const source of gene.sources) {
+      rate += source.fraction * unitActivity[source.unit];
+    }
+    return rate;
   }
 
   /* --------------------------------------------------- promoter regulation */
@@ -254,6 +286,27 @@
       }
     }
 
+    /*
+     * A leaky stopper only matters when there is something after it for the reading
+     * to run into, so the warning waits until a later unit has a gene.
+     */
+    for (let k = 0; k < tree.units.length; k++) {
+      const unit = tree.units[k];
+      if (!unit.terminator || unit.readthrough <= CONSTANTS.leakyAbove) continue;
+      const feedsOn = tree.units.slice(k + 1).some(function (later) {
+        return later.genes.length > 0;
+      });
+      if (!feedsOn) continue;
+      warnings.push({
+        code: 'readthrough',
+        message:
+          'Some of the reading gets past ' +
+          nameOf(unit.terminator.part, naming) +
+          ' and into what follows. Use a strong Stop here block to hold it back.',
+        indices: [unit.terminator.index],
+      });
+    }
+
     const seen = Object.create(null);
     for (const unit of tree.units) {
       for (const gene of unit.genes) {
@@ -372,7 +425,8 @@
   /*
    * The right hand side of the system.
    *
-   *   dm/dt = A - kdm * m            one per gene, A from its own promoter
+   *   dm/dt = A - kdm * m            one per gene, A summed over the units that
+   *                                  drive it, each discounted by the stoppers between
    *   dp/dt = ktl * rbs * m - kdp * p   summed over every gene making that protein
    */
   function derivatives(state, plan, chemicals) {
@@ -391,7 +445,7 @@
     const d = new Array(state.length).fill(0);
     for (let i = 0; i < n; i++) {
       const gene = genes[i];
-      d[i] = unitActivity[gene.unit] - CONSTANTS.kdm * state[i];
+      d[i] = transcription(gene, unitActivity) - CONSTANTS.kdm * state[i];
     }
     for (let s = 0; s < species.length; s++) {
       let made = 0;
@@ -505,7 +559,7 @@
     });
 
     const mrna = plan.genes.map(function (gene) {
-      return unitActivity[gene.unit] / CONSTANTS.kdm;
+      return transcription(gene, unitActivity) / CONSTANTS.kdm;
     });
 
     const final = Object.create(null);
@@ -542,6 +596,7 @@
     HOST: HOST,
     INDUCERS: INDUCERS,
     parse: parse,
+    transcription: transcription,
     regulation: regulation,
     activity: activity,
     blockerLevels: blockerLevels,
