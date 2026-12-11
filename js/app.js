@@ -991,6 +991,27 @@
       el.nameplate.hidden = !have.has('nameplate');
       el.nameplate.textContent = rank.name;
     }
+    wearEarnedHat();
+  }
+
+  /*
+   * Put the newest earned hat on the creature. The creature view owns how a hat looks
+   * and whether it has one by that name, so this only ever asks; when that code is not
+   * loaded, or does not know the hat, nothing happens and nothing breaks.
+   */
+  function wearEarnedHat() {
+    const view = globalThis.Splice.creatureView;
+    if (!view || typeof view.setHat !== 'function' || typeof view.hats !== 'function') return;
+    const hat = ranks.hatFor(state.xp);
+    if (!hat) return;
+    try {
+      const known = view.hats() || [];
+      const has = known.some(function (h) { return (h && h.id ? h.id : h) === hat.id; });
+      /* Never take off a hat the player chose themselves; only put one on. */
+      if (has && !view.hat()) view.setHat(hat.id);
+    } catch (e) {
+      /* A cosmetic is never worth breaking a render over. */
+    }
   }
 
   /* ============================================================ chemicals */

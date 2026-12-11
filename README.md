@@ -531,22 +531,28 @@ briefing explains an idea and never hands over the answer.
 Parts carry their own first-time note: from level two on, a part the current level has
 just granted is tagged in the palette with what it is for.
 
+## Lab ranks
+
+Experience buys a rank, and a rank hands over something you can see: Undergrad at a
+borrowed bench, Postgrad at 150, Postdoc at 400, Lecturer at 800, Reader at 1,300, and
+Professor at 2,000. `js/ranks.js` holds the ladder and is plain data, like the lesson
+layer.
+
+Two kinds of thing are unlocked, kept apart on purpose:
+
+- **bench** dressing, drawn here: a nameplate carrying your rank, a lamp over the
+  construct, a brass plaque on the frame. Each is a class on the app, so the drawing
+  lives in the stylesheet.
+- **hats**, worn by the creature. `ranks.hatFor(xp)` says which one is earned and
+  `js/creature-view.js` owns how it looks, so neither file reaches into the other.
+
+A rank reached is a rank held. A test checks the top rank asks for more than every star
+and badge together, so Professor means something, but not so much more that
+achievements and bosses cannot close the gap.
+
 ## What this pass does not do
 
-Deliberately not built yet: logic gates across more than two inputs, terminator readthrough (B0010 and the weak
-terminator are held out of the interface until the model reads `readthrough`), nested
-custom blocks, cell division, the chart toggle, and SBML or GenBank export. Where it
-cost nothing, the data model makes room for them.
-## What this pass does not do
-
-Deliberately not built yet: logic gates across more than two inputs, terminator readthrough (B0010 and the weak
-terminator are held out of the interface until the model reads `readthrough`), nested
-custom blocks, cell division, the chart toggle, and SBML or GenBank export. Where it
-cost nothing, the data model makes room for them.
-## What this pass does not do
-
-Deliberately not built yet: the sandbox mode with every BioBrick and no objective,
-logic gates across more than two inputs, a lesson built around readthrough (the model
-reads it and lesson five grants the weak terminator, but no lesson asks for it yet),
-nested custom blocks, cell division, the chart toggle, and SBML or GenBank export.
-Where it cost nothing, the data model makes room for them.
+Deliberately not built yet: logic gates across more than two inputs, a lesson built
+around readthrough (the model reads it and lesson five grants the weak terminator, but
+no lesson asks for it yet), nested custom blocks, cell division, the chart toggle, and
+SBML or GenBank export. Where it cost nothing, the data model makes room for them.
