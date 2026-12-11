@@ -38,43 +38,6 @@ function badge(id) {
   return lessons.BADGES.find(function (b) { return b.id === id; });
 }
 
-/* ------------------------------------------------------------- levelFor */
-
-test('level starts at Starter with no experience', () => {
-  const level = lessons.levelFor(0);
-  assert.equal(level.name, 'Starter');
-  assert.equal(level.index, 0);
-  assert.equal(level.fraction, 0);
-});
-
-test('reaching a threshold exactly promotes to that level', () => {
-  assert.equal(lessons.levelFor(100).name, 'Builder');
-  assert.equal(lessons.levelFor(250).name, 'Designer');
-  assert.equal(lessons.levelFor(500).name, 'Engineer');
-});
-
-test('one point short of a threshold stays on the lower level', () => {
-  assert.equal(lessons.levelFor(99).name, 'Starter');
-  assert.equal(lessons.levelFor(249).name, 'Builder');
-  assert.equal(lessons.levelFor(499).name, 'Designer');
-});
-
-test('the fraction to the next level is linear within the band', () => {
-  /* Builder at 100, Designer at 250: 175 is halfway. */
-  const level = lessons.levelFor(175);
-  assert.equal(level.name, 'Builder');
-  assert.equal(level.fraction, 0.5);
-  assert.equal(level.toNext, 75);
-});
-
-test('the top level is full and has no next', () => {
-  const level = lessons.levelFor(900);
-  assert.equal(level.name, 'Engineer');
-  assert.equal(level.next, null);
-  assert.equal(level.fraction, 1);
-  assert.equal(level.toNext, 0);
-});
-
 /* --------------------------------------------------- lesson one objectives */
 
 test('the glow objective needs a run above the ON threshold', () => {

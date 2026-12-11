@@ -14,6 +14,7 @@
   const lessons = globalThis.Splice.lessons;
   const story = globalThis.Splice.story;
   const shelf = globalThis.Splice.shelf;
+  const ranks = globalThis.Splice.ranks;
   const labbook = globalThis.Splice.labbook;
   const audio = globalThis.Splice.audio;
 
@@ -621,7 +622,8 @@
       'opening', 'story', 'briefings', 'briefing-list', 'title-hook',
       'music-volume', 'effects-volume',
       'shelf', 'shelf-note', 'shelf-back', 'to-shelf', 'kept', 'shelf-empty',
-      'keep', 'keep-name', 'keep-said',
+      'keep', 'keep-name', 'keep-said', 'nameplate', 'rank-panel', 'rank-name',
+      'rank-blurb', 'rank-next', 'rank-cosmetics',
       'app', 'cutaway-art',
       'labbook', 'labbook-open', 'labbook-close', 'labbook-veil', 'labbook-contents',
       'labbook-page', 'labbook-count', 'labbook-pip',
@@ -1009,17 +1011,57 @@
   }
 
   function renderProgress() {
-    const level = lessons.levelFor(state.xp);
-    el['level-name'].textContent = level.name;
-    el['xp-fill'].style.width = Math.round(level.fraction * 100) + '%';
+    const rank = ranks.rankFor(state.xp);
+    el['level-name'].textContent = rank.name;
+    el['xp-fill'].style.width = Math.round(rank.fraction * 100) + '%';
     el['xp-text'].textContent =
-      level.next ? state.xp + ' XP, ' + level.toNext + ' to ' + level.next.name
-                 : state.xp + ' XP';
+      rank.next ? state.xp + ' XP, ' + rank.toNext + ' to ' + rank.next.name
+                : state.xp + ' XP';
     document.getElementById('xp-bar').setAttribute(
       'aria-label',
-      'Level ' + level.name + ', ' + state.xp + ' experience points' +
-        (level.next ? ', ' + level.toNext + ' more to ' + level.next.name : '')
+      'Rank ' + rank.name + ', ' + state.xp + ' experience points' +
+        (rank.next ? ', ' + rank.toNext + ' more to ' + rank.next.name : '')
     );
+    renderBench(rank);
+  }
+
+  /*
+   * The bench dressing a rank has handed over. Each cosmetic is a class on the app, so
+   * the drawing stays in the stylesheet and this only says which ones are earned.
+   */
+  function renderBench(rank) {
+    const held = ranks.cosmeticsOfKind(state.xp, 'bench');
+    const have = new Set(held.map(function (item) { return item.id; }));
+    for (const id of Object.keys(ranks.COSMETICS)) {
+      if (ranks.COSMETICS[id].kind !== 'bench') continue;
+      el.app.classList.toggle('bench-' + id, have.has(id));
+    }
+    /* The nameplate carries the rank itself, so a promotion is visible on the bench. */
+    if (el.nameplate) {
+      el.nameplate.hidden = !have.has('nameplate');
+      el.nameplate.textContent = rank.name;
+    }
+    wearEarnedHat();
+  }
+
+  /*
+   * Put the newest earned hat on the creature. The creature view owns how a hat looks
+   * and whether it has one by that name, so this only ever asks; when that code is not
+   * loaded, or does not know the hat, nothing happens and nothing breaks.
+   */
+  function wearEarnedHat() {
+    const view = globalThis.Splice.creatureView;
+    if (!view || typeof view.setHat !== 'function' || typeof view.hats !== 'function') return;
+    const hat = ranks.hatFor(state.xp);
+    if (!hat) return;
+    try {
+      const known = view.hats() || [];
+      const has = known.some(function (h) { return (h && h.id ? h.id : h) === hat.id; });
+      /* Never take off a hat the player chose themselves; only put one on. */
+      if (has && !view.hat()) view.setHat(hat.id);
+    } catch (e) {
+      /* A cosmetic is never worth breaking a render over. */
+    }
   }
 
   /* ============================================================ chemicals */
@@ -2569,7 +2611,48 @@
     return wrap;
   }
 
+  /* The rank panel on the map: where you are, and what the next promotion hands over. */
+  function renderRankPanel() {
+    const rank = ranks.rankFor(state.xp);
+    el['rank-name'].textContent = rank.name;
+    el['rank-blurb'].textContent = rank.blurb;
+    el['rank-next'].textContent = rank.next
+      ? rank.toNext + ' XP to ' + rank.next.name + '.'
+      : 'Nothing left to be promoted to.';
+
+    const host = el['rank-cosmetics'];
+    host.textContent = '';
+    for (const rankStep of ranks.RANKS) {
+      for (const item of rankStep.unlocks) {
+        const held = state.xp >= rankStep.at;
+        const li = document.createElement('li');
+        li.className = held ? 'cosmetic is-held' : 'cosmetic';
+        const mark = document.createElement('span');
+        mark.className = 'cosmetic-mark';
+        mark.setAttribute('aria-hidden', 'true');
+        mark.textContent = item.kind === 'hat' ? '\u25D4' : '\u25A3';
+        const body = document.createElement('span');
+        const name = document.createElement('span');
+        name.className = 'cosmetic-name';
+        name.textContent = item.name + (held ? '' : ', at ' + rankStep.name);
+        const desc = document.createElement('span');
+        desc.className = 'cosmetic-desc';
+        desc.textContent = item.desc;
+        body.appendChild(name);
+        body.appendChild(desc);
+        li.appendChild(mark);
+        li.appendChild(body);
+        li.setAttribute(
+          'aria-label',
+          item.name + ', ' + (held ? 'unlocked' : 'unlocks at ' + rankStep.name) + '. ' + item.desc
+        );
+        host.appendChild(li);
+      }
+    }
+  }
+
   function renderMap() {
+    renderRankPanel();
     el['opening'].textContent = story.OPENING.lines.join(' ');
     const total = lessons.totalStars(state.stars);
     const most = lessons.LESSONS.length * lessons.STARS_PER_LESSON;

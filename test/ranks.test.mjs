@@ -1,0 +1,168 @@
+/*
+ * Tests for lab ranks and the cosmetics they unlock. Run with:  node --test
+ *
+ * Ranks replace the four flat titles experience used to buy. What matters here is that
+ * the ladder is sane, that a rank reached is never taken away, and that every rank
+ * above the first hands over something a player can actually point at.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import ranks from '../js/ranks.js';
+import lessons from '../js/lessons.js';
+
+/* ------------------------------------------------------------ the ladder */
+
+test('the ladder runs from Undergrad to Professor, rising all the way', () => {
+  assert.equal(ranks.RANKS[0].name, 'Undergrad');
+  assert.equal(ranks.RANKS[0].at, 0, 'the first rank is free');
+  assert.equal(ranks.RANKS[ranks.RANKS.length - 1].name, 'Professor');
+  for (let i = 1; i < ranks.RANKS.length; i++) {
+    assert.ok(
+      ranks.RANKS[i].at > ranks.RANKS[i - 1].at,
+      ranks.RANKS[i].name + ' costs more than ' + ranks.RANKS[i - 1].name
+    );
+  }
+});
+
+test('every rank says what it is, and every rank but the first hands something over', () => {
+  for (const rank of ranks.RANKS) {
+    assert.ok(rank.blurb.length > 20, rank.id + ' says what the rank is like');
+    assert.ok(rank.id && rank.name, rank.id + ' is named');
+  }
+  for (const rank of ranks.RANKS.slice(1)) {
+    assert.ok(rank.unlocks.length > 0, rank.id + ' unlocks something');
+    for (const item of rank.unlocks) {
+      assert.ok(['bench', 'hat'].indexOf(item.kind) !== -1, item.id + ' is bench or hat');
+      assert.ok(item.name && item.desc.length > 10, item.id + ' explains itself');
+    }
+  }
+});
+
+test('both kinds of cosmetic exist, and no id is handed over twice', () => {
+  const kinds = new Set();
+  const seen = new Set();
+  for (const rank of ranks.RANKS) {
+    for (const item of rank.unlocks) {
+      kinds.add(item.kind);
+      assert.equal(seen.has(item.id), false, item.id + ' is unlocked once');
+      seen.add(item.id);
+    }
+  }
+  assert.deepEqual([...kinds].sort(), ['bench', 'hat']);
+});
+
+/* -------------------------------------------------------------- rankFor */
+
+test('experience buys exactly the rank it reaches', () => {
+  assert.equal(ranks.rankFor(0).name, 'Undergrad');
+  for (const rank of ranks.RANKS) {
+    assert.equal(ranks.rankFor(rank.at).id, rank.id, rank.at + ' XP is ' + rank.name);
+    if (rank.at > 0) {
+      assert.notEqual(ranks.rankFor(rank.at - 1).id, rank.id, 'one short does not promote');
+    }
+  }
+});
+
+test('the bar fills across the band and the top rank is full', () => {
+  const second = ranks.RANKS[1];
+  const third = ranks.RANKS[2];
+  const half = second.at + (third.at - second.at) / 2;
+  const mid = ranks.rankFor(half);
+  assert.equal(mid.id, second.id);
+  assert.equal(mid.fraction, 0.5);
+  assert.equal(mid.toNext, third.at - half);
+
+  const top = ranks.rankFor(1e6);
+  assert.equal(top.name, 'Professor');
+  assert.equal(top.next, null);
+  assert.equal(top.fraction, 1);
+  assert.equal(top.toNext, 0);
+});
+
+test('nonsense experience reads as none rather than breaking the bar', () => {
+  for (const bad of [-50, NaN, Infinity, undefined, null, 'lots']) {
+    const rank = ranks.rankFor(bad);
+    assert.equal(rank.index, 0);
+    assert.ok(rank.fraction >= 0 && rank.fraction <= 1);
+  }
+});
+
+/* ----------------------------------------------------------- cosmetics */
+
+test('cosmetics accumulate, and nothing unlocked is ever taken away', () => {
+  let held = 0;
+  for (const rank of ranks.RANKS) {
+    const now = ranks.unlockedCosmetics(rank.at).length;
+    assert.ok(now >= held, 'nothing is lost on promotion to ' + rank.name);
+    held = now;
+  }
+  assert.equal(ranks.unlockedCosmetics(0).length, 0);
+  assert.equal(
+    ranks.unlockedCosmetics(1e6).length,
+    Object.keys(ranks.COSMETICS).length,
+    'the professor holds the lot'
+  );
+});
+
+test('a cosmetic is held exactly at the rank that hands it over', () => {
+  for (const id of Object.keys(ranks.COSMETICS)) {
+    const item = ranks.COSMETICS[id];
+    assert.equal(ranks.hasCosmetic(item.at, id), true, id + ' is held at ' + item.at);
+    assert.equal(ranks.hasCosmetic(item.at - 1, id), false, id + ' is not held before');
+  }
+});
+
+test('the creature wears the newest hat, and none before the first one', () => {
+  const hats = [];
+  for (const rank of ranks.RANKS) {
+    for (const item of rank.unlocks) {
+      if (item.kind === 'hat') hats.push(ranks.COSMETICS[item.id]);
+    }
+  }
+  assert.equal(ranks.hatFor(0), null, 'no hat to begin with');
+  for (const hat of hats) {
+    assert.equal(ranks.hatFor(hat.at).id, hat.id, hat.id + ' is worn once unlocked');
+  }
+  assert.equal(ranks.hatFor(1e6).id, hats[hats.length - 1].id, 'the last hat wins');
+});
+
+test('bench dressing and hats can be asked for apart', () => {
+  const top = 1e6;
+  const bench = ranks.cosmeticsOfKind(top, 'bench');
+  const hats = ranks.cosmeticsOfKind(top, 'hat');
+  assert.ok(bench.length > 0 && hats.length > 0);
+  assert.equal(bench.length + hats.length, Object.keys(ranks.COSMETICS).length);
+  assert.ok(bench.every(function (i) { return i.kind === 'bench'; }));
+  assert.deepEqual(ranks.cosmeticsOfKind(top, 'nonsense'), []);
+});
+
+test('the next promotion says what it hands over', () => {
+  assert.deepEqual(
+    ranks.nextUnlocks(0).map(function (i) { return i.id; }),
+    ranks.RANKS[1].unlocks.map(function (i) { return i.id; })
+  );
+  assert.deepEqual(ranks.nextUnlocks(1e6), [], 'the professor has nothing left to come');
+});
+
+test('a rank can be looked up by id', () => {
+  assert.equal(ranks.rankById('professor').name, 'Professor');
+  assert.equal(ranks.rankById('emeritus'), null);
+});
+
+/* -------------------------------------------------------- reachability */
+
+test('Professor is reachable from what the game can actually pay out', () => {
+  /* Stars are the bulk of it: every level, three stars each. */
+  const fromStars = lessons.LESSONS.length * lessons.STARS_PER_LESSON * lessons.XP_PER_STAR;
+  const fromBadges = lessons.BADGES.reduce(function (sum, b) { return sum + b.xp; }, 0);
+  const top = ranks.RANKS[ranks.RANKS.length - 1];
+  assert.ok(
+    fromStars + fromBadges < top.at,
+    'the top rank asks for more than stars and badges alone, so it means something'
+  );
+  assert.ok(
+    top.at < fromStars + fromBadges + 1000,
+    'but not so much more that achievements and bosses cannot close the gap'
+  );
+});
