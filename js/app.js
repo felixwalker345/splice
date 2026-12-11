@@ -231,7 +231,9 @@
     if (next === null || !lessonPassed(state.lessonId)) return;
     applyLesson(next);
     resetBench();
-    audio.play('success');
+    /* The music moves on with the player: a cadence home, then the next level's music. */
+    if (!audio.cue('chapter')) audio.play('success');
+    syncMusic();
 
     /* Say what the new lesson has added to the lab book, so the pip is never a mystery. */
     const fresh = labbook.newAt(next);
@@ -571,6 +573,7 @@
       'map', 'columns', 'chapters', 'map-total', 'sandbox-card', 'sandbox-state',
       'enter-sandbox', 'to-map', 'panel-stars', 'panel-chemicals',
       'opening', 'story', 'briefings', 'briefing-list', 'title-hook',
+      'music-volume', 'effects-volume',
       'shelf', 'shelf-note', 'shelf-back', 'to-shelf', 'kept', 'shelf-empty',
       'keep', 'keep-name', 'keep-said',
       'app', 'cutaway-art',
@@ -1850,8 +1853,12 @@
 
     setBaseNote(noteFor(validation, result));
 
+    /* With the music on, good news is answered in the music's own key; otherwise by
+       the plain effect. */
     if (validation.errors.length) audio.play('error');
-    else if (outcome.gained) audio.play('success');
+    else if (outcome.passed && outcome.gained) cueOr('unlock');
+    else if (outcome.starsGained || outcome.badges.length) cueOr('star');
+    else if (outcome.gained) cueOr('success');
     else audio.play('press');
 
     if (validation.errors.length) {
@@ -2061,6 +2068,7 @@
 
     state.labbookOpen = true;
     el.labbook.hidden = false;
+    syncMusic();
     el['labbook-open'].setAttribute('aria-expanded', 'true');
     renderLabBookContents();
     if (page) showLabBookPage(page.id);
@@ -2072,6 +2080,7 @@
     if (!state.labbookOpen) return;
     state.labbookOpen = false;
     el.labbook.hidden = true;
+    syncMusic();
     el['labbook-open'].setAttribute('aria-expanded', 'false');
     updateLabBookPip();
     el['labbook-open'].focus();
@@ -2150,10 +2159,31 @@
   /* ================================================================== title */
 
   let titleArt = null;
+  let titleUp = false;
+
+  /* The title card's own music toggle, so the theme can be heard before the game. */
+  function updateTitleMusic() {
+    const button = document.getElementById('title-music');
+    if (!button) return;
+    const on = audio.isMusicOn();
+    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    button.textContent = on ? '\u266b Music on' : '\u266b Music off';
+  }
 
   function showTitle() {
     const title = document.getElementById('title');
     if (!title) return;
+    titleUp = true;
+    syncMusic();
+    const titleMusic = document.getElementById('title-music');
+    if (titleMusic) {
+      updateTitleMusic();
+      titleMusic.addEventListener('click', function () {
+        audio.toggleMusic();
+        updateTitleMusic();
+        updateMusic();
+      });
+    }
     const pixel = globalThis.Splice.pixel;
     const canvas = document.getElementById('title-art');
     if (pixel && canvas && canvas.getContext) {
@@ -2170,6 +2200,8 @@
     const close = function () {
       if (title.classList.contains('is-leaving')) return;
       title.classList.add('is-leaving');
+      titleUp = false;
+      syncMusic();
       el.app.removeAttribute('aria-hidden');
       el.app.inert = false;
       audio.play('press');
@@ -2184,6 +2216,7 @@
       document.dispatchEvent(new CustomEvent('splice:fx', { detail: { kind: 'start' } }));
     };
     const onKey = function (event) {
+      if (event.target && event.target.id === 'title-music' && event.key !== 'Escape') return;
       if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') {
         event.preventDefault();
         close();
@@ -2265,6 +2298,22 @@
       audio.toggleMusic();
       updateMusic();
     });
+
+    el['music-volume'].addEventListener('input', function () {
+      audio.setMusicVolume(Number(el['music-volume'].value) / 100);
+    });
+    el['effects-volume'].addEventListener('input', function () {
+      audio.setEffectsVolume(Number(el['effects-volume'].value) / 100);
+    });
+    /* The volume drop-down closes on a click anywhere else. */
+    document.addEventListener('pointerdown', function (event) {
+      const mixer = document.getElementById('mixer');
+      if (mixer && mixer.open && !mixer.contains(event.target)) mixer.open = false;
+    });
+    /* A tick at the new level, so the effects slider can be judged by ear. */
+    el['effects-volume'].addEventListener('change', function () {
+      audio.play('press');
+    });
   }
 
   function updateMute() {
@@ -2272,6 +2321,28 @@
     el.mute.setAttribute('aria-pressed', muted ? 'false' : 'true');
     el.mute.textContent = muted ? '♪ Sound off' : '♪ Sound on';
     el.mute.title = muted ? 'Turn sound on' : 'Turn sound off';
+  }
+
+  /*
+   * Point the music at wherever the player is. The music grows level by level, so a
+   * level's number is what it is given as its chapter; the sandbox, open to everything,
+   * gets the fullest music.
+   */
+  function syncMusic() {
+    if (titleUp) audio.setScene('title');
+    else if (state.labbookOpen) audio.setScene('study');
+    else if (state.screen === 'map' || state.screen === 'shelf') audio.setScene('map');
+    else audio.setScene('level', { chapter: LESSON.id || lessons.LESSONS.length });
+  }
+
+  function cueOr(name) {
+    if (!audio.cue(name)) audio.play('success');
+  }
+
+  function updateVolume() {
+    const v = audio.getVolume();
+    el['music-volume'].value = String(Math.round(v.music * 100));
+    el['effects-volume'].value = String(Math.round(v.effects * 100));
   }
 
   function updateMusic() {
@@ -2289,8 +2360,10 @@
   function armMusicResume() {
     if (!audio.isMusicOn()) return;
     const go = function () {
+      if (!audio.isMusicOn()) return; /* turned off since, on the title card */
       audio.startMusic();
       updateMusic();
+      updateTitleMusic();
     };
     globalThis.addEventListener('pointerdown', go, { once: true });
     globalThis.addEventListener('keydown', go, { once: true });
@@ -2380,6 +2453,7 @@
     el['to-map'].hidden = name === 'map';
     if (name === 'map') renderMap();
     save();
+    syncMusic();
   }
 
   /* Leave whatever is on the bench and go back to the map, keeping both constructs. */
@@ -2733,6 +2807,7 @@
     showScreen(state.screen);
     updateMute();
     updateMusic();
+    updateVolume();
     armMusicResume();
     wire();
     render();

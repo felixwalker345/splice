@@ -166,6 +166,11 @@ project, so it carries the same terms as the rest of the repository and needs no
 licence and no download. It has its own toggle, separate from the effects, and is off
 until asked for. `assets/sfx/` still holds no audio files.
 
+The music now changes with the scene and the chapter. The signature theme heard on the
+title screen and quoted on the map, and the cues that answer events in the game, are
+original to this project too, written for it note by note in `js/audio.js`. No existing
+tune is quoted or arranged.
+
 ### Font: monogram by datagoblin, not bundled
 
 The font's page at <https://datagoblin.itch.io/monogram> states its licence as **Creative

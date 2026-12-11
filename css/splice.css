@@ -250,6 +250,38 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .xp-text { color: var(--muted); min-width: 72px; }
 
+/* The bar has to hold everything at 1000 pixels across, volume included. */
+.bar { gap: 10px; }
+.bar .btn { padding-left: 8px; padding-right: 8px; }
+.bar .xp-bar { width: 120px; }
+
+/* The volume drop-down: two sliders under a button, over the page. */
+.mixer { position: relative; }
+.mixer > summary { list-style: none; padding-left: 8px; padding-right: 8px; }
+.mixer > summary::-webkit-details-marker { display: none; }
+.mixer-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 150px 140px;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 0 var(--bevel) 0 var(--edge-light),
+    inset 0 calc(var(--bevel) * -1) 0 var(--ink);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.mixer-panel input[type="range"] { accent-color: var(--gold); width: 140px; margin: 0; }
+.mixer-panel .btn { white-space: nowrap; }
+.mixer > summary { white-space: nowrap; }
+
 /* ------------------------------------------------------------- buttons */
 
 .btn, .seg {
@@ -1350,6 +1382,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   text-shadow: 2px 2px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink);
 }
 .title-start { margin-top: auto; min-width: 220px; }
+.title-music { min-width: 220px; }
 .title-keys {
   margin: 0;
   color: var(--mist);
