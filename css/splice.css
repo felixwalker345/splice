@@ -1,4 +1,4 @@
-/* ==========================================================================
+/* ===================================================================
    Splice. One committed dark theme: pixel art, cool stone lit by warm light.
 
    Every colour comes from the Endesga 32 palette, declared once below. Anything
@@ -59,7 +59,7 @@
   /* ---- glow colours, one per reporter; the colour-safe setting swaps these ---- */
   --reporter-green:  #63c74d;
   --reporter-red:    #f6757a;
-  --reporter-yellow: #feae34;
+  --reporter-yellow: #fee761;
   --reporter-cyan:   #2ce8f5;
 
   /* ---- part colours by type ---- */
@@ -1577,3 +1577,26 @@ kbd {
   background: var(--ink);
 }
 html.no-shortcuts .part[data-key]::after { display: none; }
+=======
+.creature-new { color: var(--lemon); text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 4px; }
+.bestiary[hidden] { display: none; }
+.bestiary { margin-top: 8px; }
+.bestiary-count { color: var(--muted); font-size: 15px; }
+.bestiary-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.bestiary-item {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+}
+.bestiary-item.is-found { color: var(--paper); }
+.bestiary-item:focus-visible { outline: 3px solid var(--cyan); }
+.bestiary-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border: 2px solid var(--ink); }
+.bestiary-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bestiary-note { color: var(--paper); font-size: 15px; margin-top: 8px; min-height: 42px; }

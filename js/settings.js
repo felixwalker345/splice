@@ -39,10 +39,10 @@
    * The glow colours, normal and colour-safe. In the colour-safe set no two can be
    * confused under the common kinds of colour blindness: green becomes sky blue, red
    * becomes orange (blue against orange is the pair that survives every common kind),
-   * yellow becomes a bright lemon, and cyan becomes near white.
+   * yellow stays a bright lemon, and cyan becomes near white.
    */
   const GLOWS = {
-    normal:     { green: 'green', red: 'coral',  yellow: 'gold',  cyan: 'cyan'  },
+    normal:     { green: 'green', red: 'coral',  yellow: 'lemon', cyan: 'cyan'  },
     colourSafe: { green: 'sky',   red: 'orange', yellow: 'lemon', cyan: 'white' },
   };
 

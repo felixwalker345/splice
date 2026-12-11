@@ -32,9 +32,10 @@
   const FALLBACK = {
     ink: '#181425', panel: '#262b44', slate: '#3a4466', paper: '#c0cbdc',
     gold: '#feae34', cyan: '#2ce8f5', green: '#63c74d', coral: '#f6757a',
+    lemon: '#fee761',
     /* the glow colours, which the colour-safe setting swaps */
     'reporter-green': '#63c74d', 'reporter-red': '#f6757a',
-    'reporter-yellow': '#feae34', 'reporter-cyan': '#2ce8f5',
+    'reporter-yellow': '#fee761', 'reporter-cyan': '#2ce8f5',
   };
 
   function readPalette() {
@@ -141,9 +142,19 @@
    * freckles for the blocker it makes, eyes at the front, and one whipping tail per
    * transcription unit at the back.
    */
-  function drawCreature(ctx, c, cx, cy, t, pal, still) {
+  function drawCreature(ctx, c, cx, cy, t, pal, still, extra) {
+    const ghost = !!(extra && extra.ghost);
     const glow = c.glow || 0;
-    const tint = glowColour(pal, c.colour);
+    const stripes = c.colour === 'mixed' && c.colours && c.colours.length > 1
+      ? c.colours.map(function (k) { return glowColour(pal, k); })
+      : null;
+    const tint = stripes ? stripes[0] : glowColour(pal, c.colour);
+    /* A mixed creature wears its colours as bands, four art pixels wide. */
+    const tintAt = function (x) {
+      if (!stripes) return tint;
+      const band = Math.floor((x - (cx - half - 8)) / 4);
+      return stripes[((band % stripes.length) + stripes.length) % stripes.length];
+    };
     const half = 16 + Math.round(4 * Math.min(1, (c.load || 0) / 2));
     const radius = 7 + Math.round(2 * Math.min(1, (c.load || 0) / 2));
     const swim = c.swim || 0;
@@ -166,29 +177,54 @@
     }
 
     /* The halo, dithered so it reads as light without a blur. */
-    if (glow > 0.02) {
-      ctx.fillStyle = tint;
+    if (glow > 0.02 && !ghost) {
       const reach = 5;
       for (let y = y0 - radius - reach; y <= y0 + radius + reach; y++) {
         for (let x = cx - half - reach; x <= cx + half + reach; x++) {
           const d = capsuleDistance(x + 0.5, y + 0.5, cx + 0.5, y0 + 0.5, half, radius);
           if (d <= 0 || d > reach) continue;
           const strength = glow * pulse * (1 - d / (reach + 1)) * 0.9;
-          if (bayer(x, y) < strength) ctx.fillRect(x, y, 1, 1);
+          if (bayer(x, y) < strength) {
+            ctx.fillStyle = tintAt(x);
+            ctx.fillRect(x, y, 1, 1);
+          }
         }
       }
     }
 
     /* The body: lit from the top left, darker underneath, edged with a bright rim. */
-    const body = mix(pal.slate, tint, c.colour === 'none' ? 0 : 0.25 + 0.65 * glow);
-    const shadow = mix(body, pal.ink, 0.35);
-    const light = mix(body, pal.paper, 0.35);
-    const rim = glow > 0.3 ? mix(tint, pal.paper, 0.45) : mix(pal.paper, pal.panel, 0.25);
+    const amount = c.colour === 'none' ? 0 : 0.25 + 0.65 * glow;
+    const shades = new Map();
+    const shadeFor = function (t) {
+      let hit = shades.get(t);
+      if (!hit) {
+        const b = mix(pal.slate, t, amount);
+        hit = {
+          body: b,
+          shadow: mix(b, pal.ink, 0.35),
+          light: mix(b, pal.paper, 0.35),
+          rim: glow > 0.3 ? mix(t, pal.paper, 0.45) : mix(pal.paper, pal.panel, 0.25),
+        };
+        shades.set(t, hit);
+      }
+      return hit;
+    };
+    const body = shadeFor(tint).body;
+    const ghostShade = {
+      body: mix(pal.ink, pal.slate, 0.55),
+      shadow: mix(pal.ink, pal.slate, 0.4),
+      light: mix(pal.ink, pal.slate, 0.7),
+      rim: mix(pal.ink, pal.slate, 0.85),
+    };
     for (let y = y0 - radius - 1; y <= y0 + radius + 1; y++) {
       for (let x = cx - half - 1; x <= cx + half + 1; x++) {
         const d = capsuleDistance(x + 0.5, y + 0.5, cx + 0.5, y0 + 0.5, half, radius);
         if (d > 0) continue;
-        let colour = body;
+        const sh = ghost ? ghostShade : shadeFor(tintAt(x));
+        const shadow = sh.shadow;
+        const light = sh.light;
+        const rim = sh.rim;
+        let colour = sh.body;
         if (d > -1.2) colour = rim;
         else {
           const v = (y - (y0 - radius)) / (2 * radius); /* 0 at the top, 1 at the bottom */
@@ -198,6 +234,17 @@
         ctx.fillStyle = colour;
         ctx.fillRect(x, y, 1, 1);
       }
+    }
+
+    /* A gap in the bestiary is a shape with a question mark, and nothing else. */
+    if (ghost) {
+      ctx.fillStyle = mix(pal.ink, pal.paper, 0.45);
+      const qx = cx - 1;
+      const qy = y0 - 4;
+      for (const r of [[0, 0, 3], [-1, 1, 1], [2, 1, 1], [1, 2, 1], [1, 3, 1], [1, 5, 1]]) {
+        ctx.fillRect(qx + r[0], qy + r[1], r[2], 1);
+      }
+      return;
     }
 
     /* Freckles, placed by the construct's seed so they stay put. */
@@ -236,6 +283,92 @@
       ctx.fillRect(ex - 3, ey + 4, 1, 1);
       ctx.fillRect(ex + 1, ey + 4, 1, 1);
     }
+
+    /* A hat, if one is worn, sat on the top of the body above the eyes. */
+    const hat = extra && extra.hat ? HATS[extra.hat] : null;
+    if (hat) hat.draw(ctx, { x: ex - 1, y: y0 - radius }, pal);
+  }
+
+  /* ---------------------------------------------------------------- hats
+
+   Hats are a hook for the rest of the game, such as lab ranks. Each one draws itself
+   in art pixels above an anchor: x is the middle of the head, y the top of the body.
+   Register more with registerHat(id, { name, draw(ctx, anchor, palette) }), and put
+   one on with setHat(id). setHat(null) takes it off. The choice is remembered.
+  */
+  const HATS = Object.create(null);
+  const HAT_KEY = 'splice.hat.v1';
+
+  function rows(ctx, a, colour, list) {
+    ctx.fillStyle = colour;
+    for (const r of list) ctx.fillRect(a.x + r[0], a.y + r[1], r[2], r[3] || 1);
+  }
+
+  function registerHat(id, spec) {
+    HATS[id] = { id: id, name: spec.name || id, draw: spec.draw };
+    return HATS[id];
+  }
+
+  registerHat('beanie', {
+    name: 'Beanie',
+    draw: function (ctx, a, pal) {
+      rows(ctx, a, pal.coral, [[-4, -5, 8], [-5, -4, 10], [-5, -3, 10]]);
+      rows(ctx, a, pal.gold, [[-5, -2, 10]]);
+      rows(ctx, a, pal.paper, [[-1, -7, 2, 2]]);
+    },
+  });
+  registerHat('top-hat', {
+    name: 'Top hat',
+    draw: function (ctx, a, pal) {
+      const crown = mix(pal.ink, pal.slate, 0.6);
+      rows(ctx, a, pal.paper, [[-5, -10, 10], [-8, -2, 16]]);
+      rows(ctx, a, crown, [[-4, -9, 8, 7]]);
+      rows(ctx, a, pal.coral, [[-4, -4, 8]]);
+      rows(ctx, a, pal.slate, [[-3, -8, 1, 3]]);
+      rows(ctx, a, pal.ink, [[-7, -1, 14]]);
+    },
+  });
+  registerHat('mortarboard', {
+    name: 'Mortarboard',
+    draw: function (ctx, a, pal) {
+      const cap = mix(pal.ink, pal.slate, 0.6);
+      rows(ctx, a, cap, [[-4, -3, 8, 3]]);
+      rows(ctx, a, pal.paper, [[-6, -7, 12]]);
+      rows(ctx, a, pal.slate, [[-8, -6, 16], [-6, -4, 12]]);
+      rows(ctx, a, cap, [[-9, -5, 18]]);
+      rows(ctx, a, pal.gold, [[0, -6, 1], [1, -5, 7], [8, -5, 1, 5], [7, 0, 3]]);
+    },
+  });
+
+  function storage() {
+    try {
+      return globalThis.localStorage || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  let currentHat = (function () {
+    const store = storage();
+    const saved = store ? store.getItem(HAT_KEY) : null;
+    return saved && HATS[saved] ? saved : null;
+  })();
+
+  function setHat(id) {
+    currentHat = id && HATS[id] ? id : null;
+    const store = storage();
+    if (store) {
+      try {
+        if (currentHat) store.setItem(HAT_KEY, currentHat);
+        else store.removeItem(HAT_KEY);
+      } catch (e) { /* private mode: the hat lasts until reload */ }
+    }
+    document.dispatchEvent(new CustomEvent('splice:hat', { detail: { hat: currentHat } }));
+    return currentHat;
+  }
+
+  function hats() {
+    return Object.keys(HATS).map(function (id) { return { id: id, name: HATS[id].name }; });
   }
 
   function drawPortrait(canvas, creature, timeMs, options) {
@@ -250,7 +383,10 @@
     if (!creature) return;
     /* Swimmers drift forwards and back a little across the frame. */
     const sway = still ? 0 : Math.round(Math.sin(t / 1900) * 6 * creature.swim);
-    drawCreature(ctx, creature, Math.round(w / 2) + 6 + sway, Math.round(h / 2), t, pal, still);
+    const hat = options && options.hat !== undefined ? options.hat : currentHat;
+    const ghost = !!(options && options.ghost);
+    drawCreature(ctx, creature, Math.round(w / 2) + 6 + sway, Math.round(h / 2) + (hat && !ghost ? 2 : 0),
+      t, pal, still, { hat: ghost ? null : hat, ghost: ghost });
   }
 
   /* ------------------------------------------------------------- the dish */
@@ -310,7 +446,9 @@
       const look = model.colourOf(cell.levels);
       const flicker = still ? 1 : 0.88 + 0.12 * Math.sin(t / 260 + cell.phase);
       const glow = look.glow * flicker;
-      const tint = glowColour(pal, look.colour);
+      const tint = look.colour === 'mixed'
+        ? glowColour(pal, look.colours[cell.id % look.colours.length])
+        : glowColour(pal, look.colour);
       const jiggle = still ? 0 : Math.sin(t / 500 + cell.phase) * 0.6 * swim;
       const x = Math.round(cx + cell.x * scale + jiggle);
       const y = Math.round(cy + cell.y * scale);
@@ -432,6 +570,9 @@
       if (now - lastStats > 250) {
         updateStats();
         lastStats = now;
+        document.dispatchEvent(new CustomEvent('splice:dish', {
+          detail: { cells: colony.cells.length, lit: model.litCount(colony), minutes: colony.time },
+        }));
       }
       raf = globalThis.requestAnimationFrame(tick);
     }
@@ -523,6 +664,71 @@
 
   /* ------------------------------------------------------- the panel */
 
+  /* --------------------------------------------------------- the bestiary
+
+   Every run is recorded in the bestiary, whether or not the panel is on screen, and
+   a 'splice:creature' event goes out on document with { creature, type, isNew,
+   found, total }, for achievements and anything else that wants to know.
+  */
+  const BOOK_KEY = 'splice.bestiary.v1';
+
+  function loadBook() {
+    const store = storage();
+    if (!store) return {};
+    try {
+      const data = JSON.parse(store.getItem(BOOK_KEY) || '{}');
+      return data && typeof data === 'object' ? data : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveBook(book) {
+    const store = storage();
+    if (!store) return;
+    try {
+      store.setItem(BOOK_KEY, JSON.stringify(book));
+    } catch (e) { /* full or private: the bestiary lasts until reload */ }
+  }
+
+  let memoryBook = null;
+
+  document.addEventListener('splice:run', function (event) {
+    const detail = event.detail || {};
+    if (!detail.result) return;
+    const creature = model.describe(detail.result, detail.construct);
+    const step = model.record(memoryBook || loadBook(), creature, new Date().toISOString().slice(0, 10));
+    memoryBook = step.book;
+    saveBook(step.book);
+    const count = model.progress(step.book);
+    document.dispatchEvent(new CustomEvent('splice:creature', {
+      detail: {
+        creature: creature, type: step.type, isNew: step.isNew,
+        found: count.found, total: count.total,
+      },
+    }));
+  });
+
+  /* A stand-in for a type nobody has grown yet, drawn as a silhouette. */
+  function ghostOf(type) {
+    const swim = type.swim === 'Darter' ? 1 : type.swim === 'Paddler' ? 0.5 : 0;
+    return {
+      colour: 'none', colours: [], glow: 0, freckles: 0, tails: 1,
+      swim: swim, load: (1 - swim) * 2, seed: model.seedOf([type.id]),
+    };
+  }
+
+  function segButton(text, on) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'seg' + (on ? ' is-on' : '');
+    b.textContent = text;
+    b.setAttribute('aria-pressed', String(!!on));
+    return b;
+  }
+
+  /* ------------------------------------------------------- the panel */
+
   function mountPanel(panel) {
     panel.textContent = '';
 
@@ -535,17 +741,12 @@
     tabs.className = 'naming creature-tabs';
     tabs.setAttribute('role', 'group');
     tabs.setAttribute('aria-label', 'Creature view');
-    const tabCard = document.createElement('button');
-    tabCard.type = 'button';
-    tabCard.className = 'seg is-on';
-    tabCard.textContent = 'Creature';
-    tabCard.setAttribute('aria-pressed', 'true');
-    const tabDish = document.createElement('button');
-    tabDish.type = 'button';
-    tabDish.className = 'seg';
-    tabDish.textContent = 'Petri dish';
-    tabDish.setAttribute('aria-pressed', 'false');
-    tabs.append(tabCard, tabDish);
+    const tabButtons = {
+      card: segButton('Creature', true),
+      dish: segButton('Petri dish', false),
+      book: segButton('Bestiary', false),
+    };
+    tabs.append(tabButtons.card, tabButtons.dish, tabButtons.book);
     head.append(h2, tabs);
 
     const card = document.createElement('div');
@@ -553,19 +754,35 @@
     const portrait = makeCanvas(PORTRAIT.w, PORTRAIT.h, 'creature-canvas', 'Your creature.');
     const info = document.createElement('div');
     info.className = 'creature-info';
+    const badge = document.createElement('p');
+    badge.className = 'creature-new';
+    badge.hidden = true;
     const name = document.createElement('p');
     name.className = 'creature-name';
     const lines = document.createElement('ul');
     lines.className = 'creature-lines';
-    info.append(name, lines);
+    info.append(badge, name, lines);
     card.append(portrait, info);
 
     const dishWrap = document.createElement('div');
     dishWrap.className = 'creature-dish';
     dishWrap.hidden = true;
 
+    const bookWrap = document.createElement('div');
+    bookWrap.className = 'bestiary';
+    bookWrap.hidden = true;
+    const bookCount = document.createElement('p');
+    bookCount.className = 'bestiary-count';
+    const grid = document.createElement('div');
+    grid.className = 'bestiary-grid';
+    grid.setAttribute('role', 'list');
+    const bookNote = document.createElement('p');
+    bookNote.className = 'bestiary-note';
+    bookNote.setAttribute('aria-live', 'polite');
+    bookWrap.append(bookCount, grid, bookNote);
+
     panel.setAttribute('aria-labelledby', 'creature-h');
-    panel.append(head, card, dishWrap);
+    panel.append(head, card, dishWrap, bookWrap);
 
     const dish = mountDish(dishWrap, {});
     dish.setVisible(false);
@@ -575,11 +792,14 @@
     let onScreen = true;
     let tab = 'card';
     let pal = readPalette();
+    let bookDirty = true;
     /* The colour-safe setting changes the glow colours: pick them up straight away. */
-    document.addEventListener('splice:settings', function () { pal = readPalette(); });
+    document.addEventListener('splice:settings', function () { pal = readPalette(); bookDirty = true; });
 
-    function showCreature() {
+    function showCreature(isNew) {
       lines.textContent = '';
+      badge.hidden = !isNew;
+      badge.textContent = isNew ? 'New in the bestiary' : '';
       if (!creature) {
         name.textContent = 'Nothing grown yet';
         const li = document.createElement('li');
@@ -595,6 +815,49 @@
         lines.appendChild(li);
       }
       portrait.setAttribute('aria-label', 'Your creature, the ' + creature.name + '. ' + creature.lines.join(' '));
+    }
+
+    function renderBook() {
+      bookDirty = false;
+      const book = memoryBook || loadBook();
+      const count = model.progress(book);
+      bookCount.textContent = count.found + ' of ' + count.total +
+        ' kinds found. Each colour comes plain or freckled, and as a darter, paddler or drifter.';
+      grid.textContent = '';
+      bookNote.textContent = 'Pick an entry to read about it.';
+      for (const type of model.TYPES) {
+        const entry = book[type.id];
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'bestiary-item' + (entry ? ' is-found' : '');
+        item.setAttribute('role', 'listitem');
+        const art = makeCanvas(PORTRAIT.w, PORTRAIT.h, 'bestiary-canvas', '');
+        art.setAttribute('aria-hidden', 'true');
+        art.removeAttribute('role');
+        const label = document.createElement('span');
+        label.className = 'bestiary-label';
+        if (entry) {
+          drawPortrait(art, entry.creature, 0, { palette: pal, still: true });
+          label.textContent = entry.creature.name;
+          item.setAttribute('aria-label', entry.creature.name + ', found.');
+        } else {
+          drawPortrait(art, ghostOf(type), 0, { palette: pal, still: true, ghost: true });
+          label.textContent = '???';
+          item.setAttribute('aria-label', 'Not found yet. ' + type.hint);
+        }
+        item.title = entry ? entry.creature.name : type.hint;
+        item.addEventListener('click', function () {
+          if (entry) {
+            bookNote.textContent = entry.creature.name + '. ' + entry.creature.lines.join(' ') +
+              ' Grown ' + entry.count + (entry.count === 1 ? ' time' : ' times') +
+              (entry.first ? ', first on ' + entry.first : '') + '.';
+          } else {
+            bookNote.textContent = 'Not found yet. ' + type.hint;
+          }
+        });
+        item.append(art, label);
+        grid.appendChild(item);
+      }
     }
 
     function frame(now) {
@@ -616,18 +879,21 @@
 
     function setTab(next) {
       tab = next;
-      tabCard.classList.toggle('is-on', tab === 'card');
-      tabDish.classList.toggle('is-on', tab === 'dish');
-      tabCard.setAttribute('aria-pressed', String(tab === 'card'));
-      tabDish.setAttribute('aria-pressed', String(tab === 'dish'));
+      for (const key of Object.keys(tabButtons)) {
+        tabButtons[key].classList.toggle('is-on', key === tab);
+        tabButtons[key].setAttribute('aria-pressed', String(key === tab));
+      }
       card.hidden = tab !== 'card';
       dishWrap.hidden = tab !== 'dish';
+      bookWrap.hidden = tab !== 'book';
+      if (tab === 'book' && bookDirty) renderBook();
       dish.setVisible(onScreen && tab === 'dish');
       animate();
     }
 
-    tabCard.addEventListener('click', function () { setTab('card'); });
-    tabDish.addEventListener('click', function () { setTab('dish'); });
+    for (const key of Object.keys(tabButtons)) {
+      tabButtons[key].addEventListener('click', function () { setTab(key); });
+    }
 
     /* Only animate while the panel is on screen. */
     if (globalThis.IntersectionObserver) {
@@ -639,18 +905,31 @@
       watch.observe(panel);
     }
 
+    document.addEventListener('splice:creature', function (event) {
+      const detail = event.detail || {};
+      pal = readPalette();
+      creature = detail.creature;
+      bookDirty = true;
+      showCreature(detail.isNew);
+      if (tab === 'book') renderBook();
+    });
+
     document.addEventListener('splice:run', function (event) {
       const detail = event.detail || {};
       if (!detail.result) return;
-      pal = readPalette();
-      creature = model.describe(detail.result, detail.construct);
-      showCreature();
       dish.reset({ construct: detail.construct, chemicals: detail.chemicals || {} });
       dish.setVisible(onScreen && tab === 'dish');
       animate();
     });
 
-    showCreature();
+    /* A new hat shows at once, in the tank and in the bestiary. */
+    document.addEventListener('splice:hat', function () {
+      bookDirty = true;
+      if (tab === 'book') renderBook();
+      animate();
+    });
+
+    showCreature(false);
     animate();
   }
 
@@ -663,6 +942,11 @@
     drawPortrait: drawPortrait,
     mountDish: mountDish,
     PORTRAIT: PORTRAIT,
+    registerHat: registerHat,
+    setHat: setHat,
+    hat: function () { return currentHat; },
+    hats: hats,
+    bestiary: function () { return loadBook(); },
   };
 
   if (document.readyState === 'loading') {
