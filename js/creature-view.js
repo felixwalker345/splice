@@ -33,6 +33,9 @@
     ink: '#181425', panel: '#262b44', slate: '#3a4466', paper: '#c0cbdc',
     gold: '#feae34', cyan: '#2ce8f5', green: '#63c74d', coral: '#f6757a',
     lemon: '#fee761',
+    /* the glow colours, which the colour-safe setting swaps */
+    'reporter-green': '#63c74d', 'reporter-red': '#f6757a',
+    'reporter-yellow': '#fee761', 'reporter-cyan': '#2ce8f5',
   };
 
   function readPalette() {
@@ -61,11 +64,11 @@
   }
 
   function glowColour(pal, colour) {
-    if (colour === 'green') return pal.green;
-    if (colour === 'red') return pal.coral;
+    if (colour === 'green') return pal['reporter-green'];
+    if (colour === 'red') return pal['reporter-red'];
+    if (colour === 'yellow') return pal['reporter-yellow'];
+    if (colour === 'cyan') return pal['reporter-cyan'];
     if (colour === 'amber') return pal.gold;
-    if (colour === 'yellow') return pal.lemon;
-    if (colour === 'cyan') return pal.cyan;
     return pal.slate;
   }
 
@@ -790,6 +793,8 @@
     let tab = 'card';
     let pal = readPalette();
     let bookDirty = true;
+    /* The colour-safe setting changes the glow colours: pick them up straight away. */
+    document.addEventListener('splice:settings', function () { pal = readPalette(); bookDirty = true; });
 
     function showCreature(isNew) {
       lines.textContent = '';

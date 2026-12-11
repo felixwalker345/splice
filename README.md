@@ -41,6 +41,7 @@ js/creature.js      creatures and the petri dish colony. Pure functions, like th
 js/creature-view.js draws the creature and the dish on pixel canvases
 js/audio.js         sound effects, the generated music, its scenes and cues, and volume
 js/pixelart.js      the pixel art: backdrop, title card, cell view, chrome, effects
+js/settings.js      settings: colour-safe glows, calmer effects, keyboard shortcuts
 js/chaos.js         chaos events and how a run survives them. Pure
 js/challenges.js    speedruns, personal bests, and the parts album. Pure
 js/challenge-ui.js  the challenge panel, the album and the daily puzzle, on app.js's hooks
@@ -50,6 +51,7 @@ test/lessons.test.mjs
 test/labbook.test.mjs
 test/music.test.mjs
 test/pixelart.test.mjs
+test/settings.test.mjs
 test/creature.test.mjs
 test/chaos.test.mjs
 test/challenges.test.mjs
