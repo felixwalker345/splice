@@ -306,10 +306,35 @@ naming only its reporter and its chemical. A lesson can also declare a `nudge`, 
 line after each run saying what to try next, and a `chemicals` list; chemicals no
 lesson has granted yet show with a padlock, like parts.
 
+## Stars
+
+Every lesson is graded out of three, and all three say what they want before the first
+run.
+
+1. **The goal.** Every objective met. This is the pass, and it is what opens the next
+   lesson.
+2. **Tidy.** Passed with no more blocks than the lesson's `par.parts`.
+3. **Light.** Passed with the load on the cell at or below `par.burden`, or, where a
+   lesson declares a `bonus` objective, that objective instead.
+
+Stars two and three are properties of the construct rather than of a run. That is
+deliberate: a switch lesson is dark on one run and lit on the next, so no single run
+could carry the grade. A lesson keeps its best grade, so going back with a scruffier
+answer never costs a star, and each star is worth 50 experience the first time it is
+earned.
+
+Par for every lesson is checked against the simulator in `test/stars.test.mjs`, so a
+star cannot ask for something the unlocked parts cannot reach.
+
+The load on the cell is the burden the validator already computes: the sum over genes
+of promoter strength times entry site strength. The meter under the construct shows it
+against the limit of 2.0, with a notch at par for the third star, and it updates as
+parts are placed rather than only after a run.
+
 ## What this pass does not do
 
 Deliberately not built yet: the sandbox mode with every BioBrick and no objective,
 logic gates across more than two inputs, terminator readthrough (B0010 and the weak
 terminator are held out of the interface until the model reads `readthrough`), nested
-custom blocks, burden visualisation, cell division, the chart toggle, star scoring,
-and SBML or GenBank export. Where it cost nothing, the data model makes room for them.
+custom blocks, cell division, the chart toggle, and SBML or GenBank export. Where it
+cost nothing, the data model makes room for them.
