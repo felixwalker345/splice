@@ -21,7 +21,8 @@
     <h1 class="title-word" id="title-h">Splice</h1>
     <p class="title-tag">Snap genes together. Light up a cell.</p>
     <!-- The story hook. Filled from the story, if there is one; this is the fallback. -->
-    <p class="title-hook" id="title-hook">A dark lab, one empty cell, and a box of genetic parts. Build the right circuit and the cell will glow.</p>
+    <!-- The storyline's opening, kept in js/story.js and written in here at load. -->
+    <p class="title-hook" id="title-hook">You have a bench in the corner of a teaching lab, a drawer of parts, and one cell to try them in. What the cell does next is the only thing anybody is going to ask you about.</p>
     <button type="button" class="btn btn-run title-start" id="title-start">Start</button>
     <button type="button" class="btn btn-quiet title-music" id="title-music" aria-pressed="false">&#9835; Music off</button>
     <p class="title-keys" aria-hidden="true">Press Enter to begin</p>
@@ -54,6 +55,7 @@
       <span class="xp-text" id="xp-text">0 XP</span>
     </div>
 
+    <button type="button" class="btn" id="to-map" hidden>Map</button>
     <button type="button" class="btn btn-quiet" id="labbook-open" aria-expanded="false"
             aria-controls="labbook" title="Open the lab book (L)">
       <span aria-hidden="true">&#9638;</span> Lab book
@@ -76,7 +78,24 @@
     </details>
   </header>
 
-  <main class="columns">
+  <!-- The map: every level, its stars, and the way into the sandbox. -->
+  <main class="map" id="map" hidden>
+    <div class="panel map-head">
+      <div>
+        <h2 id="opening-title">Your bench</h2>
+        <p class="opening" id="opening"></p>
+      </div>
+      <p class="map-total" id="map-total"></p>
+    </div>
+    <div id="chapters"></div>
+    <div class="panel sandbox-card" id="sandbox-card">
+      <h3>Sandbox</h3>
+      <p id="sandbox-state"></p>
+      <button type="button" class="btn btn-run" id="enter-sandbox">Open the sandbox</button>
+    </div>
+  </main>
+
+  <main class="columns" id="columns">
 
     <!-- ------------------------------------------------ left: parts palette -->
     <section class="col col-palette panel" aria-labelledby="palette-h">
@@ -103,6 +122,15 @@
           <span class="keys" aria-hidden="true">
             Click a gap to choose where parts go &middot; &times; or Delete removes a block &middot; Arrow keys move it
           </span>
+        </div>
+
+        <div class="load">
+          <span class="load-label">Load on the cell</span>
+          <span class="load-bar" role="img" id="load-bar">
+            <span class="load-fill" id="load-fill"></span>
+            <span class="load-par" id="load-par" hidden></span>
+          </span>
+          <span class="load-text" id="load-text">0.00</span>
         </div>
 
         <div class="messages" id="messages" role="status" aria-live="polite"></div>
@@ -134,13 +162,24 @@
     <section class="col col-mission" aria-labelledby="mission-h">
 
       <div class="panel">
-        <p class="eyebrow">Lesson <span id="lesson-number">1</span></p>
+        <p class="eyebrow" id="eyebrow">Level 1</p>
         <h2 id="mission-h">Make it glow</h2>
+        <p class="story" id="story"></p>
         <p class="goal" id="lesson-goal"></p>
         <p class="intro" id="lesson-intro"></p>
 
-        <h3>Objectives</h3>
+        <div class="briefings" id="briefings" hidden>
+          <h3 id="briefings-h">New here</h3>
+          <ul id="briefing-list"></ul>
+        </div>
+
+        <h3 id="objectives-h">Objectives</h3>
         <ul class="objectives" id="objectives"></ul>
+
+        <div id="panel-stars">
+          <h3>Stars <span class="stars-count" id="stars-count"></span></h3>
+          <ul class="stars" id="stars"></ul>
+        </div>
 
         <div class="hint" id="hint" hidden>
           <p class="hint-label">Hint, free</p>
@@ -148,7 +187,7 @@
         </div>
 
         <button type="button" class="btn btn-run btn-advance" id="advance" hidden>
-          Next lesson
+          Next level
         </button>
       </div>
 
@@ -202,6 +241,7 @@
 <script src="js/parts.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/lessons.js"></script>
+<script src="js/story.js"></script>
 <script src="js/labbook.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/pixelart.js"></script>

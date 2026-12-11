@@ -27,7 +27,34 @@
     3: 'Two colours',
     4: 'Switch on with sugar',
     5: 'Make your own blocker',
+    6: 'Dim the lights',
+    7: 'Bright and faint',
+    8: 'Either will do',
+    9: 'Traffic lights',
+    10: 'Hold it steady',
   });
+
+  /*
+   * Two chapters. The first teaches and is entered one level at a time. The second
+   * assumes the teaching: it opens on stars rather than on order, so it is earned
+   * rather than simply arrived at, and its levels are all open together.
+   */
+  const CHAPTERS = Object.freeze([
+    Object.freeze({
+      id: 1,
+      title: 'Learning to splice',
+      blurb: 'Five lessons, each one building on the last.',
+      levels: Object.freeze([1, 2, 3, 4, 5]),
+      starsNeeded: 0,
+    }),
+    Object.freeze({
+      id: 2,
+      title: 'Harder problems',
+      blurb: 'No teaching here. The hints are still free.',
+      levels: Object.freeze([6, 7, 8, 9, 10]),
+      starsNeeded: 8,
+    }),
+  ]);
 
   const LESSONS = Object.freeze([
     Object.freeze({
@@ -45,6 +72,12 @@
       chemicals: Object.freeze([]),
       /* The construct the canvas opens with, so the screen is never empty. */
       seed: Object.freeze(['J23119']),
+      /*
+       * Par for the second and third stars. parts is the block count of the tidiest
+       * answer: promoter, entry site, gene, stop. burden rules out the strong promoter,
+       * so the third star asks for the medium one, which still clears 300 AU at 375.
+       */
+      par: Object.freeze({ parts: 4, burden: 0.4 }),
       hintAfter: 3,
       hints: Object.freeze([
         'Order matters. Try a promoter, then a Start here block, then Green glow, then a Stop here block.',
@@ -86,6 +119,12 @@
         'holds it shut. IPTG pulls the blocker off. Make the cell stay dark with no ' +
         'IPTG, then glow when you add it, without changing the construct.',
       unlocks: Object.freeze(['pLac', 'B0032', 'LacI']),
+      /*
+       * The switch only reaches 300 AU on the strong entry site, so burden cannot go
+       * below 1.0 here. Par is therefore the clean four-block answer with nothing
+       * extra bolted on: an own-LacI attempt costs both of the later stars.
+       */
+      par: Object.freeze({ parts: 4, burden: 1.0 }),
       chemicals: Object.freeze(['IPTG']),
       /* Last lesson's answer, so the job is to make it switchable. */
       seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015']),
@@ -112,6 +151,9 @@
         'either after the first with its own Start here block, or in a whole second ' +
         'stretch with its own promoter. Get both colours above 300 AU.',
       unlocks: Object.freeze(['RFP']),
+      /* Two genes in one unit: promoter, entry, gene, entry, gene, stop. The medium
+         promoter lands both colours at 375 AU, which is how the burden star is met. */
+      par: Object.freeze({ parts: 6, burden: 0.8 }),
       chemicals: Object.freeze([]),
       /* Last lesson's green glow, so the job is to add red to it. */
       seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015']),
@@ -155,6 +197,7 @@
         'works the other way round: it stays shut until sugar arrives and switches it ' +
         'on. Make the cell dark with no sugar, then glow once you add it.',
       unlocks: Object.freeze(['pBAD']),
+      par: Object.freeze({ parts: 4, burden: 0.9 }),
       chemicals: Object.freeze(['arabinose']),
       seed: Object.freeze(['pBAD', 'B0034', 'GFP', 'B0015']),
       hintAfter: 3,
@@ -179,6 +222,9 @@
         'open and glows on its own. To control it, make the blocker yourself from a ' +
         'second stretch of DNA. Keep it dark with no aTc, then glow once you add aTc.',
       unlocks: Object.freeze(['pTet', 'TetR', 'B0010']),
+      /* The switch plus a second stretch making the blocker weakly: eight blocks,
+         and a weakly driven blocker is also the lightest one. */
+      par: Object.freeze({ parts: 8, burden: 1.21 }),
       chemicals: Object.freeze(['aTc']),
       /* The aTc switch, glowing on its own, so its default-on behaviour is visible. */
       seed: Object.freeze(['pTet', 'B0034', 'GFP', 'B0015']),
@@ -195,6 +241,242 @@
         alwaysOn: 'It glows with no aTc, so nothing is blocking it. Add a stretch that makes the TetR blocker.',
         stuck: 'aTc is in, but the glow is still low. You may be making too much blocker: drive TetR with the weak starter and weak Start here block.',
       }),
+    }),
+
+    /* ---------------------------------------- chapter two: harder problems
+
+     No intro paragraph and no new parts: everything these need was granted by the
+     five lessons. Each one is a target rather than a lesson, and each was checked
+     against the simulator before it was written, so none asks for something the
+     parts cannot reach. Hints stay free.
+    */
+
+    Object.freeze({
+      id: 6,
+      chapter: 2,
+      title: LESSON_TITLES[6],
+      goal: 'Land the green glow between 250 and 350 AU.',
+      intro:
+        'Brighter is not always the target. A circuit that overshoots is as wrong as ' +
+        'one that never lights.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 4, burden: 0.3 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'The strong starter with the strong Start here block lands near 940 AU, far over the top.',
+        'There are two dials here: how fast the starter reads, and how well the Start here block holds ribosomes.',
+        'The strong starter with the weak Start here block is too dim, and the medium starter with the strong one is a little over. The middle Start here block is the one left.',
+      ]),
+      objectives: Object.freeze([
+        bandObjective('band', 'GFP', 250, 350, 'Green glow between 250 and 350 AU'),
+        cleanObjective(),
+      ]),
+      nudge: bandNudge('GFP', 250, 350, 'Nothing here makes Green glow yet.'),
+    }),
+
+    Object.freeze({
+      id: 7,
+      chapter: 2,
+      title: LESSON_TITLES[7],
+      goal: 'One cell, green over 600 AU and red held between 100 and 300 AU.',
+      intro:
+        'Two colours from one cell, but not at the same brightness. The cell reads ' +
+        'both stretches at once, so the difference has to be built in.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015']),
+      par: Object.freeze({ parts: 6, burden: 1.3 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Both genes can sit in one stretch, each with its own Start here block in front of it.',
+        'Both genes are read from the same starter, so the Start here blocks are what sets them apart.',
+        'Strong in front of the green, medium in front of the red.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'bright',
+          text: 'Green glow above 600 AU',
+          check: function (ctx) {
+            return !!ctx.result && (reporterLevel(ctx.result, 'GFP') || 0) > 600;
+          },
+          progress: function (ctx) {
+            if (reporterLevel(ctx.result, 'GFP') === undefined) return null;
+            return Math.round(reporterLevel(ctx.result, 'GFP')) + ' AU';
+          },
+        }),
+        bandObjective('faint', 'RFP', 100, 300, 'Red glow between 100 and 300 AU'),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const g = reporterLevel(r, 'GFP');
+        const red = reporterLevel(r, 'RFP');
+        if (g === undefined) return 'Nothing here makes Green glow yet.';
+        if (red === undefined) return 'Green is covered. Now add Red glow, with its own Start here block.';
+        if (red > 300) return 'The red is too bright. Hold it back with a weaker Start here block.';
+        if (red < 100) return 'The red is too faint. Give it a stronger Start here block.';
+        if (g <= 600) return 'The green needs to clear 600 AU. Drive it with the strong starter and the strong Start here block.';
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 8,
+      chapter: 2,
+      title: LESSON_TITLES[8],
+      goal: 'Dark on its own, lit by IPTG, and lit by sugar just as well.',
+      intro:
+        'Two ways in, one light. The cell should stay dark until either chemical ' +
+        'arrives, and either one on its own should be enough.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['pLac', 'B0034', 'GFP', 'B0015']),
+      par: Object.freeze({ parts: 8, burden: 1.9 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'One stretch can only answer to one chemical. Build a second stretch for the other one.',
+        'Both stretches can make the same Green glow. The two add up in one pool, which is what you want here.',
+        'Run it three times on the same construct: nothing, then IPTG alone, then sugar alone.',
+      ]),
+      objectives: Object.freeze([
+        conditionObjective({
+          id: 'dark',
+          text: 'Dark with neither, below 100 AU',
+          name: 'GFP',
+          chemicals: { IPTG: 'off', arabinose: 'off' },
+          want: 'off',
+        }),
+        conditionObjective({
+          id: 'iptg',
+          text: 'Lit by IPTG alone, above 300 AU',
+          name: 'GFP',
+          chemicals: { IPTG: 'on', arabinose: 'off' },
+          want: 'on',
+        }),
+        conditionObjective({
+          id: 'sugar',
+          text: 'Lit by sugar alone, above 300 AU',
+          name: 'GFP',
+          chemicals: { IPTG: 'off', arabinose: 'on' },
+          want: 'on',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        if (reporterLevel(r, 'GFP') === undefined) return 'Nothing here makes Green glow yet.';
+        const iptg = chemLevel(r, 'IPTG') > 0;
+        const sugar = chemLevel(r, 'arabinose') > 0;
+        if (iptg && sugar) return 'Both chemicals are in at once. Try one at a time: each has to work on its own.';
+        if (!iptg && !sugar && reporterLevel(r, 'GFP') >= ctx.offBelow) {
+          return 'It glows with neither chemical in. One of the stretches is reading on its own.';
+        }
+        return 'Keep the construct as it is and run it the other way round: nothing, IPTG alone, sugar alone.';
+      },
+    }),
+
+    Object.freeze({
+      id: 9,
+      chapter: 2,
+      title: LESSON_TITLES[9],
+      goal: 'Green for IPTG, red for sugar, from one cell.',
+      intro:
+        'Two chemicals, two answers. IPTG should bring green and nothing else. Sugar ' +
+        'should bring red and nothing else.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['pLac', 'B0034', 'GFP', 'B0015']),
+      par: Object.freeze({ parts: 8, burden: 1.9 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Two stretches, each with its own switch: the IPTG switch in front of the green, the sugar switch in front of the red.',
+        'Run with IPTG alone first, then with sugar alone, on the same construct.',
+        'Each colour needs its own Start here block, and the strong one keeps both well over 300 AU.',
+      ]),
+      objectives: Object.freeze([
+        conditionObjective({
+          id: 'green',
+          text: 'IPTG alone: green above 300 AU',
+          name: 'GFP',
+          chemicals: { IPTG: 'on', arabinose: 'off' },
+          want: 'on',
+        }),
+        conditionObjective({
+          id: 'no-red',
+          text: 'IPTG alone: red stays below 100 AU',
+          name: 'RFP',
+          chemicals: { IPTG: 'on', arabinose: 'off' },
+          want: 'off',
+        }),
+        conditionObjective({
+          id: 'red',
+          text: 'Sugar alone: red above 300 AU',
+          name: 'RFP',
+          chemicals: { IPTG: 'off', arabinose: 'on' },
+          want: 'on',
+        }),
+        conditionObjective({
+          id: 'no-green',
+          text: 'Sugar alone: green stays below 100 AU',
+          name: 'GFP',
+          chemicals: { IPTG: 'off', arabinose: 'on' },
+          want: 'off',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const iptg = chemLevel(r, 'IPTG') > 0;
+        const sugar = chemLevel(r, 'arabinose') > 0;
+        if (iptg && sugar) return 'Both chemicals are in at once, so neither colour is being told apart. Try one at a time.';
+        if (reporterLevel(r, 'RFP') === undefined) return 'Nothing here makes Red glow yet. Add a second stretch for it.';
+        if (!iptg && !sugar) return 'Nothing is in. Press IPTG and run, then sugar alone and run again.';
+        return 'Keep this construct and run it with the other chemical alone.';
+      },
+    }),
+
+    Object.freeze({
+      id: 10,
+      chapter: 2,
+      title: LESSON_TITLES[10],
+      goal: 'Dial a chemical until the green glow sits between 300 and 350 AU.',
+      intro:
+        'A switch is not only on or off. How much of the chemical you add decides how ' +
+        'far it opens. Use the fine control to find the setting that just clears the ' +
+        'ON line without running away.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['pBAD', 'B0034', 'GFP', 'B0015']),
+      par: Object.freeze({ parts: 4, burden: 0.9 }),
+      hintAfter: 2,
+      hints: Object.freeze([
+        'Open Fine control under the chemicals. The slider sets how much goes in.',
+        'A full dose runs well past 350 AU. Come down in small steps and run again.',
+        'With the sugar switch and the strong Start here block, around 0.15 lands near 304 AU.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'dosed',
+          text: 'A chemical is in, above zero',
+          check: function (ctx) {
+            if (!ctx.result) return false;
+            const chems = ctx.result.chemicals || {};
+            return Object.keys(chems).some(function (id) { return chems[id] > 0; });
+          },
+          progress: function (ctx) {
+            if (!ctx.result) return null;
+            const chems = ctx.result.chemicals || {};
+            const on = Object.keys(chems).filter(function (id) { return chems[id] > 0; });
+            return on.length ? on.map(function (id) { return id + ' ' + chems[id]; }).join(', ') : 'none in';
+          },
+        }),
+        bandObjective('steady', 'GFP', 300, 350, 'Green glow between 300 and 350 AU'),
+        cleanObjective(),
+      ]),
+      nudge: bandNudge('GFP', 300, 350, 'Nothing here makes Green glow yet.'),
     }),
   ]);
 
@@ -303,6 +585,129 @@
     };
   }
 
+  /*
+   * The sandbox. A level in shape, so the interface needs no second kind of thing, but
+   * with nothing to meet: no objectives, no stars, no hints, and no par. It carries id
+   * zero, which no chapter lists, so it never counts towards a star total and never
+   * unlocks anything. The parts and chemicals it grants are decided by the interface,
+   * which gives it everything.
+   */
+  const SANDBOX = Object.freeze({
+    id: 0,
+    title: 'Sandbox',
+    goal: 'No objectives here. Build whatever you like.',
+    intro:
+      'Every part and every chemical is on the bench, the fine control is open, and ' +
+      'nothing is being marked. The cell behaves exactly as it does in a lesson.',
+    unlocks: Object.freeze([]),
+    chemicals: Object.freeze([]),
+    seed: Object.freeze([]),
+    par: null,
+    hintAfter: Infinity,
+    hints: Object.freeze([]),
+    objectives: Object.freeze([]),
+  });
+
+  /* ------------------------------------------- chapter two, shared checks */
+
+  /* The no-errors objective, which nearly every level wants. */
+  function cleanObjective() {
+    return Object.freeze({
+      id: 'clean',
+      text: 'No errors',
+      check: function (ctx) { return ctx.validation.errors.length === 0; },
+      progress: function (ctx) {
+        const n = ctx.validation.errors.length;
+        return n === 0 ? 'none' : n === 1 ? '1 to fix' : n + ' to fix';
+      },
+    });
+  }
+
+  /* A reporter asked to land inside a band rather than simply over a line. */
+  function bandObjective(id, name, lo, hi, text) {
+    return Object.freeze({
+      id: id,
+      text: text,
+      check: function (ctx) {
+        const v = reporterLevel(ctx.result, name);
+        return v !== undefined && v >= lo && v <= hi;
+      },
+      progress: function (ctx) {
+        const v = reporterLevel(ctx.result, name);
+        if (v === undefined) return null;
+        return Math.round(v) + ' AU';
+      },
+    });
+  }
+
+  /* The line after a run that landed outside the band, saying which way to go. */
+  function bandNudge(name, lo, hi, noneLine) {
+    return function (ctx) {
+      const v = reporterLevel(ctx.result, name);
+      if (ctx.result === null) return null;
+      if (v === undefined) return noneLine;
+      if (v > hi) return 'That is ' + Math.round(v) + ' AU, over the top of the band. Drive it more gently.';
+      if (v < lo) return 'That is ' + Math.round(v) + ' AU, under the band. Drive it harder.';
+      return null;
+    };
+  }
+
+  /*
+   * A level that needs more than one condition cannot be judged from one run, exactly
+   * as a switch cannot. These objectives look across every run of the construct on
+   * screen and ask whether one of them was run under the named conditions and gave the
+   * reading wanted. Each is kept once awarded, so the conditions can be tried in any
+   * order.
+   *
+   * opts.chemicals maps a chemical to 'on' or 'off'; a chemical not named is ignored.
+   * opts.want is 'on' (above the ON line) or 'off' (below the OFF line). A reporter the
+   * construct never makes counts as off, because a colour that is not built is dark.
+   */
+  function conditionObjective(opts) {
+    const wantsOn = opts.want === 'on';
+
+    function matches(run) {
+      for (const id of Object.keys(opts.chemicals)) {
+        const inThere = chemLevel(run, id) > 0;
+        if (opts.chemicals[id] === 'on' && !inThere) return false;
+        if (opts.chemicals[id] === 'off' && inThere) return false;
+      }
+      return true;
+    }
+
+    function satisfies(run, ctx) {
+      const v = reporterLevel(run, opts.name);
+      if (wantsOn) return v !== undefined && v > ctx.onAbove;
+      return v === undefined || v < ctx.offBelow;
+    }
+
+    return Object.freeze({
+      id: opts.id,
+      text: opts.text,
+      check: function (ctx) {
+        return sameConstructRuns(ctx).some(function (run) {
+          return matches(run) && satisfies(run, ctx);
+        });
+      },
+      progress: function (ctx) {
+        if (!ctx.result || !matches(ctx.result)) return null;
+        const v = reporterLevel(ctx.result, opts.name);
+        return v === undefined ? 'not made' : Math.round(v) + ' AU';
+      },
+    });
+  }
+
+  /* Every run of the construct on screen, this one included, newest last. */
+  function sameConstructRuns(ctx) {
+    if (!ctx.result || !ctx.construct) return [];
+    const key = ctx.construct.join(',');
+    const same = (ctx.runs || []).filter(function (run) {
+      return run.construct && run.construct.join(',') === key;
+    });
+    same.push(ctx.result);
+    return same;
+  }
+
   /* A plain threshold objective: a named reporter over the ON line. */
   function reporterObjective(id, name, text) {
     return Object.freeze({
@@ -318,9 +723,61 @@
     });
   }
 
-    /* ----------------------------------------------------------- gamification */
+  /* ----------------------------------------------------------------- stars
 
-  const XP_PER_OBJECTIVE = 50;
+   Every lesson is graded out of three stars, and all three say what they want before
+   the first run. The first is the pass. The other two are properties of the construct
+   rather than of one run, which matters because a switch lesson is dark on one run and
+   lit on the next: grading the construct survives that split, grading a run would not.
+
+   The second star asks for no more blocks than par. The third asks for a light load on
+   the cell, unless the lesson names a bonus objective, in which case that is the third
+   star instead. Stars are only ever counted on a passing attempt.
+  */
+
+  /* How a construct is graded. ctx carries parts, burden, and lessonPassed. */
+  function starsFor(lesson, ctx) {
+    const par = (lesson && lesson.par) || { parts: 0, burden: 0 };
+    const out = [
+      {
+        id: 'goal',
+        text: 'Every objective met',
+        met: !!ctx.lessonPassed,
+      },
+      {
+        id: 'tidy',
+        text: par.parts + ' blocks or fewer',
+        met: !!ctx.lessonPassed && typeof ctx.parts === 'number' && ctx.parts <= par.parts,
+      },
+    ];
+    if (lesson && lesson.bonus) {
+      out.push({
+        id: 'bonus',
+        text: lesson.bonus.text,
+        met: !!ctx.lessonPassed && !!lesson.bonus.check(ctx),
+      });
+    } else {
+      out.push({
+        id: 'light',
+        text: 'Cell load ' + par.burden + ' or less',
+        /* A hair of slack, because burden is a sum of floats. */
+        met: !!ctx.lessonPassed && typeof ctx.burden === 'number' &&
+          ctx.burden <= par.burden + 1e-9,
+      });
+    }
+    return out;
+  }
+
+  /* How many of the three a given attempt earns. Zero unless the lesson is passed. */
+  function starCount(lesson, ctx) {
+    if (!ctx.lessonPassed) return 0;
+    return starsFor(lesson, ctx).filter(function (s) { return s.met; }).length;
+  }
+
+  /* ----------------------------------------------------------- gamification */
+
+  const XP_PER_STAR = 50;
+  const STARS_PER_LESSON = 3;
 
   const BADGES = Object.freeze([
     Object.freeze({
@@ -385,6 +842,28 @@
     };
   }
 
+  /* The chapter a level belongs to, or null for an id no chapter lists. */
+  function chapterOf(lessonId) {
+    return CHAPTERS.find(function (c) {
+      return c.levels.indexOf(lessonId) !== -1;
+    }) || null;
+  }
+
+  /* Stars held across every level, from a map of level id to star count. */
+  function totalStars(stars) {
+    let total = 0;
+    for (const lesson of LESSONS) {
+      const n = (stars && stars[lesson.id]) || 0;
+      total += Math.max(0, Math.min(STARS_PER_LESSON, Math.floor(n)));
+    }
+    return total;
+  }
+
+  /* A chapter opens on stars held, so chapter two is earned rather than arrived at. */
+  function chapterOpen(chapter, stars) {
+    return totalStars(stars) >= chapter.starsNeeded;
+  }
+
   function lessonById(id) {
     return LESSONS.find(function (l) {
       return l.id === id;
@@ -432,9 +911,17 @@
   return {
     LESSONS: LESSONS,
     LESSON_TITLES: LESSON_TITLES,
+    CHAPTERS: CHAPTERS,
+    SANDBOX: SANDBOX,
+    chapterOf: chapterOf,
+    chapterOpen: chapterOpen,
+    totalStars: totalStars,
     BADGES: BADGES,
     LEVELS: LEVELS,
-    XP_PER_OBJECTIVE: XP_PER_OBJECTIVE,
+    XP_PER_STAR: XP_PER_STAR,
+    STARS_PER_LESSON: STARS_PER_LESSON,
+    starsFor: starsFor,
+    starCount: starCount,
     levelFor: levelFor,
     lessonById: lessonById,
     unlockedThrough: unlockedThrough,

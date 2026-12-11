@@ -12,6 +12,7 @@
   const parts = globalThis.Splice.parts;
   const engine = globalThis.Splice.engine;
   const lessons = globalThis.Splice.lessons;
+  const story = globalThis.Splice.story;
   const labbook = globalThis.Splice.labbook;
   const audio = globalThis.Splice.audio;
 
@@ -130,6 +131,13 @@
     history: [],
     xp: 0,
     objectivesMet: Object.create(null), /* "1:glow" -> true, awarded once each */
+    /* lesson id -> best star count, 0 to 3. The grade, kept at its best. */
+    stars: Object.create(null),
+    /* Which screen is up: the map, or a level on the bench. */
+    screen: 'map',
+    /* The sandbox keeps its own construct, so neither mode overwrites the other. */
+    sandboxConstruct: [],
+    campaignConstruct: null,
     badges: Object.create(null),
     failedRuns: 0,
     /* This lesson's runs, each { construct, chemicals, final }, newest last. */
@@ -149,12 +157,16 @@
 
   /* Point LESSON and UNLOCKED at a lesson by id. Returns false for an unbuilt id. */
   function applyLesson(id) {
-    const lesson = lessons.lessonById(id);
+    const sandbox = id === lessons.SANDBOX.id;
+    const lesson = sandbox ? lessons.SANDBOX : lessons.lessonById(id);
     if (!lesson) return false;
     state.lessonId = id;
     LESSON = lesson;
-    UNLOCKED = new Set(lessons.unlockedThrough(id));
-    CHEMS = new Set(lessons.chemicalsThrough(id));
+    /* The sandbox grants everything on the bench; a lesson grants what it has taught. */
+    UNLOCKED = sandbox
+      ? new Set(PARTS.filter(function (p) { return p.shown; }).map(function (p) { return p.id; }))
+      : new Set(lessons.unlockedThrough(id));
+    CHEMS = sandbox ? new Set(Object.keys(INDUCERS)) : new Set(lessons.chemicalsThrough(id));
     /* A chemical this lesson has not granted is never left switched on. */
     for (const chem of Object.keys(state.chemicals)) {
       if (!CHEMS.has(chem)) state.chemicals[chem] = 0;
@@ -164,7 +176,28 @@
 
   /* The next built lesson after the current one, or null when there is none yet. */
   function nextLessonId() {
+    if (inSandbox()) return null;
     return lessons.lessonById(state.lessonId + 1) ? state.lessonId + 1 : null;
+  }
+
+  function inSandbox() {
+    return state.lessonId === lessons.SANDBOX.id;
+  }
+
+  /* A level is open once the one before it is passed, and its chapter is open. */
+  function levelOpen(id) {
+    const chapter = lessons.chapterOf(id);
+    if (!chapter) return false;
+    if (!lessons.chapterOpen(chapter, state.stars)) return false;
+    const first = chapter.levels[0];
+    if (id === first) return true;
+    /* Inside chapter one, levels come one at a time. Chapter two is open all at once. */
+    if (chapter.id !== 1) return true;
+    return lessonPassed(id - 1);
+  }
+
+  function sandboxOpen() {
+    return lessons.CHAPTERS[0].levels.every(function (id) { return lessonPassed(id); });
   }
 
   /* A lesson is passed once every one of its objectives has been awarded. */
@@ -192,9 +225,9 @@
     state.lastValidation = null;
     save();
     renderLessonHeader();
-    /* The music moves on with the player: a cadence home, then the next chapter. */
+    /* The music moves on with the player: a cadence home, then the next level's music. */
     if (!audio.cue('chapter')) audio.play('success');
-    audio.setScene('level', { chapter: LESSON.id });
+    syncMusic();
     render();
 
     /* Say what the new lesson has added to the lab book, so the pip is never a mystery. */
@@ -254,6 +287,23 @@
     if (typeof data.failedRuns === 'number' && data.failedRuns >= 0) {
       state.failedRuns = Math.floor(data.failedRuns);
     }
+    /*
+     * Stars arrived with payload 3. A payload 2 save has no grades, so every lesson it
+     * records as passed is credited with its first star: the pass it genuinely earned,
+     * and nothing it cannot be shown to have earned.
+     */
+    if (data.stars && typeof data.stars === 'object') {
+      for (const key of Object.keys(data.stars)) {
+        const n = Math.floor(data.stars[key]);
+        if (isFinite(n) && n > 0) {
+          state.stars[key] = Math.min(lessons.STARS_PER_LESSON, n);
+        }
+      }
+    } else {
+      for (const lesson of lessons.LESSONS) {
+        if (lessonPassed(lesson.id)) state.stars[lesson.id] = 1;
+      }
+    }
     if (Array.isArray(data.runs)) {
       state.runs = data.runs.filter(function (run) {
         return run && Array.isArray(run.construct) && run.final && typeof run.final === 'object' &&
@@ -271,19 +321,35 @@
       });
       state.construct = kept;
     }
+    /* The sandbox construct is held apart, and is only filtered against the parts
+       that exist, because the sandbox grants every one of them. */
+    if (Array.isArray(data.sandbox)) {
+      state.sandboxConstruct = data.sandbox.filter(function (id) {
+        return typeof id === 'string' && !!getPart(id);
+      });
+    }
+    if (data.screen === 'build' || data.screen === 'map') state.screen = data.screen;
+    if (inSandbox()) {
+      /* A save made in the sandbox reopens there, with the right construct in hand. */
+      state.campaignConstruct = state.construct.slice();
+      state.construct = state.sandboxConstruct.slice();
+    }
   }
 
   function save() {
     const data = {
-      v: 2,
+      v: 3,
       lessonId: state.lessonId,
       xp: state.xp,
       naming: state.naming,
       objectives: state.objectivesMet,
+      stars: state.stars,
       badges: state.badges,
       failedRuns: state.failedRuns,
       runs: state.runs,
-      construct: state.construct,
+      construct: inSandbox() ? (state.campaignConstruct || []) : state.construct,
+      sandbox: inSandbox() ? state.construct : state.sandboxConstruct,
+      screen: state.screen,
       seenPages: state.seenPages,
     };
     try {
@@ -412,7 +478,11 @@
       'objectives', 'badges', 'chemicals', 'sliders', 'fine', 'hint', 'hint-text',
       'counter', 'cutaway', 'cutaway-note', 'chassis', 'cell-panel', 'xp-fill',
       'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'music',
-      'lesson-goal', 'lesson-intro', 'lesson-number', 'mission-h', 'advance',
+      'lesson-goal', 'lesson-intro', 'eyebrow', 'objectives-h', 'mission-h', 'advance',
+      'stars', 'stars-count', 'load-bar', 'load-fill', 'load-par', 'load-text',
+      'map', 'columns', 'chapters', 'map-total', 'sandbox-card', 'sandbox-state',
+      'enter-sandbox', 'to-map', 'panel-stars', 'panel-chemicals',
+      'opening', 'story', 'briefings', 'briefing-list', 'title-hook',
       'music-volume', 'effects-volume',
       'app', 'cutaway-art',
       'labbook', 'labbook-open', 'labbook-close', 'labbook-veil', 'labbook-contents',
@@ -454,12 +524,25 @@
           const lock = document.createElement('span');
           lock.className = 'lock';
           const lesson = part.unlockedIn;
-          const title = lessons.LESSON_TITLES[lesson] || 'a later lesson';
-          lock.textContent = 'Locked until lesson ' + lesson + ', ' + title;
+          const title = lessons.LESSON_TITLES[lesson] || 'a later level';
+          lock.textContent = 'Locked until level ' + lesson + ', ' + title;
           names.appendChild(lock);
-          button.title = 'Locked. Unlocks in lesson ' + lesson + ', ' + title + '.';
+          button.title = 'Locked. Unlocks in level ' + lesson + ', ' + title + '.';
         } else {
           button.title = part.desc;
+          /*
+           * A part this level has just granted is called out, with what it is for.
+           * Not on level one, where everything is new and the briefings cover it:
+           * the tag is for an opportunity that has just appeared, not for a full
+           * drawer.
+           */
+          if (!inSandbox() && LESSON.id > 1 && part.unlockedIn === LESSON.id) {
+            button.classList.add('is-new');
+            const tag = document.createElement('span');
+            tag.className = 'new-tag';
+            tag.textContent = 'New: ' + part.desc;
+            names.appendChild(tag);
+          }
         }
         button.appendChild(names);
 
@@ -645,6 +728,9 @@
       runs: state.runs,
       onAbove: CONSTANTS.onAbove,
       offBelow: CONSTANTS.offBelow,
+      /* The two star measures. Both are properties of the construct, not of the run. */
+      parts: state.construct.length,
+      burden: validation ? validation.burden : 0,
     };
   }
 
@@ -682,6 +768,77 @@
       );
       host.appendChild(li);
     }
+  }
+
+  /*
+   * The three stars for the lesson in play. A star held from an earlier attempt shows
+   * filled; a star the construct on screen would earn right now shows as within reach,
+   * so the grade can be read while building rather than only after a run.
+   */
+  function renderStars() {
+    const host = el.stars;
+    host.textContent = '';
+    const validation =
+      state.lastValidation || engine.validate(state.construct, { naming: state.naming });
+    const ctx = objectiveContext(state.lastRun, validation);
+    ctx.lessonPassed = true; /* ask what this construct would be graded if it passed */
+    const would = lessons.starsFor(LESSON, ctx);
+    const held = state.stars[LESSON.id] || 0;
+    const passed = lessonPassed(LESSON.id);
+
+    el['stars-count'].textContent = held + ' of ' + lessons.STARS_PER_LESSON;
+
+    would.forEach(function (star, index) {
+      const earned = index < held;
+      /* The first star is the pass itself, so it is never "within reach" on its own. */
+      const close = !earned && star.met && (star.id === 'goal' ? false : passed || !!state.lastRun);
+
+      const li = document.createElement('li');
+      if (earned) li.classList.add('is-earned');
+      if (close) li.classList.add('is-close');
+
+      const mark = document.createElement('span');
+      mark.className = 'star-mark';
+      mark.setAttribute('aria-hidden', 'true');
+      mark.textContent = earned ? '★' : '☆';
+      const text = document.createElement('span');
+      text.className = 'star-text';
+      text.textContent = star.text;
+
+      li.appendChild(mark);
+      li.appendChild(text);
+      li.setAttribute(
+        'aria-label',
+        star.text + (earned ? ', earned' : close ? ', this construct would earn it' : ', not earned yet')
+      );
+      host.appendChild(li);
+    });
+  }
+
+  /* The load the construct puts on the cell, against the limit and against par. */
+  function renderLoad(validation) {
+    const limit = CONSTANTS.burdenLimit;
+    const burden = validation ? validation.burden : 0;
+    const fraction = Math.max(0, Math.min(1, burden / limit));
+    el['load-fill'].style.width = Math.round(fraction * 100) + '%';
+    el['load-fill'].classList.toggle('is-over', burden > limit);
+    el['load-text'].textContent = burden.toFixed(2);
+    el['load-text'].classList.toggle('is-over', burden > limit);
+
+    const par = LESSON.par ? LESSON.par.burden : null;
+    const marker = el['load-par'];
+    if (par === null || par > limit) {
+      marker.hidden = true;
+    } else {
+      marker.hidden = false;
+      marker.style.left = Math.round((par / limit) * 100) + '%';
+      marker.title = 'Par for the third star: ' + par;
+    }
+    el['load-bar'].setAttribute(
+      'aria-label',
+      'Load on the cell, ' + burden.toFixed(2) + ' of a limit of ' + limit.toFixed(1) +
+        (par === null ? '' : ', par for the third star is ' + par)
+    );
   }
 
   function renderBadges() {
@@ -839,10 +996,13 @@
     renderStrip(flagged);
     renderMessages(validation);
     renderObjectives();
+    renderStars();
+    renderLoad(validation);
     renderBadges();
     renderProgress();
     renderChemicals();
     renderChassis();
+    renderMode();
 
     el.undo.disabled = state.history.length === 0;
     el.clear.disabled = state.construct.length === 0;
@@ -1405,6 +1565,7 @@
   function award(validation, result) {
     const ctx = objectiveContext(result, validation);
     let gained = 0;
+    let progressed = false; /* an objective ticked for the first time */
     const earned = [];
 
     /*
@@ -1420,13 +1581,28 @@
       if (!met) allNow = false;
       if (met && !state.objectivesMet[key]) {
         state.objectivesMet[key] = true;
-        state.xp += lessons.XP_PER_OBJECTIVE;
-        gained += lessons.XP_PER_OBJECTIVE;
+        progressed = true;
       }
     }
     const allMet = allNow || (!wasPassed && lessonPassed(LESSON.id));
 
     ctx.lessonPassed = allMet;
+
+    /*
+     * Stars, and the experience that comes with them. A lesson keeps its best grade, so
+     * a later scruffier answer never takes a star away, and only stars not already held
+     * are paid for.
+     */
+    const starsNow = lessons.starCount(LESSON, ctx);
+    const held = state.stars[LESSON.id] || 0;
+    let starsGained = 0;
+    if (starsNow > held) {
+      starsGained = starsNow - held;
+      state.stars[LESSON.id] = starsNow;
+      state.xp += starsGained * lessons.XP_PER_STAR;
+      gained += starsGained * lessons.XP_PER_STAR;
+    }
+
     for (const badge of lessons.BADGES) {
       if (!state.badges[badge.id] && badge.check(ctx)) {
         state.badges[badge.id] = true;
@@ -1437,10 +1613,18 @@
     }
 
     /* A run that earned something was progress, so it does not count towards a hint. */
-    if (!allMet && !gained) state.failedRuns += 1;
+    if (!allMet && !gained && !progressed) state.failedRuns += 1;
     save();
     const nudge = LESSON.nudge && !allMet ? LESSON.nudge(ctx) : null;
-    return { gained: gained, badges: earned, passed: allMet, nudge: nudge };
+    return {
+      gained: gained,
+      badges: earned,
+      passed: allMet,
+      nudge: nudge,
+      stars: starsNow,
+      starsGained: starsGained,
+      starsHeld: state.stars[LESSON.id] || 0,
+    };
   }
 
   function run() {
@@ -1510,9 +1694,17 @@
       extra.push({
         kind: 'good',
         mark: '★',
-        text: 'Lesson passed. ' + LESSON.goal +
-          (next ? ' Press Next lesson to carry on.' : ''),
+        text: 'Level passed, ' + outcome.stars + ' of ' + lessons.STARS_PER_LESSON +
+          ' stars. ' + LESSON.goal + (next ? ' Press Next level to carry on.' : ' Back to the map for the rest.'),
       });
+      /* Name what the other stars wanted, so a second attempt knows what to aim at. */
+      const ctx = objectiveContext(result, validation);
+      ctx.lessonPassed = true;
+      for (const star of lessons.starsFor(LESSON, ctx)) {
+        if (!star.met) {
+          extra.push({ kind: 'warning', mark: '☆', text: 'Star missed: ' + star.text + '.' });
+        }
+      }
     }
     if (outcome.nudge) {
       extra.push({ kind: 'warning', mark: '→', text: outcome.nudge });
@@ -1526,6 +1718,8 @@
 
     renderMessages(validation, extra);
     renderObjectives();
+    renderStars();
+    renderLoad(validation);
     renderBadges();
     renderProgress();
     updateAdvance();
@@ -1542,7 +1736,7 @@
        the plain effect. */
     if (validation.errors.length) audio.play('error');
     else if (outcome.passed && outcome.gained) cueOr('unlock');
-    else if (outcome.badges.length) cueOr('star');
+    else if (outcome.starsGained || outcome.badges.length) cueOr('star');
     else if (outcome.gained) cueOr('success');
     else audio.play('press');
 
@@ -1753,7 +1947,7 @@
 
     state.labbookOpen = true;
     el.labbook.hidden = false;
-    audio.setScene('study');
+    syncMusic();
     el['labbook-open'].setAttribute('aria-expanded', 'true');
     renderLabBookContents();
     if (page) showLabBookPage(page.id);
@@ -1765,7 +1959,7 @@
     if (!state.labbookOpen) return;
     state.labbookOpen = false;
     el.labbook.hidden = true;
-    audio.setScene(titleUp ? 'title' : 'level', { chapter: LESSON.id });
+    syncMusic();
     el['labbook-open'].setAttribute('aria-expanded', 'false');
     updateLabBookPip();
     el['labbook-open'].focus();
@@ -1859,7 +2053,7 @@
     const title = document.getElementById('title');
     if (!title) return;
     titleUp = true;
-    audio.setScene('title');
+    syncMusic();
     const titleMusic = document.getElementById('title-music');
     if (titleMusic) {
       updateTitleMusic();
@@ -1886,7 +2080,7 @@
       if (title.classList.contains('is-leaving')) return;
       title.classList.add('is-leaving');
       titleUp = false;
-      audio.setScene('level', { chapter: LESSON.id });
+      syncMusic();
       el.app.removeAttribute('aria-hidden');
       el.app.inert = false;
       audio.play('press');
@@ -1917,6 +2111,14 @@
   /* =================================================================== wire */
 
   function wire() {
+    el['to-map'].addEventListener('click', function () {
+      audio.play('press');
+      toMap();
+    });
+    el['enter-sandbox'].addEventListener('click', function () {
+      audio.play('press');
+      enterSandbox();
+    });
     el.run.addEventListener('click', run);
     el.undo.addEventListener('click', undo);
     el.clear.addEventListener('click', function () {
@@ -1984,6 +2186,18 @@
     el.mute.title = muted ? 'Turn sound on' : 'Turn sound off';
   }
 
+  /*
+   * Point the music at wherever the player is. The music grows level by level, so a
+   * level's number is what it is given as its chapter; the sandbox, open to everything,
+   * gets the fullest music.
+   */
+  function syncMusic() {
+    if (titleUp) audio.setScene('title');
+    else if (state.labbookOpen) audio.setScene('study');
+    else if (state.screen === 'map') audio.setScene('map');
+    else audio.setScene('level', { chapter: LESSON.id || lessons.LESSONS.length });
+  }
+
   function cueOr(name) {
     if (!audio.cue(name)) audio.play('success');
   }
@@ -2030,13 +2244,240 @@
 
   /* The mission panel's heading, goal, and intro for the lesson in play. */
   function renderLessonHeader() {
-    el['lesson-number'].textContent = String(LESSON.id);
     el['mission-h'].textContent = LESSON.title;
     el['lesson-goal'].textContent = LESSON.goal;
     el['lesson-intro'].textContent = LESSON.intro;
+    el.story.textContent = inSandbox()
+      ? story.SANDBOX_STORY
+      : (story.storyFor(LESSON.id) || '');
+    renderBriefings();
   }
 
-  /* Show the Next lesson button once this lesson is passed and another is built. */
+  /*
+   * The ideas this level is the first to lean on, one line each. They are shown on the
+   * level that introduces them and not again, which is what makes them worth reading.
+   * The long version lives in the lab book, so Read more appears whenever the lab book
+   * is loaded and nothing breaks when it is not.
+   */
+  function renderBriefings() {
+    const host = el['briefing-list'];
+    host.textContent = '';
+    const items = inSandbox() ? [] : story.briefingsFor(LESSON.id);
+    el.briefings.hidden = items.length === 0;
+    if (!items.length) return;
+
+    for (const item of items) {
+      const li = document.createElement('li');
+      li.className = 'briefing';
+
+      const title = document.createElement('span');
+      title.className = 'briefing-title';
+      title.textContent = item.title;
+      const line = document.createElement('span');
+      line.className = 'briefing-line';
+      line.textContent = item.line;
+
+      li.appendChild(title);
+      li.appendChild(line);
+
+      if (typeof globalThis.Splice.openLabBook === 'function') {
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'btn btn-quiet btn-small';
+        more.textContent = 'Read more';
+        more.setAttribute('aria-label', 'Read more about ' + item.title + ' in the lab book');
+        more.addEventListener('click', function () {
+          audio.play('press');
+          globalThis.Splice.openLabBook(item.lab);
+        });
+        li.appendChild(more);
+      }
+
+      host.appendChild(li);
+    }
+  }
+
+  /* =================================================================== map
+
+   The map is the front door: every level, the stars it is holding, and the way into
+   the sandbox. It is drawn from the same lesson data the bench uses, so a level added
+   to js/lessons.js appears here with no further work.
+  */
+
+  function showScreen(name) {
+    state.screen = name;
+    el.map.hidden = name !== 'map';
+    el.columns.hidden = name !== 'build';
+    el['to-map'].hidden = name === 'map';
+    if (name === 'map') renderMap();
+    save();
+    syncMusic();
+  }
+
+  /* Leave whatever is on the bench and go back to the map, keeping both constructs. */
+  function toMap() {
+    stopAnimation();
+    if (inSandbox()) state.sandboxConstruct = state.construct.slice();
+    showScreen('map');
+  }
+
+  /*
+   * Open a level on the bench. A level is entered from its own seed with a clean slate,
+   * exactly as Next level does, so an attempt always starts from the same place.
+   */
+  function enterLevel(id) {
+    if (!levelOpen(id)) return;
+    if (inSandbox()) state.sandboxConstruct = state.construct.slice();
+    applyLesson(id);
+    state.construct = LESSON.seed.slice();
+    state.campaignConstruct = null;
+    state.selected = null;
+    state.insertAt = null;
+    state.history = [];
+    state.failedRuns = 0;
+    state.runs = [];
+    for (const chem of Object.keys(state.chemicals)) state.chemicals[chem] = 0;
+    state.lastRun = null;
+    state.lastValidation = null;
+    renderLessonHeader();
+    showScreen('build');
+    render();
+  }
+
+  function enterSandbox() {
+    if (!sandboxOpen()) return;
+    if (!inSandbox()) state.campaignConstruct = state.construct.slice();
+    applyLesson(lessons.SANDBOX.id);
+    state.construct = state.sandboxConstruct.slice();
+    state.selected = null;
+    state.insertAt = null;
+    state.history = [];
+    state.runs = [];
+    state.lastRun = null;
+    state.lastValidation = null;
+    renderLessonHeader();
+    showScreen('build');
+    render();
+  }
+
+  /* A row of three stars, filled to the count held. */
+  function starRow(count) {
+    const wrap = document.createElement('span');
+    wrap.className = 'node-stars';
+    for (let i = 0; i < lessons.STARS_PER_LESSON; i++) {
+      const star = document.createElement('span');
+      star.className = i < count ? 'node-star is-earned' : 'node-star';
+      star.setAttribute('aria-hidden', 'true');
+      star.textContent = i < count ? '★' : '☆';
+      wrap.appendChild(star);
+    }
+    wrap.setAttribute('aria-label', count + ' of ' + lessons.STARS_PER_LESSON + ' stars');
+    return wrap;
+  }
+
+  function renderMap() {
+    el['opening'].textContent = story.OPENING.lines.join(' ');
+    const total = lessons.totalStars(state.stars);
+    const most = lessons.LESSONS.length * lessons.STARS_PER_LESSON;
+    el['map-total'].textContent = total + ' of ' + most + ' stars.';
+
+    const host = el.chapters;
+    host.textContent = '';
+
+    for (const chapter of lessons.CHAPTERS) {
+      const open = lessons.chapterOpen(chapter, state.stars);
+      const section = document.createElement('section');
+      section.className = open ? 'panel chapter' : 'panel chapter is-locked';
+
+      const head = document.createElement('h3');
+      head.textContent = 'Chapter ' + chapter.id + '. ' + chapter.title;
+      const tale = document.createElement('p');
+      tale.className = 'chapter-story';
+      tale.textContent = story.chapterStory(chapter.id) || '';
+      const blurb = document.createElement('p');
+      blurb.className = 'chapter-blurb';
+      blurb.textContent = open
+        ? chapter.blurb
+        : 'Locked. ' + chapter.starsNeeded + ' stars opens this chapter, and you have ' +
+          lessons.totalStars(state.stars) + '.';
+      section.appendChild(head);
+      if (open && tale.textContent) section.appendChild(tale);
+      section.appendChild(blurb);
+
+      const list = document.createElement('div');
+      list.className = 'nodes';
+
+      for (const id of chapter.levels) {
+        const lesson = lessons.lessonById(id);
+        if (!lesson) continue;
+        const isOpen = levelOpen(id);
+        const held = state.stars[id] || 0;
+
+        const node = document.createElement('button');
+        node.type = 'button';
+        node.className = 'node';
+        if (!isOpen) node.classList.add('is-locked');
+        if (held >= lessons.STARS_PER_LESSON) node.classList.add('is-full');
+        if (id === state.lessonId && state.screen === 'build') node.classList.add('is-here');
+        node.disabled = !isOpen;
+
+        const number = document.createElement('span');
+        number.className = 'node-number';
+        number.textContent = String(id);
+        const title = document.createElement('span');
+        title.className = 'node-title';
+        title.textContent = lesson.title;
+        const goal = document.createElement('span');
+        goal.className = 'node-goal';
+        goal.textContent = isOpen
+          ? lesson.goal
+          : open
+            ? 'Pass the level before it to open this.'
+            : 'Chapter ' + chapter.id + ' opens at ' + chapter.starsNeeded + ' stars.';
+
+        node.appendChild(number);
+        node.appendChild(title);
+        node.appendChild(goal);
+        node.appendChild(starRow(held));
+        node.setAttribute(
+          'aria-label',
+          'Level ' + id + ', ' + lesson.title + ', ' + held + ' of ' +
+            lessons.STARS_PER_LESSON + ' stars' + (isOpen ? '' : ', locked')
+        );
+        node.addEventListener('click', function () {
+          audio.play('press');
+          enterLevel(id);
+        });
+        list.appendChild(node);
+      }
+
+      section.appendChild(list);
+      host.appendChild(section);
+    }
+
+    const open = sandboxOpen();
+    el['sandbox-state'].textContent = open
+      ? story.SANDBOX_STORY + ' Every part, every chemical, and your construct is kept here.'
+      : 'Opens once every level in chapter one is passed.';
+    el['enter-sandbox'].disabled = !open;
+  }
+
+  /*
+   * What the mission column shows depends on the mode. A level shows its objectives,
+   * its stars and its hints; the sandbox has none of those, so they step aside rather
+   * than sit there empty.
+   */
+  function renderMode() {
+    const sandbox = inSandbox();
+    el.objectives.hidden = sandbox;
+    el['objectives-h'].hidden = sandbox;
+    el['panel-stars'].hidden = sandbox;
+    el.eyebrow.textContent = sandbox ? 'Free build' : 'Level ' + LESSON.id;
+    /* The sandbox opens its fine control, because dialling a dose is the point of it. */
+    if (sandbox) el.fine.open = true;
+  }
+
+  /* Show the Next level button once this level is passed and another is built. */
   function updateAdvance() {
     el.advance.hidden = !(nextLessonId() !== null && lessonPassed(state.lessonId));
   }
@@ -2054,10 +2495,13 @@
     }
     audio.init();
     load();
-    audio.setScene('level', { chapter: LESSON.id });
+
+    /* The title card carries the storyline's opening, from the one place it lives. */
+    if (el['title-hook']) el['title-hook'].textContent = story.OPENING.lines.join(' ');
 
     renderLessonHeader();
     renderChassis();
+    showScreen(state.screen);
     updateMute();
     updateMusic();
     updateVolume();

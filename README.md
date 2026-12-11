@@ -81,7 +81,7 @@ What it writes depends on where you are:
 |---|---|
 | `title` | The signature theme on a chanter over drones, alone and then with the band under it |
 | `map` | Calm, mostly pipe songs that open by quoting the theme |
-| `level` | Grows with the chapter: chapter 1 is slow and sparse, and each chapter after adds pace, busier drums, brighter sounds, and a likelier lift into the last chorus |
+| `level` | Grows level by level: level 1 is slow and sparse, and each level after adds pace, busier drums, brighter sounds, and a likelier lift into the last chorus |
 | `study` | Quiet and slow with no drums, for reading the lab book |
 
 Some songs in every scene are pipe songs, after the Great Highland bagpipe: a melody kept
@@ -96,9 +96,9 @@ Good news in the game is answered in the music's own key, and the music dips und
 | Cue | When the game plays it |
 |---|---|
 | `success` | A run earns experience |
-| `star` | A run earns a badge |
-| `unlock` | A run passes the lesson, opening the next one |
-| `chapter` | The player moves on to the next lesson |
+| `star` | A run earns a star or a badge |
+| `unlock` | A run passes the level, opening the next one |
+| `chapter` | The player moves on to the next level |
 
 With the music off, the plain sound effects play instead.
 
@@ -466,10 +466,100 @@ naming only its reporter and its chemical. A lesson can also declare a `nudge`, 
 line after each run saying what to try next, and a `chemicals` list; chemicals no
 lesson has granted yet show with a padlock, like parts.
 
+## Stars
+
+Every lesson is graded out of three, and all three say what they want before the first
+run.
+
+1. **The goal.** Every objective met. This is the pass, and it is what opens the next
+   lesson.
+2. **Tidy.** Passed with no more blocks than the lesson's `par.parts`.
+3. **Light.** Passed with the load on the cell at or below `par.burden`, or, where a
+   lesson declares a `bonus` objective, that objective instead.
+
+Stars two and three are properties of the construct rather than of a run. That is
+deliberate: a switch lesson is dark on one run and lit on the next, so no single run
+could carry the grade. A lesson keeps its best grade, so going back with a scruffier
+answer never costs a star, and each star is worth 50 experience the first time it is
+earned.
+
+Par for every lesson is checked against the simulator in `test/stars.test.mjs`, so a
+star cannot ask for something the unlocked parts cannot reach.
+
+The load on the cell is the burden the validator already computes: the sum over genes
+of promoter strength times entry site strength. The meter under the construct shows it
+against the limit of 2.0, with a notch at par for the third star, and it updates as
+parts are placed rather than only after a run.
+
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> origin/main
+## The map, the chapters, and the sandbox
+
+The game opens on the map rather than on a level. Every level is a node showing its
+number, its title and the stars it is holding, and the map is drawn from the lesson
+data, so a level added to `js/lessons.js` appears there with no further work.
+
+- **Chapter one, Learning to splice.** The five lessons. Each one opens when the one
+  before it is passed.
+- **Chapter two, Harder problems.** Five challenge levels, open together once eight
+  stars are held across chapter one. They unlock no new parts, because the lessons
+  granted them all, and they carry no teaching: a goal, a hint ladder, and a target
+  that is usually a band rather than a threshold. Every one was checked against the
+  simulator before it was written, and `test/chapter-two.test.mjs` keeps it that way.
+- **The sandbox** opens once chapter one is finished. Every part, every chemical, the
+  fine control open, nothing marked. It keeps its own construct, so the campaign and
+  the sandbox never overwrite each other.
+
+Levels six to ten are, in order: land the glow in a band; one bright colour and one
+faint; a light either chemical can switch on; a colour per chemical; and dialling a
+dose until the glow sits just over the line.
+
+<<<<<<< HEAD
+## The storyline and the briefings
+
+`js/story.js` holds two things, deliberately kept apart.
+
+**The story** is the thread through the game: an opening, a line for each chapter, and
+a line or two for each level saying who asked for this and why. It is colour and never
+instruction. A test holds it to that by checking no story line names a part.
+
+**The briefings** are the explanations. Each names one idea the game is about to lean
+on for the first time, in a sentence, in plain words, and a level lists the ideas it
+introduces. The interface shows them on the level that introduces them and not again.
+Every briefing carries a `lab` id rather than the long version, so the lab book holds
+the detail and this file does not repeat it: a Read more button appears whenever
+`Splice.openLabBook` is loaded, and nothing breaks when it is not.
+
+Tests pin the rules that make the briefings worth reading: every level introduces at
+least one idea, an idea is introduced exactly once and no later than the level that
+needs it, nothing is written and never shown, and no briefing names a part, because a
+briefing explains an idea and never hands over the answer.
+
+Parts carry their own first-time note: from level two on, a part the current level has
+just granted is tagged in the palette with what it is for.
+
+## What this pass does not do
+
+Deliberately not built yet: logic gates across more than two inputs, terminator readthrough (B0010 and the weak
+terminator are held out of the interface until the model reads `readthrough`), nested
+custom blocks, cell division, the chart toggle, and SBML or GenBank export. Where it
+cost nothing, the data model makes room for them.
+=======
+## What this pass does not do
+
+Deliberately not built yet: logic gates across more than two inputs, terminator readthrough (B0010 and the weak
+terminator are held out of the interface until the model reads `readthrough`), nested
+custom blocks, cell division, the chart toggle, and SBML or GenBank export. Where it
+cost nothing, the data model makes room for them.
+=======
 ## What this pass does not do
 
 Deliberately not built yet: the sandbox mode with every BioBrick and no objective,
 logic gates across more than two inputs, a lesson built around readthrough (the model
 reads it and lesson five grants the weak terminator, but no lesson asks for it yet),
-nested custom blocks, burden visualisation, cell division, the chart toggle, star scoring,
-and SBML or GenBank export. Where it cost nothing, the data model makes room for them.
+nested custom blocks, cell division, the chart toggle, and SBML or GenBank export.
+Where it cost nothing, the data model makes room for them.
+>>>>>>> origin/main
+>>>>>>> origin/main
