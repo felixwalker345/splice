@@ -1464,3 +1464,25 @@ ul { margin: 0; padding: 0; list-style: none; }
 .dish-stats { color: var(--paper); }
 .dish-hint { color: var(--muted); font-size: 15px; }
 .dish-chems { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.creature-new { color: var(--lemon); text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 4px; }
+.bestiary[hidden] { display: none; }
+.bestiary { margin-top: 8px; }
+.bestiary-count { color: var(--muted); font-size: 15px; }
+.bestiary-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.bestiary-item {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+}
+.bestiary-item.is-found { color: var(--paper); }
+.bestiary-item:focus-visible { outline: 3px solid var(--cyan); }
+.bestiary-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border: 2px solid var(--ink); }
+.bestiary-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bestiary-note { color: var(--paper); font-size: 15px; margin-top: 8px; min-height: 42px; }

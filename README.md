@@ -315,7 +315,7 @@ each trait reads off the run, so the creature says something true about the circ
 | Trait | Comes from |
 |---|---|
 | Glow | the reporter proteins, full at 900 AU |
-| Colour | green, red, or amber when it makes both, as red and green light look yellow. Dark below 100 AU |
+| Colour | green, red, yellow or cyan from one reporter. Amber from green with red, as red and green light look yellow-orange. Any other blend is worn as stripes. A reporter counts once it gives a quarter of the light. Dark below 100 AU |
 | Freckles | one dark spot per 150 AU of blocker the circuit makes itself, up to six. The host's own LacI does not count |
 | Swimming | the load: `1 - burden / 2.0`. A light load leaves energy to swim, a heavy one drifts |
 | Tails | one per transcription unit, up to three |
@@ -345,6 +345,22 @@ The Petri dish tab seeds one of your cells in the middle of a dish and lets it g
 One real second is 20 simulated minutes. With reduced motion turned on, the dish jumps
 straight to the end of the run, and each drop jumps an hour on. The panel only animates
 while it is on screen.
+
+The Bestiary tab collects every kind of creature you have grown. A kind is a colour
+(dark, green, red, yellow, cyan, amber or striped), plain or freckled, and a darter,
+paddler or drifter: 42 kinds in all. The first of each kind is kept, with the date and
+how many times you have grown it since, and the gaps show as silhouettes with a hint.
+It is kept in local storage under `splice.bestiary.v1`.
+
+Creatures can wear hats. Three come built in (beanie, top hat and mortarboard), and
+nothing puts one on yet: that is for lab ranks to decide. The hooks are
+`Splice.creatureView.setHat(id)`, `setHat(null)`, `hats()`, and
+`registerHat(id, { name, draw(ctx, anchor, palette) })` for new ones.
+
+Two more events go out on `document`: `splice:creature` after every run, with the
+creature, its kind, whether it is new to the bestiary, and how many kinds are found;
+and `splice:dish` a few times a second while the dish grows, with its cell count, how
+many are lit, and the minutes gone.
 
 `js/app.js` fires a `splice:run` event on `document` after every run, with the run, the
 validation, the construct, and the chemicals in `detail`. The creature panel listens for

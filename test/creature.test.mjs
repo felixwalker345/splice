@@ -200,3 +200,68 @@ test('the same construct grows the same colony', () => {
     b.cells.map(function (c) { return [c.x, c.y]; })
   );
 });
+
+/* ------------------------------------------------------ yellow and cyan */
+
+const YELLOW = ['J23119', 'B0034', 'YFP', 'B0015'];
+const CYAN = ['J23119', 'B0034', 'CFP', 'B0015'];
+const CYAN_GREEN = ['J23119', 'B0034', 'CFP', 'B0015', 'J23119', 'B0034', 'GFP', 'B0015'];
+
+test('the rare yellow and cyan reporters show their own colours', () => {
+  const y = creature.describe(run(YELLOW), YELLOW);
+  assert.equal(y.colour, 'yellow');
+  assert.deepEqual(y.colours, ['yellow']);
+  assert.match(y.lines[0], /^Glows yellow, at /);
+  assert.match(y.name, /^(Lemon|Buttercup|Primrose|Sunny) /);
+  const c = creature.describe(run(CYAN), CYAN);
+  assert.equal(c.colour, 'cyan');
+  assert.match(c.lines[0], /^Glows cyan, at /);
+});
+
+test('a blend other than green with red is worn as stripes', () => {
+  const c = creature.describe(run(CYAN_GREEN), CYAN_GREEN);
+  assert.equal(c.colour, 'mixed');
+  assert.deepEqual([...c.colours].sort(), ['cyan', 'green']);
+  assert.match(c.lines[0], /^Glows in stripes of (cyan and green|green and cyan), at /);
+  /* Green with red stays amber, as before. */
+  assert.equal(creature.describe(run(BOTH), BOTH).colour, 'amber');
+});
+
+test('every reporter in the parts library maps to a colour of light', () => {
+  for (const p of partsModule.PARTS) {
+    if (p.type === 'cds' && p.reporter) assert.ok(creature.LIGHTS.includes(p.colour), p.id);
+  }
+});
+
+/* ------------------------------------------------------------ the bestiary */
+
+test('there are 42 creature types, each with a hint and a unique id', () => {
+  assert.equal(creature.TYPES.length, 42);
+  assert.equal(new Set(creature.TYPES.map(function (t) { return t.id; })).size, 42);
+  for (const t of creature.TYPES) assert.match(t.hint, /\.$/);
+});
+
+test('every creature falls into one of the types', () => {
+  const ids = new Set(creature.TYPES.map(function (t) { return t.id; }));
+  for (const construct of [GLOW, RED, BOTH, SWITCHED, SELF_BLOCK, YELLOW, CYAN, CYAN_GREEN]) {
+    const id = creature.typeOf(creature.describe(run(construct), construct));
+    assert.ok(ids.has(id), id);
+  }
+  assert.equal(creature.typeOf(creature.describe(run(GLOW), GLOW)), 'green-plain-paddler');
+});
+
+test('the bestiary keeps the first of each type and counts the rest', () => {
+  const first = creature.describe(run(GLOW), GLOW);
+  let step = creature.record({}, first, '2026-12-11');
+  assert.equal(step.isNew, true);
+  const book = step.book;
+  step = creature.record(book, creature.describe(run(GLOW), GLOW), '2026-12-12');
+  assert.equal(step.isNew, false);
+  assert.equal(step.book[step.type].count, 2);
+  assert.equal(step.book[step.type].first, '2026-12-11');
+  /* The book passed in is left alone. */
+  assert.equal(book[step.type].count, 1);
+  step = creature.record(step.book, creature.describe(run(CYAN), CYAN));
+  assert.deepEqual(creature.progress(step.book), { found: 2, total: 42 });
+  assert.deepEqual(JSON.parse(JSON.stringify(step.book)), step.book);
+});
