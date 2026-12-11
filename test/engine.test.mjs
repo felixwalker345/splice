@@ -390,3 +390,26 @@ test('sorting only reorders, it never adds or drops a block', () => {
   const fixed = engine.suggestFix(broken);
   assert.deepEqual([...fixed].sort(), [...broken].sort());
 });
+
+test('insertAt puts a part in at any position without touching the rest', () => {
+  const base = ['J23119', 'B0034', 'GFP', 'B0015'];
+  assert.deepEqual(engine.insertAt(base, 0, 'pLac'), ['pLac', 'J23119', 'B0034', 'GFP', 'B0015']);
+  assert.deepEqual(engine.insertAt(base, 2, 'B0032'), ['J23119', 'B0034', 'B0032', 'GFP', 'B0015']);
+  assert.deepEqual(engine.insertAt(base, 4, 'B0010'), ['J23119', 'B0034', 'GFP', 'B0015', 'B0010']);
+  /* Out of range clamps to the ends; null means the end. */
+  assert.deepEqual(engine.insertAt(base, 99, 'X'), base.concat(['X']));
+  assert.deepEqual(engine.insertAt(base, null, 'X'), base.concat(['X']));
+  assert.deepEqual(engine.insertAt(base, -3, 'X'), ['X'].concat(base));
+  /* The input is never mutated. */
+  assert.deepEqual(base, ['J23119', 'B0034', 'GFP', 'B0015']);
+});
+
+test('removeAt takes a part out from any position', () => {
+  const base = ['J23119', 'B0034', 'GFP', 'B0015'];
+  assert.deepEqual(engine.removeAt(base, 0), ['B0034', 'GFP', 'B0015']);
+  assert.deepEqual(engine.removeAt(base, 1), ['J23119', 'GFP', 'B0015']);
+  assert.deepEqual(engine.removeAt(base, 3), ['J23119', 'B0034', 'GFP']);
+  /* Out of range changes nothing, and the input is never mutated. */
+  assert.deepEqual(engine.removeAt(base, 9), base);
+  assert.deepEqual(base, ['J23119', 'B0034', 'GFP', 'B0015']);
+});

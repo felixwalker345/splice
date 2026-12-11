@@ -106,12 +106,24 @@
 
   const STORAGE_KEY = 'splice.progress.v1';
   const HISTORY_LIMIT = 24; /* the brief asks for at least 20 */
-  const LESSON = lessons.LESSONS[0];
-  const UNLOCKED = new Set(LESSON.unlocks);
+  const FIRST_LESSON = lessons.LESSONS[0];
+
+  /*
+   * The lesson in play, and the parts unlocked by it and every lesson before it.
+   * Both are kept in step with state.lessonId by applyLesson, so the whole interface
+   * reads from one place and a later lesson is a data-only addition to lessons.js.
+   */
+  let LESSON = FIRST_LESSON;
+  let UNLOCKED = new Set(lessons.unlockedThrough(LESSON.id));
+  let CHEMS = new Set(lessons.chemicalsThrough(LESSON.id));
+  const RUNS_KEPT = 12;
 
   const state = {
+    lessonId: FIRST_LESSON.id,
     construct: LESSON.seed.slice(),
     selected: null,
+    /* Where the next part from the palette goes: a gap index, 0 to length. null is the end. */
+    insertAt: null,
     naming: 'plain',
     chemicals: {},
     history: [],
@@ -119,12 +131,65 @@
     objectivesMet: Object.create(null), /* "1:glow" -> true, awarded once each */
     badges: Object.create(null),
     failedRuns: 0,
+    /* This lesson's runs, each { construct, chemicals, final }, newest last. */
+    runs: [],
     lastRun: null,
     lastValidation: null,
     running: false,
   };
 
   for (const id of Object.keys(INDUCERS)) state.chemicals[id] = 0;
+
+  /* ------------------------------------------------------- lesson control */
+
+  /* Point LESSON and UNLOCKED at a lesson by id. Returns false for an unbuilt id. */
+  function applyLesson(id) {
+    const lesson = lessons.lessonById(id);
+    if (!lesson) return false;
+    state.lessonId = id;
+    LESSON = lesson;
+    UNLOCKED = new Set(lessons.unlockedThrough(id));
+    CHEMS = new Set(lessons.chemicalsThrough(id));
+    /* A chemical this lesson has not granted is never left switched on. */
+    for (const chem of Object.keys(state.chemicals)) {
+      if (!CHEMS.has(chem)) state.chemicals[chem] = 0;
+    }
+    return true;
+  }
+
+  /* The next built lesson after the current one, or null when there is none yet. */
+  function nextLessonId() {
+    return lessons.lessonById(state.lessonId + 1) ? state.lessonId + 1 : null;
+  }
+
+  /* A lesson is passed once every one of its objectives has been awarded. */
+  function lessonPassed(id) {
+    const lesson = lessons.lessonById(id);
+    if (!lesson) return false;
+    return lesson.objectives.every(function (o) {
+      return !!state.objectivesMet[id + ':' + o.id];
+    });
+  }
+
+  /* Move on to the next lesson. Starts it from its own seed with a clean slate. */
+  function advance() {
+    const next = nextLessonId();
+    if (next === null || !lessonPassed(state.lessonId)) return;
+    applyLesson(next);
+    state.construct = LESSON.seed.slice();
+    state.selected = null;
+    state.history = [];
+    state.failedRuns = 0; /* hints count failures on the current lesson only */
+    state.insertAt = null;
+    state.runs = [];
+    for (const chem of Object.keys(state.chemicals)) state.chemicals[chem] = 0;
+    state.lastRun = null;
+    state.lastValidation = null;
+    save();
+    renderLessonHeader();
+    audio.play('success');
+    render();
+  }
 
   /* ---------------------------------------------------------- persistence */
 
@@ -144,6 +209,15 @@
     }
     if (!data || typeof data !== 'object') return;
 
+    /*
+     * Restore the lesson first, so UNLOCKED is right before the saved construct is
+     * filtered against it below. A save from before lessons were tracked, or one
+     * naming an unbuilt lesson, falls back to the first lesson.
+     */
+    if (typeof data.lessonId === 'number' && lessons.lessonById(data.lessonId)) {
+      applyLesson(data.lessonId);
+    }
+
     if (typeof data.xp === 'number' && isFinite(data.xp) && data.xp >= 0) {
       state.xp = Math.floor(data.xp);
     }
@@ -161,6 +235,12 @@
     if (typeof data.failedRuns === 'number' && data.failedRuns >= 0) {
       state.failedRuns = Math.floor(data.failedRuns);
     }
+    if (Array.isArray(data.runs)) {
+      state.runs = data.runs.filter(function (run) {
+        return run && Array.isArray(run.construct) && run.final && typeof run.final === 'object' &&
+          run.chemicals && typeof run.chemicals === 'object';
+      }).slice(-RUNS_KEPT);
+    }
     if (Array.isArray(data.construct)) {
       const kept = data.construct.filter(function (id) {
         return typeof id === 'string' && getPart(id) && UNLOCKED.has(id);
@@ -171,12 +251,14 @@
 
   function save() {
     const data = {
-      v: 1,
+      v: 2,
+      lessonId: state.lessonId,
       xp: state.xp,
       naming: state.naming,
       objectives: state.objectivesMet,
       badges: state.badges,
       failedRuns: state.failedRuns,
+      runs: state.runs,
       construct: state.construct,
     };
     try {
@@ -206,12 +288,28 @@
     if (opts.focusIndex !== undefined) focusBlock(opts.focusIndex);
   }
 
+  /* The gap the next part goes into, always within the construct. */
+  function insertIndex() {
+    const n = state.construct.length;
+    return state.insertAt === null ? n : Math.max(0, Math.min(n, state.insertAt));
+  }
+
+  /* Put a part in at the marker, then move the marker past it, so clicks build in order. */
   function addPart(id) {
     if (!UNLOCKED.has(id)) return;
-    const next = state.construct.concat([id]);
-    state.selected = next.length - 1;
+    const at = insertIndex();
+    const next = engine.insertAt(state.construct, at, id);
+    state.selected = at;
+    if (state.insertAt !== null) state.insertAt = at + 1;
     audio.play('place');
-    setConstruct(next, { focusIndex: next.length - 1 });
+    setConstruct(next, { focusIndex: at });
+  }
+
+  /* Choose a gap. Choosing the end gap goes back to adding at the end. */
+  function chooseGap(index) {
+    state.insertAt = index >= state.construct.length ? null : index;
+    audio.play('press');
+    renderStrip(lastFlagged);
   }
 
   function moveBlock(index, delta) {
@@ -227,8 +325,9 @@
   }
 
   function removeBlock(index) {
-    const next = state.construct.slice();
-    next.splice(index, 1);
+    const next = engine.removeAt(state.construct, index);
+    /* Keep the marker on the same gap, relative to the blocks around it. */
+    if (state.insertAt !== null && state.insertAt > index) state.insertAt -= 1;
     state.selected = next.length ? Math.min(index, next.length - 1) : null;
     audio.play('remove');
     setConstruct(next, { focusIndex: state.selected === null ? undefined : state.selected });
@@ -284,8 +383,8 @@
       'palette', 'strip', 'strip-empty', 'run', 'undo', 'fix', 'clear', 'messages',
       'objectives', 'badges', 'chemicals', 'sliders', 'fine', 'hint', 'hint-text',
       'counter', 'cutaway', 'cutaway-note', 'chassis', 'cell-panel', 'xp-fill',
-      'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'lesson-goal',
-      'lesson-intro', 'lesson-number', 'mission-h',
+      'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'music',
+      'lesson-goal', 'lesson-intro', 'lesson-number', 'mission-h', 'advance',
     ];
     for (const id of ids) el[id] = document.getElementById(id);
   }
@@ -372,7 +471,33 @@
 
   /* ================================================================ strip */
 
+  let lastFlagged = null;
+
+  /* A gap between blocks. Click it to choose where the next part goes. */
+  function gapButton(index) {
+    const n = state.construct.length;
+    const gap = document.createElement('button');
+    gap.type = 'button';
+    gap.className = 'gap';
+    gap.dataset.gap = String(index);
+    if (insertIndex() === index) gap.classList.add('is-active');
+    const where = index === 0 ? 'at the start' : index === n ? 'at the end'
+      : 'between position ' + index + ' and ' + (index + 1);
+    gap.setAttribute('aria-label', 'Add new parts ' + where);
+    gap.title = 'Add new parts here';
+    gap.setAttribute('aria-pressed', insertIndex() === index ? 'true' : 'false');
+    const mark = document.createElement('span');
+    mark.className = 'gap-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    gap.appendChild(mark);
+    gap.addEventListener('click', function () {
+      chooseGap(index);
+    });
+    return gap;
+  }
+
   function renderStrip(flagged) {
+    lastFlagged = flagged || null;
     const host = el.strip;
     host.textContent = '';
     el['strip-empty'].hidden = state.construct.length > 0;
@@ -380,6 +505,11 @@
     state.construct.forEach(function (id, index) {
       const part = getPart(id);
       if (!part) return;
+      host.appendChild(gapButton(index));
+
+      const wrap = document.createElement('div');
+      wrap.className = 'block-wrap';
+
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'block block-' + part.type;
@@ -421,8 +551,22 @@
           removeBlock(index);
         }
       });
-      host.appendChild(button);
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'block-remove';
+      remove.textContent = '×';
+      remove.title = 'Take this block out';
+      remove.setAttribute('aria-label', 'Take out ' + nameOf(part) + ', position ' + (index + 1));
+      remove.addEventListener('click', function () {
+        removeBlock(index);
+      });
+
+      wrap.appendChild(button);
+      wrap.appendChild(remove);
+      host.appendChild(wrap);
     });
+    if (state.construct.length) host.appendChild(gapButton(state.construct.length));
   }
 
   function markSelected() {
@@ -465,6 +609,8 @@
     return {
       result: result,
       validation: validation,
+      construct: state.construct.slice(),
+      runs: state.runs,
       onAbove: CONSTANTS.onAbove,
       offBelow: CONSTANTS.offBelow,
     };
@@ -563,9 +709,35 @@
       const chem = INDUCERS[id];
       const on = state.chemicals[id] > 0;
 
+      /* A chemical no lesson so far has granted shows with a padlock, like a part. */
+      if (!CHEMS.has(id)) {
+        const lessonId = lessons.chemicalLesson(id) || chem.unlockedIn;
+        const title = lessons.LESSON_TITLES[lessonId] || 'a later lesson';
+        const locked = document.createElement('button');
+        locked.type = 'button';
+        locked.className = 'chem';
+        locked.disabled = true;
+        const lockLed = document.createElement('span');
+        lockLed.className = 'chem-led';
+        lockLed.setAttribute('aria-hidden', 'true');
+        const lockLabel = document.createElement('span');
+        lockLabel.textContent = chem.plain;
+        const lockUnit = document.createElement('span');
+        lockUnit.className = 'chem-unit';
+        lockUnit.textContent = 'locked';
+        locked.appendChild(lockLed);
+        locked.appendChild(lockLabel);
+        locked.appendChild(lockUnit);
+        locked.title = 'Locked. Unlocks in lesson ' + lessonId + ', ' + title + '.';
+        locked.setAttribute('aria-label', chem.plain + '. ' + locked.title);
+        host.appendChild(locked);
+        continue;
+      }
+
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'chem';
+      button.dataset.chem = id;
       button.setAttribute('aria-pressed', on ? 'true' : 'false');
       const led = document.createElement('span');
       led.className = 'chem-led';
@@ -607,7 +779,7 @@
         sliderLabel.textContent =
           chem.plain + ', ' + state.chemicals[id].toFixed(2) + ' ' + chem.unit;
         state.lastRun = null;
-        const target = host.querySelectorAll('.chem')[shown.indexOf(id)];
+        const target = host.querySelector('.chem[data-chem="' + id + '"]');
         if (target) {
           target.setAttribute('aria-pressed', state.chemicals[id] > 0 ? 'true' : 'false');
           target.querySelector('.chem-unit').textContent =
@@ -638,12 +810,15 @@
     renderBadges();
     renderProgress();
     renderChemicals();
+    renderChassis();
 
     el.undo.disabled = state.history.length === 0;
     el.clear.disabled = state.construct.length === 0;
 
     const fix = engine.suggestFix(state.construct);
     el.fix.hidden = !fix;
+
+    updateAdvance();
 
     el['naming-plain'].classList.toggle('is-on', state.naming === 'plain');
     el['naming-lab'].classList.toggle('is-on', state.naming === 'lab');
@@ -673,16 +848,25 @@
    last frame and stop.
   */
 
-  const VIEW = { w: 900, h: 300 };
-  const BACKBONE_Y = 168;
-  const MRNA_Y = 224;
+  const VIEW = { w: 900, h: 320 };
+  const BACKBONE_Y = 176;
+  const MRNA_Y = 230;
   const PITCH = 58;
-  const X0 = 28;
   const GSCALE = 1.05;
-  const PROTEIN_TOP = 26;
-  const PROTEIN_BOTTOM = 132;
   const DURATION = 9000; /* ms of animation for the 240 simulated minutes */
   const MAX_PARTICLES = 40;
+
+  /*
+   * The frame is split in two, working in tandem. On the left, the whole cell: a rod
+   * shaped capsule that fills with the reporter colour as protein builds up. On the
+   * right, the circuit itself, drawn large as a detail of one stretch of that cell's
+   * DNA, with its polymerase, mRNA, and ribosomes. Two callout lines join the detail
+   * ring on the cell to the circuit frame, so the right panel reads as a zoom of the
+   * left. Both are driven by the same animation frame.
+   */
+  const CELL = { x: 58, y: 44, w: 150, h: 234, cx: 133, cy: 161 };
+  const CIRC = { x0: 324, x1: 876, top: 44, bottom: 292 };
+  const DETAIL = { cx: CELL.x + CELL.w - 26, cy: 150, r: 21 };
 
   let scene = null;
   let raf = null;
@@ -709,14 +893,15 @@
    * panel never changes height, and instead centres the construct inside it, tightening
    * the spacing only when a long construct would otherwise run off the end.
    */
-  let geom = { x0: X0, pitch: PITCH, scale: GSCALE };
+  let geom = { x0: CIRC.x0, pitch: PITCH, scale: GSCALE };
 
   function layoutGeometry(count) {
-    const usable = 844;
+    const band = CIRC.x1 - CIRC.x0;
+    const usable = band - 20;
     const pitch = count > 0 ? Math.min(PITCH, usable / count) : PITCH;
     const scale = Math.min(GSCALE, pitch / 55);
     const content = count > 0 ? (count - 1) * pitch + GLYPH_FRAME.w * scale : 0;
-    const x0 = Math.max(18, (VIEW.w - content) / 2);
+    const x0 = Math.max(CIRC.x0, CIRC.x0 + (band - content) / 2);
     return { x0: x0, pitch: pitch, scale: scale };
   }
 
@@ -735,6 +920,23 @@
     return 'var(--terminator)';
   }
 
+  /* The colour the cell fills with: the first reporter's, else a default green. The
+     wash is drawn before the reporter object is built, so it reads the tree directly. */
+  function reporterColour(validation) {
+    const units = (validation.tree && validation.tree.units) || [];
+    for (const unit of units) {
+      for (const gene of unit.genes) {
+        if (gene.cds.reporter) return gene.cds.colour === 'red' ? 'var(--coral)' : 'var(--cds)';
+      }
+    }
+    for (const unit of units) {
+      for (const block of unit.genesWithoutRbs) {
+        if (block.part.reporter) return block.part.colour === 'red' ? 'var(--coral)' : 'var(--cds)';
+      }
+    }
+    return 'var(--cds)';
+  }
+
   function buildScene(validation) {
     const svg = el.cutaway;
     const desc = svg.querySelector('desc');
@@ -748,12 +950,70 @@
     const width = VIEW.w;
     svg.setAttribute('viewBox', '0 0 ' + width + ' ' + VIEW.h);
 
-    /* The DNA, a horizontal double line. */
-    const dnaEnd = width - 14;
+    /* --- the whole cell, on the left --- */
+    const defs = svgEl('defs', {});
+    const clip = svgEl('clipPath', { id: 'cell-clip' });
+    clip.appendChild(svgEl('rect', {
+      x: CELL.x, y: CELL.y, width: CELL.w, height: CELL.h, rx: CELL.w / 2, ry: CELL.w / 2,
+    }));
+    defs.appendChild(clip);
+    svg.appendChild(defs);
+
+    /* The colour wash that rises as protein builds up. Clipped to the capsule. */
+    const washClip = svgEl('g', { 'clip-path': 'url(#cell-clip)' });
+    const wash = svgEl('rect', {
+      x: CELL.x, y: CELL.y, width: CELL.w, height: CELL.h, opacity: '0',
+    });
+    wash.style.fill = reporterColour(validation);
+    washClip.appendChild(wash);
+    svg.appendChild(washClip);
+
+    /* The membrane. */
+    const membrane = svgEl('rect', {
+      x: CELL.x, y: CELL.y, width: CELL.w, height: CELL.h, rx: CELL.w / 2, ry: CELL.w / 2,
+      'stroke-width': '3', fill: 'none',
+    });
+    membrane.style.stroke = 'var(--paper)';
+    svg.appendChild(membrane);
+
+    /* The detail ring, and two callout lines out to the circuit frame: the right
+       panel is a zoom of this little stretch of the cell's DNA. */
+    const callout = svgEl('g', { 'stroke-width': '2', fill: 'none' });
+    callout.style.stroke = 'var(--faint)';
+    callout.appendChild(svgEl('line', { x1: DETAIL.cx + DETAIL.r * 0.7, y1: DETAIL.cy - DETAIL.r * 0.7, x2: CIRC.x0 - 10, y2: CIRC.top }));
+    callout.appendChild(svgEl('line', { x1: DETAIL.cx + DETAIL.r * 0.7, y1: DETAIL.cy + DETAIL.r * 0.7, x2: CIRC.x0 - 10, y2: CIRC.bottom }));
+    callout.appendChild(svgEl('circle', { cx: DETAIL.cx, cy: DETAIL.cy, r: DETAIL.r }));
+    /* A hint of coiled DNA inside the ring. */
+    callout.appendChild(svgEl('path', {
+      d: 'M ' + (DETAIL.cx - 12) + ' ' + DETAIL.cy + ' q 6 -9 12 0 q 6 9 12 0',
+      'stroke-width': '2',
+    }));
+    svg.appendChild(callout);
+
+    /* The circuit frame, around the detail on the right. */
+    const frame = svgEl('rect', {
+      x: CIRC.x0 - 10, y: CIRC.top, width: CIRC.x1 - CIRC.x0 + 20, height: CIRC.bottom - CIRC.top,
+      rx: 4, ry: 4, 'stroke-width': '2', fill: 'none',
+    });
+    frame.style.stroke = 'var(--faint)';
+    svg.appendChild(frame);
+
+    /* Small captions. */
+    const cap = function (x, y, text, anchor) {
+      const t = svgEl('text', { x: x, y: y, 'text-anchor': anchor || 'middle' });
+      t.style.fill = 'var(--muted)';
+      t.style.font = '13px monogram, monospace';
+      t.textContent = text;
+      return t;
+    };
+    svg.appendChild(cap(CELL.cx, CELL.y - 16, 'the cell'));
+    svg.appendChild(cap(CIRC.x0 - 6, CIRC.top - 10, 'the circuit', 'start'));
+
+    /* The DNA of the circuit, a horizontal double line across the detail frame. */
     const dna = svgEl('g', { 'stroke-width': '3', fill: 'none' });
     dna.style.stroke = 'var(--faint)';
-    dna.appendChild(svgEl('line', { x1: 14, y1: BACKBONE_Y, x2: dnaEnd, y2: BACKBONE_Y }));
-    dna.appendChild(svgEl('line', { x1: 14, y1: BACKBONE_Y + 7, x2: dnaEnd, y2: BACKBONE_Y + 7 }));
+    dna.appendChild(svgEl('line', { x1: CIRC.x0 - 6, y1: BACKBONE_Y, x2: CIRC.x1 + 6, y2: BACKBONE_Y }));
+    dna.appendChild(svgEl('line', { x1: CIRC.x0 - 6, y1: BACKBONE_Y + 7, x2: CIRC.x1 + 6, y2: BACKBONE_Y + 7 }));
     svg.appendChild(dna);
 
     /* The user's glyphs, sitting on the backbone. */
@@ -882,8 +1142,22 @@
       for (const block of u.unit.genesWithoutRbs) claim(block.part, block.index);
     }
 
-    /* The protein particle pool. */
+    /*
+     * The protein pool lives inside the cell. Each particle has a home somewhere in
+     * the capsule; they are sorted low to high so the cell fills from the bottom as
+     * the level climbs. A few drift in; the rest hold their home with a small wander.
+     */
     const random = rng(1337);
+    const rx = CELL.w / 2 - 16;
+    const ry = CELL.h / 2 - 16;
+    const homes = [];
+    while (homes.length < MAX_PARTICLES) {
+      const a = random() * 2 - 1;
+      const b = random() * 2 - 1;
+      if (a * a + b * b <= 1) homes.push({ hx: CELL.cx + a * rx, hy: CELL.cy + b * ry });
+    }
+    homes.sort(function (p, q) { return q.hy - p.hy; }); /* lowest first */
+
     const particles = [];
     for (let i = 0; i < MAX_PARTICLES; i++) {
       const g = spriteGroup('protein', 'sprite-protein');
@@ -891,18 +1165,29 @@
       g.setAttribute('visibility', 'hidden');
       animLayer.appendChild(g);
       particles.push({
-        node: g,
+        node: g, hx: homes[i].hx, hy: homes[i].hy,
         phase: random() * Math.PI * 2,
-        wander: (random() - 0.5) * 120,
-        offset: random(),
         speed: 0.6 + random() * 0.8,
-        amp: 10 + random() * 26,
+        amp: 3 + random() * 5,
       });
+    }
+
+    /* Transit dots carry product from the circuit into the cell, along the callout. */
+    const TRANSIT = 7;
+    const transit = [];
+    const fromX = reporter ? reporter.spawnX : (CIRC.x0 + CIRC.x1) / 2;
+    for (let i = 0; i < TRANSIT; i++) {
+      const g = spriteGroup('protein', 'sprite-protein');
+      g.style.fill = reporter ? reporter.colour : 'var(--cds)';
+      g.setAttribute('visibility', 'hidden');
+      animLayer.appendChild(g);
+      transit.push({ node: g, slot: i / TRANSIT, fromX: fromX });
     }
 
     scene = {
       svg: svg, width: width, units: units, mrna: mrna, polys: polys,
-      riders: riders, strays: strays, particles: particles, reporter: reporter,
+      riders: riders, strays: strays, particles: particles, transit: transit,
+      reporter: reporter, wash: wash, membrane: membrane,
       validation: validation, run: null,
     };
 
@@ -991,7 +1276,7 @@
       );
     }
 
-    /* Protein accumulates: the number of particles follows the current level. */
+    /* Protein accumulates. The level fills the cell: more dots, and a stronger wash. */
     let level = 0;
     if (run && scene.reporter) {
       const series = run.series[scene.reporter.name] || [];
@@ -1000,31 +1285,46 @@
         level = series[index];
       }
     }
+    const frac = Math.min(1, level / CONSTANTS.onAbove);
 
-    const target = Math.min(
-      MAX_PARTICLES,
-      Math.round((level / CONSTANTS.onAbove) * 18)
-    );
-    const span = PROTEIN_BOTTOM - PROTEIN_TOP;
+    /* The cell fills from the bottom: the first dots are the lowest homes. */
+    const target = Math.min(MAX_PARTICLES, Math.round(frac * MAX_PARTICLES));
     scene.particles.forEach(function (p, i) {
       if (i >= target) {
         p.node.setAttribute('visibility', 'hidden');
         return;
       }
-      const baseX = scene.reporter ? scene.reporter.spawnX : scene.width / 2;
-      const x = baseX + p.wander + p.amp * Math.sin(t / 900 + p.phase);
-      const travel = (p.offset + (t / 1000) * 0.06 * p.speed) % 1;
-      const y = PROTEIN_BOTTOM - travel * span;
+      const x = p.hx + p.amp * Math.sin(t / 900 + p.phase);
+      const y = p.hy + p.amp * 0.6 * Math.cos(t / 1100 + p.phase * 1.3);
       p.node.setAttribute('visibility', 'visible');
-      p.node.setAttribute('transform', 'translate(' + (x - 8) + ' ' + (y - 8) + ') scale(1.1)');
+      p.node.setAttribute('transform', 'translate(' + (x - 8) + ' ' + (y - 8) + ') scale(1.0)');
     });
+
+    /* The wash rises with the level; the membrane brightens toward the colour. */
+    if (scene.wash) scene.wash.setAttribute('opacity', (frac * 0.5).toFixed(3));
+    if (scene.membrane) {
+      scene.membrane.style.stroke = frac > 0.02
+        ? 'color-mix(in srgb, ' + scene.reporter.colour + ' ' + Math.round(frac * 100) + '%, var(--paper))'
+        : 'var(--paper)';
+    }
+
+    /* Transit dots run from the circuit into the cell when product is being made. */
+    for (const tr of scene.transit) {
+      if (!(scene.reporter && run && level > 1)) {
+        tr.node.setAttribute('visibility', 'hidden');
+        continue;
+      }
+      const lap = (t / 2200 + tr.slot) % 1;
+      const x = tr.fromX + (DETAIL.cx - tr.fromX) * lap;
+      const y = (BACKBONE_Y - 8) + (DETAIL.cy - (BACKBONE_Y - 8)) * lap;
+      tr.node.setAttribute('visibility', lap < 0.92 ? 'visible' : 'hidden');
+      tr.node.setAttribute('transform', 'translate(' + (x - 7) + ' ' + (y - 7) + ') scale(0.9)');
+    }
 
     /* The counter, and the panel border brightening toward the reporter colour. */
     if (scene.reporter && run) {
       el.counter.textContent = scene.reporter.name + ' ' + Math.round(level) + ' AU';
-      el['cell-panel'].style.setProperty(
-        '--glow', String(Math.min(1, level / CONSTANTS.onAbove).toFixed(3))
-      );
+      el['cell-panel'].style.setProperty('--glow', String(frac.toFixed(3)));
     } else if (scene.reporter) {
       el.counter.textContent = scene.reporter.name + ' 0 AU';
       el.counter.title = 'Nothing is being made yet.';
@@ -1102,17 +1402,24 @@
     let gained = 0;
     const earned = [];
 
-    let allMet = true;
+    /*
+     * Objectives are awarded one by one and kept, because some cannot all hold in one
+     * run: a switch is dark on one run and lit on the next. The lesson counts as passed
+     * on a run that finishes the set, or on any run that meets every one at once.
+     */
+    const wasPassed = lessonPassed(LESSON.id);
+    let allNow = true;
     for (const objective of LESSON.objectives) {
       const key = LESSON.id + ':' + objective.id;
       const met = objective.check(ctx);
-      if (!met) allMet = false;
+      if (!met) allNow = false;
       if (met && !state.objectivesMet[key]) {
         state.objectivesMet[key] = true;
         state.xp += lessons.XP_PER_OBJECTIVE;
         gained += lessons.XP_PER_OBJECTIVE;
       }
     }
+    const allMet = allNow || (!wasPassed && lessonPassed(LESSON.id));
 
     ctx.lessonPassed = allMet;
     for (const badge of lessons.BADGES) {
@@ -1124,9 +1431,11 @@
       }
     }
 
-    if (!allMet) state.failedRuns += 1;
+    /* A run that earned something was progress, so it does not count towards a hint. */
+    if (!allMet && !gained) state.failedRuns += 1;
     save();
-    return { gained: gained, badges: earned, passed: allMet };
+    const nudge = LESSON.nudge && !allMet ? LESSON.nudge(ctx) : null;
+    return { gained: gained, badges: earned, passed: allMet, nudge: nudge };
   }
 
   function run() {
@@ -1138,7 +1447,14 @@
 
     let result = null;
     if (validation.ok && state.construct.length) {
-      result = engine.simulate(state.construct, { chemicals: state.chemicals });
+      /* A copy of the chemicals, so changing them later does not rewrite this run. */
+      result = engine.simulate(state.construct, { chemicals: Object.assign({}, state.chemicals) });
+      state.runs.push({
+        construct: state.construct.slice(),
+        chemicals: Object.assign({}, state.chemicals),
+        final: Object.assign({}, result.final),
+      });
+      if (state.runs.length > RUNS_KEPT) state.runs.splice(0, state.runs.length - RUNS_KEPT);
     }
     state.lastRun = result;
 
@@ -1175,7 +1491,16 @@
       });
     }
     if (outcome.passed) {
-      extra.push({ kind: 'good', mark: '★', text: 'Lesson passed. ' + LESSON.goal });
+      const next = nextLessonId();
+      extra.push({
+        kind: 'good',
+        mark: '★',
+        text: 'Lesson passed. ' + LESSON.goal +
+          (next ? ' Press Next lesson to carry on.' : ''),
+      });
+    }
+    if (outcome.nudge) {
+      extra.push({ kind: 'warning', mark: '→', text: outcome.nudge });
     }
     for (const badge of outcome.badges) {
       extra.push({ kind: 'good', mark: '★', text: 'Badge earned, ' + badge.name + '. ' + badge.desc });
@@ -1188,6 +1513,7 @@
     renderObjectives();
     renderBadges();
     renderProgress();
+    updateAdvance();
 
     el.hint.hidden = !(state.failedRuns >= LESSON.hintAfter) || outcome.passed;
     if (!el.hint.hidden) {
@@ -1214,6 +1540,7 @@
     el.clear.addEventListener('click', function () {
       if (!state.construct.length) return;
       state.selected = null;
+      state.insertAt = null;
       audio.play('remove');
       setConstruct([]);
     });
@@ -1242,6 +1569,13 @@
       updateMute();
       if (!muted) audio.play('press');
     });
+
+    el.advance.addEventListener('click', advance);
+
+    el.music.addEventListener('click', function () {
+      audio.toggleMusic();
+      updateMusic();
+    });
   }
 
   function updateMute() {
@@ -1251,9 +1585,49 @@
     el.mute.title = muted ? 'Turn sound on' : 'Turn sound off';
   }
 
+  function updateMusic() {
+    const on = audio.isMusicOn();
+    el.music.setAttribute('aria-pressed', on ? 'true' : 'false');
+    el.music.textContent = on ? '♫ Music on' : '♫ Music off';
+    el.music.title = on ? 'Turn the background music off' : 'Turn the background music on';
+  }
+
+  /*
+   * A browser will not start audio before a gesture, so music saved as on from a past
+   * visit cannot play at load. Arm a one-time listener that starts it at the first
+   * click or key, then updates the button to match.
+   */
+  function armMusicResume() {
+    if (!audio.isMusicOn()) return;
+    const go = function () {
+      audio.startMusic();
+      updateMusic();
+    };
+    globalThis.addEventListener('pointerdown', go, { once: true });
+    globalThis.addEventListener('keydown', go, { once: true });
+  }
+
   function renderChassis() {
-    el.chassis.textContent = HOST.name + '. ' + HOST.notes.join(' ');
-    el.chassis.title = HOST.notes.join('\n');
+    const lab = state.naming === 'lab';
+    const name = lab ? HOST.name : HOST.plainName;
+    const notes = lab ? HOST.notes : HOST.plainNotes;
+    el.chassis.textContent = name + '. ' + notes.join(' ');
+    /* The other wording on hover, so a reader can always reach the precise version. */
+    el.chassis.title = (lab ? HOST.plainName + '. ' + HOST.plainNotes.join(' ')
+                            : HOST.name + '. ' + HOST.notes.join(' '));
+  }
+
+  /* The mission panel's heading, goal, and intro for the lesson in play. */
+  function renderLessonHeader() {
+    el['lesson-number'].textContent = String(LESSON.id);
+    el['mission-h'].textContent = LESSON.title;
+    el['lesson-goal'].textContent = LESSON.goal;
+    el['lesson-intro'].textContent = LESSON.intro;
+  }
+
+  /* Show the Next lesson button once this lesson is passed and another is built. */
+  function updateAdvance() {
+    el.advance.hidden = !(nextLessonId() !== null && lessonPassed(state.lessonId));
   }
 
   function init() {
@@ -1261,12 +1635,11 @@
     audio.init();
     load();
 
-    el['lesson-number'].textContent = String(LESSON.id);
-    el['mission-h'].textContent = LESSON.title;
-    el['lesson-goal'].textContent = LESSON.goal;
-    el['lesson-intro'].textContent = LESSON.intro;
+    renderLessonHeader();
     renderChassis();
     updateMute();
+    updateMusic();
+    armMusicResume();
     wire();
     render();
   }

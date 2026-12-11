@@ -36,8 +36,10 @@ js/parts.js         the parts library, as plain data
 js/engine.js        parse, validate, simulate. Pure functions
 js/lessons.js       lesson definitions and the gamification config
 js/app.js           everything that touches the DOM
-js/audio.js         sound, and the mute toggle
+js/audio.js         sound effects, the generated music bed, and their toggles
 test/engine.test.mjs
+test/lessons.test.mjs
+test/music.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
@@ -157,7 +159,7 @@ TetR  0.0
 ```
 
 The absence of TetR is deliberate and is stated in the interface. It means pTet sits
-fully on until the user expresses TetR themselves, which is the hook for a later lesson.
+fully on until the user expresses TetR themselves, which is the job of lesson five.
 It is not a bug and it has not been papered over.
 
 ### Integration
@@ -212,6 +214,32 @@ TODO, the citation pass:
 Each of the three needs its numbers pulled across, the units reconciled with the AU
 scale used here, and a note in this file recording what was changed and what was kept.
 
+## The cell panel
+
+The panel is one picture split in two, working in tandem. On the left is the whole
+cell: a rod shaped capsule that fills with the reporter's colour, from the bottom up,
+as protein builds over the run, and whose membrane brightens with it. On the right is
+the circuit itself, drawn large as a detail of one stretch of that cell's DNA, with
+the polymerase crawling, the mRNA growing behind it, and ribosomes riding to make
+protein. Two callout lines join a small ring on the cell to the circuit frame, so the
+right side reads as a zoom of the left, and product dots run along them from the
+circuit into the cell. Both sides are positions on the same animation clock, so one
+run drives the whole picture. The counter and the panel's glow follow the first
+reporter, as before.
+
+The panel fits whatever width the centre column has: the construct strip scrolls
+sideways when it is long, and the cell picture scales, so the right column is never
+pushed off the page.
+
+## Editing the construct
+
+Parts are not only added at the end. Every gap between blocks is clickable, and the
+one with the cyan marker is where the next part from the palette goes, so a part can
+be dropped in anywhere along the strip. Each block has a small `×` that takes it
+out from any position, and the keyboard still works on a focused block: the arrow keys
+move it and Delete removes it. The marker and the selection are plain state, not the
+DOM, so the strip is always redrawn from the construct.
+
 ## Adding a part
 
 `js/parts.js` is the extension point. It is plain data, and nothing else needs editing.
@@ -238,16 +266,50 @@ rest depends on the type:
   shown on the counter, or `blocks` if it is a blocker.
 - `terminator` needs `readthrough`.
 
-`shown: false` keeps a part in the model but out of the interface, which is how pTet and
-TetR are held back in this pass. `unlockedIn` names the lesson that grants the part;
+`shown: false` keeps a part in the model but out of the interface, which is how the weak
+terminator B0010 is held back until the model reads `readthrough`. `unlockedIn` names the lesson that grants the part;
 anything the current lesson has not granted appears with a padlock saying which lesson
 will.
 
 A new part needs no new glyph. Glyphs are chosen by `type`, so the four SBOL shapes
 cover every part there will ever be.
 
+## The lessons
+
+1. **Make it glow.** Promoter, ribosome entry site, GFP, terminator. Pass with green
+   glow above 300 AU and no errors.
+2. **Switch it on.** Unlocks pLac, the medium entry site B0032, the LacI gene, and the
+   IPTG chemical. The host's own LacI holds pLac shut, so the job is a construct that
+   is dark (below 100 AU) with no IPTG and lit (above 300 AU) with it. The third
+   objective checks the two runs used the same construct, so swapping a weak promoter
+   for a strong one between runs does not count. Two traps are deliberate and the
+   hints name them: B0032 lands at 281 AU with IPTG, just short, and expressing extra
+   LacI swamps the IPTG, so the switch never opens.
+3. **Two colours.** Unlocks RFP. Build one cell that glows green and red at once,
+   above 300 AU each, with no errors. Either route works and the hints name both: a
+   second gene in the same unit, each with its own entry site, or a whole second
+   transcription unit with its own promoter. Earns the Full Spectrum badge.
+4. **Switch on with sugar.** Unlocks pBAD and the sugar chemical (arabinose). The same
+   dark/lit/one-construct shape as lesson two, but the opposite mechanism: pBAD is an
+   activator, off until sugar switches it on, rather than a promoter held shut by a
+   blocker. B0032 is again the deliberate near miss, landing at 218 AU with sugar.
+5. **Make your own blocker.** Unlocks pTet, the TetR gene, and the aTc chemical. The
+   host makes no TetR, so the aTc switch starts wide open: the seed glows on its own.
+   The job is to build the blocker yourself in a second transcription unit, keeping
+   the switch dark without aTc and lit with it. The trap is quantitative and is the
+   point of the lesson: a strong promoter and strong entry site make so much TetR that
+   aTc cannot pull it off, so the blocker has to be driven weakly (J23117 + B0031).
+
+Objectives are awarded one at a time and kept, because a switch cannot be dark and
+lit in the same run. Lessons two, four, and five share one set of switch checks, each
+naming only its reporter and its chemical. A lesson can also declare a `nudge`, one
+line after each run saying what to try next, and a `chemicals` list; chemicals no
+lesson has granted yet show with a padlock, like parts.
+
 ## What this pass does not do
 
-Deliberately not built: lesson two, nested custom blocks, the aTc switch in the
-interface, burden visualisation, cell division, the chart toggle, star scoring, and SBML
-or GenBank export. Where it cost nothing, the data model makes room for them.
+Deliberately not built yet: the sandbox mode with every BioBrick and no objective,
+logic gates across more than two inputs, terminator readthrough (B0010 and the weak
+terminator are held out of the interface until the model reads `readthrough`), nested
+custom blocks, burden visualisation, cell division, the chart toggle, star scoring,
+and SBML or GenBank export. Where it cost nothing, the data model makes room for them.

@@ -210,6 +210,10 @@ ul { margin: 0; padding: 0; list-style: none; }
 .btn-run:hover { background: color-mix(in srgb, #ffffff 12%, var(--green)); }
 .btn-run.is-running { background: var(--gold); }
 
+/* Appears in the mission panel once the lesson is passed and a next one exists. */
+.btn-advance { display: block; width: 100%; margin-top: 16px; }
+.btn-advance[hidden] { display: none; }
+
 .seg {
   background: var(--panel);
   color: var(--muted);
@@ -226,11 +230,14 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 .columns {
   display: grid;
-  grid-template-columns: 250px minmax(560px, 1fr) 290px;
+  grid-template-columns: 250px minmax(0, 1fr) 290px;
   gap: 10px;
   align-items: start;
 }
-.col-build { display: grid; gap: 10px; }
+/* min-width: 0 lets the centre shrink below its content, so the strip scrolls and the
+   cutaway scales instead of pushing the right column off the page. */
+.col-build { display: grid; gap: 10px; min-width: 0; }
+.col-build > .panel { min-width: 0; }
 .col-mission { display: grid; gap: 10px; }
 .col-palette { max-height: calc(100vh - 120px); overflow-y: auto; }
 
@@ -334,6 +341,42 @@ ul { margin: 0; padding: 0; list-style: none; }
 .block:hover { border-color: var(--slate); }
 .block.is-selected { border-color: var(--cyan); background: color-mix(in srgb, var(--cyan) 12%, var(--sunk)); }
 .block.is-flagged  { border-color: var(--coral); background: color-mix(in srgb, var(--coral) 14%, var(--sunk)); }
+
+/* Each block sits in a wrap with its own take-out button, so any block can go. */
+.block-wrap { position: relative; flex: 0 0 auto; display: flex; }
+.block-remove {
+  position: absolute;
+  top: 0; right: 0;
+  width: 20px; height: 20px;
+  padding: 0;
+  font: inherit; font-size: 15px; line-height: 16px;
+  color: var(--paper);
+  background: var(--slate);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+.block-wrap:hover .block-remove,
+.block-wrap:focus-within .block-remove,
+.block-remove:focus-visible { opacity: 1; }
+.block-remove:hover { background: var(--coral); color: var(--ink); }
+
+/* The gaps between blocks. The active one shows a marker where parts will go. */
+.gap {
+  flex: 0 0 auto;
+  align-self: stretch;
+  width: 14px;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.gap-mark { display: block; width: 4px; height: 70%; background: transparent; }
+.gap:hover .gap-mark { background: var(--slate); }
+.gap.is-active .gap-mark { background: var(--cyan); box-shadow: 0 0 0 2px var(--ink); }
 
 .block-glyph { display: block; width: 100%; height: 62px; }
 .block-names { display: block; text-align: center; padding-bottom: 2px; }
@@ -454,6 +497,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .chem[aria-pressed="true"] .chem-led { background: var(--cyan); }
 .chem-unit { margin-left: auto; color: var(--muted); font-size: 14px; }
+.chem:disabled { cursor: not-allowed; opacity: 0.55; }
 
 .fine { margin-top: 8px; }
 .fine summary { cursor: pointer; color: var(--muted); font-size: 15px; }

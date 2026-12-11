@@ -518,8 +518,27 @@
     return { final: final, mrna: mrna, unitActivity: unitActivity, species: plan.species };
   }
 
+  /* ------------------------------------------------------- editing helpers */
+
+  /* A new list with id put in at index, clamped to the ends. Never changes ids. */
+  function insertAt(ids, index, id) {
+    const at = Math.max(0, Math.min(ids.length, index === null || index === undefined ? ids.length : index));
+    const next = ids.slice();
+    next.splice(at, 0, id);
+    return next;
+  }
+
+  /* A new list without the block at index. Out of range changes nothing. */
+  function removeAt(ids, index) {
+    const next = ids.slice();
+    if (index >= 0 && index < ids.length) next.splice(index, 1);
+    return next;
+  }
+
   return {
     CONSTANTS: CONSTANTS,
+    insertAt: insertAt,
+    removeAt: removeAt,
     HOST: HOST,
     INDUCERS: INDUCERS,
     parse: parse,
