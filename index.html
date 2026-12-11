@@ -24,6 +24,7 @@
     <!-- The storyline's opening, kept in js/story.js and written in here at load. -->
     <p class="title-hook" id="title-hook">You have a bench in the corner of a teaching lab, a drawer of parts, and one cell to try them in. What the cell does next is the only thing anybody is going to ask you about.</p>
     <button type="button" class="btn btn-run title-start" id="title-start">Start</button>
+    <button type="button" class="btn btn-quiet title-music" id="title-music" aria-pressed="false">&#9835; Music off</button>
     <p class="title-keys" aria-hidden="true">Press Enter to begin</p>
   </div>
 </section>
@@ -61,11 +62,9 @@
       <span aria-hidden="true">&#9638;</span> Lab book
       <span class="pip" id="labbook-pip" hidden aria-hidden="true"></span>
     </button>
-    <button type="button" class="btn btn-quiet" id="mute" aria-pressed="true">
-      <span aria-hidden="true">&#9834;</span> Sound off
-    </button>
-    <button type="button" class="btn btn-quiet" id="music" aria-pressed="false">
-      <span aria-hidden="true">&#9835;</span> Music off
+    <button type="button" class="btn btn-quiet" id="settings-open" aria-expanded="false"
+            aria-controls="settings" title="Settings: sound, colours and keys (O)">
+      <span aria-hidden="true">&#9881;</span> Settings
     </button>
   </header>
 
@@ -90,6 +89,17 @@
       <h3>Sandbox</h3>
       <p id="sandbox-state"></p>
       <button type="button" class="btn btn-run" id="enter-sandbox">Open the sandbox</button>
+    </div>
+    <div class="panel daily-card" id="map-daily">
+      <h3>Daily puzzle</h3>
+      <p id="map-daily-head"></p>
+      <p class="hint-line" id="map-daily-status"></p>
+      <div class="challenge-row">
+        <button type="button" class="btn btn-run" id="map-daily-play">Play today's puzzle</button>
+        <button type="button" class="btn" id="map-daily-share" hidden>Copy result</button>
+        <span class="hint-line" id="map-daily-said" aria-live="polite"></span>
+      </div>
+      <textarea class="share-text" id="map-daily-text" readonly hidden aria-label="Your result, to share"></textarea>
     </div>
   </main>
 
@@ -245,6 +255,18 @@
         </div>
         <dl class="bests" id="bests" aria-label="Personal bests for this level"></dl>
 
+        <div class="daily-block">
+          <h4>Daily puzzle</h4>
+          <p class="hint-line" id="daily-head"></p>
+          <p class="hint-line" id="daily-status"></p>
+          <div class="challenge-row">
+            <button type="button" class="btn" id="daily-play">Play today's puzzle</button>
+            <button type="button" class="btn" id="daily-share" hidden>Copy result</button>
+          </div>
+          <span class="hint-line" id="daily-said" aria-live="polite"></span>
+          <textarea class="share-text" id="daily-text" readonly hidden aria-label="Your result, to share"></textarea>
+        </div>
+
         <button type="button" class="btn btn-quiet album-open" id="album-open">
           Parts album, <span id="album-count">0 of 6</span>
         </button>
@@ -282,6 +304,78 @@
     </div>
   </div>
 
+  <!-- ------------------------------------------------------------ settings
+
+   Sound, how things look, and the keyboard, in one place over the game. The sound
+   controls keep the ids js/app.js wires, so the music code drives them as before.
+  -->
+  <div class="settings" id="settings" hidden>
+    <div class="labbook-veil" id="settings-veil"></div>
+    <div class="settings-dialog panel" id="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-h">
+      <header class="settings-head">
+        <h2 id="settings-h">Settings</h2>
+        <button type="button" class="btn btn-quiet" id="settings-close">Close</button>
+      </header>
+
+      <div class="settings-body">
+        <section class="settings-group" aria-labelledby="set-sound-h">
+          <h3 id="set-sound-h">Sound</h3>
+          <div class="set-row">
+            <button type="button" class="btn btn-quiet set-switch" id="mute" aria-pressed="true">
+              <span aria-hidden="true">&#9834;</span> Sound off
+            </button>
+            <label class="set-slider">
+              <span>Effects volume</span>
+              <input type="range" id="effects-volume" min="0" max="100" step="5" value="100">
+            </label>
+          </div>
+          <div class="set-row">
+            <button type="button" class="btn btn-quiet set-switch" id="music" aria-pressed="false">
+              <span aria-hidden="true">&#9835;</span> Music off
+            </button>
+            <label class="set-slider">
+              <span>Music volume</span>
+              <input type="range" id="music-volume" min="0" max="100" step="5" value="80">
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-group" aria-labelledby="set-seeing-h">
+          <h3 id="set-seeing-h">Seeing</h3>
+          <div class="set-row">
+            <button type="button" class="btn btn-quiet set-toggle" id="set-colour-safe" aria-pressed="false">
+              Colour-safe glows <span class="toggle-state">Off</span>
+            </button>
+            <p class="set-note">Swaps the glow colours for ones that stay apart with colour blindness:
+              <span class="swatch swatch-green">green</span>,
+              <span class="swatch swatch-red">red</span>,
+              <span class="swatch swatch-yellow">yellow</span> and
+              <span class="swatch swatch-cyan">cyan</span>
+              glows show as these.</p>
+          </div>
+          <div class="set-row">
+            <button type="button" class="btn btn-quiet set-toggle" id="set-calm" aria-pressed="false">
+              Calmer effects <span class="toggle-state">Off</span>
+            </button>
+            <p class="set-note">No screen shake, no bursts of pixels, no flashing. Your system's
+              reduce motion setting does the same.</p>
+          </div>
+        </section>
+
+        <section class="settings-group settings-keys" aria-labelledby="set-keys-h">
+          <h3 id="set-keys-h">Keys</h3>
+          <div class="set-row">
+            <button type="button" class="btn btn-quiet set-toggle" id="set-shortcuts" aria-pressed="true">
+              Single-key shortcuts <span class="toggle-state">On</span>
+            </button>
+            <p class="set-note">Turn these off if you use speech input or keep pressing keys by accident.</p>
+          </div>
+          <dl class="key-guide" id="set-keys"></dl>
+        </section>
+      </div>
+    </div>
+  </div>
+
   <footer class="foot">
     <p>Values are in arbitrary units (AU). The parameters are internally consistent but
        not yet traced to published measurements. See the README.</p>
@@ -298,8 +392,10 @@
 <script src="js/labbook.js"></script>
 <script src="js/chaos.js"></script>
 <script src="js/challenges.js"></script>
+<script src="js/daily.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/pixelart.js"></script>
+<script src="js/settings.js"></script>
 <script src="js/app.js"></script>
 <script src="js/creature.js"></script>
 <script src="js/creature-view.js"></script>

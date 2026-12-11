@@ -1,4 +1,4 @@
-/* ==========================================================================
+/* ===================================================================
    Splice. One committed dark theme: pixel art, cool stone lit by warm light.
 
    Every colour comes from the Endesga 32 palette, declared once below. Anything
@@ -55,6 +55,12 @@
   --faint:  var(--steel);
   --heading: var(--sand);
   --sunk:   var(--ink);
+
+  /* ---- glow colours, one per reporter; the colour-safe setting swaps these ---- */
+  --reporter-green:  #63c74d;
+  --reporter-red:    #f6757a;
+  --reporter-yellow: #fee761;
+  --reporter-cyan:   #2ce8f5;
 
   /* ---- part colours by type ---- */
   --promoter:   var(--gold);
@@ -249,6 +255,11 @@ ul { margin: 0; padding: 0; list-style: none; }
   box-shadow: inset 0 -3px 0 var(--rust);
 }
 .xp-text { color: var(--muted); min-width: 72px; }
+
+/* The bar has to hold everything at 1000 pixels across, volume included. */
+.bar { gap: 10px; }
+.bar .btn { padding-left: 8px; padding-right: 8px; }
+.bar .xp-bar { width: 120px; }
 
 /* ------------------------------------------------------------- buttons */
 
@@ -1132,6 +1143,25 @@ ul { margin: 0; padding: 0; list-style: none; }
 .album-open { display: block; width: 100%; margin-top: 12px; }
 .album-open.is-new { color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
 
+/* The daily puzzle, on the map and in the Challenges panel. */
+.daily-card { margin-top: 12px; }
+.daily-block { margin-top: 12px; border-top: 2px solid var(--slate); padding-top: 8px; }
+.daily-block h4 { margin: 0 0 4px; font-size: 14px; color: var(--gold); }
+.daily-block .hint-line { margin: 2px 0; font-size: 13px; }
+.share-text {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 8px;
+  resize: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--paper);
+  background: var(--sunk);
+  border: 2px solid var(--slate);
+}
+.share-text[hidden] { display: none; }
+
 /* The chaos banner sits over the cell while the event is live. */
 .cell-panel { position: relative; }
 .chaos-banner {
@@ -1335,6 +1365,9 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 /* ------------------------------------------------------- reduced motion */
 
+/* Calmer effects, from the settings, does what reduced motion does. */
+html.calm *, html.calm *::before, html.calm *::after { transition: none !important; animation: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
@@ -1397,6 +1430,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   text-shadow: 2px 2px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink);
 }
 .title-start { margin-top: auto; min-width: 220px; }
+.title-music { min-width: 220px; }
 .title-keys {
   margin: 0;
   color: var(--mist);
@@ -1478,3 +1512,157 @@ ul { margin: 0; padding: 0; list-style: none; }
 .dish-stats { color: var(--paper); }
 .dish-hint { color: var(--muted); font-size: 15px; }
 .dish-chems { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+
+/* ------------------------------------------------------------- settings */
+
+/*
+ * Colour-safe glows: sky blue, orange, lemon and near white, which stay apart under
+ * the common kinds of colour blindness.
+ */
+html.colour-safe {
+  --reporter-green:  #0099db;
+  --reporter-red:    #f77622;
+  --reporter-yellow: #fee761;
+  --reporter-cyan:   #ffffff;
+}
+
+.settings { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; }
+.settings[hidden] { display: none; }
+.settings .labbook-veil { position: absolute; inset: 0; }
+.settings-dialog {
+  position: relative;
+  width: min(760px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 8px 16px 16px;
+}
+.settings-head { display: flex; align-items: center; gap: 12px; }
+.settings-head h2 { margin: 0; font-size: 22px; }
+.settings-head .btn { margin-left: auto; }
+.settings-body { display: grid; gap: 6px; }
+.settings-group h3 { margin: 12px 0 8px; }
+.set-row {
+  display: grid;
+  grid-template-columns: 290px 1fr;
+  gap: 8px 16px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.set-row .btn { text-align: left; white-space: nowrap; }
+.set-toggle { display: flex; gap: 10px; align-items: center; width: 100%; }
+.toggle-state {
+  margin-left: auto;
+  padding: 1px 6px;
+  background: var(--ink);
+  color: var(--steel);
+}
+.set-toggle[aria-pressed="true"] .toggle-state { background: var(--orange); color: var(--plum); }
+.set-note { margin: 0; color: var(--muted); font-size: 14px; }
+.set-slider { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: center; color: var(--muted); font-size: 14px; }
+
+.swatch { padding: 0 4px; color: var(--ink); }
+.swatch-green  { background: var(--reporter-green); }
+.swatch-red    { background: var(--reporter-red); }
+.swatch-yellow { background: var(--reporter-yellow); }
+.swatch-cyan   { background: var(--reporter-cyan); }
+
+/* A hard-edged, pixel slider: a sunk track and a square lit knob. */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 21px;
+  background: transparent;
+  margin: 0;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 9px;
+  background: var(--ink);
+  box-shadow: 0 0 0 3px var(--slate);
+}
+input[type="range"]::-moz-range-track {
+  height: 9px;
+  background: var(--ink);
+  box-shadow: 0 0 0 3px var(--slate);
+}
+input[type="range"]::-moz-range-progress { height: 9px; background: var(--orange); }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 15px;
+  height: 21px;
+  margin-top: -6px;
+  background: var(--gold);
+  border: 3px solid var(--plum);
+  box-shadow: inset 0 3px 0 var(--lemon), inset 0 -3px 0 var(--orange);
+  border-radius: 0;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 9px;
+  height: 15px;
+  background: var(--gold);
+  border: 3px solid var(--plum);
+  border-radius: 0;
+}
+input[type="range"]:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+
+.key-guide {
+  display: grid;
+  grid-template-columns: 150px 1fr 150px 1fr;
+  gap: 8px 12px;
+  align-items: center;
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.key-guide dt, .key-guide dd { margin: 0; }
+.key-guide dd { color: var(--paper); }
+.key-guide.is-off .is-shortcut { opacity: 0.4; text-decoration: line-through; }
+kbd {
+  display: inline-block;
+  font-family: 'Silkscreen', monospace;
+  font-size: 12px;
+  padding: 2px 7px 1px;
+  color: var(--sand);
+  background: var(--slate);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 -3px 0 var(--panel), 0 3px 0 var(--ink);
+}
+
+/* The number key that adds a part, in its tile's corner, while shortcuts are on. */
+.part { position: relative; }
+.part[data-key]::after {
+  content: attr(data-key);
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-family: 'Silkscreen', monospace;
+  font-size: 11px;
+  line-height: 1;
+  padding: 2px 4px 1px;
+  color: var(--sand);
+  background: var(--ink);
+}
+html.no-shortcuts .part[data-key]::after { display: none; }
+=======
+.creature-new { color: var(--lemon); text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 4px; }
+.bestiary[hidden] { display: none; }
+.bestiary { margin-top: 8px; }
+.bestiary-count { color: var(--muted); font-size: 15px; }
+.bestiary-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.bestiary-item {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+}
+.bestiary-item.is-found { color: var(--paper); }
+.bestiary-item:focus-visible { outline: 3px solid var(--cyan); }
+.bestiary-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border: 2px solid var(--ink); }
+.bestiary-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bestiary-note { color: var(--paper); font-size: 15px; margin-top: 8px; min-height: 42px; }

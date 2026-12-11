@@ -57,8 +57,9 @@
     return !!(globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
+  /* The campaign's levels keep records; the sandbox and custom levels do not. */
   function scored(level) {
-    return !!level && level.id !== SANDBOX_ID;
+    return !!level && level.id !== SANDBOX_ID && !level.custom;
   }
 
   /* ---------------------------------------------------------------- the dom */
@@ -129,7 +130,9 @@
     if (!scored(level)) {
       const p = document.createElement('p');
       p.className = 'hint-line';
-      p.textContent = 'The free build keeps no records.';
+      p.textContent = level && level.custom
+        ? 'The daily puzzle keeps its own record, below.'
+        : 'The free build keeps no records.';
       host.appendChild(p);
       return;
     }
@@ -222,6 +225,8 @@
    */
   function simOptions(req) {
     pending = null;
+    /* A level that brings its own weather, such as a storm daily, always has it. */
+    if (req.level && Array.isArray(req.level.events)) return { events: req.level.events };
     if (!record.chaosOn || !scored(req.level)) return null;
     const calm = engine.simulate(req.construct, { chemicals: req.chemicals });
     if (!chaos.litReporters(calm, CONSTANTS.onAbove).length) return null;
@@ -337,6 +342,7 @@
 
   function onRun(payload) {
     const lines = chaosLines(payload);
+    if (payload.level && payload.level.daily) return lines.concat(dailyLines(payload));
     const level = payload.level;
     if (!scored(level) || !payload.result) return lines;
 
@@ -376,6 +382,146 @@
       if (found) lines.push(found);
     }
     return lines;
+  }
+
+  /* ------------------------------------------------------------------ daily */
+
+  const daily = ns.daily;
+  const DAILY_KEY = 'splice.daily.v1';
+  let dailyRecord = daily ? daily.sanitise(null) : null;
+  let todayPuzzle = null;
+
+  function loadDaily() {
+    try {
+      const raw = globalThis.localStorage.getItem(DAILY_KEY);
+      dailyRecord = daily.sanitise(raw ? JSON.parse(raw) : null);
+    } catch (e) {
+      dailyRecord = daily.sanitise(null);
+    }
+  }
+
+  function saveDaily() {
+    try {
+      globalThis.localStorage.setItem(DAILY_KEY, JSON.stringify(dailyRecord));
+    } catch (e) {
+      /* As with the rest, play carries on. */
+    }
+  }
+
+  /* Today's puzzle, made again if the date has turned over since it was last made. */
+  function today() {
+    const key = daily.dateKey(new Date());
+    if (!todayPuzzle || todayPuzzle.key !== key) todayPuzzle = daily.puzzleFor(key);
+    return todayPuzzle;
+  }
+
+  function streakNow() {
+    return daily.streak(daily.solvedDays(dailyRecord), today().key);
+  }
+
+  function dailyLines(payload) {
+    const puzzle = payload.level.daily;
+    const was = dailyRecord.days[puzzle.key];
+    if (was && was.solved) {
+      return [{ kind: 'good', mark: '✓', text: 'Already solved today. Your share grid is kept as it was.' }];
+    }
+    /* A build that could not run is not a guess, so it does not count. */
+    if (!payload.result) {
+      return [{ kind: 'warning', mark: '·', text: 'That build could not run, so it does not count towards today.' }];
+    }
+    const g = daily.grade(puzzle, payload.ctx);
+    const entry = daily.recordRun(was, g, payload.construct.length);
+    dailyRecord.days[puzzle.key] = entry;
+    saveDaily();
+    renderDaily();
+    if (entry.solved) {
+      const n = streakNow();
+      return [{
+        kind: 'good',
+        mark: daily.SQUARES.hit,
+        text: 'Daily puzzle #' + puzzle.number + ' solved in ' + entry.runs +
+          (entry.runs === 1 ? ' run' : ' runs') + '. Streak ' + n + (n === 1 ? ' day' : ' days') +
+          '. Copy your result from the Challenges panel.',
+      }];
+    }
+    return [{
+      kind: g === 'near' ? 'warning' : 'error',
+      mark: daily.SQUARES[g],
+      text: g === 'near' ? 'Close. Every glow is near its target.' : 'Not there yet.',
+    }];
+  }
+
+  /* The daily block, on the map and in the Challenges panel. Both read the same record. */
+  function renderDaily() {
+    if (!daily) return;
+    const puzzle = today();
+    const entry = dailyRecord.days[puzzle.key];
+    const n = streakNow();
+    const best = daily.bestStreak(daily.solvedDays(dailyRecord));
+    const head = 'Daily puzzle #' + puzzle.number + ', ' + daily.prettyDate(puzzle.key) + '. ' + puzzle.title + '.';
+    const status = entry && entry.solved
+      ? 'Solved in ' + entry.runs + (entry.runs === 1 ? ' run' : ' runs') + '. A new one arrives at midnight.'
+      : entry
+        ? entry.runs + (entry.runs === 1 ? ' run' : ' runs') + ' so far today.'
+        : 'Not played yet today.';
+    const streakText = 'Streak ' + n + (n === 1 ? ' day' : ' days') + ', best ' + best + '.';
+
+    for (const prefix of ['map-daily', 'daily']) {
+      const host = document.getElementById(prefix + '-head');
+      if (!host) continue;
+      host.textContent = head;
+      document.getElementById(prefix + '-status').textContent = status + ' ' + streakText;
+      const play = document.getElementById(prefix + '-play');
+      const playing = app.inCustom() && app.level().daily && app.level().daily.key === puzzle.key;
+      play.textContent = entry && entry.solved ? 'Play it again' : entry ? 'Carry on' : "Play today's puzzle";
+      play.hidden = playing && prefix === 'daily';
+      document.getElementById(prefix + '-share').hidden = !entry;
+    }
+  }
+
+  function playDaily() {
+    if (audio) audio.play('press');
+    app.enterCustom(daily.levelFor(today()));
+    renderDaily();
+  }
+
+  /* Copy the share text, or show it to copy by hand where the clipboard is refused. */
+  function shareDaily(prefix) {
+    const puzzle = today();
+    const entry = dailyRecord.days[puzzle.key];
+    if (!entry) return;
+    const text = daily.shareText(puzzle, entry, streakNow());
+    const out = document.getElementById(prefix + '-text');
+    out.value = text;
+    out.hidden = false;
+    out.rows = text.split('\n').length;
+    const said = document.getElementById(prefix + '-said');
+    const done = function (ok) {
+      said.textContent = ok ? 'Copied. Paste it anywhere.' : 'Select the text above and copy it.';
+      if (!ok) out.select();
+    };
+    if (globalThis.navigator && globalThis.navigator.clipboard && globalThis.navigator.clipboard.writeText) {
+      globalThis.navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    } else {
+      done(false);
+    }
+  }
+
+  function wireDaily() {
+    if (!daily) return;
+    loadDaily();
+    for (const prefix of ['map-daily', 'daily']) {
+      const play = document.getElementById(prefix + '-play');
+      if (!play) continue;
+      play.addEventListener('click', playDaily);
+      document.getElementById(prefix + '-share').addEventListener('click', function () {
+        shareDaily(prefix);
+      });
+    }
+    /* The map is redrawn by app.js whenever it is shown, so refresh on every level change too. */
+    app.on('level', renderDaily);
+    document.addEventListener('visibilitychange', renderDaily);
+    renderDaily();
   }
 
   /* ------------------------------------------------------------------- wire */
@@ -425,6 +571,7 @@
     startAttempt(false);
     app.refreshUnlocked();
     render();
+    wireDaily();
   }
 
   if (document.readyState === 'loading') {
