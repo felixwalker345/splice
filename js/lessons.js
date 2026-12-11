@@ -178,7 +178,7 @@
         'This cell makes no blocker for the aTc switch, so that switch starts wide ' +
         'open and glows on its own. To control it, make the blocker yourself from a ' +
         'second stretch of DNA. Keep it dark with no aTc, then glow once you add aTc.',
-      unlocks: Object.freeze(['pTet', 'TetR']),
+      unlocks: Object.freeze(['pTet', 'TetR', 'B0010']),
       chemicals: Object.freeze(['aTc']),
       /* The aTc switch, glowing on its own, so its default-on behaviour is visible. */
       seed: Object.freeze(['pTet', 'B0034', 'GFP', 'B0015']),
