@@ -91,6 +91,12 @@ test('you cannot walk through the bench, and facing it offers the circuit editor
   assert.equal(world.facingProp(room, walk(s, 'down', 0.5)), null, 'turning away offers nothing');
 });
 
+test('wall props are used from the floor below them, past dressing in the way', () => {
+  const map = room.props.find((p) => p.id === 'map');
+  const s = walk(Object.assign(world.newPlayer(room), { x: (map.x + 1.5) * world.TILE, y: 150 }), 'up', 3);
+  assert.equal(world.usable(room, s).id, 'map');
+});
+
 test('standing still resets the walk cycle; walking cycles four frames', () => {
   const frames = new Set();
   let s = world.newPlayer(room);
@@ -107,7 +113,8 @@ test('every prop that does something points at a real control of the lab', () =>
     assert.ok(html.includes('id="' + p.use + '"'), p.id + ' uses #' + p.use);
     assert.ok(p.label, p.id + ' has a hint');
   }
-  for (const p of room.props) assert.ok(art.atlas[p.id], p.id + ' has a sprite');
+  for (const p of room.props) assert.ok(art.atlas[p.art || p.id], p.id + ' has a sprite');
+  for (const e of room.exits) if (e.use) assert.ok(html.includes('id="' + e.use + '"'), 'exit uses #' + e.use);
 });
 
 test('the packed sprites match the PNGs in assets/world', () => {

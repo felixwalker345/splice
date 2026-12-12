@@ -43,49 +43,74 @@
   const SOLID_TILES = new Set(['#', 'w']);
 
   /*
-   * The main lab. 20 by 13 tiles = 320 by 208 room pixels, drawn at 3x = 960 by 624.
-   * The top three rows are the back wall, with two windows; the door is bottom middle.
+   * The main lab. 24 by 16 tiles = 384 by 256 room pixels; the camera follows you
+   * when the window can't show it all. The top four rows are the back wall: the top
+   * with its pipe, two rows of plaster and the wainscot. The door is bottom middle.
+   *
+   * Prop kinds: a floor prop stands on the floor and is sorted by its feet; `wall`
+   * hangs on the back wall (used by standing below it, facing up); `decal` lies flat
+   * on the floor under everything (the rug). Props with no `use` are dressing.
    */
   const MAIN_LAB = {
     id: 'main',
     name: 'The lab',
+    look: 'warm',
+    wallRows: 4,
     tiles: [
-      '####################',
-      '##ww######ww####ww##',
-      '##ww######ww####ww##',
-      '#..................#',
-      '#..................#',
-      '#..................#',
-      '#..................#',
-      '#..................#',
-      '#..................#',
-      '#..................#',
-      '#..................#',
-      '#..................#',
-      '#########dd#########',
+      '########################',
+      '###ww#####ww#######ww###',
+      '###ww#####ww#######ww###',
+      '########################',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '###########dd###########',
     ],
-    start: { x: 160, y: 168, facing: 'up' },
-    /*
-     * Props, in tiles. `solid` rects block walking (often only the lower part of a
-     * prop, so you can stand "behind" its top edge); `use` is what E does; `label`
-     * is the hint shown when you face it.
-     */
+    start: { x: 192, y: 216, facing: 'up' },
     props: [
-      { id: 'bench',     x: 7,  y: 5,  w: 6, h: 2, solid: [7, 5, 6, 2], use: 'bench',      label: 'Build a circuit' },
-      { id: 'scope',     x: 3,  y: 3,  w: 2, h: 2, solid: [3, 3, 2, 2], use: 'scope',      label: 'Look down the microscope' },
-      { id: 'incubator', x: 15, y: 3,  w: 2, h: 2, solid: [15, 3, 2, 2], use: 'incubator', label: 'Check your creature' },
-      { id: 'shelf',     x: 12, y: 1,  w: 3, h: 3, solid: [12, 3, 3, 1], use: 'to-shelf',  label: 'The shelf' },
-      { id: 'map',       x: 5,  y: 1,  w: 3, h: 2, solid: null,          use: 'to-map',    label: 'The map', wall: true },
-      { id: 'clock',     x: 9,  y: 1,  w: 1, h: 1, solid: null,          use: 'chal-open', label: 'Challenges', wall: true },
-      { id: 'frames',    x: 1,  y: 1,  w: 1, h: 2, solid: null,          use: 'ach-open',  label: 'Awards', wall: true },
-      { id: 'till',      x: 1,  y: 8,  w: 2, h: 2, solid: [1, 8, 2, 2],  use: 'shop-open', label: 'The shop' },
-      { id: 'tank',      x: 17, y: 8,  w: 2, h: 2, solid: [17, 8, 2, 2], use: 'gel-open',  label: 'Gel tank' },
-      { id: 'radio',     x: 1,  y: 4,  w: 1, h: 1, solid: [1, 4, 1, 1],  use: 'settings-open', label: 'Settings' },
-      { id: 'plant',     x: 18, y: 3,  w: 1, h: 1, solid: [18, 3, 1, 1], use: null,        label: null },
+      // on the back wall
+      { id: 'frames',     x: 1,  y: 1, w: 1, h: 2, wall: true, use: 'ach-open',      label: 'Awards' },
+      { id: 'coathook',   x: 2,  y: 1, w: 1, h: 2, wall: true, use: 'profile-open',  label: 'Your lab coat: players and saves' },
+      { id: 'map',        x: 5,  y: 1, w: 3, h: 2, wall: true, use: 'to-map',        label: 'The map' },
+      { id: 'clock',      x: 8,  y: 1, w: 1, h: 1, wall: true, use: 'chal-open',     label: 'Challenges' },
+      { id: 'whiteboard', x: 12, y: 1, w: 3, h: 2, wall: true, use: 'labbook-open',  label: 'The lab book' },
+      { id: 'poster',     x: 15, y: 1, w: 1, h: 2, wall: true, use: null,            label: null },
+      { id: 'noticeboard', x: 21, y: 1, w: 2, h: 2, wall: true, use: 'board-open',   label: 'Visitors and contracts' },
+      // standing against the back wall
+      { id: 'scope',      x: 3,  y: 4, w: 2, h: 2, solid: [3, 4, 2, 2],  use: 'scope',     label: 'Look down the microscope' },
+      { id: 'sink',       x: 9,  y: 3, w: 2, h: 2, solid: [9, 4, 2, 1],  use: null,        label: null },
+      { id: 'shelf',      x: 16, y: 2, w: 3, h: 3, solid: [16, 4, 3, 1], use: 'to-shelf',  label: 'The shelf' },
+      { id: 'incubator',  x: 19, y: 3, w: 2, h: 2, solid: [19, 4, 2, 1], use: 'incubator', label: 'Check your creature' },
+      { id: 'bigplant',   x: 22, y: 3, w: 1, h: 2, solid: [22, 4, 1, 1], use: null,        label: null },
+      { id: 'plant',      x: 1,  y: 4, w: 1, h: 1, solid: [1, 4, 1, 1],  use: null,        label: null },
+      { id: 'bin',        x: 7,  y: 4, w: 1, h: 1, solid: [7, 4, 1, 1],  use: null,        label: null },
+      // the middle of the room
+      { id: 'rug',        x: 8,  y: 9, w: 7, h: 4, decal: true,          use: null,        label: null },
+      { id: 'bench',      x: 9,  y: 7, w: 6, h: 2, solid: [9, 7, 6, 2],  use: 'bench',     label: 'Build a circuit' },
+      { id: 'stool',      x: 8,  y: 8, w: 1, h: 1, solid: null,          use: null,        label: null },
+      { id: 'stool2', art: 'stool', x: 15, y: 8, w: 1, h: 1, solid: null, use: null,       label: null },
+      // the sides
+      { id: 'radio',      x: 1,  y: 7, w: 1, h: 1, solid: [1, 7, 1, 1],  use: 'settings-open', label: 'Settings' },
+      { id: 'till',       x: 1,  y: 10, w: 2, h: 2, solid: [1, 10, 2, 2], use: 'shop-open', label: 'The shop' },
+      { id: 'tv',         x: 21, y: 7, w: 2, h: 2, solid: [21, 7, 2, 2], use: 'battle-open', label: 'The glow-off' },
+      { id: 'tank',       x: 21, y: 11, w: 2, h: 2, solid: [21, 11, 2, 2], use: 'gel-open', label: 'Gel tank' },
+      { id: 'armchair',   x: 17, y: 12, w: 2, h: 1, solid: [17, 12, 2, 1], use: null,     label: null },
+      { id: 'floorlamp',  x: 19, y: 12, w: 1, h: 1, solid: [19, 12, 1, 1], use: null,     label: null },
+      { id: 'boxes',      x: 1,  y: 13, w: 2, h: 2, solid: [1, 14, 2, 1], use: null,       label: null },
     ],
     exits: [
-      { x: 9, y: 12, w: 2, h: 1, to: null, label: 'The corridor (soon)' },
+      { x: 11, y: 15, w: 2, h: 1, to: null, use: 'rooms-open', label: 'Your rooms (the campus is coming)' },
     ],
+    // warm lamp light pools hanging over the room, in room pixels
+    lamps: [[96, 120], [288, 110], [192, 200], [312, 176]],
   };
 
   const ROOMS = { main: MAIN_LAB };
@@ -175,9 +200,11 @@
       if (!prop.use) continue;
       const inX = tx >= prop.x && tx < prop.x + prop.w;
       if (prop.wall) {
-        if (state.facing === 'up' && inX && ty <= prop.y + prop.h + 1) best = best || prop;
+        const wallFoot = room.wallRows || prop.y + prop.h;
+        if (state.facing === 'up' && inX && ty < wallFoot + 2) best = best || prop;
         continue;
       }
+      if (prop.decal) continue;
       if (inX && ty >= prop.y && ty < prop.y + prop.h) return prop;
     }
     return best;
@@ -192,6 +219,17 @@
     return null;
   }
 
+  /*
+   * What E would use: the prop you face, or else the exit you stand on, if it does
+   * something. Returns {use, label} or null.
+   */
+  function usable(room, state) {
+    const prop = facingProp(room, state);
+    if (prop) return prop;
+    const exit = exitAt(room, state);
+    return exit && exit.use ? exit : null;
+  }
+
   /* Draw order: things whose feet are lower on screen are drawn later (in front). */
   function sortY(prop) {
     return (prop.solid ? prop.solid[1] + prop.solid[3] : prop.y + prop.h) * TILE;
@@ -199,6 +237,6 @@
 
   return {
     TILE, SPEED, FEET, DIRS, ROOMS, MAIN_LAB,
-    tileAt, blocked, collides, newPlayer, step, lookPoint, facingProp, exitAt, sortY,
+    tileAt, blocked, collides, newPlayer, step, lookPoint, facingProp, exitAt, usable, sortY,
   };
 });

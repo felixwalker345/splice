@@ -22,7 +22,7 @@
   const TILE = W.TILE;
   const room = W.MAIN_LAB;
   const RW = room.tiles[0].length * TILE, RH = room.tiles.length * TILE;
-  const WALL_ROWS = 3;
+  const WALL_ROWS = room.wallRows || 3;
   const ROWS = { down: 0, left: 1, right: 2, up: 3 };
   // Uses that are a whole screen of the old lab, so the room steps aside for them.
   const SCREENS = new Set(['bench', 'scope', 'incubator', 'to-map', 'to-shelf']);
@@ -37,10 +37,14 @@
 
   /* Glows, in prop-sprite pixels: [prop id, dx, dy, radius, palette colour]. */
   const GLOWS = [
-    ['bench', 49, 8, 46, 'cyan'], ['incubator', 15, 20, 32, 'green'], ['shelf', 24, 22, 36, 'lemon'],
-    ['tank', 15, 14, 30, 'sky'], ['scope', 12, 16, 18, 'cyan'], ['till', 12, 6, 16, 'gold'],
+    ['bench', 49, 8, 50, 'cyan'], ['incubator', 15, 20, 34, 'green'], ['shelf', 24, 22, 38, 'lemon'],
+    ['tank', 15, 14, 32, 'sky'], ['scope', 13, 16, 20, 'cyan'], ['till', 12, 6, 18, 'gold'],
+    ['tv', 14, 10, 30, 'green'], ['floorlamp', 6, 2, 30, 'gold'],
   ];
-  const HEX = { cyan: '#2ce8f5', green: '#63c74d', lemon: '#fee761', sky: '#0099db', gold: '#feae34', paper: '#c0cbdc', navy: '#124e89', ink: '#181425' };
+  const HEX = { cyan: '#2ce8f5', green: '#63c74d', lemon: '#fee761', sky: '#0099db', gold: '#feae34',
+    paper: '#c0cbdc', navy: '#124e89', ink: '#181425', sand: '#ead4aa', orange: '#f77622', white: '#ffffff', umber: '#733e39' };
+  // tile sheet cells, see tools/art/tiles.py
+  const T = { floor: [0, 1, 2], top: 3, cornice: 4, plaster: 5, wainscot: 6, sideL: 7, sideR: 8, front: 9, mat: 10 };
 
   let el = {};
   let ctx, light, lctx;
@@ -50,6 +54,9 @@
   let lastT = 0, blinkUntil = 0, nextBlink = 2;
   let away = false;            // the room has stepped aside for a screen of the old lab
   let target = null;
+  let view = { w: 320, h: 208 };
+  let cam = { x: 0, y: 0 };
+  const motes = [];
 
   function on() { return !doc.documentElement.classList.contains('one-screen-lab'); }
   function calm() { return doc.documentElement.classList.contains('calm'); }
@@ -70,42 +77,53 @@
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const ch = rows[y][x], px = x * TILE, py = y * TILE;
-        if (y === 0) tile(2, px, py);
-        else if (y < WALL_ROWS) tile(y === WALL_ROWS - 1 ? 4 : 3, px, py);
-        else if (ch === 'd') tile(8, px, py);
-        else if (ch === '#' && y === h - 1) tile(7, px, py);
-        else if (ch === '#' && x === 0) tile(5, px, py);
-        else if (ch === '#' && x === w - 1) tile(6, px, py);
-        else tile(((x * 7 + y * 13) % 5 === 0) ? 1 : 0, px, py);
+        const edge = x === 0 ? T.sideL : x === w - 1 ? T.sideR : -1;
+        if (y === 0) tile(T.top, px, py);
+        else if (y < WALL_ROWS) {
+          if (edge >= 0 && y === WALL_ROWS - 1) tile(edge, px, py);
+          else tile(y === WALL_ROWS - 1 ? T.wainscot : y === 1 ? T.cornice : T.plaster, px, py);
+        }
+        else if (ch === 'd') tile(T.mat, px, py);
+        else if (ch === '#' && y === h - 1) tile(T.front, px, py);
+        else if (edge >= 0) tile(edge, px, py);
+        else tile(T.floor[[0, 1, 0, 2, 0, 0, 1, 0, 2][(x * 7 + y * 5 + ((x * y) % 3)) % 9]], px, py);
       }
     }
-    // windows go on after the wall, so the brick row below can't cover their lower half
+    // windows go on after the wall: 48x48 with curtains, the glass over the 'w' tiles
     for (let y = 1; y < WALL_ROWS; y++) {
       for (let x = 0; x < w; x++) {
         if (rows[y][x] === 'w' && rows[y - 1][x] !== 'w' && rows[y][x - 1] !== 'w') {
-          ctx.drawImage(sheets.tiles, night() ? 32 : 0, 16, 32, 32, x * TILE, y * TILE, 32, 32);
+          ctx.drawImage(sheets.tiles, night() ? 48 : 0, 16, 48, 48, x * TILE - 8, y * TILE - 4, 48, 48);
         }
       }
     }
     // the back wall casts a soft shadow along the floor
     ctx.fillStyle = 'rgba(24,20,37,0.45)';
-    ctx.fillRect(TILE, WALL_ROWS * TILE, RW - 2 * TILE, 3);
-    ctx.fillStyle = 'rgba(24,20,37,0.2)';
-    ctx.fillRect(TILE, WALL_ROWS * TILE + 3, RW - 2 * TILE, 3);
+    ctx.fillRect(TILE, WALL_ROWS * TILE, RW - 2 * TILE, 2);
+    ctx.fillStyle = 'rgba(24,20,37,0.22)';
+    ctx.fillRect(TILE, WALL_ROWS * TILE + 2, RW - 2 * TILE, 4);
   }
 
   function spritePos(prop) {
-    const a = ART.atlas[prop.id];
+    const a = ART.atlas[prop.art || prop.id];
     if (!a) return null;
     const x = prop.x * TILE + Math.round((prop.w * TILE - a[2]) / 2);
     const y = prop.wall ? prop.y * TILE + Math.max(0, Math.round((prop.h * TILE - a[3]) / 2))
+      : prop.decal ? prop.y * TILE + Math.round((prop.h * TILE - a[3]) / 2)
       : (prop.y + prop.h) * TILE - a[3];
     return { a: a, x: x, y: y };
   }
 
   function drawProp(prop) {
     const s = spritePos(prop);
-    if (s) ctx.drawImage(sheets.props, s.a[0], s.a[1], s.a[2], s.a[3], s.x, s.y, s.a[2], s.a[3]);
+    if (!s) return;
+    if (!prop.wall && !prop.decal) {
+      // a contact shadow on the floor, so things sit in the room instead of floating
+      ctx.fillStyle = 'rgba(24,20,37,0.3)';
+      ctx.fillRect(s.x + 1, s.y + s.a[3] - 2, s.a[2] - 2, 3);
+      ctx.fillRect(s.x + 3, s.y + s.a[3] + 1, s.a[2] - 6, 1);
+    }
+    ctx.drawImage(sheets.props, s.a[0], s.a[1], s.a[2], s.a[3], s.x, s.y, s.a[2], s.a[3]);
   }
 
   function drawPlayer(t) {
@@ -119,44 +137,64 @@
     ctx.drawImage(sheets.player, sx, sy, 16, 32, x, y, 16, 32);
   }
 
-  function drawLight(t) {
-    const dark = night() ? 0.55 : 0.38;
+  function lights() {
+    const out = [];
+    for (const g of GLOWS) {
+      const prop = room.props.find(function (p) { return p.id === g[0]; });
+      const s = prop && spritePos(prop);
+      if (s) out.push({ x: s.x + g[1], y: s.y + g[2], r: g[3], c: HEX[g[4]] });
+    }
+    for (const L of room.lamps || []) out.push({ x: L[0], y: L[1], r: 64, c: HEX.orange, soft: true, warm: true });
+    for (let x = 0; x < room.tiles[1].length; x++) {
+      if (room.tiles[1][x] === 'w' && room.tiles[1][x - 1] !== 'w') {
+        out.push({ x: x * TILE + 16, y: WALL_ROWS * TILE + 14, r: 46, c: night() ? HEX.navy : HEX.sand, soft: true });
+      }
+    }
+    return out;
+  }
+
+  function drawLight(t, L) {
+    const dark = night() ? 0.6 : 0.42;
     lctx.globalCompositeOperation = 'source-over';
     lctx.clearRect(0, 0, RW, RH);
     lctx.fillStyle = 'rgba(24,20,37,' + dark + ')';
     lctx.fillRect(0, 0, RW, RH);
-    const lights = [];
-    for (const g of GLOWS) {
-      const prop = room.props.find(function (p) { return p.id === g[0]; });
-      const s = prop && spritePos(prop);
-      if (s) lights.push({ x: s.x + g[1], y: s.y + g[2], r: g[3], c: HEX[g[4]] });
-    }
-    // windows: daylight falls on the floor, moonlight is faint and blue
-    for (let x = 0; x < room.tiles[1].length; x++) {
-      if (room.tiles[1][x] === 'w' && room.tiles[1][x - 1] !== 'w') {
-        lights.push({ x: x * TILE + 16, y: WALL_ROWS * TILE + 10, r: 40, c: night() ? HEX.navy : HEX.paper, soft: true });
-      }
-    }
     const flick = calm() ? 1 : 0.94 + 0.06 * Math.sin(t * 7.3);
     lctx.globalCompositeOperation = 'destination-out';
-    for (const L of lights) {
-      const g = lctx.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.r);
-      g.addColorStop(0, 'rgba(0,0,0,' + (L.soft ? 0.6 : 0.95) + ')');
+    for (const l of L) {
+      const g = lctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
+      g.addColorStop(0, 'rgba(0,0,0,' + (l.soft ? 0.65 : 0.95) + ')');
       g.addColorStop(1, 'rgba(0,0,0,0)');
       lctx.fillStyle = g;
-      lctx.fillRect(L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
+      lctx.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
     }
     ctx.drawImage(light, 0, 0);
     ctx.globalCompositeOperation = 'lighter';
-    for (const L of lights) {
-      const g = ctx.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.r);
-      const a = (L.soft ? 0.12 : 0.22) * flick;
-      g.addColorStop(0, hexA(L.c, a));
-      g.addColorStop(1, hexA(L.c, 0));
+    for (const l of L) {
+      const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
+      const a = (l.warm ? 0.1 : l.soft ? 0.12 : 0.24) * (l.warm ? 1 : flick);
+      g.addColorStop(0, hexA(l.c, a));
+      g.addColorStop(1, hexA(l.c, 0));
       ctx.fillStyle = g;
-      ctx.fillRect(L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
+      ctx.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
     }
     ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /* Dust drifting in the window light: single pixels, slow, only where the light is. */
+  function drawMotes(t, dt) {
+    if (calm()) return;
+    if (motes.length < 26) {
+      motes.push({ x: Math.random() * RW, y: WALL_ROWS * TILE + Math.random() * 120, v: 2 + Math.random() * 3, p: Math.random() * 6 });
+    }
+    ctx.fillStyle = night() ? HEX.paper : HEX.white;
+    for (const m of motes) {
+      m.y -= m.v * dt; m.x += Math.sin(t + m.p) * 0.08;
+      if (m.y < WALL_ROWS * TILE - 8) { m.y = WALL_ROWS * TILE + 120; m.x = Math.random() * RW; }
+      const lit = (t * 0.7 + m.p) % 3 < 1.6;
+      if (lit) { ctx.globalAlpha = 0.5; ctx.fillRect(Math.round(m.x), Math.round(m.y), 1, 1); }
+    }
+    ctx.globalAlpha = 1;
   }
 
   function hexA(hex, a) {
@@ -164,28 +202,68 @@
     return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a.toFixed(3) + ')';
   }
 
-  function drawOutline(prop) {
-    // a thin lemon frame around what you'd use, so it's clear before you press E
-    const s = spritePos(prop);
-    if (!s) return;
-    ctx.strokeStyle = HEX.lemon;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(s.x - 1.5, s.y - 1.5, s.a[2] + 3, s.a[3] + 3);
+  /* A little bobbing key above what you'd use: lemon on ink, the game's own E. */
+  const BADGE = [
+    '.kkkkkkk.',
+    'kllllllGk',
+    'kllkkklGk',
+    'kllkllGGk',
+    'kllkkllGk',
+    'kllkllGGk',
+    'kllkkklGk',
+    'kGGGGGGGk',
+    '.kkkkkkk.',
+    '....k....',
+  ];
+  const BADGE_HEX = { k: HEX.ink, l: HEX.lemon, G: HEX.gold };
+  function drawBadge(t, thing) {
+    let x, y;
+    if (thing.x !== undefined && ART.atlas[thing.art || thing.id]) {
+      const s = spritePos(thing);
+      x = s.x + Math.floor(s.a[2] / 2) - 4; y = s.y - 12;
+    } else {
+      x = Math.round(player.x) - 4; y = Math.round(player.y) - 46;
+    }
+    if (y < 2) y = 2;
+    y += calm() ? 0 : Math.round(Math.sin(t * 4) * 1.5);
+    for (let j = 0; j < BADGE.length; j++) {
+      for (let i = 0; i < BADGE[j].length; i++) {
+        const k = BADGE[j][i];
+        if (k === '.') continue;
+        ctx.fillStyle = BADGE_HEX[k];
+        ctx.fillRect(x + i, y + j, 1, 1);
+      }
+    }
   }
 
-  function render(t) {
+  function render(t, dt) {
     ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = HEX.ink;
+    ctx.fillRect(0, 0, view.w, view.h);
+    ctx.setTransform(1, 0, 0, 1, -cam.x, -cam.y);
     drawRoom();
     const floor = [];
+    for (const p of room.props) if (p.decal) drawProp(p);
     for (const p of room.props) {
+      if (p.decal) continue;
       if (p.wall) drawProp(p);
       else floor.push({ y: W.sortY(p), draw: drawProp.bind(null, p) });
     }
     floor.push({ y: player.y, draw: function () { drawPlayer(t); } });
     floor.sort(function (a, b) { return a.y - b.y; });
     for (const f of floor) f.draw();
-    drawLight(t);
-    if (target) drawOutline(target);
+    drawLight(t, lights());
+    drawMotes(t, dt);
+    if (target) drawBadge(t, target);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  /* Centre on the player, but never show past the room's edges. */
+  function follow() {
+    const cx = Math.round(player.x - view.w / 2), cy = Math.round(player.y - 16 - view.h / 2);
+    cam.x = view.w >= RW ? Math.round((RW - view.w) / 2) : Math.max(0, Math.min(RW - view.w, cx));
+    cam.y = view.h >= RH ? Math.round((RH - view.h) / 2) : Math.max(0, Math.min(RH - view.h, cy));
   }
 
   /* ---- the loop ---- */
@@ -206,11 +284,12 @@
         up: held.has('up'), down: held.has('down'), left: held.has('left'), right: held.has('right'),
       }, dt);
       if (!player.moving && t > nextBlink) { blinkUntil = t + 0.15; nextBlink = t + 2.5 + Math.random() * 3; }
-      const prop = W.facingProp(room, player);
+      const thing = W.usable(room, player);
       const exit = W.exitAt(room, player);
-      if (prop !== target) target = prop;
-      hint(prop ? prop.label : exit ? exit.label : '', !!prop);
-      render(t);
+      target = thing;
+      hint(thing ? thing.label : exit ? exit.label : '', !!thing);
+      follow();
+      render(t, dt);
     }
     root.requestAnimationFrame(frame);
   }
@@ -263,11 +342,18 @@
     fit();
   }
 
+  /*
+   * Pick a whole-number scale that keeps the lab big (3x on a laptop), then show as
+   * much of the room as fits; the camera scrolls for the rest.
+   */
   function fit() {
     if (el.root.hidden) return;
-    const s = Math.max(1, Math.floor(Math.min(root.innerWidth / RW, (root.innerHeight - 56) / RH)));
-    el.canvas.style.width = RW * s + 'px';
-    el.canvas.style.height = RH * s + 'px';
+    const aw = root.innerWidth - 24, ah = root.innerHeight - 64;
+    const s = Math.max(2, Math.min(5, Math.floor(Math.min(aw / 320, ah / 208))));
+    view = { w: Math.min(RW, Math.floor(aw / s)), h: Math.min(RH, Math.floor(ah / s)) };
+    el.canvas.width = view.w; el.canvas.height = view.h;
+    el.canvas.style.width = view.w * s + 'px';
+    el.canvas.style.height = view.h * s + 'px';
   }
 
   function onKey(e) {
@@ -310,7 +396,6 @@
     el.hintKey = doc.getElementById('world-hint-key');
     el.hintText = doc.getElementById('world-hint-text');
     el.back = doc.getElementById('world-back');
-    el.canvas.width = RW; el.canvas.height = RH;
     ctx = el.canvas.getContext('2d');
     light = doc.createElement('canvas');
     light.width = RW; light.height = RH;
