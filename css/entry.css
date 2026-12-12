@@ -10,7 +10,6 @@
   background:
     radial-gradient(ellipse at 50% 45%, rgba(24, 20, 37, 0.15) 0 38%, rgba(24, 20, 37, 0.55) 60%, rgba(24, 20, 37, 0.88) 100%);
 }
-.title.over-room .title-art { display: none; }
 .title-word { line-height: 0; }
 .title.over-room .title-word,
 .title-word:has(.title-sign) { text-shadow: none; animation: none; }

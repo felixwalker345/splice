@@ -3437,7 +3437,6 @@
 
   /* ================================================================== title */
 
-  let titleArt = null;
   let titleUp = false;
 
   /* The title card's own music toggle, so the theme can be heard before the game. */
@@ -3479,16 +3478,8 @@
         updateMusic();
       });
     }
-    /* The room itself is the backdrop now (js/world-view.js drifts its camera while
-       the title is up); the old drawn backdrop only plays without the walk-around lab. */
-    const pixel = globalThis.Splice.pixel;
-    const canvas = document.getElementById('title-art');
-    const rooms = !document.documentElement.classList.contains('one-screen-lab') && globalThis.Splice.worldView;
-    title.classList.toggle('over-room', !!rooms);
-    if (!rooms && pixel && canvas && canvas.getContext) {
-      titleArt = new pixel.TitleArt(canvas);
-      titleArt.start(reducedMotion());
-    }
+    /* The room itself is the backdrop (js/world-view.js drifts its camera while the title is up). */
+    title.classList.add('over-room');
     drawTitleSign();
     /* A returning player gets Continue rather than Start. */
     const start = document.getElementById('title-start');
@@ -3508,7 +3499,6 @@
       document.removeEventListener('keydown', onKey);
       const finish = function () {
         title.hidden = true;
-        if (titleArt) titleArt.stop();
         el.run.focus();
       };
       if (reducedMotion()) finish();
@@ -3537,7 +3527,7 @@
     };
     start.addEventListener('click', go);
     title.addEventListener('click', function (event) {
-      if (event.target === title || event.target.id === 'title-art') go();
+      if (event.target === title) go();
     });
     document.addEventListener('keydown', onKey);
   }
