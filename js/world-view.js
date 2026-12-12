@@ -612,6 +612,69 @@
     if (g && S.lab && S.lab.toast) S.lab.toast(g.name, g.blurb);
   }
 
+  /* ---- exploring (js/explore.js): notes on the ground, and the shed ---- */
+
+  function exploreRec() {
+    const X = S.explore;
+    if (!X) return null;
+    try { const raw = storage() && storage().getItem(X.KEY); return X.sanitise(raw ? JSON.parse(raw) : null); } catch (e) { return X.sanitise(null); }
+  }
+  function exploreSave(rec) {
+    try { if (storage()) storage().setItem(S.explore.KEY, JSON.stringify(rec)); } catch (e) { /* private mode */ }
+  }
+  function notes(id) {
+    if (!S.explore) return [];
+    return S.explore.lyingIn(exploreRec(), id).map(function (n) {
+      return { id: 'note-' + n.id, art: 'note', note: n.id, x: n.x, y: n.y, w: 1, h: 1, solid: null, use: 'note', label: 'A folded note' };
+    });
+  }
+  function para(text, cls) {
+    const p = doc.createElement('p');
+    p.className = 'notice-line' + (cls ? ' ' + cls : '');
+    p.textContent = text;
+    return p;
+  }
+  /* Read a note: what it says, the rumour it passes on, and a few coins the first time. */
+  function readNote(prop) {
+    const X = S.explore, lab = S.lab;
+    if (!X || !lab || !lab.show) return;
+    const n = X.noteById(prop.note);
+    const got = X.pickUp(exploreRec(), prop.note);
+    exploreSave(got.record);
+    if (got.coins && S.wallet && S.wallet.earn) S.wallet.earn(got.coins, 'note');
+    const body = [para(n.text)];
+    const sec = n.secret && S.secrets && S.secrets.secretById ? S.secrets.secretById(n.secret) : null;
+    if (sec) {
+      body.push(para('"' + sec.rumour + '"', 'world-rumour'));
+      const known = S.secretsUi && S.secretsUi.has && S.secretsUi.has(n.secret);
+      if (known) body.push(para('You know this one already: ' + sec.name + '.', 'world-gift'));
+    }
+    body.push(para('Note ' + got.total + ' of ' + X.NOTES.length + (got.coins ? '. ' + got.coins + ' coins for the find.' : '.'), 'world-gift'));
+    held.clear();
+    if (S.audio && S.audio.play) S.audio.play('success');
+    lab.show({ kicker: 'A note', title: n.title, body: body, kind: 'info' });
+    room = dress(room.id);
+  }
+  function shed() {
+    const X = S.explore, lab = S.lab;
+    if (!X || !lab) return;
+    const rec = exploreRec();
+    if (!X.shedOpen(rec)) {
+      const read = X.NOTES.filter(function (n) { return n.room && X.has(rec, n.id); }).length;
+      if (lab.toast) lab.toast('Padlocked', 'Pinned to the door: "Read ' + X.SHED_NEEDS + ' of my notes and the key is yours." You have read ' + read + '.');
+      return;
+    }
+    const got = X.openShed(rec);
+    exploreSave(got.record);
+    if (got.coins && S.wallet && S.wallet.earn) S.wallet.earn(got.coins, 'shed');
+    const n = X.noteById('shed-note');
+    const body = [para('The key was on the nail, as promised. Inside: a rake, a deckchair, and a biscuit tin.'), para(n.text)];
+    if (got.coins) body.push(para('The tin holds ' + got.coins + ' coins.', 'world-gift'));
+    held.clear();
+    if (S.audio && S.audio.play) S.audio.play(got.isNew ? 'success' : 'press');
+    lab.show({ kicker: 'The shed', title: n.title, body: body, kind: 'info' });
+  }
+
   /* ---- people (js/friends.js) ---- */
 
   // How each person is drawn: the player's own layers (js/look.js), or a pet for the cat.
@@ -772,8 +835,8 @@
   /* A room with your decorations in it. */
   function dress(id) {
     const base = W.ROOMS[id];
-    if (!S.decor) return Object.assign({}, base, { props: built(base.props).concat(people(id)) });
-    return Object.assign({}, base, { props: built(base.props).concat(people(id), S.decor.propsFor(decorRec(), id)) });
+    if (!S.decor) return Object.assign({}, base, { props: built(base.props).concat(notes(id), people(id)) });
+    return Object.assign({}, base, { props: built(base.props).concat(notes(id), people(id), S.decor.propsFor(decorRec(), id)) });
   }
   function canDecorate() {
     return !!S.decor && S.decor.ROOMS.indexOf(room.id) >= 0 && !shut.has(room.id);
@@ -924,6 +987,8 @@
       return;
     }
     if (prop.use === 'talk') { talk(prop); return; }
+    if (prop.use === 'note') { readNote(prop); return; }
+    if (prop.use === 'shed') { shed(); return; }
     if (prop.use === 'grant-info') { grantInfo(prop); return; }
     if (prop.use === 'grants-open') { if (S.grantsUI && S.grantsUI.open) S.grantsUI.open(); return; }
     if (prop.use === 'soon') { if (lab && lab.toast) lab.toast('Not open yet', prop.label); return; }

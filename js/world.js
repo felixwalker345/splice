@@ -266,6 +266,8 @@
       for (let x = 0; x < W; x++) {
         let c = '.';
         if (y === 0 || y === H - 1 || x === 0 || x === W - 1) c = 'T';
+        // the hidden garden behind the greenhouse: hedged in, one gap at its right end
+        else if ((y === 3 && x >= 24 && x <= 31) || (x === 23 && y >= 1 && y <= 3)) c = 'T';
         else if ((y === 10 || y === 11) && x > 0 && x < W - 1) c = '=';
         else if ((x === 16 || x === 17) && y >= 8 && y < H - 1) c = '=';
         else if ((x === 6 || x === 7 || x === 26 || x === 27) && y === 10) c = '=';
@@ -307,6 +309,8 @@
       { id: 'tree5', art: 'tree', x: 30, y: 17, w: 2, h: 3, solid: [30, 19, 2, 1], use: null, label: null },
       { id: 'tree6', art: 'tree', x: 24, y: 18, w: 2, h: 3, solid: [24, 20, 2, 1], use: null, label: null },
       { id: 'tree7', art: 'tree', x: 13, y: 18, w: 2, h: 3, solid: [13, 20, 2, 1], use: null, label: null },
+      { id: 'garden-bench', art: 'parkbench', x: 25, y: 1, w: 2, h: 1, solid: [25, 1, 2, 1], use: null, label: null },
+      { id: 'shed', x: 2, y: 18, w: 3, h: 2, solid: [2, 18, 3, 2], use: 'shed', label: "The groundskeeper's shed" },
     ],
     exits: [{ x: 16, y: 8, w: 2, h: 1, to: 'hall', label: 'Into the lab building' }],
     entries: { hall: { x: 272, y: 158, facing: 'down' } },

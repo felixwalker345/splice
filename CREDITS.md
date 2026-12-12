@@ -128,7 +128,7 @@ freezers, chalkboard, desks, culture tanks, bookcase, globe, trees, benches, lam
 signpost and the three buildings) are drawn by hand the same way in `tools/art/v3r.py`.
 The shop decorations as they stand in the rooms (posters, plants, lamps, the meteorite,
 the trophy shelf, the rug), the kettle and the campus pieces grants pay for (fountain,
-market stall, observatory dome) are drawn by hand in `tools/art/v3d.py`. Footsteps and
+market stall, observatory dome), the groundskeeper's shed and the folded notes are drawn by hand in `tools/art/v3d.py`. Footsteps and
 rain are made in code by `js/audio.js` from filtered noise; no recordings.
 
 The look follows a cosy top-down farm game Felix pointed to, and some lab pictures he

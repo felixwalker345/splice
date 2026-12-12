@@ -195,11 +195,38 @@ def dome(p, ox, oy):
     for i in range(9): p.rect(ox + 27 + i, oy + 9 - i // 2, 2, 3, 's'); p.px(ox + 27 + i, oy + 9 - i // 2, 'm')
     p.rect(ox + 36, oy + 2, 3, 4, 'G')
 
+def shed(p, ox, oy):
+    clear(p, ox, oy, 72, 60)
+    # pitched felt roof
+    for j in range(16):
+        w = 20 + j * 3; x0 = ox + 36 - w // 2
+        p.hline(x0, oy + 2 + j, w, 's' if j % 3 else 'p')
+    p.hline(ox + 9, oy + 18, 54, 'k')
+    # plank walls
+    p.rect(ox + 10, oy + 19, 52, 36, 'L')
+    for x in range(12, 62, 5): p.vline(ox + x, oy + 19, 36, 'u')
+    p.hline(ox + 10, oy + 19, 52, 'r')
+    # door with a padlock hasp, and a little window
+    p.rect(ox + 28, oy + 28, 16, 27, 'u'); p.rect(ox + 29, oy + 29, 14, 26, 'e')
+    for x in (33, 38): p.vline(ox + x, oy + 29, 26, 'u')
+    p.rect(ox + 40, oy + 40, 3, 4, 'G'); p.px(ox + 41, oy + 42, 'k')
+    p.rect(ox + 14, oy + 26, 10, 8, 'k'); p.rect(ox + 15, oy + 27, 8, 6, 'b'); p.px(ox + 16, oy + 28, 'a')
+    # a rake leaning on the wall, and a nail with a hook
+    for j in range(30): p.px(ox + 52 + j // 6, oy + 24 + j, 'T')
+    p.hline(ox + 54, oy + 54, 6, 'm')
+    p.hline(ox + 8, oy + 55, 56, 'k')
+
+def note(p, ox, oy):
+    clear(p, ox, oy, 12, 9)
+    p.rect(ox + 1, oy + 1, 10, 7, 'a'); p.rect(ox + 1, oy + 1, 10, 3, 'W')
+    p.hline(ox + 1, oy + 4, 10, 'm'); p.hline(ox + 3, oy + 2, 5, 't'); p.hline(ox + 3, oy + 6, 6, 't')
+    p.hline(ox + 1, oy + 8, 10, 'k')
+
 ITEMS = [
     ('deco-poster-palette', 24, 42, poster_palette), ('deco-poster-cell', 24, 42, poster_cell),
     ('deco-poster-creature', 24, 42, poster_creature), ('deco-plant-spider', 24, 30, plant_spider),
     ('deco-plant-cactus', 24, 30, plant_cactus), ('deco-mug', 24, 30, mug), ('deco-lamp-desk', 24, 36, lamp_desk),
     ('deco-lamp-lava', 18, 36, lamp_lava), ('deco-meteorite', 24, 36, meteorite), ('deco-trophy-wall', 48, 48, trophy_wall),
     ('deco-lamp-neon', 48, 18, lamp_neon), ('deco-photo-ode', 24, 30, photo_ode), ('deco-rug', 72, 48, rug),
-    ('kettle', 24, 30, kettle), ('fountain', 72, 60, fountain), ('market', 72, 60, market), ('dome', 48, 42, dome),
+    ('kettle', 24, 30, kettle), ('fountain', 72, 60, fountain), ('market', 72, 60, market), ('dome', 48, 42, dome), ('shed', 72, 60, shed), ('note', 12, 9, note),
 ]
