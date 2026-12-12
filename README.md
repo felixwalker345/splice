@@ -186,6 +186,22 @@ slots (wall, bench, floor, ceiling); one is up per slot, and buying a second for
 is a choice rather than a replacement. The trophy cabinet, once bought, reads the stars,
 achievements and creatures the rest of the game already knows about.
 
+### The stall, the rare pieces and the sets
+
+The shop opens on **Today**: a stall of three things at a quarter off, worked out from
+the date alone, so two people playing on the same day see the same stall and tomorrow's
+is already decided. Every third day one of the **limited** pieces is out as well, at
+full price. Those three (a signed photograph of Professor Ode, a meteorite, a lava lamp)
+cannot be bought on any other day; they take it in turns, so one you miss comes round
+again rather than being gone for good.
+
+Decorations also come in four **sets**, and finishing one is worth something beyond the
+look of it: the posters make every run pay a tenth more, the plants knock a quarter off
+Priya's hints, the lamps put one extra thing on the stall each day, and somewhere to sit
+sends your creature to a glow-off with a little more vigour. The sets are listed under
+The lab with what is still wanted. `coins.setsFor`, `coins.bonusFor` and `coins.stallFor`
+are pure, so the rotation, the turn-taking and the bonuses are all tested.
+
 Other modules pay out through the purse rather than keeping their own:
 
 ```js
@@ -193,6 +209,8 @@ Splice.wallet.balance();                  // coins in hand
 Splice.wallet.earn(20, 'daily');          // pays, and says so in the run's messages
 Splice.wallet.spend(15, 'hint');          // false if there is not enough
 Splice.wallet.owns('assistant-retainer'); // has this been bought
+Splice.wallet.bonus('vigour');            // what the finished sets are worth
+Splice.wallet.stall();                    // what is out on the stall today
 ```
 
 Every change fires `splice:coins` on `document`, with `{ balance, delta, reason }`.

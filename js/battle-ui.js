@@ -98,11 +98,21 @@
         construct: construct.slice(),
         result: result,
         outcomes: outcomes,
-        bonus: step.stage.bonus,
+        bonus: step.stage.bonus + comfortsBonus(),
       }),
     };
     render();
     return step;
+  }
+
+  /*
+   * A finished comforts set (trophy wall, rug, stool) makes the lab a nicer place to
+   * grow in, and lifts vigour a little. The wallet is optional, so it is asked gently.
+   */
+  function comfortsBonus() {
+    const wallet = globalThis.Splice && globalThis.Splice.wallet;
+    if (!wallet || typeof wallet.bonus !== 'function') return 0;
+    return wallet.bonus('vigour') || 0;
   }
 
   /* What your creature is called, with its stage in front of it. */

@@ -1885,6 +1885,41 @@ html.calm .purse.is-paid { animation: none; }
 .shop-price { margin: 0; color: var(--lemon); font-family: var(--font-label); font-size: 14px; }
 .shop-short { margin: 0; color: var(--coral); font-size: 14px; }
 .shop-hats { justify-items: end; }
+
+/* The stall of the day, the sets, and the flags on a row that is out today. */
+.shop-note {
+  margin: 0;
+  padding: 6px 2px;
+  color: var(--mist);
+  font-family: var(--font-label);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.shop-flag {
+  margin-left: 8px;
+  padding: 1px 6px;
+  background: var(--ink);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  font-family: var(--font-label);
+  font-size: 11px;
+  vertical-align: 2px;
+}
+.shop-row.is-deal { border-color: var(--gold); }
+.shop-row.is-rare {
+  border-color: var(--grape);
+  background: color-mix(in srgb, var(--grape) 24%, var(--panel));
+}
+.shop-row.is-rare .shop-flag { border-color: var(--sky); color: var(--sky); }
+.shop-was {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-label);
+  font-size: 12px;
+  text-decoration: line-through;
+}
+.shop-set { grid-template-columns: 1fr 120px; }
+.shop-set.is-owned { border-color: var(--gold); }
 .shop-said { margin: 10px 0 0; min-height: 20px; color: var(--lemon); }
 
 /* --------------------------------------------------------------- Priya */

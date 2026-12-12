@@ -132,6 +132,14 @@
       price: 45,
       desc: 'Covers the bit of floor the last tenant melted.',
     }),
+    Object.freeze({
+      id: 'stool',
+      kind: 'decoration',
+      slot: 'floor',
+      name: 'A good stool',
+      price: 85,
+      desc: 'Three legs, one of them shorter. You stop noticing after a week.',
+    }),
     /* ------------------------------------------------------- the ceiling */
     Object.freeze({
       id: 'lamp-desk',
@@ -148,6 +156,41 @@
       name: 'Neon tube',
       price: 110,
       desc: 'Hums. Flickers. Entirely worth it.',
+    }),
+    /*
+     * Limited stock. Stores will not order these: they turn up on the stall for a
+     * day and then they are gone again, which is the only reason anybody wants them.
+     * `limited` means a thing cannot be bought unless it is on the stall today.
+     */
+    Object.freeze({
+      id: 'photo-ode',
+      kind: 'decoration',
+      slot: 'wall',
+      name: 'Signed photograph',
+      price: 240,
+      limited: true,
+      desc: 'Professor Ode, mid-sentence, holding a plate. Signed to somebody whose name ' +
+        'has been crossed out and replaced with yours.',
+    }),
+    Object.freeze({
+      id: 'meteorite',
+      kind: 'decoration',
+      slot: 'bench',
+      name: 'Chip of meteorite',
+      price: 280,
+      limited: true,
+      desc: 'In a little case, with a label nobody can read. Older than the building, ' +
+        'the city, and the argument about the thermostat.',
+    }),
+    Object.freeze({
+      id: 'lamp-lava',
+      kind: 'decoration',
+      slot: 'ceiling',
+      name: 'Lava lamp',
+      price: 260,
+      limited: true,
+      desc: 'Hung from the ceiling, which is not what it was designed for. Nobody has ' +
+        'got any work done since it went up.',
     }),
     /* ------------------------------------------------------------- hats */
     Object.freeze({
@@ -234,6 +277,191 @@
     return ITEMS.filter(function (i) { return i.kind === 'decoration' && i.slot === slot; });
   }
 
+
+  /* ----------------------------------------------------------- the sets
+
+   Decorations come in sets. Finishing one is worth something beyond the look of it,
+   and each bonus is small, plain, and about the thing the set is: papers on the wall
+   make the lab look like work, so the work pays a little better; plants make Priya
+   want to stay and talk; lamps mean the stall is still open when you get there; and
+   somewhere to sit means your creature turns up to a bout rested.
+  */
+  const SETS = Object.freeze([
+    Object.freeze({
+      id: 'papers',
+      name: 'Paper trail',
+      items: Object.freeze(['poster-palette', 'poster-cell', 'poster-creature']),
+      bonus: Object.freeze({ kind: 'coins', value: 0.1 }),
+      note: 'Every run pays a tenth more.',
+    }),
+    Object.freeze({
+      id: 'greenery',
+      name: 'Something living',
+      items: Object.freeze(['plant-spider', 'plant-cactus', 'mug']),
+      bonus: Object.freeze({ kind: 'hints', value: 0.25 }),
+      note: 'Priya knocks a quarter off her hints.',
+    }),
+    Object.freeze({
+      id: 'nightshift',
+      name: 'The night shift',
+      items: Object.freeze(['lamp-desk', 'lamp-neon']),
+      bonus: Object.freeze({ kind: 'stall', value: 1 }),
+      note: 'One more thing on the stall each day.',
+    }),
+    Object.freeze({
+      id: 'comforts',
+      name: 'Somewhere to sit',
+      items: Object.freeze(['trophy-wall', 'rug', 'stool']),
+      bonus: Object.freeze({ kind: 'vigour', value: 0.05 }),
+      note: 'Your creature comes to a glow-off rested: a little more vigour.',
+    }),
+  ]);
+
+  /* How far along a set is, and whether its bonus is yours. */
+  function setProgress(record, set) {
+    const spec = typeof set === 'string' ? setById(set) : set;
+    if (!spec) return null;
+    const held = spec.items.filter(function (id) { return owns(record, id); });
+    return {
+      set: spec,
+      held: held.length,
+      total: spec.items.length,
+      missing: spec.items.filter(function (id) { return !owns(record, id); }),
+      complete: held.length === spec.items.length,
+    };
+  }
+
+  function setById(id) {
+    return SETS.find(function (s) { return s.id === id; }) || null;
+  }
+
+  function setsFor(record) {
+    return SETS.map(function (set) { return setProgress(record, set); });
+  }
+
+  /*
+   * The bonus of one kind that the finished sets add up to. Only one set carries each
+   * kind today, but adding them means a later set of the same kind simply works.
+   */
+  function bonusFor(record, kind) {
+    let total = 0;
+    for (const set of SETS) {
+      if (set.bonus.kind !== kind) continue;
+      if (setProgress(record, set).complete) total += set.bonus.value;
+    }
+    return total;
+  }
+
+  /* ---------------------------------------------------------- the stall
+
+   A stall of the day: a few things at a quarter off, and at most one of the limited
+   pieces, which cannot be bought at all unless they are on it. Everything here is
+   worked out from the date alone, so two people on the same day see the same stall,
+   and tomorrow's is already decided.
+  */
+  const STALL_SIZE = 3;
+  const STALL_OFF = 0.25;
+
+  function hashKey(text) {
+    let h = 2166136261;
+    const s = String(text || '');
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function rng(seed) {
+    let s = (seed >>> 0) || 1;
+    return function () {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  function limitedItems() {
+    return ITEMS.filter(function (i) { return i.limited; });
+  }
+
+  /* The day as a number, so the limited pieces come round in turn rather than at random. */
+  function dayNumber(dateKey) {
+    const parts = String(dateKey || '').split('-').map(Number);
+    if (parts.length === 3 && parts.every(function (n) { return isFinite(n); })) {
+      return Math.floor(Date.UTC(parts[0], parts[1] - 1, parts[2]) / 86400000);
+    }
+    return hashKey(dateKey) % 100000;
+  }
+
+  /*
+   * Today's stall. Everything already owned is left off it, so the stall is always
+   * something to look at rather than a list of what you have. Returns the deals, the
+   * limited piece if one is in today, and the discount, so the panel can say why.
+   */
+  function stallFor(dateKey, record) {
+    const now = sanitise(record);
+    const random = rng(hashKey(dateKey));
+    const size = STALL_SIZE + Math.round(bonusFor(now, 'stall'));
+
+    /* The ordinary stock, shuffled by the day and cut down to what is not owned. */
+    const pool = ITEMS.filter(function (i) { return !i.limited && !owns(now, i.id); });
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      const swap = pool[i];
+      pool[i] = pool[j];
+      pool[j] = swap;
+    }
+    const deals = pool.slice(0, Math.max(0, size)).map(function (spec) {
+      return {
+        id: spec.id,
+        item: spec,
+        price: Math.max(1, Math.round(spec.price * (1 - STALL_OFF))),
+        was: spec.price,
+      };
+    });
+
+    /*
+     * The limited piece. One is in every third day, and they take it in turns, so a
+     * piece missed today comes round again rather than being gone for good.
+     */
+    const limited = limitedItems();
+    let rare = null;
+    const day = dayNumber(dateKey);
+    if (limited.length && day % 3 === 0) {
+      const spec = limited[Math.floor(day / 3) % limited.length];
+      if (!owns(now, spec.id)) rare = { id: spec.id, item: spec, price: spec.price, was: spec.price };
+    }
+
+    return {
+      key: String(dateKey || ''),
+      deals: deals,
+      rare: rare,
+      offered: deals.map(function (d) { return d.id; }).concat(rare ? [rare.id] : []),
+      discount: STALL_OFF,
+      size: size,
+    };
+  }
+
+  /* What a stall charges for something, or its usual price when it is not on today. */
+  function stallPrice(stall, id) {
+    if (!stall) return null;
+    for (const row of stall.deals) if (row.id === id) return row.price;
+    if (stall.rare && stall.rare.id === id) return stall.rare.price;
+    return null;
+  }
+
+  /* True for a piece that can only be had while it is on the stall. */
+  function isLimited(id) {
+    const spec = item(id);
+    return !!(spec && spec.limited);
+  }
+
+  /* Whether something can be bought at all today: limited stock, only while it is in. */
+  function onSale(id, stall) {
+    if (!isLimited(id)) return true;
+    return !!(stall && stall.offered.indexOf(id) !== -1);
+  }
+
   /* --------------------------------------------------------------- payouts */
 
   function clamp(n, lo, hi) {
@@ -302,25 +530,31 @@
     return !!(record && record.owned && record.owned[id]);
   }
 
-  function canAfford(record, id) {
+  function canAfford(record, id, stall) {
     const spec = item(id);
     if (!spec) return false;
-    return (record ? record.coins : 0) >= priceFor(record, spec);
+    return (record ? record.coins : 0) >= priceFor(record, spec, stall);
   }
 
   /*
-   * What an item costs this player. Only the assistant's retainer changes a price, and
-   * only her hints, so the shop price is the plain one; a hint's price is worked out in
-   * js/assistant.js, which asks hintDiscount() below.
+   * What an item costs this player today. The shop price is the plain one unless the
+   * thing is on the day's stall, which takes a quarter off. A hint's price is worked
+   * out in js/assistant.js, which asks hintDiscount() below.
    */
-  function priceFor(record, spec) {
+  function priceFor(record, spec, stall) {
     const it = typeof spec === 'string' ? item(spec) : spec;
-    return it ? it.price : 0;
+    if (!it) return 0;
+    const deal = stallPrice(stall, it.id);
+    return deal === null ? it.price : deal;
   }
 
-  /* Half price hints once the retainer is bought. */
+  /*
+   * What Priya charges, as a fraction of her list price: half with the retainer, a
+   * quarter off with the plants, and both together if you have both.
+   */
   function hintDiscount(record) {
-    return owns(record, 'assistant-retainer') ? 0.5 : 1;
+    const retainer = owns(record, 'assistant-retainer') ? 0.5 : 1;
+    return retainer * (1 - Math.min(0.9, bonusFor(record, 'hints')));
   }
 
   /*
@@ -328,19 +562,33 @@
    * in, so a refused purchase cannot half-apply. A decoration is put up in its slot
    * straight away, because that is plainly what buying a poster is for.
    */
-  function buy(record, id) {
+  function buy(record, id, stall) {
     const spec = item(id);
     const now = sanitise(record);
     if (!spec) return { record: now, ok: false, reason: 'unknown' };
     if (owns(now, id)) return { record: now, ok: false, reason: 'owned' };
-    const price = priceFor(now, spec);
+    /* Limited stock is not stock at all unless it is on the stall today. */
+    if (!onSale(id, stall)) return { record: now, ok: false, reason: 'not-today', item: spec };
+    const price = priceFor(now, spec, stall);
     if (now.coins < price) return { record: now, ok: false, reason: 'poor', short: price - now.coins };
     const next = sanitise(now);
     next.coins = now.coins - price;
     next.spent = clamp(now.spent + price, 0, PURSE_LIMIT);
     next.owned[id] = true;
     if (spec.kind === 'decoration') next.placed[spec.slot] = id;
-    return { record: next, ok: true, reason: 'bought', item: spec, paid: price };
+    /* A set finished by this purchase is worth saying out loud. */
+    const finished = SETS.filter(function (set) {
+      return set.items.indexOf(id) !== -1 && setProgress(next, set).complete;
+    });
+    return {
+      record: next,
+      ok: true,
+      reason: 'bought',
+      item: spec,
+      paid: price,
+      saved: spec.price - price,
+      finished: finished,
+    };
   }
 
   /* Put a decoration up, or take the slot back to bare with a null id. */
@@ -463,6 +711,9 @@
     PAY: PAY,
     ITEMS: ITEMS,
     SLOTS: SLOTS,
+    SETS: SETS,
+    STALL_SIZE: STALL_SIZE,
+    STALL_OFF: STALL_OFF,
     PURSE_LIMIT: PURSE_LIMIT,
     STORAGE_KEY: 'splice.coins.v1',
     item: item,
@@ -480,6 +731,15 @@
     placedIn: placedIn,
     earn: earn,
     spend: spend,
+    setById: setById,
+    setProgress: setProgress,
+    setsFor: setsFor,
+    bonusFor: bonusFor,
+    stallFor: stallFor,
+    stallPrice: stallPrice,
+    isLimited: isLimited,
+    onSale: onSale,
+    limitedItems: limitedItems,
     boughtParts: boughtParts,
     boughtHats: boughtHats,
     sanitise: sanitise,

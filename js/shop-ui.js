@@ -31,7 +31,8 @@
 
   let purse = coins.sanitise(null);
   let priya = assistant.sanitise(null);
-  let shopTab = 'lab';
+  let shopTab = 'today';
+  let stall = null; /* the stall of the day, rebuilt whenever the purse changes */
   let saidTimer = null;
 
   function store() {
@@ -223,6 +224,48 @@
       px(ctx, pal.cyan, [[56, 11, 32, 2]]);
       px(ctx, pal.white, [[58, 11, 28, 1]]);
       if (glow) pour(ctx, pal.cyan, 72, 13, 22, 44, 0.09);
+    },
+
+    /* The limited pieces, and the stool that finishes the comforts set. */
+    'photo-ode': function (ctx, pal) {
+      px(ctx, pal.gold, [[20, 11, 26, 20]]);
+      px(ctx, mix(pal.umber, pal.ink, 0.4), [[22, 13, 22, 16]]);
+      px(ctx, mix(pal.paper, pal.umber, 0.35), [[23, 14, 20, 14]]);
+      /* The professor, mid-sentence, holding a plate. */
+      px(ctx, pal.mist, [[30, 16, 5, 4]]);
+      px(ctx, pal.tan, [[31, 17, 3, 3]]);
+      px(ctx, pal.paper, [[28, 20, 9, 8]]);
+      px(ctx, pal.slate, [[28, 20, 9, 1]]);
+      px(ctx, pal.green, [[38, 22, 4, 4]]);
+      px(ctx, pal.moss, [[39, 23, 2, 2]]);
+      px(ctx, pal.lemon, [[24, 27, 14, 1]]);
+      px(ctx, pal.white, [[20, 11, 26, 1], [20, 11, 1, 20]]);
+    },
+    meteorite: function (ctx, pal) {
+      px(ctx, pal.ink, [[99, 64, 14, 4]]);
+      px(ctx, pal.steel, [[100, 63, 12, 1]]);
+      px(ctx, mix(pal.plum, pal.ink, 0.4), [[101, 54, 10, 10]]);
+      px(ctx, pal.plum, [[102, 55, 8, 8]]);
+      px(ctx, mix(pal.orchid, pal.plum, 0.5), [[103, 56, 3, 3], [107, 59, 2, 2]]);
+      px(ctx, pal.cyan, [[104, 57, 1], [108, 60, 1], [106, 61, 1]]);
+      px(ctx, pal.white, [[102, 55, 1]]);
+    },
+    'lamp-lava': function (ctx, pal, glow) {
+      px(ctx, pal.steel, [[70, 0, 2, 5]]);
+      px(ctx, pal.slate, [[65, 5, 12, 2]]);
+      px(ctx, mix(pal.rust, pal.ink, 0.3), [[66, 7, 10, 10]]);
+      px(ctx, pal.rust, [[67, 8, 8, 8]]);
+      px(ctx, pal.clay, [[68, 9, 3, 3], [72, 12, 2, 3]]);
+      px(ctx, pal.lemon, [[69, 10, 1], [73, 13, 1]]);
+      px(ctx, pal.mist, [[66, 7, 1, 10]]);
+      if (glow) pour(ctx, pal.clay, 71, 17, 13, 44, 0.11);
+    },
+    stool: function (ctx, pal) {
+      px(ctx, mix(pal.umber, pal.ink, 0.2), [[24, 70, 14, 2]]);
+      px(ctx, pal.umber, [[24, 68, 14, 2]]);
+      px(ctx, pal.tan, [[25, 68, 12, 1]]);
+      px(ctx, pal.clay, [[26, 70, 2, 7], [34, 70, 2, 7], [30, 70, 2, 7]]);
+      px(ctx, pal.tan, [[26, 74, 10, 1]]);
     },
   };
 
@@ -431,7 +474,34 @@
     el['shop-open'].setAttribute('aria-expanded', 'false');
   }
 
+  /* ------------------------------------------------------------ the stall
+
+   What is out on the stall today. It is worked out from the date and the purse, so a
+   thing bought drops off it, and the lamps set puts one more thing on.
+  */
+  function today() {
+    const daily = ns.daily;
+    const date = new Date();
+    return daily && typeof daily.dateKey === 'function'
+      ? daily.dateKey(date)
+      : date.getFullYear() + '-' +
+        String(date.getMonth() + 1).padStart(2, '0') + '-' +
+        String(date.getDate()).padStart(2, '0');
+  }
+
+  function refreshStall() {
+    stall = coins.stallFor(today(), purse);
+    return stall;
+  }
+
+  function prettyToday() {
+    const daily = ns.daily;
+    const key = stall ? stall.key : today();
+    return daily && typeof daily.prettyDate === 'function' ? daily.prettyDate(key) : key;
+  }
+
   const TABS = Object.freeze([
+    { id: 'today', name: 'Today' },
     { id: 'lab', name: 'The lab' },
     { id: 'hat', name: 'Hats' },
     { id: 'part', name: 'Parts' },
@@ -457,23 +527,109 @@
 
     const list = el['shop-list'];
     list.textContent = '';
+    if (!stall || stall.key !== today()) refreshStall();
+
+    if (shopTab === 'today') {
+      renderStall(list);
+      return;
+    }
     const kinds = shopTab === 'lab' ? ['decoration'] : [shopTab];
     for (const kind of kinds) {
-      for (const item of coins.itemsOfKind(kind)) list.appendChild(shopRow(item));
+      for (const item of coins.itemsOfKind(kind)) {
+        /* Limited pieces live on the stall, and are not ordinary stock. */
+        if (item.limited && !coins.owns(purse, item.id)) continue;
+        list.appendChild(shopRow(item));
+      }
     }
     if (shopTab === 'hat') list.appendChild(hatRow());
+    if (shopTab === 'lab') renderSets(list);
   }
 
-  function shopRow(item) {
+  /* Today's stall: a few things at a quarter off, and whatever limited piece is in. */
+  function renderStall(list) {
+    const head = document.createElement('li');
+    head.className = 'shop-note';
+    head.textContent = 'The stall, ' + prettyToday() + '. A quarter off what is out, ' +
+      'and it all changes at midnight.';
+    list.appendChild(head);
+
+    if (stall.rare) {
+      list.appendChild(shopRow(stall.rare.item, { rare: true }));
+    }
+    for (const deal of stall.deals) list.appendChild(shopRow(deal.item, { deal: true }));
+    if (!stall.deals.length && !stall.rare) {
+      const empty = document.createElement('li');
+      empty.className = 'shop-note';
+      empty.textContent = 'Nothing out today that you do not already own. ' +
+        'Come back tomorrow; something always turns up.';
+      list.appendChild(empty);
+    }
+
+    const foot = document.createElement('li');
+    foot.className = 'shop-note';
+    const nights = coins.setProgress(purse, 'nightshift');
+    foot.textContent = nights && nights.complete
+      ? 'The lamps are on, so the stall stays open a little longer: one extra thing out.'
+      : 'Finish the lamps set and the stall puts one more thing out each day.';
+    list.appendChild(foot);
+  }
+
+  /* The sets, and what finishing one is worth. */
+  function renderSets(list) {
+    const head = document.createElement('li');
+    head.className = 'shop-note';
+    head.textContent = 'Sets. Finish one and it is worth something beyond the look of it.';
+    list.appendChild(head);
+    for (const row of coins.setsFor(purse)) {
+      const li = document.createElement('li');
+      li.className = 'shop-row shop-set' + (row.complete ? ' is-owned' : '');
+      const main = document.createElement('div');
+      const name = document.createElement('p');
+      name.className = 'shop-name';
+      name.textContent = row.set.name + ', ' + row.held + ' of ' + row.total;
+      const note = document.createElement('p');
+      note.className = 'shop-desc';
+      note.textContent = row.set.note;
+      main.append(name, note);
+      if (!row.complete) {
+        const missing = document.createElement('p');
+        missing.className = 'shop-where';
+        missing.textContent = 'Still wanted: ' + row.missing.map(function (id) {
+          const spec = coins.item(id);
+          return spec ? spec.name : id;
+        }).join(', ') + '.';
+        main.appendChild(missing);
+      }
+      const side = document.createElement('div');
+      side.className = 'shop-side';
+      const mark = document.createElement('p');
+      mark.className = row.complete ? 'shop-price' : 'shop-short';
+      mark.textContent = row.complete ? 'Complete' : row.missing.length + ' to go';
+      side.appendChild(mark);
+      li.append(main, side);
+      list.appendChild(li);
+    }
+  }
+
+  function shopRow(item, options) {
+    const marks = options || {};
     const li = document.createElement('li');
     li.className = 'shop-row';
     const owned = coins.owns(purse, item.id);
     if (owned) li.classList.add('is-owned');
+    if (marks.rare) li.classList.add('is-rare');
+    else if (marks.deal) li.classList.add('is-deal');
 
     const main = document.createElement('div');
     const name = document.createElement('p');
     name.className = 'shop-name';
     name.textContent = item.name;
+    if (marks.rare || marks.deal) {
+      const flag = document.createElement('span');
+      flag.className = 'shop-flag';
+      flag.textContent = marks.rare ? 'In today only' : 'A quarter off';
+      name.appendChild(flag);
+    }
     const desc = document.createElement('p');
     desc.className = 'shop-desc';
     desc.textContent = item.desc;
@@ -497,17 +653,31 @@
 
     const side = document.createElement('div');
     side.className = 'shop-side';
+    const paying = coins.priceFor(purse, item, stall);
     const price = document.createElement('p');
     price.className = 'shop-price';
-    price.textContent = owned ? 'Yours' : coins.pretty(item.price);
+    price.textContent = owned ? 'Yours' : coins.pretty(paying);
     side.appendChild(price);
+    if (!owned && paying < item.price) {
+      const was = document.createElement('p');
+      was.className = 'shop-was';
+      was.textContent = 'was ' + coins.pretty(item.price);
+      side.appendChild(was);
+    }
 
-    if (!owned) {
+    /* A limited piece off the stall is not for sale at all, and says so plainly. */
+    const held = !owned && coins.isLimited(item.id) && !coins.onSale(item.id, stall);
+    if (!owned && held) {
+      const shut = document.createElement('p');
+      shut.className = 'shop-short';
+      shut.textContent = 'Not out today.';
+      side.appendChild(shut);
+    } else if (!owned) {
       const buy = document.createElement('button');
       buy.type = 'button';
       buy.className = 'btn';
       buy.textContent = 'Buy';
-      buy.disabled = !coins.canAfford(purse, item.id);
+      buy.disabled = !coins.canAfford(purse, item.id, stall);
       buy.addEventListener('click', function () { buyItem(item.id); });
       side.appendChild(buy);
       if (buy.disabled) {
@@ -570,14 +740,17 @@
   }
 
   function buyItem(id) {
-    const done = coins.buy(purse, id);
+    const done = coins.buy(purse, id, stall);
     if (!done.ok) {
-      say(done.reason === 'poor' ? 'Not enough coins yet.' : 'You have that already.');
+      say(done.reason === 'poor' ? 'Not enough coins yet.'
+        : done.reason === 'not-today' ? 'That one is only out when it is on the stall.'
+        : 'You have that already.');
       renderShop();
       return;
     }
     purse = done.record;
     save();
+    refreshStall();
     const item = done.item;
     if (item.kind === 'part' && typeof app.refreshUnlocked === 'function') app.refreshUnlocked();
     if (item.kind === 'hat') {
@@ -590,7 +763,12 @@
     renderAssistant();
     announce(-done.paid, 'bought:' + item.id);
     if (audio) audio.play('success');
-    say(item.name + ' bought.');
+    let said = item.name + ' bought.';
+    if (done.saved > 0) said += ' Saved ' + coins.pretty(done.saved) + ' on the stall.';
+    if (done.finished && done.finished.length) {
+      said += ' ' + done.finished[0].name + ' is complete: ' + done.finished[0].note;
+    }
+    say(said);
     if (ns.app && typeof ns.app.note === 'function') app.note('coins-spent', purse.spent);
   }
 
@@ -616,13 +794,20 @@
     }
   }
 
+  /* How much the last payout was lifted by a finished set, for the run message. */
+  let lastLift = 0;
+
   /*
    * Pay out. Other modules call this through Splice.wallet.earn, and it is also what
    * the run hook uses, so there is one way in and one event out.
    */
   function earn(amount, reason) {
-    const n = Math.max(0, Math.floor(amount) || 0);
-    if (!n) return 0;
+    const asked = Math.max(0, Math.floor(amount) || 0);
+    if (!asked) return 0;
+    /* A finished poster wall is worth a little on every payout. */
+    const lift = coins.bonusFor(purse, 'coins');
+    const n = lift > 0 ? Math.round(asked * (1 + lift)) : asked;
+    lastLift = n - asked;
     purse = coins.earn(purse, n);
     save();
     renderPurse();
@@ -778,6 +963,13 @@
     for (const line of pay) {
       lines.push({ kind: 'good', mark: '◈', text: line.text + ' ' + line.amount + ' coins.' });
     }
+    if (lastLift > 0) {
+      lines.push({
+        kind: 'good',
+        mark: '◈',
+        text: 'The posters earn their keep: ' + lastLift + ' coins more.',
+      });
+    }
     return lines;
   }
 
@@ -818,6 +1010,7 @@
       }
     });
 
+    refreshStall();
     mountLab(el['corner-panel']);
     if (el.assistant) mountAssistant(el.assistant);
     renderPurse();
@@ -849,6 +1042,13 @@
         return true;
       },
       owns: function (id) { return coins.owns(purse, id); },
+      /* What a finished set is worth, by kind: coins, hints, stall, vigour. */
+      bonus: function (kind) { return coins.bonusFor(purse, kind); },
+      /* Today's stall, for anything that wants to show what is out. */
+      stall: function () {
+        if (!stall || stall.key !== today()) refreshStall();
+        return stall;
+      },
       open: openShopDialog,
     };
   }
