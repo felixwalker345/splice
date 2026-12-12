@@ -578,6 +578,9 @@
             ' She pays up: ' + pay + ' XP.',
         });
         befriend('vance', friendWorth('wager'), act.title.toLowerCase());
+        document.dispatchEvent(new CustomEvent('splice:rivalry', {
+          detail: { act: act.id, finale: !!act.finale, won: true },
+        }));
         app.addXp(pay, act.finale ? 'the glow-off' : 'a wager against Dr Vance');
         payCoins(Math.round(pay / 2), act.finale ? 'the glow-off' : 'wager won');
         if (act.finale) {
@@ -588,6 +591,9 @@
         record.rivalry = rivalry.settle(record.rivalry, act, false, level.id);
         save();
         befriend('vance', friendWorth('wager'), act.title.toLowerCase());
+        document.dispatchEvent(new CustomEvent('splice:rivalry', {
+          detail: { act: act.id, finale: !!act.finale, won: false },
+        }));
         lines.push({ kind: 'warning', mark: '♞', text: 'Wager lost. ' + act.lost });
       }
     }

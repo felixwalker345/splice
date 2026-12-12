@@ -1267,6 +1267,11 @@ ul { margin: 0; padding: 0; list-style: none; }
 .badge-frame.is-earned .badge-mark { color: var(--gold); text-shadow: 2px 2px 0 var(--rust); }
 .badge-name { font-size: 13px; }
 .badge-note { min-height: 2.4em; color: var(--sand); }
+/* The storyline's scene box. */
+.arc-scene { max-width: 640px; color: var(--paper); }
+.arc-who { color: var(--tan); margin: 0 0 8px; letter-spacing: 0.04em; }
+.arc-line { margin: 0 0 10px; line-height: 1.5; }
+.arc-so-far { border-top: 1px solid var(--steel); margin-top: 12px; padding-top: 8px; }
 .ach-count { color: var(--muted); font-size: 17px; font-weight: normal; }
 
 /* ------------------------------------------------------------ challenges */
