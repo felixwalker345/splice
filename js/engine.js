@@ -525,8 +525,8 @@
     }
     const levels = blockerLevels(proteins);
 
-    const unitActivity = plan.units.map(function (unit) {
-      return c.pmax * activity(unit.promoter, chem, levels);
+    const unitActivity = plan.units.map(function (unit, u) {
+      return c.pmax * plan.unitScale[u] * activity(unit.promoter, chem, levels);
     });
 
     const d = new Array(state.length).fill(0);
@@ -537,7 +537,7 @@
     for (let s = 0; s < pools.length; s++) {
       const pool = pools[s];
       let made = 0;
-      for (const i of pool.genes) made += ktl * genes[i].strength * state[i];
+      for (const i of pool.genes) made += ktl * plan.geneStrength[i] * state[i];
       /* kdp scaling from an event applies to whatever the pool's own loss rate is. */
       d[n + s] = made - pool.loss * (kdp / CONSTANTS.kdp) * state[n + s];
     }
@@ -561,10 +561,26 @@
     });
   }
 
+  /* Per-unit and per-gene factors from mutations; all 1 when there are none. */
+  function applyMutations(plan, mutations) {
+    const m = mutations || {};
+    const f = function (index) {
+      const v = m[index];
+      return typeof v === 'number' && isFinite(v) && v >= 0 ? v : 1;
+    };
+    plan.unitScale = plan.units.map(function (unit) { return f(unit.promoterIndex); });
+    plan.geneStrength = plan.genes.map(function (gene) {
+      return gene.strength * f(gene.rbsIndex) * f(gene.cdsIndex);
+    });
+  }
+
   /*
    * Run the construct. Returns the full time course plus the final value per protein.
-   * Options: { dt, tEnd, chemicals, events }. Starts from an empty cell. events is a
-   * list of timed changes, see conditionsAt; leave it out for a calm run.
+   * Options: { dt, tEnd, chemicals, events, mutations }. Starts from an empty cell.
+   * events is a list of timed changes, see conditionsAt; leave it out for a calm run.
+   * mutations maps a block's position in ids to a factor on what that block does: a
+   * promoter's output, a Start here block's strength, or a gene's protein made. Leave
+   * it out and every block works exactly as written.
    */
   function simulate(ids, options) {
     const opts = options || {};
@@ -576,6 +592,7 @@
     const tree = parse(ids);
     const plan = layout(tree);
     plan.units = tree.units;
+    applyMutations(plan, opts.mutations);
 
     const n = plan.genes.length;
     let state = new Array(n + plan.pools.length).fill(0);
@@ -613,8 +630,8 @@
     /* Promoter output in the last moment of the run, so an event still live counts. */
     const last = conditionsAt(events, tEnd - dt / 2);
     const lastChem = chemicalsWith(chemicals, last.add);
-    const unitActivity = tree.units.map(function (unit) {
-      return last.pmax * activity(unit.promoter, lastChem, levels);
+    const unitActivity = tree.units.map(function (unit, u) {
+      return last.pmax * plan.unitScale[u] * activity(unit.promoter, lastChem, levels);
     });
 
     const finalMrna = plan.genes.map(function (gene, i) {
