@@ -461,6 +461,8 @@ def build(out_dir, props_img, atlas, end):
         done.add(name)
     for name, shut in (('door', False), ('doorshut', True)):
         a = atlas[name]; door(props_img, int(a[0] * 1.5), int(a[1] * 1.5), shut); done.add(name)
+    for name, fn in DECO_V4.items():
+        a = atlas[name]; fn(props_img, int(a[0] * 1.5), int(a[1] * 1.5)); done.add(name)
     for name, fn in (('boxes', boxes), ('bin', labbin), ('radio', radio)):
         a = atlas[name]; fn(props_img, int(a[0] * 1.5), int(a[1] * 1.5)); done.add(name)
     for name, fn, w, h in (('statue', statue, 32, 48), ('gate', gate, 64, 48), ('busstop', busstop, 32, 32), ('stone', stone, 16, 32)):
@@ -2310,3 +2312,267 @@ def door(img, ox, oy, shut):
     c.px(13, 1, BRASS[5]); tiny(c, 15, 3, 'IIII IIII III', BRASS[1]); tiny(c, 17, 5, 'III IIII', BRASS[2])
     c.px(13, 4, IRON[4]); c.px(34, 4, IRON[4])
     selout(c); put(img, c, ox, oy)
+
+# ------------------------------------------------------------------ shop decorations
+
+def _foot(c, x0, x1, y):
+    for x in range(x0, x1):
+        c.px(x, y, CONTACT[0]); c.px(x, y + 1, CONTACT[1] if x0 + 2 < x < x1 - 2 else CONTACT[0])
+
+def side_table(c, top):
+    """A little walnut side table, its top at row `top`, legs to the bottom of a 30-36 tall sprite."""
+    for x in range(2, 22):
+        c.px(x, top, WOOD13[11]); c.px(x, top + 1, WOOD13[8]); c.px(x, top + 2, WOOD13[5]); c.px(x, top + 3, WOOD13[3])
+    for x in range(4, 20): c.px(x, top + 4, WOOD13[2])
+    c.px(11, top + 2, BRASS[4]); c.px(12, top + 2, BRASS[2])   # drawer knob
+    for y in range(top + 4, c.h - 2):
+        for (x, k) in ((3, WOOD13[8]), (4, WOOD13[5]), (19, WOOD13[6]), (20, WOOD13[3])): c.px(x, y, k)
+    _foot(c, 1, 23, c.h - 2)
+
+def frame_poster(c, paint_fn, frame=None):
+    frame = frame or WOOD13
+    for y in range(c.h):
+        for x in range(c.w):
+            if x < 2 or y < 2 or x >= c.w - 2 or y >= c.h - 2:
+                c.px(x, y, frame[9] if (x < 1 or y < 1) else frame[4] if (x >= c.w - 1 or y >= c.h - 1) else frame[6])
+            else: paint_fn(x, y)
+    c.px(c.w // 2, 0, IRON[6])   # the nail
+
+def deco_poster_palette(img, ox, oy):
+    c = Canvas(24, 42)
+    bands = ['ffeb57', 'ffc825', 'ffa214', 'ed7614', 'e07438', 'ea323c', 'c42430', '891e2b']
+    def f(x, y):
+        if y < 6: c.px(x, y, 'f9e6cf'); return
+        i = (y - 6) // 4
+        if i >= len(bands): c.px(x, y, 'f9e6cf'); return
+        c.px(x, y, bands[i] if (y - 6) % 4 else 'f9e6cf')
+    frame_poster(c, f)
+    tiny(c, 5, 3, 'IIII III', '5d2c28'); tiny(c, 5, 39, 'II III', '8a4836')
+    for i in range(8): tiny(c, 17, 7 + i * 4, 'II', '391f21')
+    c.px(20, 36, 'ea323c'); c.px(21, 36, 'f5555d')   # a pin
+    put(img, c, ox, oy)
+
+def deco_poster_cell(img, ox, oy):
+    c = Canvas(24, 42)
+    def f(x, y):
+        d = ((x - 12) / 7.5) ** 2 + ((y - 19) / 13) ** 2
+        if d > 1.0: c.px(x, y, '0c2e44' if (x + y) % 5 else '134c4c')
+        elif d > 0.82: c.px(x, y, '33984b' if x < 12 else '1e6f50')
+        else:
+            n = noise(x, y, 3, 601)
+            c.px(x, y, '1e6f50' if n < 0.5 else '134c4c')
+    frame_poster(c, f, NAVY)
+    for (x, y) in ((10, 16), (11, 16), (10, 17), (11, 17), (12, 17), (11, 18), (9, 17)): c.px(x, y, '5ac54f')   # nucleus
+    c.px(10, 16, 'd3fc7e')
+    for (x, y) in ((8, 24), (15, 12), (14, 27), (9, 11), (16, 21)): c.px(x, y, 'ffeb57'); c.px(x + 1, y, 'ffc825')
+    for x in range(6, 18): c.px(x, 38, '00cdf9')
+    tiny(c, 7, 36, 'III III', '94fdff')
+    put(img, c, ox, oy)
+
+def deco_poster_creature(img, ox, oy):
+    c = Canvas(24, 42)
+    def f(x, y): c.px(x, y, '0069aa' if y < 30 else '00396d') if (x * 7 + y * 3) % 31 else c.px(x, y, '0098dc')
+    frame_poster(c, f, REDPAINT)
+    for (cx, cy) in ((12, 19),):
+        for y in range(13, 26):
+            for x in range(4, 21):
+                d = ((x - cx) / 7.5) ** 2 + ((y - cy) / 5.5) ** 2
+                if d <= 1: c.px(x, y, '5ac54f' if d > 0.7 or y > cy + 1 else '99e65f' if d > 0.25 else 'd3fc7e')
+    for (x, y, k) in ((9, 18, '0e071b'), (14, 18, '0e071b'), (9, 17, 'ffffff'), (14, 17, 'ffffff'), (11, 21, '1e6f50'), (12, 21, '1e6f50'),
+                      (4, 15, 'ffeb57'), (19, 14, 'ffeb57'), (20, 22, '33984b'), (3, 21, '33984b'), (12, 12, '33984b'), (13, 11, '5ac54f')):
+        c.px(x, y, k)
+    for x in range(5, 19): c.px(x, 5, 'ffc825'); c.px(x, 6, 'ed7614')
+    tiny(c, 6, 33, 'IIII II', 'f9e6cf'); tiny(c, 7, 35, 'III I', '94fdff')
+    put(img, c, ox, oy)
+
+def pot(c, x0, x1, top, bottom, ramp):
+    for y in range(top, bottom):
+        inset = (y - top) // 4
+        for x in range(x0 + inset, x1 - inset):
+            k = ramp[8] if x < x0 + inset + 2 else ramp[3] if x > x1 - inset - 3 else ramp[6]
+            c.px(x, y, k)
+    for x in range(x0 - 1, x1 + 1): c.px(x, top, ramp[9]); c.px(x, top + 1, ramp[7]); c.px(x, top + 2, ramp[4])
+
+TERRA = between(['391f21', '5d2c28', '8a4836', 'bf6f4a', 'e69c69'])
+
+def deco_plant_spider(img, ox, oy):
+    c = Canvas(24, 30)
+    _foot(c, 4, 20, 28)
+    pot(c, 5, 19, 17, 28, CREAMP)
+    for x in range(7, 17, 3): c.px(x, 22, '0069aa'); c.px(x + 1, 22, '0098dc')   # a painted band
+    for i in range(14):   # arching striped leaves
+        hh = h32(i, 611)
+        dx = (i - 7) * 1.4
+        for t in range(9):
+            x = int(12 + dx * t / 6 + (hh % 3 - 1)); y = int(16 - t * 1.6 + (t * t) * 0.17 * abs(dx) / 6)
+            c.px(x, y, LEAF13[7] if t < 6 else LEAF13[9]); c.px(x + (1 if dx > 0 else -1), y, 'f9e6cf' if t % 3 == 1 else LEAF13[5])
+    for (x, y) in ((2, 20), (21, 21)):   # babies dangling on runners
+        c.px(x, y, LEAF13[8]); c.px(x + 1, y, LEAF13[6]); c.px(x, y - 1, LEAF13[9])
+    selout(c); put(img, c, ox, oy)
+
+def deco_plant_cactus(img, ox, oy):
+    c = Canvas(24, 30)
+    _foot(c, 4, 20, 28)
+    pot(c, 5, 19, 19, 28, TERRA)
+    def arm(x0, x1, y0, y1):
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                k = LEAF13[9] if x == x0 else LEAF13[4] if x == x1 - 1 else LEAF13[7] if (x - x0) % 2 else LEAF13[6]
+                c.px(x, y, k)
+    arm(10, 15, 3, 19); arm(5, 8, 8, 14); arm(16, 19, 6, 12)
+    for y in (13, 14): c.px(8, y, LEAF13[6]); c.px(9, y, LEAF13[6])
+    for y in (11, 12): c.px(15, y, LEAF13[6])
+    for (x, y) in ((11, 6), (13, 9), (11, 12), (13, 15), (6, 10), (17, 8)): c.px(x, y, 'f9e6cf')   # spines
+    for (x, y, k) in ((12, 1, 'f389f5'), (11, 2, 'f389f5'), (13, 2, 'ca52c9'), (12, 2, 'ffeb57')): c.px(x, y, k)   # a flower
+    for x in range(7, 17): c.px(x, 19, '8a4836'); c.px(x, 20, '5d2c28')
+    selout(c); put(img, c, ox, oy)
+
+def deco_mug(img, ox, oy):
+    c = Canvas(24, 30)
+    side_table(c, 17)
+    for y in range(8, 17):
+        for x in range(7, 15): c.px(x, y, 'ea323c' if x > 8 else 'f5555d')
+        c.px(14, y, 'c42430')
+    for x in range(7, 15): c.px(x, 8, 'f68187')
+    for x in range(8, 14): c.px(x, 9, '5d2c28')
+    for (x, y) in ((15, 10), (16, 10), (17, 11), (17, 12), (17, 13), (16, 14), (15, 14)): c.px(x, y, 'c42430')
+    tiny(c, 9, 12, 'III', 'ffffff')   # a slogan
+    for (x, y) in ((10, 6), (11, 5), (10, 4), (11, 3), (12, 2), (11, 1)): c.px(x, y, 'c7cfdd')   # steam
+    for (x, y, k) in ((17, 16, '8a4836'), (18, 16, 'bf6f4a'), (19, 16, '8a4836'), (18, 15, 'e69c69')): c.px(x, y, k)   # a biscuit
+    selout(c); put(img, c, ox, oy)
+
+def deco_lamp_desk(img, ox, oy):
+    c = Canvas(24, 36)
+    side_table(c, 23)
+    for x in range(8, 17): c.px(x, 22, BRASS[2]); c.px(x, 21, BRASS[4])   # base
+    for (x, y) in ((12, 20), (12, 19), (11, 18), (11, 17), (10, 16), (10, 15), (11, 14), (12, 13), (13, 12), (14, 11)): c.px(x, y, BRASS[3]); c.px(x + 1, y, BRASS[1])
+    c.px(11, 16, BRASS[5])
+    for y in range(3, 11):   # a green banker's shade
+        for x in range(10 - (y - 3) // 2 + 4, 20 + (y - 3) // 3):
+            c.px(x, y, '33984b' if y < 6 else '1e6f50' if y < 9 else '134c4c')
+    for x in range(12, 21): c.px(x, 10, 'ffeb57'); c.px(x, 11, 'ffc825')
+    c.px(15, 3, BRASS[5]); c.px(16, 4, '5ac54f')
+    selout(c); put(img, c, ox, oy)
+
+def deco_lamp_lava(img, ox, oy):
+    c = Canvas(18, 36)
+    for x in range(1, 17): c.px(x, 34, CONTACT[0]); c.px(x, 35, CONTACT[1])
+    for y in range(26, 34):   # the cone base
+        half = 3 + (y - 26) // 2
+        for x in range(9 - half, 9 + half): c.px(x, y, NAVY[6] if x < 9 - half + 2 else NAVY[3] if x > 9 + half - 3 else NAVY[4])
+    for y in range(5, 26):    # the glass: wax blobs rising through red
+        half = 3 + min(y - 5, 25 - y) // 5
+        for x in range(9 - half, 9 + half):
+            k = 'ea323c' if x > 9 - half else 'f5555d'
+            c.px(x, y, k)
+    for (cx, cy, r) in ((8, 10, 2), (10, 18, 2.5), (8, 23, 2)):
+        for y in range(int(cy - r), int(cy + r) + 1):
+            for x in range(int(cx - r), int(cx + r) + 1):
+                if (x - cx) ** 2 + (y - cy) ** 2 <= r * r: c.px(x, y, 'ffa214' if (x - cx) + (y - cy) > 0 else 'ffeb57')
+    for y in range(1, 5):
+        for x in range(7, 11): c.px(x, y, NAVY[5] if x < 9 else NAVY[3])
+    for y in range(7, 22, 2): c.px(7, y, 'fdd2ed')
+    selout(c); put(img, c, ox, oy)
+
+def deco_meteorite(img, ox, oy):
+    c = Canvas(24, 36)
+    _foot(c, 2, 22, 34)
+    for y in range(14, 34):   # a marble plinth
+        for x in range(4, 20):
+            k = 'ffffff' if x < 6 else 'c7cfdd' if x > 17 else 'f9e6cf' if noise(x, y, 3, 621) > 0.3 else 'c7cfdd'
+            c.px(x, y, k)
+    for x in range(3, 21): c.px(x, 14, 'ffffff'); c.px(x, 15, '92a1b9'); c.px(x, 32, '92a1b9')
+    for x in range(8, 16):
+        for y in range(22, 26): c.px(x, y, BRASS[4] if 8 < x < 15 and 22 < y < 25 else BRASS[1])
+    tiny(c, 9, 23, 'II II', BRASS[1])
+    for y in range(2, 14):   # the stone, pitted, with glinting crystals
+        for x in range(4, 20):
+            d = ((x - 12) / 7.5) ** 2 + ((y - 8.5) / 5.8) ** 2
+            if d > 1 + (noise(x, y, 2, 622) - 0.5) * 0.4: continue
+            lit = -(x - 12) / 8 - (y - 8) / 6 + (noise(x, y, 3, 623) - 0.5) * 0.6
+            c.px(x, y, IRON[7] if lit > 0.5 else IRON[5] if lit > -0.1 else IRON[3] if lit > -0.6 else IRON[1])
+    for (x, y, k) in ((9, 6, '00cdf9'), (10, 6, '94fdff'), (14, 9, '00cdf9'), (13, 4, 'ffffff'), (11, 11, '0098dc'), (16, 7, '94fdff')): c.px(x, y, k)
+    selout(c); put(img, c, ox, oy)
+
+def deco_trophy_wall(img, ox, oy):
+    c = Canvas(48, 48)
+    for y in range(48):
+        for x in range(48):
+            if x < 3 or y < 3 or x > 44 or y > 44:
+                c.px(x, y, WOOD13[10] if (x < 1 or y < 1) else WOOD13[3] if (x > 46 or y > 46) else WOOD13[6])
+            else: c.px(x, y, '134c4c' if (x + y * 2) % 13 else '1e6f50')
+    for y in (22, 23, 42, 43):
+        for x in range(3, 45): c.px(x, y, WOOD13[9] if y in (22, 42) else WOOD13[4])
+    def cup(x, y, ramp):
+        for (dx, dy) in [(i, 0) for i in range(8)] + [(i, 1) for i in range(1, 7)] + [(i, 2) for i in range(1, 7)] + [(i, 3) for i in range(2, 6)] + [(3, 4), (4, 4), (3, 5), (4, 5)] + [(i, 6) for i in range(2, 6)] + [(i, 7) for i in range(1, 7)]:
+            c.px(x + dx, y + dy, ramp[2] if dx < 2 else ramp[0] if dx > 5 else ramp[1])
+        c.px(x - 1, y + 1, ramp[0]); c.px(x + 8, y + 1, ramp[0]); c.px(x + 1, y + 1, 'ffffff')
+    cup(6, 12, ('ed7614', 'ffc825', 'ffeb57')); cup(20, 11, ('657392', 'c7cfdd', 'ffffff')); cup(34, 12, ('5d2c28', 'bf6f4a', 'e69c69'))
+    for (x, ramp) in ((9, ('0069aa', '0098dc', '94fdff')), (23, ('1e6f50', '5ac54f', 'd3fc7e')), (37, ('6b3e75', 'ca52c9', 'f389f5'))):
+        for y in range(34, 42): c.px(x + 1, y, ramp[0])           # ribbons and medals
+        for (dx, dy) in ((-1, 0), (0, 0), (1, 0), (2, 0), (3, 0), (-1, 1), (0, 1), (3, 1), (-1, 2), (0, 2), (1, 2), (2, 2), (3, 2), (0, 3), (1, 3), (2, 3)):
+            c.px(x + dx, 29 + dy, ramp[1] if dx < 2 else ramp[0])
+        c.px(x, 29, ramp[2]); c.px(x + 1, 33, ramp[1])
+        for y in (26, 27, 28): c.px(x + 1, y, ramp[0])
+    for y in range(4, 44): c.px(4, y, 'c7cfdd' if y % 9 else 'ffffff')   # glass glint
+    c.px(24, 0, IRON[6])
+    put(img, c, ox, oy)
+
+def deco_lamp_neon(img, ox, oy):
+    c = Canvas(48, 18)
+    for y in range(18):
+        for x in range(48):
+            c.px(x, y, IRON[3] if 0 < x < 47 and 0 < y < 17 else IRON[1])
+    for y in range(2, 16):
+        for x in range(2, 46): c.px(x, y, '1a1932')
+    pts = [(4 + i, int(9 - 4 * math.sin(i / 3.1))) for i in range(40)]
+    for (x, y) in pts:
+        c.px(x, y + 1, '6b3e75'); c.px(x, y - 1, '6b3e75'); c.px(x, y, 'f389f5')
+    for (x, y) in pts[::7]: c.px(x, y, 'fdd2ed')
+    for (x, y) in ((3, 3), (44, 3), (3, 14), (44, 14)): c.px(x, y, IRON[6])   # screws
+    for x in range(20, 28): c.px(x, 17, IRON[2])
+    put(img, c, ox, oy)
+
+def deco_photo_ode(img, ox, oy):
+    c = Canvas(24, 30)
+    for y in range(30):
+        for x in range(24):
+            if x < 2 or y < 2 or x > 21 or y > 27: c.px(x, y, BRASS[4] if (x < 1 or y < 1) else BRASS[1] if (x > 22 or y > 28) else BRASS[3])
+            elif x < 4 or y < 4 or x > 19 or y > 21: c.px(x, y, 'f9e6cf')
+            else: c.px(x, y, '94fdff' if y < 10 else '33984b' if y > 17 else '5ac54f' if (x + y) % 3 else '99e65f')
+    for y in range(8, 22):     # Ode in his coat, holding up a flask, by the lab door
+        for x in range(8, 16):
+            d = ((x - 11.5) / 3.2) ** 2 + ((y - 10) / 3) ** 2
+            if d <= 1: c.px(x, y, 'e69c69' if x < 12 else 'bf6f4a')
+            elif y >= 13: c.px(x, y, 'ffffff' if x < 12 else 'c7cfdd')
+    for (x, y, k) in ((9, 7, 'c7cfdd'), (10, 7, 'ffffff'), (11, 6, 'ffffff'), (12, 6, 'c7cfdd'), (13, 7, 'c7cfdd'), (14, 8, '92a1b9'),
+                      (10, 10, '1c121c'), (13, 10, '1c121c'), (11, 12, '8a4836'), (12, 12, '8a4836'), (16, 12, '5ac54f'), (17, 11, '5ac54f'), (16, 11, 'd3fc7e'),
+                      (11, 15, '0069aa'), (12, 15, '0098dc')):
+        c.px(x, y, k)
+    tiny(c, 5, 24, 'II III II', '8a4836')   # a signature on the mount
+    c.px(12, 0, IRON[6])
+    put(img, c, ox, oy)
+
+def deco_rug(img, ox, oy):
+    c = Canvas(72, 48)
+    for y in range(2, 46):
+        for x in range(4, 68):
+            ex, ey = min(x - 4, 67 - x), min(y - 2, 45 - y)
+            e = min(ex, ey)
+            if e < 2: k = '1c121c' if e == 0 else '0c2e44'
+            elif e < 5: k = 'ffc825' if (x + y) % 4 else 'ed7614'
+            elif e < 7: k = '00396d'
+            else:
+                dx, dy = abs(x - 36) / 28, abs(y - 24) / 15
+                m = dx + dy
+                k = 'ea323c' if m < 0.35 else 'ffc825' if m < 0.45 else '0069aa' if m < 0.85 else '00396d'
+                if 0.6 < m < 0.66: k = 'f9e6cf'
+            if noise(x, y, 3, 641) > 0.86: k = shade(rgb(snap(k)), 0.85)
+            c.px(x, y, k)
+    for y in range(2, 46, 2): c.px(2, y, 'f9e6cf'); c.px(3, y, 'e69c69'); c.px(68, y, 'f9e6cf'); c.px(69, y, 'e69c69')   # fringe
+    put(img, c, ox, oy)
+
+DECO_V4 = {'deco-poster-palette': deco_poster_palette, 'deco-poster-cell': deco_poster_cell, 'deco-poster-creature': deco_poster_creature,
+           'deco-plant-spider': deco_plant_spider, 'deco-plant-cactus': deco_plant_cactus, 'deco-mug': deco_mug, 'deco-lamp-desk': deco_lamp_desk,
+           'deco-lamp-lava': deco_lamp_lava, 'deco-meteorite': deco_meteorite, 'deco-trophy-wall': deco_trophy_wall, 'deco-lamp-neon': deco_lamp_neon,
+           'deco-photo-ode': deco_photo_ode, 'deco-rug': deco_rug}
