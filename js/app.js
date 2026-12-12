@@ -505,6 +505,16 @@
     return rooms.perksFor(state.xp);
   }
 
+  /* One badge gets its reason; several fold into one line so a run report stays short. */
+  function badgeLines(badges) {
+    if (!badges || !badges.length) return [];
+    if (badges.length === 1) {
+      return [{ kind: 'good', mark: '\u2605', text: 'Achievement, ' + badges[0].name + '. ' + badges[0].desc }];
+    }
+    const names = badges.map(function (got) { return got.name; }).join(', ');
+    return [{ kind: 'good', mark: '\u2605', text: badges.length + ' achievements: ' + names + '.' }];
+  }
+
   /* Experience an add-on pays out, with a line for the run's messages if one is showing. */
   function addXp(n, why) {
     const amount = Math.floor(Number(n));
@@ -3061,9 +3071,7 @@
     save();
     renderAchievements();
     renderProgress();
-    const lines = earned.map(function (got) {
-      return { kind: 'good', mark: '\u2605', text: 'Achievement, ' + got.name + '. ' + got.desc };
-    });
+    const lines = badgeLines(earned);
     if (gained) lines.push({ kind: 'good', mark: '+', text: gained + ' XP.' });
     if (scoring) {
       for (const line of lines) pendingNotes.push(line);
@@ -3383,9 +3391,7 @@
     if (outcome.nudge) {
       extra.push({ kind: 'warning', mark: '→', text: outcome.nudge });
     }
-    for (const got of outcome.badges) {
-      extra.push({ kind: 'good', mark: '★', text: 'Achievement, ' + got.name + '. ' + got.desc });
-    }
+    for (const line of badgeLines(outcome.badges)) extra.push(line);
     if (outcome.gained) {
       extra.push({ kind: 'good', mark: '+', text: outcome.gained + ' XP.' });
     }
@@ -4461,8 +4467,10 @@
 
   function renderMap() {
     renderRankPanel();
-    el['opening'].textContent = story.OPENING.lines.join(' ');
     const total = lessons.totalStars(state.stars);
+    /* The first-week opening only while it is still true; after that the stars say it. */
+    el['opening'].textContent = story.OPENING.lines.join(' ');
+    el['opening'].hidden = total > 0;
     const most = lessons.LESSONS.length * lessons.STARS_PER_LESSON;
     el['map-total'].textContent = total + ' of ' + most + ' stars.';
 
@@ -4483,7 +4491,18 @@
     tabs.className = 'chapter-tabs';
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', 'Chapters');
-    for (const chapter of shownChapters) {
+    for (const chapter of lessons.CHAPTERS) {
+      /* A hidden chapter keeps its place, so the numbers run on without a gap. */
+      if (!chapterShown(chapter)) {
+        const shut = document.createElement('button');
+        shut.type = 'button';
+        shut.className = 'chapter-tab is-locked is-hidden-chapter';
+        shut.disabled = true;
+        shut.textContent = 'Chapter ' + chapter.id + ' \u00b7 ?';
+        shut.title = 'Not on any list. Not yet.';
+        tabs.appendChild(shut);
+        continue;
+      }
       const open = lessons.chapterOpen(chapter, state.stars);
       const tab = document.createElement('button');
       tab.type = 'button';

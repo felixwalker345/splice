@@ -41,3 +41,20 @@ test('a press on something closed says when it opens', () => {
   const clock = onboarding.GATES.find((g) => g.id === 'chal-open');
   assert.match(onboarding.notYet(clock), /once chapter one is done/);
 });
+
+test('isOpen reads a gate by its button id, and anything without a gate is open', () => {
+  assert.equal(onboarding.isOpen('board-open', { 1: 3 }), false);
+  assert.equal(onboarding.isOpen('board-open', { 1: 1, 2: 1, 3: 1, 4: 1 }), true);
+  assert.equal(onboarding.isOpen('not-a-gate', {}), true);
+});
+
+test('contracts wait for the board to open, so level one pays for no unseen job', () => {
+  const labUi = readFileSync(new URL('../js/lab-ui.js', import.meta.url), 'utf8');
+  assert.match(labUi, /isOpen\('board-open'/);
+  assert.match(labUi, /scored\(level\) && boardOpen\(\)/);
+});
+
+test('in the walk-around room, the pop-ups inside .app can rise above the room', () => {
+  const world = readFileSync(new URL('../css/world.css', import.meta.url), 'utf8');
+  assert.match(world, /html\.in-room \.app \{ z-index: auto; \}/);
+});
