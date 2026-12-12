@@ -70,14 +70,16 @@
       'note on the flask says, in capitals, that it does not work.',
     6: 'The microscope room says your marker is blinding them and they cannot look at ' +
       'it all afternoon. They want it dim, but not so dim that it reads as off.',
-    7: 'Imaging again, and fussier: one bright channel to find the cells with, one faint ' +
-      'one to tell them apart, in the same cell at the same time.',
+    7: 'A field group wants a marker for two jobs at once: a cold store that must not ' +
+      'warm up, and a bench lamp left on overnight. One cell, and no instructions on ' +
+      'how to do it. The stores clerk has told them what a plasmid costs.',
     8: 'A teaching bench keeps running out of one chemical or the other. They want a ' +
       'reporter that lights up for either, so a missing bottle stops nothing.',
     9: 'Two questions of one cell. Green should mean the first chemical arrived, red ' +
       'the second, and neither should answer for the other.',
-    10: 'The last request is the fussiest. They want the glow sitting just over the ON ' +
-      'line and staying there, which means the dial is the dose rather than the parts.',
+    10: 'The last request comes back from a trial that failed. Their flask read on at ' +
+      'the bench and off in the plate reader, and the complaint is that half the cells ' +
+      'never came on at all. They would like a dose that works for the whole flask.',
     11: 'A visiting group wants a marker that keeps up with what the cell is doing, not ' +
       'one that is still catching up an hour later. Dim is fine. Late is not.',
     12: 'The safety office wants the opposite of everything you have built so far: a ' +
@@ -222,6 +224,22 @@
       lab: 'repressor',
     }),
     Object.freeze({
+      id: 'noise',
+      title: 'No two cells are the same',
+      line:
+        'A flask is not one cell repeated: the same construct lands on a spread of ' +
+        'levels, so a design has to work with a margin rather than exactly on the line.',
+      lab: 'noise',
+    }),
+    Object.freeze({
+      id: 'budget',
+      title: 'What you are allowed to spend',
+      line:
+        'Some briefs set a budget as well as a target: the same job done in fewer ' +
+        'blocks is the better circuit, and past the budget it does not count at all.',
+      lab: 'burden',
+    }),
+    Object.freeze({
       id: 'band',
       title: 'Targets that are a range',
       line:
@@ -235,14 +253,6 @@
       line:
         'How much protein you get is the promoter strength times the Start here block ' +
         'strength, so the same brightness can be reached from either direction.',
-      lab: 'rbs',
-    }),
-    Object.freeze({
-      id: 'levels',
-      title: 'Two genes, two brightnesses',
-      line:
-        'Genes read from one promoter can still differ, because each has its own Start ' +
-        'here block in front of it.',
       lab: 'rbs',
     }),
     Object.freeze({
@@ -383,10 +393,10 @@
     4: Object.freeze(['activator', 'scent']),
     5: Object.freeze(['feedback', 'debugging']),
     6: Object.freeze(['band', 'tuning']),
-    7: Object.freeze(['levels']),
+    7: Object.freeze(['budget']),
     8: Object.freeze(['two-inputs']),
     9: Object.freeze(['routing']),
-    10: Object.freeze(['dose']),
+    10: Object.freeze(['dose', 'noise']),
     11: Object.freeze(['spoiling']),
     12: Object.freeze(['inverting']),
     13: Object.freeze(['latching']),

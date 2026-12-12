@@ -2882,6 +2882,14 @@
       if (extraOptions && Array.isArray(extraOptions.events)) options.events = extraOptions.events;
       if (extraOptions && extraOptions.mutations) options.mutations = extraOptions.mutations;
       result = engine.simulate(state.construct, options);
+      /*
+       * A level that is scored on a flask rather than on one cell runs the same
+       * construct in several, each with its own small wobble. The first of them is
+       * the steady cell, which is the one drawn on the page.
+       */
+      if (LESSON.spread) {
+        result.spread = engine.spread(state.construct, options, LESSON.spread);
+      }
       state.runs.push({
         construct: state.construct.slice(),
         chemicals: Object.assign({}, state.chemicals),
@@ -2941,6 +2949,22 @@
           CONSTANTS.tEnd + ' minutes, which reads as ' +
           (says === 'on' ? 'on' : says === 'off' ? 'off' : 'neither on nor off') +
           '. On is above ' + CONSTANTS.onAbove + ' AU, off is below ' + CONSTANTS.offBelow + ' AU.',
+      });
+    }
+    /* The rest of the flask, on a level that is scored across cells rather than one. */
+    if (result && result.spread && scene.reporter) {
+      const name = scene.reporter.name;
+      const levels = result.spread.cells
+        .map(function (cell) { return Math.round(cell.final[name] || 0); })
+        .sort(function (a, b) { return a - b; });
+      const on = engine.howMany(result.spread, function (f) {
+        return (f[name] || 0) > CONSTANTS.onAbove;
+      });
+      extra.push({
+        kind: on.in === on.of ? 'good' : 'warning',
+        mark: '~',
+        text: 'The other cells are not the same: ' + levels.join(', ') + ' AU across ' +
+          on.of + ' of them, ' + on.in + ' of which read as on.',
       });
     }
     /*

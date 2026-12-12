@@ -270,6 +270,32 @@
   });
 
   page({
+    id: 'noise', section: 'cell', plain: 'No two cells are the same',
+    lab: 'Cell-to-cell variation', unlockedIn: 10,
+    summary: 'One construct lands on a spread of levels, so a design needs a margin.',
+    body: [
+      'Put one plasmid into one flask and you have billions of cells reading it, and ' +
+      'they do not agree. They carry different numbers of copies of it. Their ' +
+      'polymerases and ribosomes are shared out unevenly as they grow and divide. The ' +
+      'same construct therefore lands on a spread of levels, usually a wide one, and ' +
+      'the famous measurements of this are what started people calling gene expression ' +
+      'noisy in the first place.',
+      'That is why a circuit is judged on a population rather than on a cell. A design ' +
+      'that sits exactly on a threshold has half the flask on the wrong side of it. A ' +
+      'design with a margin, or one built to tolerate the spread, is the one that works ' +
+      'outside the demonstration.',
+    ],
+    inSplice: [
+      'A level scored on a flask runs your construct in several cells at once, each with ' +
+      'its own small wobble on what every block does. The cell drawn on the page is the ' +
+      'steady one, with no wobble at all; the line under the run says where the rest of ' +
+      'them landed. The wobble is fixed for a level, so the same answer always scores ' +
+      'the same way.',
+    ],
+    related: ['burden', 'dose', 'strength'],
+  });
+
+  page({
     id: 'sensing', section: 'control', plain: 'Reading the world', lab: 'Environmental sensing',
     unlockedIn: 3,
     summary: 'Promoters that answer where the cell is, with nothing poured in at all.',
