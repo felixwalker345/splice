@@ -21,7 +21,7 @@ def main():
     t.paste(up(tiles.build()), (0, 0))
     v3.tiles(t)
     v3r.tiles(t)
-    import v4; v4.floor_tiles(t)
+    import v4; v4.floor_tiles(t); v4.indoor_tiles(t, v3r.ROW0, len(v3r.THEME_ROWS) - 1)
     t.save(os.path.join(OUT, 'tiles.png'))
 
     img, atlas = props.build()

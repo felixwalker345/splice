@@ -459,6 +459,8 @@ def build(out_dir, props_img, atlas, end):
                         ('culturetank3', between(['3b1443', '6b3e75', '905ea9', 'a884f3', 'eaaded']))):
         a = atlas[name]; culturetank(props_img, int(a[0] * 1.5), int(a[1] * 1.5), paint)
         done.add(name)
+    for name, shut in (('door', False), ('doorshut', True)):
+        a = atlas[name]; door(props_img, int(a[0] * 1.5), int(a[1] * 1.5), shut); done.add(name)
     for name, fn in (('boxes', boxes), ('bin', labbin), ('radio', radio)):
         a = atlas[name]; fn(props_img, int(a[0] * 1.5), int(a[1] * 1.5)); done.add(name)
     for name, fn, w, h in (('statue', statue, 32, 48), ('gate', gate, 64, 48), ('busstop', busstop, 32, 32), ('stone', stone, 16, 32)):
@@ -2224,4 +2226,87 @@ def radio(img, ox, oy):
     for x in range(0, 24): c.px(x, 22, WOOD13[11]); c.px(x, 23, WOOD13[5])   # the shelf
     for (x, y) in ((4, 24), (5, 25), (5, 24), (18, 24), (18, 25), (19, 24)): c.px(x, y, IRON[3])
     for (x, y, k) in ((21, 3, 'f5555d'), (22, 3, 'f68187'), (21, 2, 'ea323c')): c.px(x, y, k)   # a note on top
+    selout(c); put(img, c, ox, oy)
+
+# ------------------------------------------------------------------ indoor rooms: finishing pass on surfaces
+
+def finish_surface(img, x0, y0, w, h, seed, lip=True):
+    """Gives a flat tile the finishing layer: soft mottling, a lit lip along the top of every
+    edge and a shaded one below it, and the odd scuff."""
+    src = {(x, y): img.getpixel((x0 + x, y0 + y)) for y in range(h) for x in range(w)}
+    for y in range(h):
+        for x in range(w):
+            k = src[(x, y)]
+            if k[3] == 0: continue
+            n = noise(x0 + x, y0 + y, 5, seed)
+            out = k
+            if lip and y > 0 and src[(x, y - 1)][:3] != k[:3] and sum(src[(x, y - 1)][:3]) < sum(k[:3]): out = shade(k, 1.12)
+            elif lip and y < h - 1 and src[(x, y + 1)][:3] != k[:3] and sum(src[(x, y + 1)][:3]) < sum(k[:3]): out = shade(k, 0.86)
+            elif n > 0.78: out = shade(k, 1.06)
+            elif n < 0.2: out = shade(k, 0.93)
+            img.putpixel((x0 + x, y0 + y), rgb(out) if isinstance(out, str) else out)
+    for i in range(2):   # scuffs
+        hh = h32(x0, y0, i, seed)
+        sx, sy = hh % (w - 4), (hh >> 8) % (h - 2)
+        for j in range(3 + hh % 3):
+            k = img.getpixel((x0 + sx + j, y0 + sy + j // 2))
+            if k[3]: img.putpixel((x0 + sx + j, y0 + sy + j // 2), rgb(shade(k, 0.9)))
+
+def indoor_tiles(img, row0, rows):
+    for r in range(rows):
+        for cell in (0, 1, 2):
+            finish_surface(img, cell * 24, row0 + r * 24, 24, 24, 500 + r)
+        for cell in (4, 5):
+            finish_surface(img, cell * 24, row0 + r * 24, 24, 24, 520 + r, lip=False)
+
+# ------------------------------------------------------------------ doors
+
+def door(img, ox, oy, shut):
+    """48x72: a painted panel door in a moulded frame, a frosted window when open to you, brass
+    handle and kick plate, a name plate; a shut one has a padlocked hasp."""
+    c = Canvas(48, 72)
+    paint = between(['391f21', '5d2c28', '8a4836', 'bf6f4a', 'e69c69']) if not shut else between(['1c121c', '391f21', '5d2c28', '8a4836', 'bf6f4a'])
+    for y in range(8, 72):     # frame
+        for x in range(2, 46):
+            k = CREAMP[8] if x < 4 or y < 10 else CREAMP[4] if x > 43 else None
+            if k: c.px(x, y, k)
+    for y in range(10, 72):    # the door leaf
+        for x in range(4, 44):
+            k = paint[6]
+            if x < 6: k = paint[8]
+            if x > 41: k = paint[4]
+            if noise(x * 0.3, y * 2, 3, 531) > 0.8: k = paint[5]
+            c.px(x, y, k)
+    for (py, ph) in ((15, 22), (42, 24)):   # sunk panels: shaded top-left, lit bottom-right
+        for y in range(py, py + ph):
+            for x in range(9, 39):
+                if x in (9, 10) or y in (py, py + 1): c.px(x, y, paint[3])
+                elif x in (37, 38) or y in (py + ph - 2, py + ph - 1): c.px(x, y, paint[9])
+                else: c.px(x, y, paint[6] if (x + y * 3) % 17 else paint[7])
+    if not shut:   # frosted window in the top panel, a hand-written notice taped to it
+        for y in range(18, 34):
+            for x in range(12, 36):
+                c.px(x, y, 'c7cfdd' if (x * 3 + y) % 11 else 'ffffff')
+        for y in range(18, 34): c.px(23, y, paint[4]); c.px(24, y, paint[7])
+        for x in range(12, 36): c.px(x, 25, paint[4])
+        for x in range(26, 33):
+            for y in range(27, 33): c.px(x, y, 'f9e6cf')
+        tiny(c, 27, 29, 'IIII', '0069aa'); tiny(c, 27, 31, 'II I', '0069aa')
+    for x in range(6, 42):     # kick plate
+        for y in range(64, 70): c.px(x, y, BRASS[3] if y > 64 else BRASS[5])
+        if x % 5 == 0: c.px(x, 67, BRASS[2])
+    for (x, y, k) in ((36, 44, BRASS[5]), (37, 44, BRASS[4]), (38, 44, BRASS[3]), (35, 45, BRASS[4]), (36, 45, BRASS[3]), (37, 45, BRASS[2]),
+                      (39, 45, BRASS[1]), (36, 46, BRASS[1]), (37, 48, '1c121c'), (37, 49, '1c121c')):
+        c.px(x, y, k)   # handle and keyhole
+    if shut:   # hasp and padlock
+        for x in range(30, 42): c.px(x, 48, IRON[6]); c.px(x, 49, IRON[3])
+        for y in range(50, 58):
+            for x in range(32, 40): c.px(x, y, BRASS[4] if x < 34 else BRASS[3] if x < 38 else BRASS[1])
+        for (x, y) in ((33, 47), (33, 48), (33, 49), (38, 47), (38, 48), (38, 49), (34, 46), (35, 46), (36, 46), (37, 46)): c.px(x, y, IRON[7])
+        c.px(35, 53, '1c121c'); c.px(35, 54, '1c121c')
+    # the name plate
+    for x in range(12, 36):
+        for y in range(0, 9): c.px(x, y, BRASS[4] if 12 < x < 35 and 0 < y < 8 else BRASS[1])
+    c.px(13, 1, BRASS[5]); tiny(c, 15, 3, 'IIII IIII III', BRASS[1]); tiny(c, 17, 5, 'III IIII', BRASS[2])
+    c.px(13, 4, IRON[4]); c.px(34, 4, IRON[4])
     selout(c); put(img, c, ox, oy)
