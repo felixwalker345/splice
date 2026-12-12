@@ -61,12 +61,13 @@
       'the rest.',
     2: 'Glowing is easy. Glowing when told is the job, and a cell that cannot be told ' +
       'anything is no use to the bench next door.',
-    3: 'The imaging room wants two colours in one cell, so they can tell two things ' +
-      'apart down the microscope instead of running the plate twice.',
-    4: 'The same request as before, from a bench that has no IPTG and plenty of sugar. ' +
-      'They would like the switch to work the other way round.',
-    5: 'Stores have sent the aTc switch with no blocker to go with it, so it arrives ' +
-      'stuck on. If you want it controlled, you will have to make the blocker yourself.',
+    3: 'The incubator on the top floor has been swinging between hot and cold all week ' +
+      'and nobody can get up there to watch it. They would like a cell that says which ' +
+      'it has been, in a colour, without anyone adding a thing.',
+    4: 'An open day is coming and the outreach office is tired of explaining what a ' +
+      'reading is to children. They want something a visitor can check by lifting a lid.',
+    5: 'The bench along from yours has given up on a construct and left it for you. The ' +
+      'note on the flask says, in capitals, that it does not work.',
     6: 'The microscope room says your marker is blinding them and they cannot look at ' +
       'it all afternoon. They want it dim, but not so dim that it reads as off.',
     7: 'Imaging again, and fussier: one bright channel to find the cells with, one faint ' +
@@ -179,6 +180,30 @@
         'A stretch can carry several genes, each with its own Start here block, and two ' +
         'copies of the same gene feed one pool, so they add together.',
       lab: 'gene',
+    }),
+    Object.freeze({
+      id: 'sensing',
+      title: 'Switches with nothing to pour in',
+      line:
+        'Some starters read the world the cell is in, so moving a dial on the bench is ' +
+        'the whole of the input: the cell answers where it is rather than what you added.',
+      lab: 'sensing',
+    }),
+    Object.freeze({
+      id: 'scent',
+      title: 'An answer you can smell',
+      line:
+        'A gene can leave the flask smelling of something, which is a readout anybody can ' +
+        'check with the lid off and no lamp at all.',
+      lab: 'scent',
+    }),
+    Object.freeze({
+      id: 'debugging',
+      title: 'Mending somebody else\u2019s circuit',
+      line:
+        'Run a broken construct before you change it, at both ends of what it answers to, ' +
+        'and then change one thing: that is how the fault is found rather than guessed.',
+      lab: 'debugging',
     }),
     Object.freeze({
       id: 'activator',
@@ -354,9 +379,9 @@
   const LEVEL_BRIEFINGS = Object.freeze({
     1: Object.freeze(['unit', 'reporter', 'burden']),
     2: Object.freeze(['repressor', 'inducer']),
-    3: Object.freeze(['two-genes']),
-    4: Object.freeze(['activator']),
-    5: Object.freeze(['feedback']),
+    3: Object.freeze(['sensing', 'two-genes']),
+    4: Object.freeze(['activator', 'scent']),
+    5: Object.freeze(['feedback', 'debugging']),
     6: Object.freeze(['band', 'tuning']),
     7: Object.freeze(['levels']),
     8: Object.freeze(['two-inputs']),
