@@ -69,7 +69,7 @@ test/achievements.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
-assets/fonts/       Pixelify Sans and Silkscreen, with their licences
+assets/fonts/       Jersey 10 and Tiny5, with their licences
 ```
 
 `js/engine.js` depends on `js/parts.js` and on nothing else, and it never touches

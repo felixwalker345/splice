@@ -1451,7 +1451,7 @@
     const cap = function (x, y, text, anchor) {
       const t = svgEl('text', { x: x, y: y, 'text-anchor': anchor || 'middle' });
       t.style.fill = 'var(--sand)';
-      t.style.font = '14px "Pixelify Sans", monospace';
+      t.style.font = '18px "Jersey 10", monospace';
       t.textContent = text;
       return t;
     };
@@ -1947,6 +1947,9 @@
     }
     appendMessages(lines);
     audio.play('success');
+    document.dispatchEvent(new CustomEvent('splice:award', {
+      detail: { earned: earned.map(function (b) { return { id: b.id, name: b.name, desc: b.desc, xp: b.xp }; }), gained: gained },
+    }));
   }
 
   function award(validation, result) {
@@ -2035,6 +2038,7 @@
     if (state.running) stopAnimation();
     scoring = true;
     pendingNotes = [];
+    const xpBefore = state.xp;
 
     const validation = engine.validate(state.construct, { naming: state.naming });
     state.lastValidation = validation;
@@ -2175,7 +2179,26 @@
       juice('error', flagged.getBoundingClientRect(), 'red');
     }
 
+    const report = {
+      level: LESSON.id,
+      title: LESSON.title,
+      sandbox: inSandbox(),
+      custom: inCustom(),
+      passed: !!outcome.passed,
+      stars: outcome.stars || 0,
+      starsGained: outcome.starsGained || 0,
+      gained: outcome.gained || 0,
+      badges: (outcome.badges || []).map(function (b) { return { id: b.id, name: b.name, desc: b.desc, xp: b.xp }; }),
+      missed: outcome.passed ? lessons.starsFor(LESSON, Object.assign(objectiveContext(result, validation), { lessonPassed: true }))
+        .filter(function (star) { return !star.met; }).map(function (star) { return star.text; }) : [],
+      hasNext: nextLessonId() !== null,
+      xpBefore: xpBefore,
+      xpAfter: state.xp,
+      errors: validation.errors.length,
+    };
     startAnimation(function () {
+      /* The result, for the pop-up boxes, once the cell has finished filling. */
+      document.dispatchEvent(new CustomEvent('splice:result', { detail: report }));
       setBaseNote(noteFor(validation, result));
       /* The payoff lands when the cell has finished filling, not before. */
       if (outcome.passed || outcome.gained) {
@@ -2724,6 +2747,16 @@
     host.textContent = '';
     const items = inSandbox() || inCustom() ? [] : story.briefingsFor(LESSON.id);
     el.briefings.hidden = items.length === 0;
+    /*
+     * Tell the page what is new on this level, so the lab can pop it up in a box: the
+     * ideas above, and any part this level has just put in the drawer.
+     */
+    const fresh = inSandbox() || inCustom() || LESSON.id <= 1 ? [] : PARTS.filter(function (p) {
+      return p.shown && p.unlockedIn === LESSON.id;
+    }).map(function (p) { return { id: p.id, name: nameOf(p), desc: p.desc, type: p.type }; });
+    document.dispatchEvent(new CustomEvent('splice:briefings', {
+      detail: { level: LESSON.id, title: LESSON.title, goal: LESSON.goal, items: items.slice(), parts: fresh },
+    }));
     if (!items.length) return;
 
     for (const item of items) {
@@ -3257,7 +3290,10 @@
     if (!prefs) return;
     prefs.mount({
       actions: SHORTCUT_ACTIONS,
-      blocked: function () { return titleUp || state.labbookOpen; },
+      blocked: function () {
+        const lab = globalThis.Splice.lab;
+        return titleUp || state.labbookOpen || !!(lab && lab.busy && lab.busy());
+      },
     });
   }
 

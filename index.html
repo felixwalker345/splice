@@ -6,6 +6,7 @@
 <title>Splice</title>
 <meta name="description" content="Snap genetic parts together, run the circuit, and watch what the cell does.">
 <link rel="stylesheet" href="css/splice.css">
+<link rel="stylesheet" href="css/lab.css">
 </head>
 <body>
 
@@ -39,68 +40,88 @@
 
 <div class="app" id="app">
 
-  <header class="bar">
+  <!--
+    The lab wall. Everything that is not the bench itself hangs here as a prop: the
+    corkboard is the map, the wall shelf holds kept constructs, the frames are the
+    achievements, the clock is the challenges, the radio is the settings. Each prop is
+    a button with a pixel-art picture drawn by js/lab.js.
+  -->
+  <header class="bar wall" id="wall">
     <h1 class="wordmark">Splice</h1>
 
-    <div class="naming" role="group" aria-label="Part naming">
-      <button type="button" class="seg is-on" id="naming-plain" aria-pressed="true">Plain words</button>
-      <button type="button" class="seg" id="naming-lab" aria-pressed="false">Lab words</button>
-    </div>
+    <nav class="props" aria-label="Around the lab">
+      <button type="button" class="prop" id="to-map" hidden title="The corkboard: every level and the sandbox (M)">
+        <canvas class="prop-art" data-prop="map" width="32" height="20" aria-hidden="true"></canvas>
+        <span class="prop-label">Map</span>
+      </button>
+      <button type="button" class="prop" id="to-shelf" title="The shelf: constructs you have kept">
+        <canvas class="prop-art" data-prop="shelf" width="32" height="20" aria-hidden="true"></canvas>
+        <span class="prop-label">Shelf</span>
+      </button>
+      <button type="button" class="prop" id="ach-open" aria-haspopup="dialog" title="Certificates on the wall: your achievements">
+        <canvas class="prop-art" data-prop="frames" width="32" height="20" aria-hidden="true"></canvas>
+        <span class="prop-label">Awards <span class="prop-count" id="ach-prop-count"></span></span>
+      </button>
+      <button type="button" class="prop" id="chal-open" aria-haspopup="dialog" title="The lab clock: chaos, speedruns, the daily puzzle and the parts album">
+        <canvas class="prop-art" data-prop="clock" width="32" height="20" aria-hidden="true"></canvas>
+        <span class="prop-label" id="chal-prop-label">Challenges</span>
+      </button>
+      <button type="button" class="prop" id="settings-open" aria-expanded="false"
+              aria-controls="settings" title="The radio: sound, colours and keys (O)">
+        <canvas class="prop-art" data-prop="radio" width="32" height="20" aria-hidden="true"></canvas>
+        <span class="prop-label">Settings</span>
+      </button>
+    </nav>
 
-    <div class="progress">
-      <span class="level" id="level-name">Starter</span>
-      <span class="xp-bar" role="img" aria-label="Experience" id="xp-bar">
-        <span class="xp-fill" id="xp-fill"></span>
-      </span>
-      <span class="xp-text" id="xp-text">0 XP</span>
+    <div class="door-plate">
+      <div class="progress">
+        <span class="level" id="level-name">Starter</span>
+        <span class="xp-bar" role="img" aria-label="Experience" id="xp-bar">
+          <span class="xp-fill" id="xp-fill"></span>
+        </span>
+        <span class="xp-text" id="xp-text">0 XP</span>
+      </div>
+      <div class="naming" role="group" aria-label="Part naming">
+        <button type="button" class="seg is-on" id="naming-plain" aria-pressed="true">Plain words</button>
+        <button type="button" class="seg" id="naming-lab" aria-pressed="false">Lab words</button>
+      </div>
     </div>
-
-    <button type="button" class="btn" id="to-map" hidden>Map</button>
-    <button type="button" class="btn" id="to-shelf">Shelf</button>
-    <button type="button" class="btn btn-quiet" id="labbook-open" aria-expanded="false"
-            aria-controls="labbook" title="Open the lab book (L)">
-      <span aria-hidden="true">&#9638;</span> Lab book
-      <span class="pip" id="labbook-pip" hidden aria-hidden="true"></span>
-    </button>
-    <button type="button" class="btn btn-quiet" id="settings-open" aria-expanded="false"
-            aria-controls="settings" title="Settings: sound, colours and keys (O)">
-      <span aria-hidden="true">&#9881;</span> Settings
-    </button>
   </header>
 
-  <!-- The map: every level, its stars, and the way into the sandbox. -->
-  <main class="map" id="map" hidden>
-    <div class="panel map-head">
-      <div>
+  <div class="room" id="room">
+
+  <!-- The map: every level, its stars, and the way into the sandbox, pinned to a corkboard. -->
+  <main class="map corkboard" id="map" hidden>
+    <div class="map-side">
+      <div class="panel map-head">
         <h2 id="opening-title">Your bench</h2>
+        <p class="map-total" id="map-total"></p>
         <p class="opening" id="opening"></p>
       </div>
-      <p class="map-total" id="map-total"></p>
-    </div>
-    <section class="panel rank-panel" id="rank-panel" aria-labelledby="rank-h">
-      <h3 id="rank-h">Rank: <span id="rank-name">Undergrad</span></h3>
-      <p class="rank-blurb" id="rank-blurb"></p>
-      <p class="rank-next" id="rank-next"></p>
-      <ul class="cosmetics" id="rank-cosmetics"></ul>
-    </section>
-
-    <div id="chapters"></div>
-    <div class="panel sandbox-card" id="sandbox-card">
-      <h3>Sandbox</h3>
-      <p id="sandbox-state"></p>
-      <button type="button" class="btn btn-run" id="enter-sandbox">Open the sandbox</button>
-    </div>
-    <div class="panel daily-card" id="map-daily">
-      <h3>Daily puzzle</h3>
-      <p id="map-daily-head"></p>
-      <p class="hint-line" id="map-daily-status"></p>
-      <div class="challenge-row">
-        <button type="button" class="btn btn-run" id="map-daily-play">Play today's puzzle</button>
-        <button type="button" class="btn" id="map-daily-share" hidden>Copy result</button>
-        <span class="hint-line" id="map-daily-said" aria-live="polite"></span>
+      <section class="panel rank-panel" id="rank-panel" aria-labelledby="rank-h">
+        <h3 id="rank-h">Rank: <span id="rank-name">Undergrad</span></h3>
+        <p class="rank-blurb" id="rank-blurb"></p>
+        <p class="rank-next" id="rank-next"></p>
+        <ul class="cosmetics" id="rank-cosmetics"></ul>
+      </section>
+      <div class="panel sandbox-card" id="sandbox-card">
+        <h3>Sandbox</h3>
+        <p id="sandbox-state"></p>
+        <button type="button" class="btn btn-run" id="enter-sandbox">Open the sandbox</button>
       </div>
-      <textarea class="share-text" id="map-daily-text" readonly hidden aria-label="Your result, to share"></textarea>
+      <div class="panel daily-card" id="map-daily">
+        <h3>Daily puzzle</h3>
+        <p id="map-daily-head"></p>
+        <p class="hint-line" id="map-daily-status"></p>
+        <div class="challenge-row">
+          <button type="button" class="btn btn-run" id="map-daily-play">Play today's puzzle</button>
+          <button type="button" class="btn" id="map-daily-share" hidden>Copy result</button>
+          <span class="hint-line" id="map-daily-said" aria-live="polite"></span>
+        </div>
+        <textarea class="share-text" id="map-daily-text" readonly hidden aria-label="Your result, to share"></textarea>
+      </div>
     </div>
+    <div class="chapters" id="chapters"></div>
   </main>
 
   <!-- The shelf: constructs kept from a level or the sandbox. -->
@@ -112,7 +133,7 @@
       </div>
       <button type="button" class="btn" id="shelf-back">Back</button>
     </div>
-    <div class="panel">
+    <div class="panel shelf-board">
       <ul class="kept" id="kept"></ul>
       <p class="hint-line" id="shelf-empty" hidden>
         Nothing kept yet. Press Keep under a construct and it will be here.
@@ -120,62 +141,25 @@
     </div>
   </main>
 
-  <main class="columns" id="columns">
+  <main class="columns lab" id="columns">
 
-    <!-- ------------------------------------------------ left: parts palette -->
-    <section class="col col-palette panel" aria-labelledby="palette-h">
-      <h2 id="palette-h">Parts</h2>
+    <!-- ------------------------------------------- left: the parts drawer -->
+    <section class="col col-palette panel drawer" aria-labelledby="palette-h">
+      <h2 id="palette-h">Parts drawer</h2>
       <p class="hint-line" id="palette-hint">Click a part to add it at the marker in your construct.</p>
-      <div id="palette"></div>
+      <div class="drawer-scroll" id="palette"></div>
     </section>
 
-    <!-- --------------------------------- centre: construct and cutaway cell -->
-    <section class="col col-build" aria-labelledby="build-h">
+    <!-- ------------------------------------ centre: the scope, then the bench -->
+    <section class="col col-scope" aria-label="The microscope">
 
-      <div class="panel">
-        <h2 id="build-h">Your construct</h2>
-        <p class="nameplate" id="nameplate" hidden></p>
-        <div class="strip-wrap">
-          <div class="strip" id="strip" role="group" aria-label="Construct, in order"></div>
-          <p class="strip-empty" id="strip-empty" hidden>Click a part on the left to start.</p>
-        </div>
-
-        <div class="controls">
-          <button type="button" class="btn btn-run" id="run">Run</button>
-          <button type="button" class="btn" id="undo" disabled>Undo</button>
-          <button type="button" class="btn" id="fix" hidden>Fix order</button>
-          <button type="button" class="btn btn-quiet" id="clear">Clear</button>
-          <span class="keys" aria-hidden="true">
-            Click a gap to choose where parts go &middot; &times; or Delete removes a block &middot; Arrow keys move it
-          </span>
-        </div>
-
-        <div class="keep">
-          <label class="keep-label" for="keep-name">Keep this construct as</label>
-          <input class="keep-name" id="keep-name" type="text" maxlength="48"
-                 placeholder="a name you will recognise">
-          <button type="button" class="btn" id="keep">Keep</button>
-          <span class="keep-said" id="keep-said" role="status" aria-live="polite"></span>
-        </div>
-
-        <div class="load">
-          <span class="load-label">Load on the cell</span>
-          <span class="load-bar" role="img" id="load-bar">
-            <span class="load-fill" id="load-fill"></span>
-            <span class="load-par" id="load-par" hidden></span>
-          </span>
-          <span class="load-text" id="load-text">0.00</span>
-        </div>
-
-        <div class="messages" id="messages" role="status" aria-live="polite"></div>
-      </div>
-
-      <div class="panel cell-panel" id="cell-panel">
+      <div class="panel cell-panel scope" id="cell-panel">
         <div class="cell-head">
           <h2>Inside the cell</h2>
           <p class="chassis" id="chassis"></p>
           <output class="counter" id="counter" for="run"></output>
         </div>
+        <div class="cutaway-fit">
         <div class="cutaway-stage">
         <canvas class="cutaway-art" id="cutaway-art" width="225" height="80" aria-hidden="true"></canvas>
         <svg class="cutaway" id="cutaway" viewBox="0 0 900 300" preserveAspectRatio="xMidYMid meet"
@@ -184,18 +168,70 @@
             what the cell does with them.</desc>
         </svg>
         </div>
+        </div>
         <p class="cutaway-note" id="cutaway-note"></p>
       </div>
 
       <!-- Filled in by js/creature-view.js: the creature a run grows, and its petri dish. -->
-      <div class="panel creature-panel" id="creature-panel"></div>
+      <div class="panel creature-panel incubator" id="creature-panel"></div>
 
     </section>
 
-    <!-- ----------------------------------------------- right: mission panel -->
+    <!-- The workbench: the lab book lies on it, and the construct is built on it. -->
+    <section class="bench" aria-labelledby="build-h">
+      <button type="button" class="labbook-prop" id="labbook-open" aria-expanded="false"
+              aria-controls="labbook" title="Open the lab book (L)">
+        <canvas class="prop-art labbook-art" data-prop="book" width="40" height="28" aria-hidden="true"></canvas>
+        <span class="prop-label">Lab book</span>
+        <span class="pip" id="labbook-pip" hidden aria-hidden="true"></span>
+      </button>
+
+      <div class="bench-work">
+        <div class="bench-head">
+          <h2 id="build-h">Your construct</h2>
+          <p class="nameplate" id="nameplate" hidden></p>
+          <span class="keys" aria-hidden="true">
+            Click a gap to choose where parts go &middot; &times; or Delete removes a block &middot; Arrow keys move it
+          </span>
+        </div>
+        <div class="strip-wrap">
+          <div class="strip" id="strip" role="group" aria-label="Construct, in order"></div>
+          <p class="strip-empty" id="strip-empty" hidden>Click a part in the drawer to start.</p>
+        </div>
+
+        <div class="controls">
+          <button type="button" class="btn btn-run" id="run">Run</button>
+          <button type="button" class="btn" id="undo" disabled>Undo</button>
+          <button type="button" class="btn" id="fix" hidden>Fix order</button>
+          <button type="button" class="btn btn-quiet" id="clear">Clear</button>
+
+          <div class="load">
+            <span class="load-label">Load on the cell</span>
+            <span class="load-bar" role="img" id="load-bar">
+              <span class="load-fill" id="load-fill"></span>
+              <span class="load-par" id="load-par" hidden></span>
+            </span>
+            <span class="load-text" id="load-text">0.00</span>
+          </div>
+
+          <div class="keep">
+            <label class="keep-label" for="keep-name">Keep as</label>
+            <input class="keep-name" id="keep-name" type="text" maxlength="48"
+                   placeholder="a name you will recognise">
+            <button type="button" class="btn" id="keep">Keep</button>
+            <span class="keep-said" id="keep-said" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <div class="messages" id="messages" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ------------------------------ right: the clipboard and the reagent rack -->
     <section class="col col-mission" aria-labelledby="mission-h">
 
-      <div class="panel">
+      <div class="panel clipboard">
+        <div class="clip" aria-hidden="true"></div>
         <p class="eyebrow" id="eyebrow">Level 1</p>
         <h2 id="mission-h">Make it glow</h2>
         <p class="story" id="story"></p>
@@ -225,9 +261,8 @@
         </button>
       </div>
 
-      <div class="panel">
-        <h3>Chemicals</h3>
-        <p class="hint-line">Add a chemical before you run.</p>
+      <div class="panel rack" id="panel-chemicals">
+        <h3>Reagent rack</h3>
         <div id="chemicals"></div>
         <details class="fine" id="fine">
           <summary>Fine control</summary>
@@ -235,46 +270,60 @@
         </details>
       </div>
 
-      <div class="panel">
-        <h3>Achievements <span class="ach-count" id="ach-count"></span></h3>
-        <ul class="badges achievements" id="achievements"></ul>
-      </div>
-
-      <div class="panel challenges" id="challenges">
-        <h3>Challenges</h3>
-
-        <div class="challenge-row">
-          <button type="button" class="btn chaos-toggle" id="chaos-toggle" aria-pressed="false">Chaos off</button>
-          <p class="hint-line">A surprise strikes part way through each run. Keep the glow on to survive it.</p>
-        </div>
-        <ul class="chaos-survived" id="chaos-survived" aria-label="Chaos events survived"></ul>
-
-        <div class="challenge-row">
-          <button type="button" class="btn" id="speedrun">Start speedrun</button>
-          <output class="speedrun-time" id="speedrun-time" aria-live="off">0:00.0</output>
-        </div>
-        <dl class="bests" id="bests" aria-label="Personal bests for this level"></dl>
-
-        <div class="daily-block">
-          <h4>Daily puzzle</h4>
-          <p class="hint-line" id="daily-head"></p>
-          <p class="hint-line" id="daily-status"></p>
-          <div class="challenge-row">
-            <button type="button" class="btn" id="daily-play">Play today's puzzle</button>
-            <button type="button" class="btn" id="daily-share" hidden>Copy result</button>
-          </div>
-          <span class="hint-line" id="daily-said" aria-live="polite"></span>
-          <textarea class="share-text" id="daily-text" readonly hidden aria-label="Your result, to share"></textarea>
-        </div>
-
-        <button type="button" class="btn btn-quiet album-open" id="album-open">
-          Parts album, <span id="album-count">0 of 6</span>
-        </button>
-      </div>
-
     </section>
 
   </main>
+
+  </div>
+
+  <!-- The certificates on the wall: every achievement, earned or still to come. -->
+  <dialog class="prop-dialog panel" id="ach-dialog" aria-labelledby="ach-h">
+    <header class="prop-dialog-head">
+      <h2 id="ach-h">Achievements <span class="ach-count" id="ach-count"></span></h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <ul class="badges achievements" id="achievements"></ul>
+  </dialog>
+
+  <!-- The lab clock: chaos, speedruns, the daily puzzle and the parts album. -->
+  <dialog class="prop-dialog panel" id="chal-dialog" aria-labelledby="chal-h">
+    <header class="prop-dialog-head">
+      <h2 id="chal-h">Challenges</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="challenges" id="challenges">
+      <div class="challenge-row">
+        <button type="button" class="btn chaos-toggle" id="chaos-toggle" aria-pressed="false">Chaos off</button>
+        <p class="hint-line">A surprise strikes part way through each run. Keep the glow on to survive it.</p>
+      </div>
+      <ul class="chaos-survived" id="chaos-survived" aria-label="Chaos events survived"></ul>
+
+      <div class="challenge-row">
+        <button type="button" class="btn" id="speedrun">Start speedrun</button>
+        <output class="speedrun-time" id="speedrun-time" aria-live="off">0:00.0</output>
+      </div>
+      <dl class="bests" id="bests" aria-label="Personal bests for this level"></dl>
+
+      <div class="daily-block">
+        <h4>Daily puzzle</h4>
+        <p class="hint-line" id="daily-head"></p>
+        <p class="hint-line" id="daily-status"></p>
+        <div class="challenge-row">
+          <button type="button" class="btn" id="daily-play">Play today's puzzle</button>
+          <button type="button" class="btn" id="daily-share" hidden>Copy result</button>
+        </div>
+        <span class="hint-line" id="daily-said" aria-live="polite"></span>
+        <textarea class="share-text" id="daily-text" readonly hidden aria-label="Your result, to share"></textarea>
+      </div>
+
+      <button type="button" class="btn btn-quiet album-open" id="album-open">
+        Parts album, <span id="album-count">0 of 6</span>
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Pop-up boxes for what matters: a new idea, a level passed, a promotion. -->
+  <div class="notices" id="notices" aria-live="polite"></div>
 
   <dialog class="album panel" id="album" aria-labelledby="album-h">
     <h2 id="album-h">Parts album</h2>
@@ -376,10 +425,6 @@
     </div>
   </div>
 
-  <footer class="foot">
-    <p>Values are in arbitrary units (AU). The parameters are internally consistent but
-       not yet traced to published measurements. See the README.</p>
-  </footer>
 
 </div>
 
@@ -389,7 +434,7 @@
 <script src="js/story.js"></script>
 <script src="js/shelf.js"></script>
 <script src="js/ranks.js"></script>
-    <script src="js/achievements.js"></script>
+<script src="js/achievements.js"></script>
 <script src="js/labbook.js"></script>
 <script src="js/chaos.js"></script>
 <script src="js/challenges.js"></script>
@@ -401,5 +446,6 @@
 <script src="js/creature.js"></script>
 <script src="js/creature-view.js"></script>
 <script src="js/challenge-ui.js"></script>
+<script src="js/lab.js"></script>
 </body>
 </html>
