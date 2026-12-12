@@ -161,8 +161,8 @@
       for (let x = 0; x < size; x++) {
         const n = hash(x, y, s);
         let name = base;
-        if (n > 0.988) name = 'slate';
-        else if (n < 0.004) name = 'ink';
+        if (n > 0.995) name = 'slate';
+        else if (n < 0.0015) name = 'ink';
         p.set(x, y, PACKED[name]);
       }
     }
