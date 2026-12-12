@@ -2145,6 +2145,11 @@ html.calm .purse.is-paid { animation: none; }
 .visitor-who { color: var(--orchid); letter-spacing: 0.04em; }
 .visitor-said { color: var(--paper); font-style: italic; }
 .visitor-ask { color: var(--muted); font-size: 14px; }
+.visitor-rival.is-finale { border-left-color: var(--reporter-green); }
+.visitor-terms { color: var(--sand); font-size: 13px; letter-spacing: 0.03em; }
+.visitor-tally { font-size: 13px; }
+.contract-recall { color: var(--tan); font-size: 13px; font-style: italic; }
+.contract-said { color: var(--muted); font-size: 13px; }
 
 .contract {
   border: 2px solid var(--slate);
