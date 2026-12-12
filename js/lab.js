@@ -957,6 +957,49 @@
 
     let briefing = null; /* the level now on the bench, and what it brings */
 
+    /*
+     * One idea at a time. A briefing with three ideas and two new parts was five
+     * cards of reading at once; now it shows one, with Back and Next beneath it and a
+     * count, and the section heading above each card follows the card shown.
+     */
+    function pageThrough(body) {
+      const cards = [];
+      for (const node of body) {
+        if (node.tagName !== 'UL') continue;
+        let heading = body[body.indexOf(node) - 1];
+        if (!heading || heading.tagName !== 'H3') heading = null;
+        for (const li of node.children) cards.push({ li: li, heading: heading });
+      }
+      if (cards.length < 2) return;
+      let at = 0;
+      const pager = el('div', 'notice-pager');
+      const back = el('button', 'btn btn-small', '\u25c0 Back');
+      const count = el('span', 'notice-count', '');
+      const next = el('button', 'btn btn-small', 'Next \u25b6');
+      back.type = 'button';
+      next.type = 'button';
+      count.setAttribute('aria-live', 'polite');
+      const show = function () {
+        cards.forEach(function (c, i) { c.li.hidden = i !== at; });
+        for (const c of cards) if (c.heading) c.heading.hidden = true;
+        if (cards[at].heading) cards[at].heading.hidden = false;
+        count.textContent = (at + 1) + ' of ' + cards.length;
+        back.disabled = at === 0;
+        next.disabled = at === cards.length - 1;
+      };
+      back.addEventListener('click', function () { if (at > 0) { at -= 1; show(); } });
+      next.addEventListener('click', function () {
+        if (at < cards.length - 1) { at += 1; show(); }
+        if (at === cards.length - 1) {
+          const go = pager.closest('.notice') && pager.closest('.notice').querySelector('.notice-actions .btn-run');
+          if (go) go.focus();
+        }
+      });
+      pager.append(back, count, next);
+      body.push(pager);
+      show();
+    }
+
     function briefingBox(detail) {
       const body = [];
       if (detail.goal) body.push(el('p', 'notice-goal', detail.goal));
@@ -990,6 +1033,7 @@
         }
         body.push(list);
       }
+      pageThrough(body);
       openBox({
         kind: 'brief',
         kicker: 'Level ' + detail.level + (detail.items.length ? ', new ideas' : ', new parts'),

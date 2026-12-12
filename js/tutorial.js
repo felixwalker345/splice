@@ -162,7 +162,7 @@
   /* Is the bench on screen with nothing over it? */
   function benchIsUp() {
     const doc = globalThis.document;
-    if (doc.querySelector('dialog[open]')) return false;
+    if (doc.querySelector('dialog[open], .notice-veil')) return false;
     if (doc.documentElement.classList.contains('in-room')) return false;
     const title = doc.getElementById('title');
     if (title && !title.hidden) return false;
