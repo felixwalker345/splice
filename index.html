@@ -400,6 +400,17 @@
 
   </div>
 
+  <!-- The storyline: a scene at the moments the game was reaching anyway. -->
+  <dialog class="prop-dialog panel arc-scene" id="arc-scene" aria-labelledby="arc-title">
+    <header class="prop-dialog-head">
+      <h2 id="arc-title">The story</h2>
+      <button type="button" class="btn btn-quiet" id="arc-close">Close</button>
+    </header>
+    <p class="arc-who" id="arc-who"></p>
+    <div class="arc-lines" id="arc-lines"></div>
+    <div class="arc-so-far" id="arc-so-far"></div>
+  </dialog>
+
   <!-- The badge wall: every achievement as a plaque, earned ones in brass. -->
   <dialog class="prop-dialog panel" id="ach-dialog" aria-labelledby="ach-h">
     <header class="prop-dialog-head">
@@ -737,6 +748,7 @@
 <script src="js/editor.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/story.js"></script>
+<script src="js/arc.js"></script>
 <script src="js/shelf.js"></script>
 <script src="js/ranks.js"></script>
 <script src="js/rooms.js"></script>
@@ -767,7 +779,8 @@
 <script src="js/visitors.js"></script>
 <script src="js/rivalry.js"></script>
 <script src="js/clients.js"></script>
-<script src="js/friends.js"></script>
+<script src="js/voices.js"></script>
+    <script src="js/friends.js"></script>
 <script src="js/quests.js"></script>
 <script src="js/challenge-ui.js"></script>
 <script src="js/shop-ui.js"></script>
@@ -780,6 +793,7 @@
 <script src="js/lab-ui.js"></script>
 <script src="js/friends-ui.js"></script>
 <script src="js/quests-ui.js"></script>
+<script src="js/arc-ui.js"></script>
 <script src="js/lab.js"></script>
 <script src="js/rooms-ui.js"></script>
 <script src="js/grants.js"></script>

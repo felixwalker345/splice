@@ -44,3 +44,42 @@ test('the bench has the replay controls the app looks for', () => {
     assert.ok(html.includes('id="' + id + '"'), id);
   }
 });
+
+/* ---------------------------------------------------------------- the glossary */
+
+const labbook = require('../js/labbook.js');
+
+test('every glossary word points at a real lab book page', () => {
+  for (const id of Object.keys(labbook.TERMS)) {
+    assert.ok(labbook.getPage(id), id);
+    assert.ok(labbook.define(id).summary.length > 0, id);
+  }
+});
+
+test('glossary words are marked once each, longest first, and only whole words', () => {
+  const pieces = labbook.markTerms(
+    'The polymerase reads the transcription unit; a blocker holds the promoter. ' +
+    'Promoter again, then pLac and GFP at 40 AU. A geneticist is not a gene.'
+  );
+  const marked = pieces.filter(function (p) { return p.id; });
+  assert.deepEqual(marked.map(function (p) { return p.text; }),
+    ['polymerase', 'transcription unit', 'blocker', 'promoter', 'pLac', 'GFP', 'AU', 'gene']);
+  assert.equal(marked.find(function (p) { return p.text === 'blocker'; }).id, 'repressor');
+  /* Nothing is lost: the pieces put back together are the text. */
+  assert.equal(pieces.map(function (p) { return p.text; }).join(''),
+    'The polymerase reads the transcription unit; a blocker holds the promoter. ' +
+    'Promoter again, then pLac and GFP at 40 AU. A geneticist is not a gene.');
+});
+
+test('a word already marked in the same block is not marked again', () => {
+  const seen = new Set();
+  labbook.markTerms('a promoter', seen);
+  const second = labbook.markTerms('another promoter', seen);
+  assert.ok(second.every(function (p) { return !p.id; }));
+});
+
+test('a definition follows the naming in use', () => {
+  assert.equal(labbook.define('rbs', 'plain').title, 'Start here blocks');
+  assert.equal(labbook.define('rbs', 'lab').title, 'Ribosome entry sites');
+  assert.equal(labbook.define('nope'), null);
+});

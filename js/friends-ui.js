@@ -140,6 +140,11 @@
 
   function speak(id) {
     const said = friends.speak(record, id);
+    /* A greeting is spent once it has been read, so the next one is a different line. */
+    if (said && said.kind === 'greeting') {
+      record = friends.greeted(record, id);
+      save();
+    }
     /* Talking to somebody is a thing that happened; the noticeboard listens. */
     document.dispatchEvent(new CustomEvent('splice:spoke', {
       detail: { who: id, kind: said.kind, name: said.name },
@@ -161,6 +166,8 @@
     ns.friendship = {
       note: note,
       speak: speak,
+      remark: function (id) { return friends.remarkFor(record, id); },
+      styleOf: friends.styleOf,
       hear: hear,
       claim: claim,
       characters: friends.characters,
