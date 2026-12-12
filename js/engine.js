@@ -572,7 +572,7 @@
    * cond carries the event scaling live at this moment; NO_CHANGE leaves the
    * equations as written.
    */
-  function derivatives(state, plan, chemicals, cond) {
+  function derivatives(state, plan, chemicals, cond, crowd) {
     const c = cond || NO_CHANGE;
     const kdm = CONSTANTS.kdm * c.kdm;
     const kdp = CONSTANTS.kdp * c.kdp;
@@ -615,26 +615,35 @@
       /* kdp scaling from an event applies to whatever the pool's own loss rate is. */
       d[n + s] = made - pool.loss * (kdp / CONSTANTS.kdp) * state[n + s];
     }
+    /*
+     * A signal is leaked by every cell in the dish, not only by the one being
+     * modelled, so how much of it is about depends on how crowded the dish is. crowd
+     * is a multiple of ordinary density: 1 is a flask doing its usual business, 0.05
+     * is a cell nearly on its own, 2 is packed. That is what makes a quorum circuit
+     * count the crowd rather than its own output.
+     */
+    const density = typeof crowd === 'number' && crowd >= 0 ? crowd : 1;
     for (let g = 0; g < signals.length; g++) {
       let made = 0;
       for (const source of signals[g].sources) made += source.rate * (proteins[source.protein] || 0);
-      d[n + pools.length + g] = made - CONSTANTS.kdSignal * (kdp / CONSTANTS.kdp) * state[n + pools.length + g];
+      d[n + pools.length + g] =
+        density * made - CONSTANTS.kdSignal * (kdp / CONSTANTS.kdp) * state[n + pools.length + g];
     }
     return d;
   }
 
   /* One RK4 step from time t. Events are read at the start, middle, and end. */
-  function step(state, plan, chemicals, dt, t, events) {
+  function step(state, plan, chemicals, dt, t, events, crowd) {
     const c0 = conditionsAt(events, t || 0);
     const cm = conditionsAt(events, (t || 0) + dt / 2);
     const c1 = conditionsAt(events, (t || 0) + dt);
-    const k1 = derivatives(state, plan, chemicals, c0);
+    const k1 = derivatives(state, plan, chemicals, c0, crowd);
     const s2 = state.map(function (v, i) { return v + (dt / 2) * k1[i]; });
-    const k2 = derivatives(s2, plan, chemicals, cm);
+    const k2 = derivatives(s2, plan, chemicals, cm, crowd);
     const s3 = state.map(function (v, i) { return v + (dt / 2) * k2[i]; });
-    const k3 = derivatives(s3, plan, chemicals, cm);
+    const k3 = derivatives(s3, plan, chemicals, cm, crowd);
     const s4 = state.map(function (v, i) { return v + dt * k3[i]; });
-    const k4 = derivatives(s4, plan, chemicals, c1);
+    const k4 = derivatives(s4, plan, chemicals, c1, crowd);
     return state.map(function (v, i) {
       return v + (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
     });
@@ -667,6 +676,8 @@
     const dt = opts.dt || CONSTANTS.dt;
     const tEnd = opts.tEnd === undefined ? CONSTANTS.tEnd : opts.tEnd;
     const events = Array.isArray(opts.events) ? opts.events : [];
+    /* How crowded the dish is, as a multiple of ordinary density. See derivatives. */
+    const crowd = typeof opts.crowd === 'number' && opts.crowd >= 0 ? opts.crowd : 1;
 
     const tree = parse(ids);
     const plan = layout(tree);
@@ -685,7 +696,7 @@
     for (const signal of plan.signals) signalSeries[signal.name] = [0];
 
     for (let k = 0; k < steps; k++) {
-      state = step(state, plan, chemicals, dt, k * dt, events);
+      state = step(state, plan, chemicals, dt, k * dt, events, crowd);
       time.push((k + 1) * dt);
       for (let i = 0; i < n; i++) mrna[i].push(state[i]);
       /* Pools of the same protein are added back together for the time course. */
@@ -742,6 +753,7 @@
       units: tree.units,
       unitActivity: unitActivity,
       chemicals: chemicals,
+      crowd: crowd,
       events: events,
       dt: dt,
       tEnd: tEnd,

@@ -154,6 +154,8 @@
     insertAt: null,
     naming: 'plain',
     chemicals: {},
+    /* How crowded the dish is, as a multiple of ordinary density. See engine. */
+    crowd: 1,
     history: [],
     future: [],
     xp: 0,
@@ -973,6 +975,7 @@
       'app', 'cutaway-art',
       'labbook', 'labbook-open', 'labbook-close', 'labbook-veil', 'labbook-contents',
       'labbook-page', 'labbook-count', 'labbook-pip',
+      'crowd', 'crowd-row', 'crowd-text',
       'redo', 'selection-bar', 'selection-count', 'copy-stretch', 'duplicate-stretch',
       'delete-stretch', 'make-cassette', 'cassette-name', 'paste-stretch',
       'inspector', 'inspector-title', 'inspector-other', 'inspector-lines',
@@ -1781,7 +1784,38 @@
 
   /* ============================================================ chemicals */
 
+  /*
+   * How crowded the dish is. A signal is leaked by every cell around this one, so a
+   * quorum circuit answers to this rather than to anything you add. It only appears
+   * once the bench holds a part that cares, because on every other level it would be
+   * one more control doing nothing.
+   */
+  const CROWD_WORDS = [
+    { at: 0.1, text: 'nearly on its own' },
+    { at: 0.3, text: 'a thin smear of cells' },
+    { at: 0.8, text: 'a growing colony' },
+    { at: 1.4, text: 'a flask, as usual' },
+    { at: 99, text: 'packed, wall to wall' },
+  ];
+
+  function crowdWords(value) {
+    for (const band of CROWD_WORDS) if (value <= band.at) return band.text;
+    return CROWD_WORDS[CROWD_WORDS.length - 1].text;
+  }
+
+  function renderCrowd() {
+    const row = el['crowd-row'];
+    if (!row) return;
+    const wanted = UNLOCKED.has('luxI') || UNLOCKED.has('pLux');
+    row.hidden = !wanted;
+    if (!wanted) return;
+    el.crowd.value = String(state.crowd);
+    el['crowd-text'].textContent = crowdWords(state.crowd) +
+      ' (' + state.crowd.toFixed(2) + ' times usual)';
+  }
+
   function renderChemicals() {
+    renderCrowd();
     const host = el.chemicals;
     const sliders = el.sliders;
     host.textContent = '';
@@ -2703,7 +2737,7 @@
     let result = null;
     if (validation.ok && state.construct.length) {
       /* A copy of the chemicals, so changing them later does not rewrite this run. */
-      const options = { chemicals: Object.assign({}, state.chemicals) };
+      const options = { chemicals: Object.assign({}, state.chemicals), crowd: state.crowd };
       const extraOptions = extraSimOptions(state.construct.slice(), Object.assign({}, state.chemicals));
       if (extraOptions && Array.isArray(extraOptions.events)) options.events = extraOptions.events;
       if (extraOptions && extraOptions.mutations) options.mutations = extraOptions.mutations;
@@ -2711,6 +2745,8 @@
       state.runs.push({
         construct: state.construct.slice(),
         chemicals: Object.assign({}, state.chemicals),
+        crowd: state.crowd,
+        signals: Object.assign({}, result.signals),
         final: Object.assign({}, result.final),
       });
       if (state.runs.length > RUNS_KEPT) state.runs.splice(0, state.runs.length - RUNS_KEPT);
@@ -3358,6 +3394,14 @@
       updateMusic();
     });
 
+    if (el.crowd) {
+      el.crowd.addEventListener('input', function () {
+        state.crowd = Number(el.crowd.value);
+        state.lastRun = null;
+        renderCrowd();
+      });
+    }
+
     el['music-volume'].addEventListener('input', function () {
       audio.setMusicVolume(Number(el['music-volume'].value) / 100);
     });
@@ -3548,6 +3592,7 @@
     state.failedRuns = 0;
     state.runs = [];
     for (const chem of Object.keys(state.chemicals)) state.chemicals[chem] = 0;
+    state.crowd = 1;
     state.lastRun = null;
     state.lastValidation = null;
     renderLessonHeader();

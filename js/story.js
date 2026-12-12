@@ -46,6 +46,9 @@
       'and they are fussier than your tutor ever was.',
     3: 'The requests stop asking for a reading and start asking for a decision. The ' +
       'cell has to answer back now: say no, pick a side, and keep time.',
+    4: 'Light was only ever how you checked your work. Now somebody wants the cell to ' +
+      'do the work: move, show itself, talk to its neighbours, and be safe to take ' +
+      'out of the building.',
   });
 
   /* Who asked, and why. One or two lines a level, and never a hint. */
@@ -84,12 +87,26 @@
     15: 'A construct comes back from another bench with a complaint attached. The ' +
       'second colour is far brighter than the parts on the page say it should be, and ' +
       'nobody there can see why.',
+    16: 'A group upstairs is tired of watching cells sit still. They would like one ' +
+      'that goes somewhere, and they are not interested in how brightly it glows on ' +
+      'the way.',
+    17: 'The plate room counts colonies by eye, across a bench, with the lights on. A ' +
+      'glow is no use to them at all. They want a colony you can simply see.',
+    18: 'A question from a bench that studies crowds: can a cell tell when it is not ' +
+      'alone? Start with the easy half, and have one call out and hear itself.',
+    19: 'The same group, less easily pleased. One cell on its own should do nothing at ' +
+      'all; a flask of them should act together. That is the whole of what they want.',
+    20: 'The safety office has read about the work going outside, and has one ' +
+      'condition. Whatever leaves this building does not survive leaving it.',
     101: 'Everyone else has gone home and three jobs are still on the bench, with the ' +
       'incubator playing up. Nothing new to learn here, only everything at once.',
     102: 'The first job that comes with money attached, from a lab that has read the ' +
       'catalogue and knows exactly what it wants. The conditions are the usual ones.',
     103: 'Someone from the funding body is coming round, with a list of three of your ' +
       'constructs and an afternoon to spend on them. Nobody is turning the incubator off.',
+    104: 'A field trial, which means a clipboard. Three things have to be shown before ' +
+      'anything of yours is allowed past the door, and the third one is the one they ' +
+      'actually care about.',
   });
 
   /* What is said when the sandbox is opened for the first time. */
@@ -255,6 +272,46 @@
         'it opens, which is what the fine control is for.',
       lab: 'dose',
     }),
+    Object.freeze({
+      id: 'output',
+      title: 'What a circuit is for',
+      line:
+        'A glow is a reading off the circuit; a gene can instead do a job, and this ' +
+        'one builds the motor that drives the cell along.',
+      lab: 'motility',
+    }),
+    Object.freeze({
+      id: 'pigment',
+      title: 'Colour without light',
+      line:
+        'A pigment is a colour the colony simply has, visible with the lamp off, which ' +
+        'is how a plate is read across a room.',
+      lab: 'output',
+    }),
+    Object.freeze({
+      id: 'calling',
+      title: 'A cell that calls out',
+      line:
+        'A cell can make the same signal you have been pouring in, and leak it out, so ' +
+        'it hears its own call and anything near it hears it too.',
+      lab: 'quorum',
+    }),
+    Object.freeze({
+      id: 'crowding',
+      title: 'Counting the crowd',
+      line:
+        'Every cell around this one leaks the signal as well, so how much is about ' +
+        'depends on how crowded the dish is, and the slider is that crowd.',
+      lab: 'quorum',
+    }),
+    Object.freeze({
+      id: 'containment',
+      title: 'A cell that can be stopped',
+      line:
+        'A poison the cell makes for itself, held back while the conditions you chose ' +
+        'hold, is how work is made safe to take out of the lab.',
+      lab: 'killswitch',
+    }),
   ]);
 
   /* The ideas each level introduces, in the order they should be read. */
@@ -274,6 +331,11 @@
     13: Object.freeze(['latching']),
     14: Object.freeze(['ring']),
     15: Object.freeze(['leaking']),
+    16: Object.freeze(['output']),
+    17: Object.freeze(['pigment']),
+    18: Object.freeze(['calling']),
+    19: Object.freeze(['crowding']),
+    20: Object.freeze(['containment']),
   });
 
   function briefingById(id) {

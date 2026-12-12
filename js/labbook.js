@@ -230,7 +230,7 @@
   /* ------------------------------------------- what a gene can do besides glow */
 
   page({
-    id: 'output', section: 'cell', plain: 'What a circuit can do', lab: 'Outputs', unlockedIn: 15,
+    id: 'output', section: 'cell', plain: 'What a circuit can do', lab: 'Outputs', unlockedIn: 16,
     summary: 'Light is the easiest output to read, and the least interesting one to build.',
     body: [
       'A reporter is a measuring instrument: it tells you the circuit worked. It is not ' +
@@ -251,7 +251,7 @@
   });
 
   page({
-    id: 'motility', section: 'cell', plain: 'Making a cell swim', lab: 'Motility', unlockedIn: 15,
+    id: 'motility', section: 'cell', plain: 'Making a cell swim', lab: 'Motility', unlockedIn: 16,
     summary: 'A motor protein spins the tail, and the cell drives itself instead of drifting.',
     body: [
       'A bacterium swims with a flagellum: a stiff corkscrew turned by a motor in the cell ' +
@@ -270,7 +270,7 @@
 
   page({
     id: 'quorum', section: 'control', plain: 'Cells talking to each other', lab: 'Quorum sensing',
-    unlockedIn: 15,
+    unlockedIn: 18,
     summary: 'A cell leaks a small molecule out, and listens for how much of it is about.',
     body: [
       'Bacteria count each other. One gene makes a small molecule that drifts out through ' +
@@ -291,7 +291,7 @@
 
   page({
     id: 'killswitch', section: 'control', plain: 'A cell that can be stopped', lab: 'Kill switches',
-    unlockedIn: 15,
+    unlockedIn: 20,
     summary: 'A poison the cell makes for itself, and the antidote that holds it off.',
     body: [
       'Anything built to be let out of the lab needs a way to be stopped. The usual trick ' +
