@@ -483,9 +483,9 @@
     const textTop = inner.y + inner.h + 8;
     ctx.textBaseline = 'top';
     ctx.fillStyle = b ? cssColour('plum', PALETTE.ink) : cssColour('sand', PALETTE.sand);
-    ctx.font = '15px "Pixelify Sans", monospace';
+    ctx.font = '18px "Jersey 10", monospace';
     ctx.fillText(plate.title, inner.x + 2, textTop);
-    ctx.font = '9px Silkscreen, monospace';
+    ctx.font = '10px Tiny5, monospace';
     ctx.fillStyle = b ? cssColour('umber', PALETTE.slate) : cssColour('mist', PALETTE.mist);
     ctx.fillText(plate.subtitle, inner.x + 2, textTop + 19);
     /* The facts, over as many lines as they need, rather than cut off at the edge. */

@@ -1,0 +1,828 @@
+/*
+ * Splice: the lab.
+ *
+ * One room on one screen. The page never scrolls: the room is sized to the window,
+ * and below 1280 by 720 the whole room is drawn smaller (--fit, set by js/lab.js)
+ * rather than spilling over the edge. Only a long list (the drawer, the clipboard,
+ * the shelf) scrolls inside its own frame.
+ *
+ * Materials come from js/lab.js as custom properties: --tex-wall, --tex-wood,
+ * --tex-cork, --tex-paper, --tex-metal. Without them every surface still has a
+ * flat colour from the palette.
+ */
+
+html, body { height: 100%; overflow: hidden; }
+
+body { font-size: 20px; line-height: 1.15; }
+h2 { font-size: 16px; }
+h3 { font-size: 15px; margin-top: 10px; }
+.btn { font-size: 15px; padding: 6px 12px 5px; }
+.btn-run { font-size: 22px; padding: 10px 30px 8px; }
+.seg { font-size: 19px; padding: 3px 8px 2px; }
+.hint-line, .intro { font-size: 19px; }
+
+/* ------------------------------------------------------------------ the room */
+
+.app {
+  zoom: var(--fit, 1);
+  width: calc(100vw / var(--fit, 1));
+  height: calc(100vh / var(--fit, 1));
+  height: calc(100dvh / var(--fit, 1));
+  min-width: 0;
+  padding: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--abyss) var(--tex-wall, none) 0 0 / 96px 48px repeat;
+  overflow: hidden;
+}
+@media (max-width: 999px) and (min-width: 640px) {
+  .app { display: grid; }
+  .too-small { display: none; }
+}
+
+.room {
+  position: relative;
+  min-height: 0;
+  padding: 0 12px 0;
+}
+
+/* ------------------------------------------------------------------ the wall */
+
+.wall.bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  margin: 0;
+  padding: 8px 16px 6px;
+  border: 0;
+  border-image: none;
+  background: transparent;
+  /* a picture rail along the wall */
+  box-shadow: inset 0 -6px 0 var(--umber), inset 0 -9px 0 var(--ink);
+  padding-bottom: 12px;
+}
+
+/* The wordmark is a sign on the wall, lit from inside. */
+.wall .wordmark {
+  font-size: 34px;
+  align-self: center;
+  padding: 6px 12px 4px;
+  background: var(--ink);
+  border: 3px solid var(--plum);
+  box-shadow: 0 0 0 3px var(--ink), 0 0 18px color-mix(in srgb, var(--orange) 35%, transparent);
+}
+
+.props { display: flex; align-items: flex-end; gap: 6px; }
+
+.prop {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 2px 6px 0;
+  background: none;
+  border: 0;
+  color: var(--sand);
+  font: inherit;
+  cursor: pointer;
+  position: relative;
+}
+.prop[hidden] { display: none; }
+.prop-art {
+  display: block;
+  width: 64px;
+  height: 40px;
+  image-rendering: pixelated;
+  transition: transform 0.12s steps(2);
+}
+.prop:hover .prop-art, .prop:focus-visible .prop-art {
+  transform: translateY(-3px);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gold) 55%, transparent));
+}
+.prop-label {
+  font-family: var(--font-label);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sand);
+  text-shadow: 2px 2px 0 var(--ink);
+  white-space: nowrap;
+}
+.prop:hover .prop-label { color: var(--lemon); }
+.prop-label.is-live { color: var(--lemon); font-variant-numeric: tabular-nums; }
+.prop-count { color: var(--gold); }
+.prop.is-alarmed .prop-label { color: var(--coral); }
+
+/* The door plate: rank, experience and the naming switch, on the right. */
+.door-plate {
+  margin-left: auto;
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  align-self: center;
+}
+.door-plate .progress { margin: 0; gap: 8px; }
+.door-plate .level { font-size: 15px; }
+.door-plate .xp-text { font-size: 18px; min-width: 0; }
+.door-plate .xp-bar { width: 120px; }
+
+/* ------------------------------------------------------------- the lab bench */
+
+.columns.lab {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr) 300px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "drawer scope clip"
+    "drawer bench clip";
+  gap: 10px 12px;
+  align-items: stretch;
+  padding-bottom: 10px;
+}
+.columns.lab[hidden] { display: none; }
+.col { min-height: 0; min-width: 0; }
+
+/* -- the parts drawer: a metal cabinet with a brass label holder -- */
+
+.drawer {
+  grid-area: drawer;
+  display: flex;
+  flex-direction: column;
+  max-height: none;
+  overflow: hidden;
+  background: var(--slate) var(--tex-metal, none) 0 0 / 96px repeat;
+  border-image: none;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 3px 0 var(--steel), inset 0 -3px 0 var(--panel), 0 0 0 3px var(--panel);
+  padding: 8px 8px 6px;
+}
+.drawer > h2 {
+  align-self: center;
+  margin: 0 0 4px;
+  padding: 3px 10px 1px;
+  color: var(--plum);
+  background: var(--gold);
+  border: 2px solid var(--umber);
+  box-shadow: inset 0 2px 0 var(--lemon), 0 2px 0 var(--ink);
+  text-shadow: none;
+  font-size: 13px;
+}
+.drawer > .hint-line { font-size: 17px; margin: 0 0 4px; color: var(--paper); }
+.drawer-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 4px 4px 2px;
+  background: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 3px 0 var(--panel);
+  scrollbar-color: var(--steel) var(--ink);
+  scrollbar-width: thin;
+}
+.drawer .part-group { margin-bottom: 6px; }
+.drawer .part-group > h3 { margin: 6px 2px 4px; font-size: 12px; }
+.drawer .part { grid-template-columns: 34px 1fr; gap: 6px; padding: 1px 6px; margin-bottom: 3px; }
+.drawer .part-names { padding-right: 14px; }
+.drawer .part-glyph { width: 34px; height: 30px; background-size: 46px 40px; }
+.drawer .name-big { font-size: 19px; line-height: 1; }
+.drawer .name-small { font-size: 16px; line-height: 1; }
+.drawer .part .name-big { min-height: 0; }
+.drawer .part .name-small { min-height: 0; }
+.drawer .lock, .drawer .new-tag { font-size: 15px; line-height: 1; }
+
+/* -- the scope: the cell on a monitor, and the incubator beside it -- */
+
+.col-scope {
+  grid-area: scope;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+.scope {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--ink);
+  border-image: none;
+  border: 3px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 4px var(--steel),
+    inset 0 0 0 7px var(--slate),
+    inset 0 0 0 10px var(--ink),
+    0 0 0 3px var(--panel);
+  padding: 12px 14px 8px;
+}
+.scope .cell-head { flex-wrap: nowrap; gap: 10px; align-items: center; }
+.scope .cell-head h2 { margin: 0; white-space: nowrap; font-size: 13px; }
+.scope .chassis { font-size: 16px; line-height: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.scope .counter { font-size: 24px; min-width: 120px; white-space: nowrap; }
+/* the scope's power lamp */
+.scope::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  bottom: 4px;
+  width: 6px;
+  height: 3px;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+}
+
+/* The cutaway keeps its shape and takes whatever room the scope has. */
+.cutaway-fit {
+  flex: 1;
+  min-height: 60px;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  margin-top: 6px;
+}
+.scope .cutaway-stage {
+  margin: 0;
+  width: min(100cqw, calc(100cqh * 900 / 320));
+  aspect-ratio: 900 / 320;
+  box-shadow: 0 0 0 3px var(--abyss);
+}
+.scope .cutaway-note { font-size: 17px; line-height: 1.05; min-height: 36px; margin: 6px 0 0; }
+
+/* The incubator: the creature a run grows, behind warm glass. */
+.incubator {
+  max-height: 34vh;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--pine) 30%, var(--ink));
+  border-image: none;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 3px var(--moss), inset 0 0 0 6px var(--ink), 0 0 0 3px var(--panel),
+    inset 0 0 24px color-mix(in srgb, var(--green) 20%, transparent);
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+}
+.incubator .creature-head { flex-wrap: nowrap; }
+.incubator .creature-head h2 { margin: 0; font-size: 13px; white-space: nowrap; }
+.incubator .creature-card, .incubator .dish { grid-template-columns: auto minmax(0, 1fr); gap: 12px; margin-top: 6px; }
+.incubator .creature-canvas { width: 200px; max-width: 100%; }
+.incubator .creature-card { margin-top: 2px; }
+.incubator .dish-canvas { width: auto; height: 150px; max-width: 100%; }
+.incubator .creature-lines li { font-size: 18px; line-height: 1.05; margin-bottom: 3px; }
+.incubator .creature-name, .incubator .creature-new { font-size: 15px; }
+.incubator .bestiary { overflow-y: auto; min-height: 0; max-height: 160px; scrollbar-width: thin; }
+.incubator .bestiary-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.incubator .bestiary-note { min-height: 0; font-size: 17px; }
+.incubator .dish-stats, .incubator .dish-hint { font-size: 17px; line-height: 1.05; }
+
+/* -- the workbench -- */
+
+.bench {
+  grid-area: bench;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 12px 12px 8px;
+  background: var(--leather) var(--tex-wood, none) 0 0 / 192px 48px repeat;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 4px 0 var(--tan), inset 0 -6px 0 var(--umber), 0 6px 0 var(--plum);
+  position: relative;
+}
+/* A lamp over the bench, its light falling on the wood. */
+.bench::before {
+  content: "";
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  top: 0;
+  height: 100%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--lemon) 14%, transparent), transparent 70%);
+}
+
+.labbook-prop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  margin-top: 18px;
+  background: none;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  transform: rotate(-3deg);
+}
+.labbook-prop .prop-art { width: 100px; height: 70px; }
+.labbook-prop:hover .prop-art, .labbook-prop:focus-visible .prop-art {
+  transform: translateY(-4px) rotate(2deg);
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--lemon) 50%, transparent));
+}
+.labbook-prop .prop-label { color: var(--sand); }
+.labbook-prop .pip {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  border: 2px solid var(--ink);
+  animation: blink 1s steps(1) infinite;
+}
+
+.bench-work { position: relative; min-width: 0; display: grid; gap: 6px; }
+.bench-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bench-head h2 { margin: 0; font-size: 13px; color: var(--sand); white-space: nowrap; text-shadow: 2px 2px 0 var(--ink); }
+.bench-head .nameplate { margin: 0; font-size: 12px; }
+.bench-head .load { margin: 0 0 0 auto; flex: 0 1 auto; }
+.bench-head .keep { position: relative; }
+.bench-head .keep-said { position: absolute; right: 0; top: -20px; font-size: 16px; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; margin: -1px;
+}
+
+/* The construct sits on a dark cutting mat. */
+.bench .strip-wrap { min-height: 104px; }
+.bench .strip {
+  min-height: 104px;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--plum) 70%, transparent);
+}
+.bench .strip-empty { color: var(--mist); }
+.bench .block-glyph { height: 54px; background-size: 64px 56px; background-position: center 4px; }
+.bench .block-names .name-big { font-size: 16px; line-height: 1; min-height: 20px; }
+.bench .block-names .name-small { font-size: 15px; line-height: 1; min-height: 18px; }
+
+.bench .controls { margin: 0; gap: 8px; flex-wrap: nowrap; align-items: stretch; }
+.bench .controls > .btn { align-self: center; }
+.bench .controls .btn-run { padding: 8px 26px 6px; }
+.bench .load { margin: 0 0 0 6px; font-size: 17px; flex: 1 1 auto; min-width: 0; }
+.bench .load-label, .bench .keep-label { color: var(--sand); text-shadow: 2px 2px 0 var(--ink), -1px -1px 0 var(--ink); white-space: nowrap; }
+.bench .load-bar { max-width: 140px; min-width: 60px; }
+.bench .load-text { color: var(--sand); }
+.bench .keep { margin: 0; font-size: 17px; flex-wrap: nowrap; flex: 0 1 auto; min-width: 0; }
+.bench .keep-name { min-width: 0; width: 150px; font-size: 17px; padding: 2px 6px; }
+.bench .keep-said { color: var(--lemon); white-space: nowrap; }
+
+/* The run report: a slip of printout on the bench. It scrolls when a run says a lot. */
+.bench .messages {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 54px;
+  overflow-y: auto;
+  align-content: start;
+  padding: 3px 4px;
+  background: color-mix(in srgb, var(--ink) 55%, transparent);
+  border: 2px solid var(--umber);
+  gap: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--umber) var(--leather);
+}
+.bench .messages:empty::before {
+  content: "The run report prints here. Build, then press Run.";
+  color: var(--sand);
+  font-size: 17px;
+  text-shadow: 1px 1px 0 var(--ink);
+  opacity: 0.8;
+}
+.bench .msg { font-size: 17px; line-height: 1.05; padding: 3px 8px; grid-template-columns: 16px 1fr; gap: 6px; }
+
+/* -- the clipboard: the level, on paper -- */
+
+.col-mission.col-mission {
+  grid-area: clip;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.clipboard {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fawn) var(--sand);
+  color: var(--ink);
+  background: var(--sand) var(--tex-paper, none) 0 0 / 96px repeat;
+  border-image: none;
+  border: 10px solid var(--umber);
+  border-top-width: 22px;
+  box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 2px var(--fawn), 4px 6px 0 var(--plum);
+  padding: 8px 12px 10px;
+  --text: var(--ink);
+  --muted: var(--umber);
+  --faint: var(--fawn);
+  --heading: var(--plum);
+}
+/* The clip. */
+.clipboard .clip {
+  position: sticky;
+  top: -30px;
+  margin: -30px auto 8px;
+  width: 92px;
+  height: 22px;
+  background: var(--steel);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 3px 0 var(--mist), inset 0 -3px 0 var(--slate);
+  z-index: 1;
+}
+.clipboard h2, .clipboard h3 { text-shadow: none; }
+.clipboard h2 { color: var(--plum); font-size: 18px; margin-bottom: 4px; }
+.clipboard h3 { color: var(--rust); font-size: 13px; margin: 8px 0 4px; }
+.clipboard .eyebrow { color: var(--rust); text-shadow: none; font-size: 13px; }
+.clipboard .story { color: var(--umber); border-left-color: var(--rust); font-size: 19px; line-height: 1.1; }
+.clipboard .goal { color: var(--ink); font-size: 20px; line-height: 1.1; }
+.clipboard .intro { color: var(--umber); font-size: 18px; line-height: 1.1; }
+.clipboard .objectives li { border-bottom: 2px dashed var(--fawn); padding: 3px 0; font-size: 19px; line-height: 1.05; }
+.clipboard .obj-mark { color: var(--fawn); }
+.clipboard .objectives li.is-met .obj-mark,
+.clipboard .objectives li.is-met .obj-text { color: var(--pine); }
+.clipboard .obj-value { color: var(--umber); font-size: 17px; }
+.clipboard .stars li { font-size: 18px; padding: 1px 0; line-height: 1.05; }
+.clipboard .star-mark, .clipboard .star-text { color: var(--fawn); }
+.clipboard .stars li.is-earned .star-mark,
+.clipboard .stars li.is-earned .star-text { color: var(--rust); }
+.clipboard .stars li.is-close .star-mark,
+.clipboard .stars li.is-close .star-text { color: var(--clay); }
+.clipboard .stars-count { color: var(--umber); }
+.clipboard .stage-name { color: var(--rust); }
+.clipboard .stage-brief { color: var(--umber); font-size: 17px; }
+.clipboard .hint {
+  background: color-mix(in srgb, var(--sky) 18%, var(--sand));
+  border: 2px solid var(--navy);
+  box-shadow: none;
+  color: var(--ink);
+}
+.clipboard .hint-label { color: var(--navy); }
+.clipboard .hint p:last-child { font-size: 18px; line-height: 1.1; }
+.clipboard .btn-advance { font-size: 18px; margin-top: 10px; }
+/* The ideas themselves pop up in a box; the clipboard keeps a way back to them. */
+.clipboard .briefings {
+  margin-top: 8px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.clipboard .briefings h3, .clipboard #briefing-list { display: none; }
+.briefings-again { width: 100%; text-align: left; font-size: 13px; color: var(--gold); }
+.briefings-again::before { content: "\2605  "; }
+
+/* -- the loupe: what the model makes of the block in hand -- */
+
+.loupe.inspector {
+  flex: 0 0 auto;
+  margin: 0;
+  min-height: 0;
+  max-height: 128px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-image: none;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--steel), 0 0 0 3px var(--panel);
+  padding: 6px 10px;
+}
+.loupe .inspector-head { margin: 0 0 2px; }
+
+/* The blocks in hand: a bar laid over the bench head while a stretch is held. */
+.bench .selection-bar {
+  position: absolute;
+  top: -6px;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  margin: 0;
+  flex-wrap: nowrap;
+  padding: 3px 6px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.bench .selection-count { white-space: nowrap; }
+.bench .selection-bar .keep-name { width: 140px; font-size: 17px; padding: 2px 6px; }
+
+/* -- the reagent rack: chemicals as bottles on a shelf -- */
+
+.rack {
+  flex: 0 0 auto;
+  background: var(--leather) var(--tex-wood, none) 0 0 / 192px 48px repeat;
+  border-image: none;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 3px 0 var(--tan), inset 0 -4px 0 var(--umber), 0 0 0 3px var(--plum);
+  padding: 6px 8px 8px;
+}
+.rack > h3 { margin: 0 0 6px; color: var(--sand); font-size: 13px; }
+.rack #chemicals { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.rack .chem {
+  margin: 0;
+  padding: 4px 6px;
+  gap: 6px;
+  font-size: 18px;
+  line-height: 1;
+  background: color-mix(in srgb, var(--ink) 70%, var(--leather));
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--ink) 40%, var(--umber));
+}
+.rack .chem:hover:not(:disabled) { background: var(--umber); }
+/* The lamp becomes a little bottle, lit when the chemical is in. */
+.rack .chem-led {
+  width: 12px;
+  height: 18px;
+  border: 2px solid var(--mist);
+  border-top-width: 5px;
+  border-top-color: var(--steel);
+  background: var(--abyss);
+  box-shadow: none;
+}
+.rack .chem[aria-pressed="true"] .chem-led {
+  background: linear-gradient(transparent 0 30%, var(--cyan) 30%);
+  box-shadow: 0 0 8px var(--cyan);
+}
+.rack .chem-unit { font-size: 15px; }
+.rack .fine { margin-top: 4px; }
+.rack .fine summary { color: var(--sand); font-size: 17px; }
+.rack .slider-row label { color: var(--sand); font-size: 16px; }
+
+/* ------------------------------------------------------ the map, on cork */
+
+.map.corkboard {
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 14px;
+  background: var(--tan) var(--tex-cork, none) 0 0 / 96px repeat;
+  border: 14px solid var(--umber);
+  box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 3px var(--ink), inset 0 4px 0 6px color-mix(in srgb, var(--plum) 40%, transparent);
+  overflow: hidden;
+  margin-bottom: 10px;
+  height: calc(100% - 10px);
+}
+.map.corkboard[hidden] { display: none; }
+
+/* Everything on the cork is a card, pinned at the top. */
+.corkboard .panel {
+  border-image: none;
+  border: 3px solid var(--ink);
+  box-shadow: 4px 5px 0 color-mix(in srgb, var(--plum) 60%, transparent);
+  padding: 10px 12px 10px;
+  margin: 0;
+}
+.corkboard .panel::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  background: var(--red);
+  border: 2px solid var(--wine);
+  box-shadow: inset 2px 2px 0 var(--coral);
+  z-index: 1;
+}
+.map-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 6px 4px 4px 0;
+}
+.corkboard .map-head { display: block; }
+.corkboard .map-head h2 { margin: 0; }
+.corkboard .map-total { font-size: 20px; margin: 2px 0 4px; }
+.corkboard .opening { font-size: 18px; line-height: 1.1; color: var(--paper); }
+.corkboard .rank-blurb { font-size: 18px; line-height: 1.1; }
+.corkboard .rank-next { font-size: 18px; }
+/* Ranks' prizes as a row of chips, the full words on hover. */
+.corkboard .cosmetics { display: flex; flex-wrap: wrap; gap: 4px; }
+.corkboard .cosmetic {
+  display: inline-flex;
+  gap: 4px;
+  font-size: 16px;
+  padding: 1px 6px;
+  background: var(--ink);
+  border: 2px solid var(--slate);
+}
+.corkboard .cosmetic.is-held { border-color: var(--gold); }
+.corkboard .cosmetic-desc { display: none; }
+.corkboard .sandbox-card p, .corkboard .daily-card p { font-size: 18px; line-height: 1.1; }
+.corkboard .sandbox-card .btn-run, .corkboard .daily-card .btn-run { font-size: 16px; padding: 6px 14px 5px; }
+
+.map-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+.map-extras { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 4px 4px; }
+.chapters {
+  flex: 0 1 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+  padding: 6px 4px 4px;
+  scrollbar-width: thin;
+}
+.corkboard .chapter { margin: 0; background-color: var(--panel); }
+.corkboard .chapter h3 { margin: 0 0 4px; font-size: 13px; }
+.corkboard .chapter-story { font-size: 17px; line-height: 1.05; margin-bottom: 4px; }
+.corkboard .chapter-blurb { font-size: 17px; line-height: 1.05; margin-bottom: 8px; }
+.corkboard .nodes { grid-template-columns: 1fr; gap: 5px; }
+.corkboard .node {
+  grid-template-columns: 30px 1fr auto;
+  grid-template-rows: auto;
+  align-items: center;
+  padding: 4px 8px;
+  gap: 2px 8px;
+}
+.corkboard .node-number { grid-row: auto; font-size: 18px; align-self: center; }
+.corkboard .node-title { font-size: 19px; line-height: 1; }
+.corkboard .node-goal { display: none; }
+.corkboard .node-stars { grid-column: 3; font-size: 18px; }
+.corkboard .node-boss { grid-template-columns: 70px 1fr auto; }
+.corkboard .node-boss .node-number { font-size: 12px; }
+
+/* ------------------------------------------------------------- the shelf */
+
+.map.shelf-screen {
+  max-width: 1000px;
+  height: calc(100% - 10px);
+  margin: 0 auto;
+  padding: 6px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.map.shelf-screen[hidden] { display: none; }
+.shelf-screen .shelf-board {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 12px 16px;
+  border-image: none;
+  border: 3px solid var(--ink);
+  box-shadow: 0 0 0 3px var(--plum);
+  /* planks on the wall, every 170 pixels, each with a lit top edge */
+  background:
+    repeating-linear-gradient(to bottom,
+      transparent 0 150px,
+      var(--tan) 150px 153px, var(--leather) 153px 163px, var(--umber) 163px 167px, var(--plum) 167px 170px),
+    var(--abyss) var(--tex-wall, none) 0 0 / 96px 48px repeat;
+  background-attachment: local, local;
+  background-position: 0 12px, 0 0;
+}
+.shelf-screen .kept { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); grid-auto-rows: 150px; gap: 20px 14px; }
+.shelf-screen .kept-item { font-size: 18px; overflow: hidden; align-content: start; box-shadow: 0 4px 0 var(--ink); }
+.shelf-screen .shelf-board > .hint-line { color: var(--sand); }
+
+/* --------------------------------------------- dialogs hung off the wall */
+
+.prop-dialog {
+  width: min(620px, calc(100vw - 40px));
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
+  color: var(--paper);
+  padding: 10px 16px 16px;
+}
+.prop-dialog::backdrop { background: color-mix(in srgb, var(--ink) 75%, transparent); }
+.prop-dialog-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.prop-dialog-head h2 { margin: 0; font-size: 18px; }
+.prop-dialog-head .btn { margin-left: auto; }
+.prop-dialog .achievements { max-height: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.prop-dialog .badges li { font-size: 19px; line-height: 1.05; }
+.prop-dialog .badge-desc { font-size: 16px; }
+.prop-dialog .hint-line { font-size: 18px; line-height: 1.1; }
+.prop-dialog .bests, .prop-dialog .chaos-survived { font-size: 18px; }
+.prop-dialog .daily-block h4 { font-family: var(--font-label); font-size: 13px; text-transform: uppercase; }
+
+/* ------------------------------------------------------- pop-up boxes */
+
+.notices { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+.notice-veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ink) 60%, transparent);
+  pointer-events: auto;
+  animation: veil-in 0.18s steps(3) both;
+}
+@keyframes veil-in { from { opacity: 0; } }
+
+.notice {
+  width: min(560px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 14px 20px 16px;
+  color: var(--paper);
+  animation: notice-in 0.3s steps(5) both;
+}
+@keyframes notice-in {
+  0% { transform: translateY(30px) scale(0.85); opacity: 0; }
+  60% { transform: translateY(-6px) scale(1.03); opacity: 1; }
+  100% { transform: none; }
+}
+.notice-kicker {
+  margin: 0 0 2px;
+  font-family: var(--font-label);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+.notice-title { font-size: 24px; color: var(--sand); margin: 0 0 8px; }
+.notice-goal { color: var(--lemon); font-size: 21px; line-height: 1.1; }
+.notice-sub { color: var(--cyan); font-size: 13px; margin: 10px 0 4px; }
+.notice-ideas, .notice-parts, .notice-lines { display: grid; gap: 6px; margin: 6px 0 0; }
+.notice-idea, .notice-part {
+  display: grid;
+  gap: 2px;
+  padding: 6px 10px;
+  background: var(--ink);
+  border: 2px solid var(--slate);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+.notice-part-promoter { box-shadow: inset 3px 0 0 var(--promoter); }
+.notice-part-rbs { box-shadow: inset 3px 0 0 var(--rbs); }
+.notice-part-cds { box-shadow: inset 3px 0 0 var(--cds); }
+.notice-part-terminator { box-shadow: inset 3px 0 0 var(--terminator); }
+.notice-part-tag { box-shadow: inset 3px 0 0 var(--tag); }
+.notice-idea-title { color: var(--sand); font-size: 21px; line-height: 1; }
+.notice-idea-line { color: var(--paper); font-size: 19px; line-height: 1.1; }
+.notice-idea .btn-small { justify-self: start; margin-top: 2px; font-size: 12px; }
+.notice-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
+.notice-actions .btn-run { font-size: 18px; padding: 8px 22px 6px; }
+
+.notice-result { border-color: var(--gold); text-align: center; }
+.notice-result .notice-lines { text-align: left; }
+.notice-lines li { font-size: 19px; line-height: 1.1; padding: 4px 10px; background: var(--ink); border: 2px solid var(--slate); }
+.notice-xp { color: var(--lemon); }
+.notice-badge { color: var(--gold); }
+.notice-rank { color: var(--cyan); }
+.notice-missed { color: var(--mist); }
+.notice-result .notice-actions { justify-content: center; }
+
+/* Big pixel stars, stamped in one after another. */
+.notice-stars { display: flex; justify-content: center; gap: 14px; margin: 4px 0 10px; }
+.notice-star {
+  width: 48px;
+  height: 48px;
+  background: var(--slate);
+  clip-path: polygon(50% 0, 62% 36%, 100% 36%, 69% 58%, 81% 100%, 50% 75%, 19% 100%, 31% 58%, 0 36%, 38% 36%);
+}
+.notice-star.is-earned {
+  background: linear-gradient(var(--lemon) 0 40%, var(--gold) 40% 75%, var(--orange) 75%);
+  animation: stamp 0.36s steps(4) both;
+}
+@keyframes stamp {
+  0% { transform: scale(2.2); opacity: 0; }
+  70% { transform: scale(0.9); opacity: 1; }
+  100% { transform: none; }
+}
+
+/* Toasts: small cards in the corner that see themselves out. */
+.toasts {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: grid;
+  gap: 8px;
+  width: 320px;
+}
+.toast {
+  padding: 8px 12px;
+  pointer-events: auto;
+  animation: notice-in 0.3s steps(5) both;
+  box-shadow: inset 4px 0 0 var(--gold);
+}
+.toast.is-going { opacity: 0; transition: opacity 0.4s steps(3); }
+.toast-title { margin: 0; color: var(--gold); font-family: var(--font-label); font-size: 13px; text-transform: uppercase; }
+.toast-line { margin: 2px 0 0; font-size: 18px; line-height: 1.1; }
+
+/* -------------------------------------------- the lab book and settings */
+
+.labbook-entry { font-size: 19px; line-height: 1.1; }
+.labbook-page p { font-size: 20px; line-height: 1.2; }
+.set-note, .set-slider, .key-guide { font-size: 18px; }
+.title-hook { font-size: 22px; line-height: 1.2; }
+.title-tag { font-size: 16px; }
+.title-word { font-family: var(--font-label); font-weight: 700; }
+.wordmark { font-family: var(--font-label); font-weight: 700; }
+
+/* The microscope button sits in the scope's own head, by the reading. */
+.scope .micro-open { display: inline-block; width: auto; margin: 0; flex: 0 0 auto; font-size: 12px; padding: 4px 8px 3px; }
+
+/* The purse sits on the door plate, by the experience. */
+.door-plate .purse { font-size: 20px; }
+
+/* The noticeboard dialog: the corner of the lab beside the board. */
+.lab-dialog { width: min(980px, calc(100vw - 40px)); }
+.lab-dialog-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.lab-dialog .lab-art { width: 100%; height: auto; }
+.lab-dialog .lab-panel h4 { font-family: var(--font-label); font-size: 13px; text-transform: uppercase; color: var(--gold); margin: 10px 0 4px; }
+.clipboard .assistant:not(:empty) { margin-top: 10px; color: var(--ink); }

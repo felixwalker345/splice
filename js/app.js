@@ -356,13 +356,18 @@
                         Several add-ons can each set one: their events are joined and
                         their mutations multiplied together
      setExtraUnlocked(fn)  fn() returns part ids to add to the palette, such as
-                        collected parts; call refreshUnlocked() when it changes. Several
-                        add-ons can each set one, and the palette gets them all
+                        collected or bought parts; call refreshUnlocked() when it
+                        changes. Several add-ons can each set one, and the palette gets
+                        them all
      naming()           'plain' or 'lab', the names the player has asked for
      xp()               the experience earned so far
      addXp(n, why)      pay experience for something an add-on judged, such as a
                         lab contract; why is shown with the run's messages
      setAnimationScale(x)  play run animations x times as long (0.5 is twice as fast)
+     stars()            a copy of the stars held, by level id
+     achievementCount() { held, total }, counting only the achievements on the board
+     bench()            what is on the bench now: { construct, chemicals, validation,
+                        result }, all copies, for an add-on that reads it out
      note(id, value)    record a fact only the add-on knows, for the achievements
                         that ask for it: 'chaos-survived', 'chaos-all-survived',
                         'chaos-survived-leanest' (blocks), 'cells-lit',
@@ -371,6 +376,7 @@
                         value out for a plain fact.
   */
   const listeners = Object.create(null);
+  /* Several add-ons can each contribute, so both of these are lists. */
   const simOptionsHooks = [];
   const extraUnlockedHooks = [];
   let animationScale = 1;
@@ -393,7 +399,7 @@
     const out = [];
     for (const hook of extraUnlockedHooks) {
       try {
-        for (const id of hook() || []) out.push(id);
+        for (const id of hook() || []) if (out.indexOf(id) === -1) out.push(id);
       } catch (e) {
         /* One add-on failing leaves the others' parts in place. */
       }
@@ -401,6 +407,10 @@
     return out;
   }
 
+  /*
+   * The extra options for a run, with every add-on's events joined, so chaos weather
+   * and anything else that bends a run can both be on at once.
+   */
   function extraSimOptions(construct, chemicals) {
     if (!simOptionsHooks.length) return null;
     let merged = null;
@@ -446,6 +456,24 @@
     addXp: addXp,
     setAnimationScale: function (x) {
       animationScale = typeof x === 'number' && x > 0 && isFinite(x) ? x : 1;
+    },
+    /* Read-only views of the game, for an add-on that shows what you have done. */
+    stars: function () { return Object.assign({}, state.stars); },
+    achievementCount: function () {
+      const shown = achievements.ACHIEVEMENTS.filter(function (a) {
+        return !a.needs || moduleLoaded(a.needs);
+      });
+      let held = 0;
+      for (const item of shown) if (state.badges[item.id]) held += 1;
+      return { held: held, total: shown.length };
+    },
+    bench: function () {
+      return {
+        construct: state.construct.slice(),
+        chemicals: Object.assign({}, state.chemicals),
+        validation: state.lastValidation,
+        result: state.lastRun,
+      };
     },
     note: function (id, value) { noteFact(id, value); },
     refreshUnlocked: function () {
@@ -1694,6 +1722,7 @@
     if (name === 'creatures') return !!ns.creature;
     if (name === 'lab') return !!ns.contracts;
     if (name === 'microscope') return !!ns.microscope;
+    if (name === 'gel') return !!ns.gel;
     return false;
   }
 
@@ -2065,7 +2094,7 @@
     const cap = function (x, y, text, anchor) {
       const t = svgEl('text', { x: x, y: y, 'text-anchor': anchor || 'middle' });
       t.style.fill = 'var(--sand)';
-      t.style.font = '14px "Pixelify Sans", monospace';
+      t.style.font = '18px "Jersey 10", monospace';
       t.textContent = text;
       return t;
     };
@@ -2567,6 +2596,9 @@
    */
   let scoring = false;
   let pendingNotes = [];
+  /* Each run's report is numbered, so a stale one is never announced. */
+  let reportSeq = 0;
+  const RESULT_AFTER_MS = 3200;
 
   function noteFact(id, value) {
     if (typeof id !== 'string' || !id) return;
@@ -2606,6 +2638,9 @@
     }
     appendMessages(lines);
     audio.play('success');
+    document.dispatchEvent(new CustomEvent('splice:award', {
+      detail: { earned: earned.map(function (b) { return { id: b.id, name: b.name, desc: b.desc, xp: b.xp }; }), gained: gained },
+    }));
   }
 
   function award(validation, result) {
@@ -2694,6 +2729,7 @@
     if (state.running) stopAnimation();
     scoring = true;
     pendingNotes = [];
+    const xpBefore = state.xp;
 
     const validation = engine.validate(state.construct, { naming: state.naming });
     state.lastValidation = validation;
@@ -2849,7 +2885,37 @@
       juice('error', flagged.getBoundingClientRect(), 'red');
     }
 
+    const report = {
+      level: LESSON.id,
+      title: LESSON.title,
+      sandbox: inSandbox(),
+      custom: inCustom(),
+      passed: !!outcome.passed,
+      stars: outcome.stars || 0,
+      starsGained: outcome.starsGained || 0,
+      gained: outcome.gained || 0,
+      badges: (outcome.badges || []).map(function (b) { return { id: b.id, name: b.name, desc: b.desc, xp: b.xp }; }),
+      missed: outcome.passed ? lessons.starsFor(LESSON, Object.assign(objectiveContext(result, validation), { lessonPassed: true }))
+        .filter(function (star) { return !star.met; }).map(function (star) { return star.text; }) : [],
+      hasNext: nextLessonId() !== null,
+      xpBefore: xpBefore,
+      xpAfter: state.xp,
+      errors: validation.errors.length,
+    };
+    /*
+     * The result, for the pop-up boxes: when the cell has finished filling, or after a
+     * few seconds of it, whichever is first, so a long fill never keeps the news back.
+     * A newer run cancels an older one's report.
+     */
+    const reportId = ++reportSeq;
+    const announce = function () {
+      if (reportId !== reportSeq || report.sent) return;
+      report.sent = true;
+      document.dispatchEvent(new CustomEvent('splice:result', { detail: report }));
+    };
+    globalThis.setTimeout(announce, RESULT_AFTER_MS);
     startAnimation(function () {
+      announce();
       setBaseNote(noteFor(validation, result));
       /* The payoff lands when the cell has finished filling, not before. */
       if (outcome.passed || outcome.gained) {
@@ -3438,6 +3504,16 @@
     host.textContent = '';
     const items = inSandbox() || inCustom() ? [] : story.briefingsFor(LESSON.id);
     el.briefings.hidden = items.length === 0;
+    /*
+     * Tell the page what is new on this level, so the lab can pop it up in a box: the
+     * ideas above, and any part this level has just put in the drawer.
+     */
+    const fresh = inSandbox() || inCustom() || LESSON.id <= 1 ? [] : PARTS.filter(function (p) {
+      return p.shown && p.unlockedIn === LESSON.id;
+    }).map(function (p) { return { id: p.id, name: nameOf(p), desc: p.desc, type: p.type }; });
+    document.dispatchEvent(new CustomEvent('splice:briefings', {
+      detail: { level: LESSON.id, title: LESSON.title, goal: LESSON.goal, items: items.slice(), parts: fresh },
+    }));
     if (!items.length) return;
 
     for (const item of items) {
@@ -3984,7 +4060,10 @@
     prefs.mount({
       actions: SHORTCUT_ACTIONS,
       /* Escape or Close shuts the profile; every other key waits until it has gone. */
-      blocked: function () { return titleUp || state.labbookOpen || profileOpen(); },
+      blocked: function () {
+        const lab = globalThis.Splice.lab;
+        return titleUp || state.labbookOpen || profileOpen() || !!(lab && lab.busy && lab.busy());
+      },
     });
   }
 
