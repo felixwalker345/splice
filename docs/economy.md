@@ -51,7 +51,7 @@ A typical level is worth roughly 230 XP and 110 coins, all told.
 
 | Rank | XP | Typical player | Completionist |
 | --- | --- | --- | --- |
-| Postgrad | 300 | level 2 of chapter one | level 2 |
+| Postgrad | 450 | level 2 of chapter one | level 2 |
 | Postdoc | 1,200 | chapter one's finale | late chapter one |
 | Lecturer | 2,500 | chapter two's finale | late chapter two |
 | Reader | 3,900 | chapter three's finale | mid chapter three |
@@ -102,6 +102,8 @@ Before this, a typical player was a Lecturer at the end of chapter one and a Pro
 end of chapter three, and a completionist was a Professor in chapter three's opening. Changes:
 
 - Ranks moved from 150 / 500 / 1,100 / 2,400 / 4,200 to 300 / 1,200 / 2,500 / 3,900 / 5,200.
+- Postgrad moved from 300 to 450: level one's own badges took a new player past 300, so
+  they were promoted before they had done a second thing.
 - Contracts spread over the campaign (first levels 1, 2, 3, 4, 6, 8, 11, 13, 16) rather than
   all opening by level 11, so later chapters still have jobs.
 - Wagers pay 40 XP (was 70): they repeat, and luck should not outpace stars.
