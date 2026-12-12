@@ -106,9 +106,9 @@ h3 { font-size: 15px; margin-top: 10px; }
 }
 .prop-label {
   font-family: var(--font-label);
-  font-size: 12px;
+  font-size: 14px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   color: var(--sand);
   text-shadow: 2px 2px 0 var(--ink);
   white-space: nowrap;
@@ -185,7 +185,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   border: 2px solid var(--umber);
   box-shadow: 0 0 0 2px var(--steel), 0 2px 0 2px var(--ink);
   text-shadow: none;
-  font-size: 13px;
+  font-size: 14px;
 }
 .drawer > .hint-line { font-size: 17px; margin: 0 0 4px; color: var(--paper); }
 .drawer-scroll {
@@ -200,7 +200,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   scrollbar-width: thin;
 }
 .drawer .part-group { margin-bottom: 6px; }
-.drawer .part-group > h3 { margin: 6px 2px 4px; font-size: 12px; }
+.drawer .part-group > h3 { margin: 6px 2px 4px; font-size: 14px; }
 .drawer .part { grid-template-columns: 34px 1fr; gap: 6px; padding: 1px 6px; margin-bottom: 3px; }
 .drawer .part-names { padding-right: 14px; }
 .drawer .part-glyph { width: 34px; height: 30px; background-size: 46px 40px; }
@@ -234,7 +234,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   padding: 12px 14px 8px;
 }
 .scope .cell-head { flex-wrap: nowrap; gap: 10px; align-items: center; }
-.scope .cell-head h2 { margin: 0; white-space: nowrap; font-size: 13px; }
+.scope .cell-head h2 { margin: 0; white-space: nowrap; font-size: 14px; }
 .scope .chassis { font-size: 16px; line-height: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .scope .counter { font-size: 24px; min-width: 120px; white-space: nowrap; }
 /* the scope's power lamp */
@@ -280,13 +280,13 @@ h3 { font-size: 15px; margin-top: 10px; }
   flex-direction: column;
 }
 .incubator .creature-head { flex-wrap: nowrap; }
-.incubator .creature-head h2 { margin: 0; font-size: 13px; white-space: nowrap; }
+.incubator .creature-head h2 { margin: 0; font-size: 14px; white-space: nowrap; }
 .incubator .creature-card, .incubator .dish { grid-template-columns: auto minmax(0, 1fr); gap: 12px; margin-top: 6px; }
 .incubator .creature-canvas { width: 200px; max-width: 100%; }
 .incubator .creature-card { margin-top: 2px; }
 .incubator .dish-canvas { width: auto; height: 150px; max-width: 100%; }
 .incubator .creature-lines li { font-size: 18px; line-height: 1.05; margin-bottom: 3px; }
-.incubator .creature-name, .incubator .creature-new { font-size: 15px; }
+.incubator .creature-name, .incubator .creature-new { font-size: 16px; }
 .incubator .bestiary { overflow-y: auto; min-height: 0; max-height: 160px; scrollbar-width: thin; }
 .incubator .bestiary-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); }
 .incubator .bestiary-note { min-height: 0; font-size: 17px; }
@@ -350,8 +350,8 @@ h3 { font-size: 15px; margin-top: 10px; }
 
 .bench-work { position: relative; min-width: 0; display: grid; gap: 6px; }
 .bench-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.bench-head h2 { margin: 0; font-size: 13px; color: var(--sand); white-space: nowrap; text-shadow: 2px 2px 0 var(--ink); }
-.bench-head .nameplate { margin: 0; font-size: 12px; }
+.bench-head h2 { margin: 0; font-size: 14px; color: var(--sand); white-space: nowrap; text-shadow: 2px 2px 0 var(--ink); }
+.bench-head .nameplate { margin: 0; font-size: 14px; }
 .bench-head .load { margin: 0 0 0 auto; flex: 0 1 auto; }
 .bench-head .keep { position: relative; }
 .bench-head .keep-said { position: absolute; right: 0; top: -20px; font-size: 16px; }
@@ -369,7 +369,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 .bench .strip-empty { color: var(--mist); }
 .bench .block-glyph { height: 54px; background-size: 64px 56px; background-position: center 4px; }
 .bench .block-names .name-big { font-size: 16px; line-height: 1; min-height: 20px; }
-.bench .block-names .name-small { font-size: 15px; line-height: 1; min-height: 18px; }
+.bench .block-names .name-small { font-size: 16px; line-height: 1; min-height: 18px; }
 
 .bench .controls { margin: 0; gap: 8px; flex-wrap: nowrap; align-items: stretch; }
 .bench .controls > .btn { align-self: center; }
@@ -448,8 +448,8 @@ h3 { font-size: 15px; margin-top: 10px; }
 }
 .clipboard h2, .clipboard h3 { text-shadow: none; }
 .clipboard h2 { color: var(--plum); font-size: 18px; margin-bottom: 4px; }
-.clipboard h3 { color: var(--rust); font-size: 13px; margin: 8px 0 4px; }
-.clipboard .eyebrow { color: var(--rust); text-shadow: none; font-size: 13px; }
+.clipboard h3 { color: var(--rust); font-size: 14px; margin: 8px 0 4px; }
+.clipboard .eyebrow { color: var(--rust); text-shadow: none; font-size: 14px; }
 .clipboard .story { color: var(--umber); border-left-color: var(--rust); font-size: 19px; line-height: 1.1; }
 .clipboard .goal { color: var(--ink); font-size: 20px; line-height: 1.1; }
 .clipboard .intro { color: var(--umber); font-size: 18px; line-height: 1.1; }
@@ -484,7 +484,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   border: 0;
 }
 .clipboard .briefings h3, .clipboard #briefing-list { display: none; }
-.briefings-again { width: 100%; text-align: left; font-size: 13px; color: var(--gold); }
+.briefings-again { width: 100%; text-align: left; font-size: 14px; color: var(--gold); }
 .briefings-again::before { content: "\2605  "; }
 
 /* -- the loupe: what the model makes of the block in hand -- */
@@ -517,8 +517,8 @@ h3 { font-size: 15px; margin-top: 10px; }
   box-shadow: 0 3px 0 var(--ink);
 }
 .bench .selection-count { white-space: nowrap; }
-.bench .selection-bar .btn { white-space: nowrap; flex: none; font-size: 13px; padding: 3px 6px 2px; }
-.bench .selection-bar .selection-count { font-size: 15px; }
+.bench .selection-bar .btn { white-space: nowrap; flex: none; font-size: 14px; padding: 3px 5px 2px; border-width: 2px; }
+.bench .selection-bar .selection-count { font-size: 15px; white-space: nowrap; }
 /* The name box is the part that gives way, so the bar never runs past the bench. */
 .bench .selection-bar .cassette-make { flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
 .bench .selection-bar .keep-name { flex: 1 1 140px; width: auto; min-width: 48px; max-width: 170px; font-size: 15px; padding: 2px 6px; }
@@ -533,7 +533,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   box-shadow: inset 0 3px 0 var(--tan), inset 0 -4px 0 var(--umber), 0 0 0 3px var(--plum);
   padding: 6px 8px 8px;
 }
-.rack > h3 { margin: 0 0 6px; color: var(--sand); font-size: 13px; }
+.rack > h3 { margin: 0 0 6px; color: var(--sand); font-size: 14px; }
 .rack #chemicals { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .rack .chem {
   margin: 0;
@@ -559,7 +559,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   background: linear-gradient(transparent 0 30%, var(--cyan) 30%);
   box-shadow: 0 0 8px var(--cyan);
 }
-.rack .chem-unit { font-size: 15px; }
+.rack .chem-unit { font-size: 16px; }
 .rack .fine { margin-top: 4px; }
 .rack .fine summary { color: var(--sand); font-size: 17px; }
 .rack .slider-row label { color: var(--sand); font-size: 16px; }
@@ -653,7 +653,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   scrollbar-width: thin;
 }
 .corkboard .chapter { margin: 0; background-color: var(--panel); }
-.corkboard .chapter h3 { margin: 0 0 4px; font-size: 13px; }
+.corkboard .chapter h3 { margin: 0 0 4px; font-size: 14px; }
 .corkboard .chapter-story { font-size: 17px; line-height: 1.05; margin-bottom: 4px; }
 .corkboard .chapter-blurb { font-size: 17px; line-height: 1.05; margin-bottom: 8px; }
 .corkboard .nodes { grid-template-columns: 1fr; gap: 5px; }
@@ -669,7 +669,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 .corkboard .node-goal { display: none; }
 .corkboard .node-stars { grid-column: 3; font-size: 18px; }
 .corkboard .node-boss { grid-template-columns: 70px 1fr auto; }
-.corkboard .node-boss .node-number { font-size: 12px; }
+.corkboard .node-boss .node-number { font-size: 14px; }
 
 /* ------------------------------------------------------------- the shelf */
 
@@ -723,7 +723,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 .prop-dialog .badge-desc { font-size: 16px; }
 .prop-dialog .hint-line { font-size: 18px; line-height: 1.1; }
 .prop-dialog .bests, .prop-dialog .chaos-survived { font-size: 18px; }
-.prop-dialog .daily-block h4 { font-family: var(--font-label); font-size: 13px; text-transform: uppercase; }
+.prop-dialog .daily-block h4 { font-family: var(--font-label); font-size: 14px; text-transform: uppercase; }
 
 /* ------------------------------------------------------- pop-up boxes */
 
@@ -755,14 +755,14 @@ h3 { font-size: 15px; margin-top: 10px; }
 .notice-kicker {
   margin: 0 0 2px;
   font-family: var(--font-label);
-  font-size: 13px;
+  font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--gold);
 }
 .notice-title { font-size: 24px; color: var(--sand); margin: 0 0 8px; }
 .notice-goal { color: var(--lemon); font-size: 21px; line-height: 1.1; }
-.notice-sub { color: var(--cyan); font-size: 13px; margin: 10px 0 4px; }
+.notice-sub { color: var(--cyan); font-size: 14px; margin: 10px 0 4px; }
 .notice-ideas, .notice-parts, .notice-lines { display: grid; gap: 6px; margin: 6px 0 0; }
 .notice-idea, .notice-part {
   display: grid;
@@ -779,7 +779,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 .notice-part-tag { box-shadow: inset 3px 0 0 var(--tag); }
 .notice-idea-title { color: var(--sand); font-size: 21px; line-height: 1; }
 .notice-idea-line { color: var(--paper); font-size: 19px; line-height: 1.1; }
-.notice-idea .btn-small { justify-self: start; margin-top: 2px; font-size: 12px; }
+.notice-idea .btn-small { justify-self: start; margin-top: 2px; font-size: 14px; }
 .notice-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
 .notice-actions .btn-run { font-size: 18px; padding: 8px 22px 6px; }
 
@@ -826,7 +826,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   box-shadow: inset 4px 0 0 var(--gold);
 }
 .toast.is-going { opacity: 0; transition: opacity 0.4s steps(3); }
-.toast-title { margin: 0; color: var(--gold); font-family: var(--font-label); font-size: 13px; text-transform: uppercase; }
+.toast-title { margin: 0; color: var(--gold); font-family: var(--font-label); font-size: 14px; text-transform: uppercase; }
 .toast-line { margin: 2px 0 0; font-size: 18px; line-height: 1.1; }
 
 /* -------------------------------------------- the lab book and settings */
@@ -840,7 +840,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 .wordmark { font-family: var(--font-label); font-weight: 700; }
 
 /* The microscope button sits in the scope's own head, by the reading. */
-.scope .micro-open { display: inline-block; width: auto; margin: 0; flex: 0 0 auto; font-size: 12px; padding: 4px 8px 3px; }
+.scope .micro-open { display: inline-block; width: auto; margin: 0; flex: 0 0 auto; font-size: 14px; padding: 4px 8px 3px; }
 
 /* The purse sits on the door plate, by the experience. */
 .door-plate .purse { font-size: 20px; }
@@ -849,7 +849,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 .lab-dialog { width: min(980px, calc(100vw - 40px)); }
 .lab-dialog-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .lab-dialog .lab-art { width: 100%; height: auto; }
-.lab-dialog .lab-panel h4 { font-family: var(--font-label); font-size: 13px; text-transform: uppercase; color: var(--gold); margin: 10px 0 4px; }
+.lab-dialog .lab-panel h4 { font-family: var(--font-label); font-size: 14px; text-transform: uppercase; color: var(--gold); margin: 10px 0 4px; }
 .clipboard .assistant:not(:empty) { margin-top: 10px; color: var(--ink); }
 
 /* ------------------------------------------------------- the rooms of the lab
@@ -897,7 +897,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 
 .room-briefings { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 320px; overflow-y: auto; }
 .room-briefings li { display: grid; gap: 2px; border-left: 3px solid var(--slate); padding-left: 8px; }
-.room-brief-title { font-family: var(--font-label); font-size: 13px; color: var(--heading); }
+.room-brief-title { font-family: var(--font-label); font-size: 14px; color: var(--heading); }
 .room-brief-text { font-size: 17px; line-height: 1.12; color: var(--text); }
 .room-briefings .btn { justify-self: start; }
 
@@ -915,7 +915,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 .archive-row.is-held { color: var(--text); }
 .archive-rank { font-family: var(--font-label); font-size: 14px; }
 .archive-row.is-held .archive-rank { color: var(--heading); }
-.archive-at { font-family: var(--font-label); font-size: 13px; }
+.archive-at { font-family: var(--font-label); font-size: 14px; }
 .archive-blurb { line-height: 1.1; }
 
 /* A promotion scene: the professor talking, one line at a time. */
@@ -1042,3 +1042,17 @@ html.calm .columns.lab::after, html.calm .scope { transition: none; }
 .corkboard .btn:disabled:not(.btn-run) { color: var(--fawn); border-color: var(--fawn); }
 
 .battle-rival-side .btn-run { font-size: 16px; padding: 8px 14px 6px; white-space: nowrap; }
+
+/* ------------------------------------------------------------- the text floor */
+
+/*
+ * Nothing is drawn below 14px, and the reading face (Jersey 10, which runs small)
+ * never below 16px. Labels use Tiny5; three steps carry the hierarchy: labels,
+ * reading text (16-20px) and headings.
+ */
+.door-plate .seg, .purse-coin, .corkboard .node-boss .node-number,
+.drawer .lock, .drawer .name-small, .creature-name, .creature-new,
+.assistant-says, .chem-unit, .bench .selection-bar .selection-count,
+.battle-stage, .battle-meter-name, .battle-meter-note, .battle-move-from,
+.battle-rival-who, .battle-rival-blurb { font-size: 16px; }
+.battle-rival-who, .battle-rival-blurb, .battle-stage { line-height: 1.1; }
