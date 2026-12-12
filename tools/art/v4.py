@@ -327,6 +327,8 @@ def build(out_dir, props_img, atlas):
     a = atlas['tree']
     tree(props_img, int(a[0] * 1.5), int(a[1] * 1.5))
     buildings(props_img, atlas)
+    for name, fn in (('parkbench', parkbench), ('lamppost', lamppost), ('signpost', signpost)):
+        a = atlas[name]; fn(props_img, int(a[0] * 1.5), int(a[1] * 1.5))
 
 # ------------------------------------------------------------------ buildings
 
@@ -498,3 +500,136 @@ def buildings(img, atlas):
     for name, s in specs.items():
         a = atlas[name]
         put(img, building(**s), int(a[0] * 1.5), int(a[1] * 1.5))
+
+# ------------------------------------------------------------------ street furniture
+
+IRON = between(['0e071b', '1a1932', '2a2f4e', '424c6e', '657392'])  # 9 shades of painted cast iron
+LAMPLIGHT = ['ed7614', 'ffa214', 'ffc825', 'ffeb57', 'f9e6cf', 'ffffff']
+CONTACT = ('263637', '3e4e3c')  # the shade right under a thing standing on the ground
+
+def slat(c, x0, y0, w, rows, seed):
+    """One wooden slat seen from the front-top: lit top edge, grain along its length, a dark end grain."""
+    for x in range(x0, x0 + w):
+        for j, base in enumerate(rows):
+            i = base
+            g = noise(x, y0 * 7 + j * 3, 5, seed)
+            if 0 < j < len(rows) - 1 and g > 0.68: i -= 1
+            if 0 < j < len(rows) - 1 and g < 0.18: i += 1
+            if x in (x0, x0 + w - 1): i = min(i, rows[-1] + 1)
+            c.px(x, y0 + j, WOOD13[i])
+    k = x0 + 5 + h32(seed, 7) % (w - 10)  # a knot
+    c.px(k, y0 + len(rows) // 2, WOOD13[rows[-1]]); c.px(k + 1, y0 + len(rows) // 2, WOOD13[rows[-1] + 1])
+
+def parkbench(img, ox, oy):
+    """48x36: slatted oak on cast-iron ends with scroll arms."""
+    c = Canvas(48, 36)
+    for x in range(5, 44):  # contact shade under the seat and feet
+        for y in (33, 34):
+            if (x + y) % 2 == 0 or 8 < x < 40: c.px(x, y, CONTACT[0] if y == 33 else CONTACT[1])
+    # back legs and uprights behind the backrest
+    for x0 in (6, 39):
+        for y in range(2, 32):
+            c.px(x0, y, IRON[5]); c.px(x0 + 1, y, IRON[3]); c.px(x0 + 2, y, IRON[1])
+        c.px(x0, 1, IRON[6]); c.px(x0 + 1, 1, IRON[4]); c.px(x0 + 1, 0, IRON[5])  # finial
+    slat(c, 3, 3, 42, (11, 9, 8, 6), 11)
+    slat(c, 3, 9, 42, (10, 8, 7, 5), 12)
+    for x0 in (6, 39):  # bolts through the back slats
+        for y in (4, 10): c.px(x0 + 1, y, IRON[2]); c.px(x0 + 1, y + 1, IRON[6])
+    # under the backrest, the seat's shadowed back
+    for x in range(3, 45): c.px(x, 14, WOOD13[2]); c.px(x, 15, WOOD13[3])
+    # seat: three slats seen from above, front slat with its edge showing
+    slat(c, 2, 16, 44, (10, 8), 13)
+    slat(c, 2, 19, 44, (11, 9), 14)
+    slat(c, 2, 22, 44, (12, 10, 9), 15)
+    for x in range(3, 45): c.px(x, 18, WOOD13[3]); c.px(x, 21, WOOD13[4])  # gaps between the seat slats
+    for x in range(2, 46): c.px(x, 25, WOOD13[5]); c.px(x, 26, WOOD13[3])
+    # cast-iron ends: arm rail with a scroll, a curved front leg, a foot
+    for x0, d in ((4, 1), (43, -1)):
+        for i in range(7): c.px(x0 + d * i, 15, IRON[6] if i else IRON[7]); c.px(x0 + d * i, 16, IRON[3])
+        c.px(x0, 17, IRON[5]); c.px(x0 - d, 17, IRON[3]); c.px(x0 - d, 18, IRON[2]); c.px(x0, 19, IRON[4])  # the scroll
+        for y in range(19, 33):
+            bow = 1 if 23 < y < 29 else 0
+            x = x0 + d * (1 - bow)
+            c.px(x, y, IRON[6] if d > 0 else IRON[4]); c.px(x + d, y, IRON[3]); c.px(x + 2 * d, y, IRON[1])
+        for i in range(-1, 4): c.px(x0 + d * i, 33, IRON[2]); c.px(x0 + d * i, 32, IRON[5] if i < 2 else IRON[3])
+    put(img, c, ox, oy)
+
+def lamppost(img, ox, oy):
+    """18x60: a lit lantern on a fluted cast-iron column with a ladder bar and a stepped plinth."""
+    c = Canvas(18, 60)
+    # lantern: cap, finial, four glowing panes split by mullions, a cone below
+    c.px(8, 0, IRON[6]); c.px(9, 0, IRON[4]); c.px(8, 1, IRON[5]); c.px(9, 1, IRON[3])
+    for y, (a, b) in enumerate(((6, 11), (4, 13), (2, 15))):
+        for x in range(a, b + 1): c.px(x, 2 + y, IRON[7] if x < 8 and y < 2 else IRON[5] if x < 10 else IRON[3])
+    for x in range(2, 16): c.px(x, 5, IRON[1])
+    for y in range(6, 15):
+        w = 6 - (y - 6) // 4  # the panes taper a touch toward the bottom
+        for x in range(9 - w, 9 + w):
+            d = abs(x - 8.5) + abs(y - 9.5) * 0.7
+            k = LAMPLIGHT[5] if d < 1.4 else LAMPLIGHT[4] if d < 2.4 else LAMPLIGHT[3] if d < 3.6 else LAMPLIGHT[2] if d < 4.8 else LAMPLIGHT[1]
+            if x in (9 - w, 8 + w): k = IRON[4] if x < 9 else IRON[2]
+            elif x in (6, 11) and y > 6: k = IRON[3]  # mullions
+            c.px(x, y, k)
+    c.px(9 - 6, 6, IRON[6])
+    for y, (a, b) in enumerate(((4, 13), (5, 12), (6, 11), (7, 10))):
+        for x in range(a, b + 1): c.px(x, 15 + y, IRON[6] if x < 8 else IRON[4] if x < 10 else IRON[2])
+    # column, lit on the left, with fluting, a ladder bar and two collars
+    for y in range(19, 52):
+        for x, k in ((7, IRON[7]), (8, IRON[5]), (9, IRON[4]), (10, IRON[2])): c.px(x, y, k)
+        if y % 3 == 0: c.px(9, y, IRON[3])
+    for x in range(4, 15): c.px(x, 22, IRON[6] if x < 9 else IRON[3]); c.px(x, 23, IRON[1])
+    c.px(4, 21, IRON[5]); c.px(14, 21, IRON[3])
+    for y0 in (30, 44):
+        for x in range(6, 12): c.px(x, y0, IRON[8] if x == 6 else IRON[6] if x < 9 else IRON[3]); c.px(x, y0 + 1, IRON[2])
+    # plinth: three steps, each lit on its top edge
+    for (y0, a, b) in ((52, 6, 11), (54, 5, 12), (56, 4, 13)):
+        for x in range(a, b + 1):
+            c.px(x, y0, IRON[7] if x < 9 else IRON[5]); c.px(x, y0 + 1, IRON[4] if x < 9 else IRON[2])
+    for x in range(3, 16): c.px(x, 58, CONTACT[0]); c.px(x, 59, CONTACT[1] if 4 < x < 14 else CONTACT[0])
+    put(img, c, ox, oy)
+
+FONT['D'] = ['##.', '#.#', '#.#', '#.#', '##.']
+
+def board(c, x0, y0, w, h, point, word, seed):
+    """An arrow board of two planks, nailed, with carved letters painted cream."""
+    for y in range(y0, y0 + h):
+        a, b = x0, x0 + w - 1
+        t = abs(y - (y0 + (h - 1) / 2))
+        if point > 0: b += int((h // 2) - t)
+        else: a -= int((h // 2) - t)
+        for x in range(a, b + 1):
+            j = y - y0
+            i = 10 if j == 0 else 4 if j == h - 1 else 7 if j < h // 2 else 6
+            if j == h // 2: i = 5  # the seam between the planks
+            if 0 < j < h - 1 and j != h // 2:
+                g = noise(x, y * 5, 4, seed)
+                if g > 0.7: i -= 1
+                elif g < 0.15: i += 1
+            if x in (a, b): i = min(i, 4)
+            c.px(x, y, WOOD13[i])
+    for nx in (x0 + 2, x0 + w - 3):
+        for ny in (y0 + 2, y0 + h - 3): c.px(nx, ny, IRON[4]); c.px(nx, ny + 1, IRON[1]) if False else None
+    tx = x0 + (w - (len(word) * 4 - 1)) // 2
+    for n, ch in enumerate(word):
+        for r, row in enumerate(FONT[ch]):
+            for k, on in enumerate(row):
+                if on == '#':
+                    c.px(tx + n * 4 + k, y0 + 2 + r, 'f9e6cf'); c.px(tx + n * 4 + k, y0 + 3 + r, WOOD13[3]) if r == 4 else None
+
+def signpost(img, ox, oy):
+    """36x42: a weathered post with two arrow boards, moss and a tuft at its foot."""
+    c = Canvas(36, 42)
+    for x in range(10, 27):
+        c.px(x, 40, CONTACT[0]); c.px(x, 41, CONTACT[1] if 12 < x < 25 else CONTACT[0])
+    for y in range(3, 41):  # the post, lit on the left, grain running up it
+        for x, i in ((16, 9), (17, 7), (18, 6), (19, 4)):
+            if noise(x * 5, y, 4, 33) > 0.7: i -= 1
+            c.px(x, y, WOOD13[i])
+    for x, i in ((16, 11), (17, 10), (18, 8), (19, 6)): c.px(x, 2, WOOD13[i])  # cut top
+    board(c, 3, 5, 27, 10, 1, 'LAB', 41)
+    board(c, 8, 18, 25, 10, -1, 'POND', 42)
+    for (x, y, k) in ((15, 39, '1e6f50'), (16, 38, '33984b'), (14, 38, '5ac54f'), (20, 39, '33984b'), (21, 38, '1e6f50'),
+                      (13, 39, '33984b'), (22, 39, '5ac54f'), (17, 36, '5f7041'), (18, 37, '3e4e3c'), (16, 37, '8d9a4d')):
+        c.px(x, y, k)
+    for (x, y) in ((24, 39), (25, 39), (25, 38)): c.px(x, y, STONE[4] if y == 38 else STONE[3])
+    put(img, c, ox, oy)
