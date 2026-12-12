@@ -94,6 +94,8 @@
   function hash(x, y) { return ((x * 73856093) ^ (y * 19349663)) >>> 0; }
 
   function drawOutdoors() {
+    const painted = sheets['ground-' + room.id];
+    if (painted && painted.complete && painted.width) { blit(painted, 0, 0, RW, RH, 0, 0); if (!calm()) drawLawnLife(); return; }
     const rows = room.tiles;
     for (let y = 0; y < rows.length; y++) {
       for (let x = 0; x < rows[y].length; x++) {
@@ -161,7 +163,86 @@
     if (!s) return;
     const a = ART.atlas[artOf(prop)];
     if (a !== s.a) s.a = a;
-    blit(sheets.props, s.a[0], s.a[1], s.a[2], s.a[3], s.x, s.y);
+    const flip = FLIPS.has(artOf(prop)) && hash(prop.x + 3, prop.y + 5) % 2 === 1;
+    if (flip) { ctx.save(); ctx.translate(snap(s.x) * 2 + s.a[2], 0); ctx.scale(-1, 1); }
+    if (artOf(prop) === 'tree' && !calm()) drawSway(prop, s);
+    else blit(sheets.props, s.a[0], s.a[1], s.a[2], s.a[3], s.x, s.y);
+    if (artOf(prop) === 'tree') drawTreeVariety(prop, s);
+    if (flip) ctx.restore();
+    if (prop.id === 'fountain' && !calm()) drawSpray(s);
+  }
+
+  /* ---- small animations: the wind in the trees and grass, light on the water, the fountain ---- */
+
+  let now = 0;
+  // Repeated outdoor pieces differ a little: some are mirrored, and each tree carries its own
+  // fruit or blossom (or none), so no two look stamped from one mould.
+  const FLIPS = new Set(['tree', 'parkbench', 'lamppost']);
+  const TREE_TRIM = [null, ['#ea323c', '#c42430'], ['#ffffff', '#fdd2ed'], ['#ffc825', '#ed7614'], null];
+  function drawTreeVariety(prop, s) {
+    const h = hash(prop.x * 7 + 1, prop.y * 13 + 2), trim = TREE_TRIM[h % TREE_TRIM.length];
+    if (!trim) return;
+    for (let i = 0; i < 7; i++) {
+      const k = hash(h + i, i * 5);
+      const x = s.x + 6 + (k % 22), y = s.y + 4 + ((k >>> 8) % 20);
+      ctx.fillStyle = trim[0]; ctx.fillRect(snap(x), snap(y), 1 / AS, 1 / AS);
+      ctx.fillStyle = trim[1]; ctx.fillRect(snap(x), snap(y + 1 / AS), 1 / AS, 1 / AS);
+    }
+  }
+  const GREENS = ['#1e6f50', '#33984b', '#5ac54f', '#99e65f'];
+  // The crown sways in art-pixel steps, most at the top, none at the trunk; each tree on its own beat.
+  function drawSway(prop, s) {
+    const a = s.a, crown = Math.round(a[3] * 0.66), rows = a[3] * AS;
+    const gust = Math.sin(now * 0.45 + prop.x * 0.3) * 0.5 + 0.5;
+    for (let r = 0; r < rows; r += 2) {
+      const y = r / AS, lift = Math.max(0, 1 - y / crown);
+      const off = Math.round(Math.sin(now * 1.7 + prop.x * 0.9 + y * 0.05) * 1.6 * lift * (0.4 + gust)) / AS;
+      ctx.drawImage(sheets.props, a[0] * AS, a[1] * AS + r, a[2] * AS, 2, snap(s.x + off), snap(s.y) + r / AS, a[2], 2 / AS);
+    }
+    // now and then a leaf lets go and drifts down past the trunk
+    const ph = (now * 0.13 + prop.x * 0.37 + prop.y * 0.11) % 1;
+    if (ph < 0.35) {
+      const k = ph / 0.35, lx = s.x + a[2] * (0.3 + 0.5 * ((prop.x * 7) % 5) / 5) + Math.sin(k * 9) * 3, ly = s.y + a[3] * (0.35 + k * 0.6);
+      ctx.fillStyle = k > 0.8 ? '#5f7041' : '#8d9a4d';
+      ctx.fillRect(snap(lx), snap(ly), 1, 1 / AS);
+    }
+  }
+  // Grass tufts on lawn tiles nod in the wind; the pond glints.
+  function drawLawnLife() {
+    const rows = room.tiles;
+    for (let i = 0; i < 90; i++) {
+      const h = hash(i * 31 + 7, i * 17 + 3), tx = h % rows[0].length, ty = (h >>> 8) % rows.length;
+      if (rows[ty][tx] !== '.') continue;
+      const x = tx * TILE + (h >>> 16) % 14 + 1, y = ty * TILE + (h >>> 20) % 12 + 3;
+      const lean = Math.round(Math.sin(now * 2.1 + x * 0.21 + Math.sin(now * 0.5) * 2)) / AS;
+      ctx.fillStyle = GREENS[0]; ctx.fillRect(snap(x), snap(y), 1 / AS, 2 / AS);
+      ctx.fillStyle = GREENS[1]; ctx.fillRect(snap(x + 1 / AS + lean), snap(y - 1 / AS), 1 / AS, 2 / AS);
+      ctx.fillStyle = GREENS[2 + (i % 2)]; ctx.fillRect(snap(x - 1 / AS + lean), snap(y - 2 / AS), 1 / AS, 1 / AS);
+    }
+    for (let ty = 0; ty < rows.length; ty++) {
+      for (let tx = 0; tx < rows[ty].length; tx++) {
+        if (rows[ty][tx] !== '~') continue;
+        for (let j = 0; j < 3; j++) {
+          const h = hash(tx * 5 + j, ty * 9 + j), ph = (now * 0.6 + (h % 100) / 100) % 1;
+          if (ph > 0.45) continue;
+          const x = tx * TILE + (h >>> 8) % 14 + ph * 4, y = ty * TILE + (h >>> 16) % 13 + 1;
+          ctx.fillStyle = ph < 0.15 || ph > 0.3 ? '#94fdff' : '#ffffff';
+          ctx.fillRect(snap(x), snap(y), (ph < 0.2 ? 3 : 2) / AS, 1 / AS);
+        }
+      }
+    }
+  }
+  // Drops falling from the fountain's bowl, and the jet's crown flickering.
+  function drawSpray(s) {
+    const a = s.a, cx = s.x + a[2] / 2;
+    for (let i = 0; i < 10; i++) {
+      const side = i % 2 ? 1 : -1, k = (now * 1.4 + i * 0.13) % 1;
+      const x = cx + side * (8 + k * 2.5 + (i % 3) * 0.7), y = s.y + 12 + k * 12;
+      ctx.fillStyle = k > 0.85 ? '#ffffff' : '#94fdff';
+      ctx.fillRect(snap(x), snap(y), 1 / AS, (k > 0.85 ? 1 : 2) / AS);
+    }
+    const j = Math.round(Math.sin(now * 9) * 1) / AS;
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(snap(cx + j), snap(s.y), 1 / AS, 1 / AS);
   }
 
   function drawPlayer(t) {
@@ -364,6 +445,7 @@
   }
 
   function render(t, dt) {
+    now = t;
     ctx.imageSmoothingEnabled = false;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = HEX.ink;
@@ -682,18 +764,18 @@
   // How each person is drawn: the player's own layers (js/look.js), or a pet for the cat.
   const PEOPLE = {
     priya: { skin: 'brown', hair: 'long', hairColour: 'black', coat: 'white' },
-    ode: { skin: 'pale', hair: 'short', hairColour: 'grey', coat: 'slate' },
+    ode: { skin: 'pale', hair: 'short', hairColour: 'grey', coat: 'slate', extras: ['glasses', 'beard'] },
     pellet: { pet: 'cat' },
-    vance: { skin: 'light', hair: 'short', hairColour: 'dark', coat: 'white' },
-    morag: { skin: 'light', hair: 'buzz', hairColour: 'ginger', coat: 'coral' },
-    agnes: { skin: 'pale', hair: 'tails', hairColour: 'grey', coat: 'sky' },
-    iain: { skin: 'warm', hair: 'buzz', hairColour: 'chestnut', coat: 'lemon' },
-    lorna: { skin: 'pale', hair: 'long', hairColour: 'grey', coat: 'green' },
-    coll: { skin: 'light', hair: 'short', hairColour: 'chestnut', coat: 'tan' },
+    vance: { skin: 'light', hair: 'short', hairColour: 'dark', coat: 'white', extras: ['glasses'] },
+    morag: { skin: 'light', hair: 'buzz', hairColour: 'ginger', coat: 'coral', extras: ['freckles'] },
+    agnes: { skin: 'pale', hair: 'tails', hairColour: 'grey', coat: 'sky', extras: ['glasses'] },
+    iain: { skin: 'warm', hair: 'buzz', hairColour: 'chestnut', coat: 'lemon', extras: ['freckles'] },
+    lorna: { skin: 'pale', hair: 'long', hairColour: 'grey', coat: 'green', extras: ['glasses'] },
+    coll: { skin: 'light', hair: 'short', hairColour: 'chestnut', coat: 'tan', extras: ['beard'] },
     bex: { skin: 'warm', hair: 'short', hairColour: 'blonde', coat: 'slate' },
-    sandy: { skin: 'light', hair: 'short', hairColour: 'grey', coat: 'tan' },
-    eilidh: { skin: 'light', hair: 'long', hairColour: 'blonde', coat: 'sky' },
-    rab: { skin: 'deep', hair: 'curly', hairColour: 'black', coat: 'white' },
+    sandy: { skin: 'light', hair: 'short', hairColour: 'grey', coat: 'tan', extras: ['beard'] },
+    eilidh: { skin: 'light', hair: 'long', hairColour: 'blonde', coat: 'sky', extras: ['freckles'] },
+    rab: { skin: 'deep', hair: 'curly', hairColour: 'black', coat: 'white', extras: ['glasses'] },
   };
   const npcSheets = {};
   const npcFacing = {};
@@ -796,6 +878,12 @@
     const shut = prop.tank >= tankOpen;
     ctx.fillStyle = shut ? HEX.ink : HEX.abyss;
     ctx.fillRect(gx, gy, gw, gh);
+    if (!shut) {   // deeper water at the bottom, light at the surface, a glint on the glass
+      ctx.fillStyle = hexA(HEX.ink, 0.35); ctx.fillRect(gx, gy + gh * 0.6, gw, gh * 0.4);
+      ctx.fillStyle = hexA(HEX.cyan, 0.35); ctx.fillRect(gx, gy + 2, gw, A * 2);
+      ctx.fillStyle = hexA(HEX.white, 0.5);
+      for (let i = 0; i < 6; i++) ctx.fillRect(gx + 2 + Math.floor(i / 2) * A, gy + 3 + i * A * 2, A, A * 2);
+    }
     if (shut) {
       ctx.fillStyle = '#3a4466';
       for (let i = 0; i < 4; i++) ctx.fillRect(gx + 3 + i * 6, gy + gh - 3, 3, A * 2);
@@ -995,6 +1083,7 @@
     if (prop.use === 'shed') { shed(); return; }
     if (prop.use === 'grant-info') { grantInfo(prop); return; }
     if (prop.use === 'grants-open') { if (S.grantsUI && S.grantsUI.open) S.grantsUI.open(); return; }
+    if (prop.use === 'read') { if (lab && lab.toast) lab.toast(prop.label, prop.text); return; }
     if (prop.use === 'soon') { if (lab && lab.toast) lab.toast('Not open yet', prop.label); return; }
     if (prop.use === 'room-info') {
       if (S.roomsUI && S.roomsUI.open) S.roomsUI.open(room.id);
@@ -1106,6 +1195,8 @@
       sheets[name] = load(name);
       sheets[name].onload = function () { if (--waiting === 0) sheets.ready = true; };
     }
+    // painted grounds (tools/art/v4.py): used once they have loaded, tiles until then
+    for (const name of Object.keys(ART.sheets)) if (name.indexOf('ground-') === 0) sheets[name] = load(name);
     el.decor = doc.getElementById('world-decor');
     room = dress(room.id);
     doc.addEventListener('splice:coins', function () { if (deco) decoStrip(); });

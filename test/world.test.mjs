@@ -126,9 +126,16 @@ test('the packed sprites match the PNGs in assets/world', () => {
   assert.deepEqual(art.atlas, JSON.parse(readFileSync(join(root, 'assets', 'world', 'props.json'), 'utf8')));
 });
 
-test('every sprite pixel is an Endesga 32 colour or fully clear', () => {
-  const ok = new Set(Object.values(pixel.ENDESGA32).map((h) => h.toLowerCase()));
-  for (const name of ['tiles', 'props', 'player', 'pets']) {
+// The world art is moving from Endesga 32 to a 128-colour palette (tools/art/v4.py: Endesga 64
+// plus an in-between shade on each ramp); until every sheet is redrawn, either is allowed.
+const V4 = readFileSync(join(root, 'tools', 'art', 'v4.py'), 'utf8');
+const hexes = (name) => V4.match(new RegExp(name + ' = \\[([^\\]]*)\\]'))[1].match(/'([0-9a-f]{6})'/g).map((h) => '#' + h.slice(1, 7));
+const PALETTE128 = hexes('E64').concat(hexes('MIDS'));
+
+test('every sprite pixel is an Endesga 32 or 128-palette colour, or fully clear', () => {
+  assert.equal(new Set(PALETTE128).size, 128);
+  const ok = new Set(Object.values(pixel.ENDESGA32).map((h) => h.toLowerCase()).concat(PALETTE128));
+  for (const name of ['tiles', 'props', 'player', 'pets', 'ground-campus']) {
     const png = readPng(readFileSync(join(root, 'assets', 'world', name + '.png')));
     for (let i = 0; i < png.data.length; i += png.bpp) {
       if (png.bpp === 4 && png.data[i + 3] === 0) continue;
@@ -198,7 +205,7 @@ test('the corridor has a door for each rank room, and shut ones are solid', () =
 
 test('what each prop does is something the room view knows', () => {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
-  const own = new Set(['bench', 'scope', 'incubator', 'door', 'soon', 'room-info', 'lamp', 'grant-info', 'grants-open', 'talk', 'note', 'shed', 'event-open', 'events-info']);
+  const own = new Set(['bench', 'scope', 'incubator', 'door', 'soon', 'room-info', 'lamp', 'grant-info', 'grants-open', 'talk', 'note', 'shed', 'event-open', 'events-info', 'read']);
   for (const r of Object.values(world.ROOMS)) {
     for (const p of r.props) {
       if (!p.use) continue;
