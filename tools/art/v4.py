@@ -24,6 +24,23 @@ E64 = ['ff0040', '131313', '1b1b1b', '272727', '3d3d3d', '5d5d5d', '858585', 'b4
        '0cf1ff', '94fdff', 'fdd2ed', 'f389f5', 'db3ffd', '7a09fa', '3003d9', '0c0293', '03193f', '3b1443', '622461',
        '93388f', 'ca52c9', 'c85086', 'f68187', 'f5555d', 'ea323c', 'c42430', '891e2b', '571c27']
 
+# The in-between shades: one midpoint between neighbours on each Endesga ramp, plus ten bridges
+# from the greens toward the browns and ambers (olive and moss for foliage). 128 colours in all.
+MIDS = ['171717', '212121', '323232', '4d4d4d', '717171', '9d9d9d', 'dadada', 'e3e7ee', 'adb8cb', '7c8aa6', '546080',
+        '363e5e', '222440', '141027', '2b191f', '4b2625', '743a2f', 'a55c40', 'd3865a', 'eeb384', 'f8d8b7', 'e79044',
+        'd35d2e', 'aa3521', 'f6630a', 'f68c14', 'ffb51d', 'ffda3e', 'b6f16f', '7ad657', '47af4d', '29844e', '195e4e',
+        '103d48', '00518c', '0081c3', '00b3eb', '06dffc', '50f7ff', 'f8aef1', 'e764f9', 'ab24fc', '5506ea', '1e03b6',
+        '1f1741', '4f1c52', '7b2e78', 'af45ac', 'df6987', 'f66b72', 'f0444d', 'd72b36', 'a7212e', '701d29', '142030',
+        '263637', '3e4e3c', '5f7041', '8d9a4d', 'c0c164', 'e9e252', 'ccc43a', 'a49e32', '7d6f38']
+E128 = E64 + MIDS
+
+def between(r):
+    """A ramp with the in-between shade slotted between each neighbour pair: 7 shades become 13."""
+    out = []
+    for a, b in zip(r, r[1:]):
+        out += [a, ''.join('%02x' % ((int(a[i:i + 2], 16) + int(b[i:i + 2], 16) + 1) // 2) for i in (0, 2, 4))]
+    return out + [r[-1]]
+
 def rgb(h): return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 255)
 
 # ramps, dark to light
@@ -31,6 +48,12 @@ LEAF = ['0c2e44', '134c4c', '1e6f50', '33984b', '5ac54f', '99e65f', 'd3fc7e']
 WOOD = ['1c121c', '391f21', '5d2c28', '8a4836', 'bf6f4a', 'e69c69', 'f6ca9f']
 STONE = ['1a1932', '2a2f4e', '424c6e', '657392', '92a1b9', 'c7cfdd', 'ffffff']
 WATER = ['03193f', '00396d', '0069aa', '0098dc', '00cdf9', '94fdff', 'ffffff']
+LEAF13, WOOD13 = between(LEAF), between(WOOD)
+def _m(a, b): return ''.join('%02x' % ((int(a[i:i + 2], 16) + int(b[i:i + 2], 16) + 1) // 2) for i in (0, 2, 4))
+# olive and moss, dark to light: the greens pulled toward the browns
+MOSS = [_m('0c2e44', '1c121c'), _m('134c4c', '391f21'), _m('1e6f50', '5d2c28'), _m('33984b', '8a4836'),
+        _m('5ac54f', 'bf6f4a'), _m('99e65f', 'e69c69'), _m('d3fc7e', 'ffc825')]
+AMBER = [_m('33984b', 'c64524'), _m('5ac54f', 'ed7614'), _m('99e65f', 'ffa214')]
 for k in LEAF + WOOD + STONE + WATER: assert k in E64, k
 
 T = 24  # art pixels a tile
@@ -227,54 +250,72 @@ def ground_campus(tiles):
 
 # ------------------------------------------------------------------ the tree
 
+# foliage by light level, dark to light: each level has a main colour and an alternative, so
+# neighbouring leaves differ a little in hue, cool in the shade and olive-gold in the sun
+FOLIAGE = [('142030', '0c2e44'), ('134c4c', '263637'), (LEAF13[3], '134c4c'), ('1e6f50', '3e4e3c'),
+           (LEAF13[5], '1e6f50'), ('33984b', '5f7041'), (LEAF13[7], '8d9a4d'), ('5ac54f', '8d9a4d'), (LEAF13[9], 'c0c164'),
+           (LEAF13[10], 'c0c164')]
+# small leaves, each drawn as a lit top row over a shaded row
+LEAVES = [(((0, 0), (1, 0)), ((0, 1), (1, 1), (2, 1))), (((1, 0), (2, 0)), ((0, 1), (1, 1), (2, 1))),
+          (((0, 0), (1, 0), (2, 0)), ((1, 1), (2, 1))), (((1, 0),), ((0, 1), (1, 1), (2, 1), (1, 2))),
+          (((0, 0), (1, 0)), ((0, 1), (1, 1), (1, 2))), (((0, 0), (0, 1)), ((1, 1), (1, 2), (0, 2))),
+          (((1, 0), (1, 1)), ((0, 1), (0, 2), (1, 2))), (((0, 0), (1, 0), (1, 1)), ((0, 2), (1, 2), (2, 1)))]
+
 def tree(img, ox, oy):
-    """48x72: a round crown of leaf masses, lit from the top left, on a rooted trunk."""
+    """48x72: a crown of hundreds of small leaves lit from the top left, no outline; a tapered
+    trunk with bark and flared roots; a small soft shadow."""
     c = Canvas(48, 72)
-    # trunk with bark and roots
-    for y in range(44, 70):
-        for x in range(19, 29):
-            k = WOOD[3] if x < 22 else WOOD[2] if x < 26 else WOOD[1]
-            if (y * 3 + x) % 7 == 0: k = WOOD[1]
-            c.px(x, y, k)
-    for (x, y, w) in ((16, 66, 4), (28, 66, 5), (14, 68, 6), (28, 68, 7)):
-        for i in range(w): c.px(x + i, y, WOOD[2]); c.px(x + i, y + 1, WOOD[1])
-    c.px(20, 50, WOOD[4]); c.px(20, 51, WOOD[4]); c.px(20, 58, WOOD[4])
-    # crown: overlapping masses, each shaded on its own, darker toward the bottom right
-    masses = [(24, 13, 12), (13, 22, 10), (35, 22, 10), (19, 32, 11), (31, 33, 11), (9, 34, 7), (40, 34, 7), (24, 42, 9), (24, 25, 11)]
-    inside = set()
-    for (cx, cy, r) in masses:
-        for y in range(cy - r, cy + r + 1):
-            for x in range(cx - r, cx + r + 1):
-                if (x - cx) ** 2 + ((y - cy) * 1.08) ** 2 <= r * r and 0 <= x < 48 and 0 <= y < 72: inside.add((x, y))
-    for (x, y) in inside: c.px(x, y, LEAF[1])
-    for (cx, cy, r) in sorted(masses, key=lambda m: m[1]):
-        for y in range(cy - r, cy + r + 1):
-            for x in range(cx - r, cx + r + 1):
-                d = (x - cx) ** 2 + ((y - cy) * 1.08) ** 2
-                if d > r * r: continue
-                lx, ly = x - (cx - r * 0.35), y - (cy - r * 0.4)
-                s = (lx * lx + ly * ly) / (r * r)
-                k = LEAF[5] if s < 0.10 else LEAF[4] if s < 0.32 else LEAF[3] if s < 0.75 else LEAF[2]
-                if d > r * r * 0.82: k = LEAF[1] if (x + y) % 2 or y > cy else LEAF[2]
-                c.px(x, y, k)
-    # leaf clusters breaking up the light areas, and a few lit leaf tips on the rim
-    for i in range(40):
-        hh = h32(i, 13)
-        x, y = 6 + hh % 36, 3 + (hh >> 8) % 42
-        if (x, y) not in inside: continue
-        cur = c.get(x, y)
-        k = LEAF[2] if cur in (rgb(LEAF[3]), rgb(LEAF[4])) else LEAF[3]
-        c.px(x, y, k); c.px(x + 1, y, k); c.px(x, y + 1, LEAF[1] if k == LEAF[2] else LEAF[2])
-    for i in range(14):
-        hh = h32(i, 17)
-        x, y = 8 + hh % 26, 4 + (hh >> 8) % 24
-        if (x, y) in inside and (x - 1, y - 1) in inside: c.px(x, y, LEAF[6])
-    # the outline: darkest green, broken where light hits the top left
-    for (x, y) in inside:
-        if any((x + dx, y + dy) not in inside for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-            c.px(x, y, LEAF[0] if (y > 20 or x > 26) else LEAF[1])
-    # fruit or blossom, a little
-    for (x, y) in ((16, 18), (30, 14), (36, 28), (14, 34)): c.px(x, y, 'f5555d'); c.px(x, y + 1, 'c42430')
+    cx, cy, R = 24, 25, 21.0
+    def light(x, y):
+        nx, ny = (x - cx) / R, (y - cy) / (R * 1.02)
+        d = nx * nx + ny * ny
+        nz = max(0, 1 - d) ** 0.5
+        lam = max(0, -0.55 * nx - 0.62 * ny + 0.56 * nz)
+        lumps = noise(x, y, 6, 5) - 0.5  # big leaf masses under the small leaves
+        return lam * 0.9 + lumps * 0.75 + 0.05 - max(0, ny - 0.55) * 0.35 + 0.06
+    def edge(x, y):  # the crown's ragged rim
+        nx, ny = (x - cx) / R, (y - cy) / (R * 1.02)
+        return nx * nx + ny * ny - (noise(x, y, 5, 9) - 0.5) * 0.35
+    # shadow on the grass, then the trunk, then the leaves over it
+    for y in range(63, 71):
+        for x in range(8, 42):
+            d = ((x - 25) / 16.0) ** 2 + ((y - 67) / 3.6) ** 2
+            if d <= 1: c.px(x, y, LEAF13[3] if d < 0.5 else LEAF13[4])
+    for y in range(36, 68):
+        t = (y - 36) / 31.0
+        lean = 1.2 * (1 - t)
+        half = 3.0 + t * 1.2 + max(0, t - 0.72) ** 1.6 * 22
+        mx = 24 + lean
+        for x in range(int(mx - half), int(mx + half) + 1):
+            u = (x - (mx - half)) / (2 * half)
+            i = 8 if u < 0.16 else 7 if u < 0.32 else 6 if u < 0.55 else 4 if u < 0.78 else 2
+            if noise(x * 4, y * 0.5, 3, 71) > 0.62: i -= 2  # bark grooves run up the trunk
+            if noise(x * 4, y * 0.5, 3, 72) > 0.72 and u < 0.6: i += 1
+            if y < 47: i -= 3 - (y - 36) // 4  # in the crown's shade
+            c.px(x, y, WOOD13[max(1, min(10, i))])
+    # roots: spread out over the ground, lit along the top
+    for (dx, length, drop) in ((-1, 9, 2), (1, 10, 2), (-1, 5, 3), (1, 6, 3)):
+        for i in range(length):
+            x = int(24 + dx * (3 + i)); y = 64 + drop * i // length + (1 if i > length - 3 else 0)
+            c.px(x, y, WOOD13[7 if dx < 0 else 5]); c.px(x, y + 1, WOOD13[4 if dx < 0 else 3])
+    # leaves: a dark bed, then layer on layer of small leaves, each lighter layer only where the light reaches
+    for y in range(0, 50):
+        for x in range(48):
+            if edge(x, y) < 0.86: c.px(x, y, FOLIAGE[1 if light(x, y) > 0.25 else 0][0])
+    for layer, (count, lo) in enumerate(((520, -1), (460, 0.2), (380, 0.42), (260, 0.62), (90, 0.8))):
+        spots = []
+        for n in range(count):
+            hh = h32(n, layer, 61)
+            spots.append((1 + (hh >> 8) % 48, 1 + hh % 46, hh))
+        for (y, x, hh) in sorted(spots):  # top to bottom, so lower leaves overlap the ones above
+            if edge(x, y) > (0.98 if layer < 2 else 0.8): continue
+            v = light(x, y) + ((hh >> 16) % 100 - 50) / 900.0
+            if v < lo: continue
+            lv = max(1, min(8, int(v * 7.4) + 1)) + (1 if layer == 4 and v > 0.86 else 0)
+            alt = (hh >> 24) % 6 == 0
+            top, under = LEAVES[(hh >> 20) % len(LEAVES)]
+            for (sx, sy) in top: c.px(x + sx, y + sy, FOLIAGE[lv][alt])
+            for (sx, sy) in under: c.px(x + sx, y + sy, FOLIAGE[lv - 1][alt])
     for y in range(72):
         for x in range(48):
             img.putpixel((ox + x, oy + y), c.get(x, y))
