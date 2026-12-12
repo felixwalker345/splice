@@ -145,11 +145,42 @@
         <div class="controls">
           <button type="button" class="btn btn-run" id="run">Run</button>
           <button type="button" class="btn" id="undo" disabled>Undo</button>
+          <button type="button" class="btn" id="redo" disabled>Redo</button>
           <button type="button" class="btn" id="fix" hidden>Fix order</button>
           <button type="button" class="btn btn-quiet" id="clear">Clear</button>
           <span class="keys" aria-hidden="true">
-            Click a gap to choose where parts go &middot; &times; or Delete removes a block &middot; Arrow keys move it
+            Click a gap to choose where parts go &middot; Drag a block to move it &middot;
+            Shift-click to take in a stretch &middot; Delete removes it
           </span>
+        </div>
+
+        <!-- What can be done to the blocks in hand. Hidden until something is. -->
+        <div class="selection-bar" id="selection-bar" role="group"
+             aria-label="The blocks in hand" hidden>
+          <span class="selection-count" id="selection-count" role="status" aria-live="polite"></span>
+          <button type="button" class="btn btn-small" id="copy-stretch">Copy</button>
+          <button type="button" class="btn btn-small" id="paste-stretch" disabled>Paste</button>
+          <button type="button" class="btn btn-small" id="duplicate-stretch">Duplicate</button>
+          <button type="button" class="btn btn-small btn-quiet" id="delete-stretch">Delete</button>
+          <span class="cassette-make">
+            <label class="visually-hidden" for="cassette-name">Name for this cassette</label>
+            <input class="keep-name" id="cassette-name" type="text" maxlength="40"
+                   placeholder="name this cassette">
+            <button type="button" class="btn btn-small" id="make-cassette">Save as cassette</button>
+          </span>
+        </div>
+
+        <!-- What the model makes of the block in hand. -->
+        <div class="inspector" id="inspector">
+          <h3 class="inspector-head">
+            <span class="inspector-title" id="inspector-title"></span>
+            <span class="inspector-other" id="inspector-other"></span>
+          </h3>
+          <p class="inspector-empty" id="inspector-empty">
+            Click a block to see what the cell will do with it.
+          </p>
+          <ul class="inspector-lines" id="inspector-lines"></ul>
+          <ul class="inspector-notes" id="inspector-notes"></ul>
         </div>
 
         <div class="keep">
@@ -388,6 +419,7 @@
 
 <script src="js/parts.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/editor.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/story.js"></script>
 <script src="js/shelf.js"></script>

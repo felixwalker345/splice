@@ -72,6 +72,13 @@
     { label: 'Tab',                 help: 'Move between controls' },
     { label: 'Enter or Space',      help: 'Press the control in focus' },
     { label: 'Left and Right',      help: 'Move the block in focus along the construct' },
+    { label: 'Shift and arrows',    help: 'Take in more blocks either side' },
+    { label: 'Shift and click',     help: 'Take in every block up to the one you click' },
+    { label: 'Drag a block',        help: 'Move it, or the whole stretch, to another gap' },
+    { label: 'Ctrl or Cmd with C, X, V', help: 'Copy, cut and paste the blocks in hand' },
+    { label: 'Ctrl or Cmd with D',  help: 'Duplicate the blocks in hand' },
+    { label: 'Ctrl or Cmd with A',  help: 'Take in the whole construct' },
+    { label: 'Ctrl or Cmd with Z',  help: 'Step back, and with Shift step forward' },
     { label: 'Delete or Backspace', help: 'Take out the block in focus' },
     { label: 'Escape',              help: 'Close the lab book, your profile or these settings' },
   ];

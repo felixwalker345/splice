@@ -46,6 +46,7 @@
   const PLAYER_KEYS = Object.freeze([
     'splice.progress.v1',
     'splice.shelf.v1',
+    'splice.cassettes.v1',
     'splice.bestiary.v1',
     'splice.challenges.v1',
     'splice.daily.v1',

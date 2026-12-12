@@ -34,6 +34,7 @@ index.html          markup and layout
 css/splice.css      all styling
 js/parts.js         the parts library, as plain data
 js/engine.js        parse, validate, simulate. Pure functions
+js/editor.js        selections, stretch edits, undo and redo, cassettes. Pure
 js/lessons.js       lesson definitions and the gamification config
 js/labbook.js       the lab book: reference pages, as data
 js/app.js           everything that touches the DOM
@@ -53,6 +54,7 @@ js/profile-ui.js    the profile panel, as a dialog or mounted in a container
 js/ranks.js         the rank ladder and what each one unlocks. Plain data
 js/achievements.js  the achievements, their counters and their notes. Pure
 test/engine.test.mjs
+test/editor.test.mjs
 test/lessons.test.mjs
 test/labbook.test.mjs
 test/music.test.mjs
@@ -487,6 +489,43 @@ be dropped in anywhere along the strip. Each block has a small `×` that takes i
 out from any position, and the keyboard still works on a focused block: the arrow keys
 move it and Delete removes it. The marker and the selection are plain state, not the
 DOM, so the strip is always redrawn from the construct.
+
+### Stretches
+
+Nothing in a circuit is one block long. A selection is therefore a stretch: an anchor
+and a head, made by shift-clicking a second block or by holding Shift with the arrow
+keys, and every edit works on the whole of it. Copy, cut, paste, duplicate and delete
+sit on the bar under the strip, and on the keys every editor uses:
+
+| Keys | What it does |
+| --- | --- |
+| Shift and click, or Shift and arrows | Take in a stretch |
+| Ctrl or Cmd with C, X, V | Copy, cut, paste at the marker |
+| Ctrl or Cmd with D | Duplicate the stretch, in place |
+| Ctrl or Cmd with A | Take in the whole construct |
+| Ctrl or Cmd with Z, and with Shift | Step back, and step forward again |
+
+A block can also be dragged to another gap, and dragging any block of a selected
+stretch takes the stretch with it. `js/editor.js` holds all of it as pure functions
+from one list of part ids to another, the step-back and step-forward stacks included,
+so `js/app.js` is left with the pointers, the keys and the paint.
+
+### Cassettes
+
+A stretch worth having again is saved as a cassette: a name and a list of part ids,
+under `splice.cassettes.v1`, apart from both the progress payload and the shelf.
+Cassettes show in a drawer under the parts and go in whole at the marker. A cassette
+holding a part this level has not granted is shown but cannot be used, so a cassette
+built in the sandbox is a thing to look forward to on a level rather than a way round
+the lesson. Twenty-four are kept, newest first.
+
+### The inspector
+
+Under the strip, the block in hand is described from the model rather than from a
+second copy of the rules: which stretch it belongs to, what drives it, what it makes,
+how fast it is lost, and any error or warning the checker has pinned to that block.
+`editor.inspect` builds it from `engine.parse` and `engine.validate`, so the panel
+cannot drift from the maths behind the Run button.
 
 ## Challenges
 
