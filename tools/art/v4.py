@@ -341,6 +341,17 @@ def build(out_dir, props_img, atlas):
     buildings(props_img, atlas)
     for name, fn in (('bench', labbench), ('scope', labscope), ('incubator', labincubator), ('fountain', fountain), ('market', market), ('booth', booth), ('shed', shed), ('dome', dome), ('note', note), ('parkbench', parkbench), ('lamppost', lamppost), ('signpost', signpost)):
         a = atlas[name]; fn(props_img, int(a[0] * 1.5), int(a[1] * 1.5))
+    # Until each older prop is redrawn, it at least gets the coloured outline of the finishing layer.
+    done = {'tree', 'labhouse', 'library', 'greenhouse', 'bench', 'scope', 'incubator', 'fountain', 'market', 'booth',
+            'shed', 'dome', 'note', 'parkbench', 'lamppost', 'signpost'}
+    for name, a in atlas.items():
+        if name in done: continue
+        x0, y0, w, h = (int(v * 1.5) for v in a)
+        c = Canvas(w, h)
+        for y in range(h):
+            for x in range(w): c.pix[x, y] = props_img.getpixel((x0 + x, y0 + y))
+        selout(c)
+        put(props_img, c, x0, y0)
 
 # ------------------------------------------------------------------ buildings
 
