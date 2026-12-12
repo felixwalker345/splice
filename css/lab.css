@@ -64,21 +64,25 @@ h3 { font-size: 15px; margin-top: 10px; }
 
 /* The wordmark is a sign on the wall, lit from inside. */
 .wall .wordmark {
-  font-size: 34px;
+  font-size: 28px;
   align-self: center;
-  padding: 6px 12px 4px;
+  flex: none;
+  padding: 5px 10px 3px;
   background: var(--ink);
   border: 3px solid var(--plum);
   box-shadow: 0 0 0 3px var(--ink), 0 0 18px color-mix(in srgb, var(--orange) 35%, transparent);
 }
 
-.props { display: flex; align-items: flex-end; gap: 6px; }
+.props { display: flex; align-items: flex-end; gap: 2px; min-width: 0; }
 
 .prop {
   display: grid;
   justify-items: center;
   gap: 1px;
-  padding: 2px 6px 0;
+  /* Props give up width before the wall overflows, so a new one never pushes the room off screen. */
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 2px 4px 0;
   background: none;
   border: 0;
   color: var(--sand);
@@ -90,7 +94,9 @@ h3 { font-size: 15px; margin-top: 10px; }
 .prop-art {
   display: block;
   width: 64px;
-  height: 40px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 32 / 20;
   image-rendering: pixelated;
   transition: transform 0.12s steps(2);
 }
@@ -106,24 +112,37 @@ h3 { font-size: 15px; margin-top: 10px; }
   color: var(--sand);
   text-shadow: 2px 2px 0 var(--ink);
   white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
 }
 .prop:hover .prop-label { color: var(--lemon); }
 .prop-label.is-live { color: var(--lemon); font-variant-numeric: tabular-nums; }
 .prop-count { color: var(--gold); }
 .prop.is-alarmed .prop-label { color: var(--coral); }
 
-/* The door plate: rank, experience and the naming switch, on the right. */
+/* The door plate: purse and rank, the experience bar, and the naming switch, stacked small on the right. */
 .door-plate {
   margin-left: auto;
+  flex: none;
   display: grid;
   gap: 4px;
   justify-items: end;
   align-self: center;
 }
-.door-plate .progress { margin: 0; gap: 8px; }
-.door-plate .level { font-size: 15px; }
-.door-plate .xp-text { font-size: 18px; min-width: 0; }
-.door-plate .xp-bar { width: 120px; }
+.door-plate .progress {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas: "purse level" "bar text";
+  gap: 4px 8px;
+  align-items: center;
+  justify-items: end;
+}
+.door-plate .purse { grid-area: purse; padding: 2px 8px 1px; }
+.door-plate .level { grid-area: level; font-size: 15px; }
+.door-plate .xp-bar { grid-area: bar; width: 96px; }
+.door-plate .xp-text { grid-area: text; font-size: 16px; min-width: 0; }
+.door-plate .seg { font-size: 14px; padding: 3px 7px 2px; }
 
 /* ------------------------------------------------------------- the lab bench */
 
@@ -492,11 +511,16 @@ h3 { font-size: 15px; margin-top: 10px; }
   z-index: 2;
   margin: 0;
   flex-wrap: nowrap;
+  gap: 4px;
   padding: 3px 6px;
   box-shadow: 0 3px 0 var(--ink);
 }
 .bench .selection-count { white-space: nowrap; }
-.bench .selection-bar .keep-name { width: 140px; font-size: 17px; padding: 2px 6px; }
+.bench .selection-bar .btn { white-space: nowrap; flex: none; font-size: 13px; padding: 3px 6px 2px; }
+.bench .selection-bar .selection-count { font-size: 15px; }
+/* The name box is the part that gives way, so the bar never runs past the bench. */
+.bench .selection-bar .cassette-make { flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
+.bench .selection-bar .keep-name { flex: 1 1 140px; width: auto; min-width: 48px; max-width: 170px; font-size: 15px; padding: 2px 6px; }
 
 /* -- the reagent rack: chemicals as bottles on a shelf -- */
 
