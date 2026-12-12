@@ -59,6 +59,7 @@
     21: 'Flat out',
     22: 'Red by day',
     23: 'All work, nothing to show',
+    24: 'Silence it',
     101: 'The night shift',
     102: 'The commission',
     103: 'The inspection',
@@ -116,6 +117,19 @@
       levels: Object.freeze([21, 22, 23]),
       secret: true,
       starsNeeded: 0,
+    }),
+    /*
+     * Tools rather than parts. Each level here is one thing the drawer could not do
+     * at all before it, so the chapter is taught one level at a time, like the first.
+     */
+    Object.freeze({
+      id: 6,
+      title: 'Finer tools',
+      blurb: 'Instruments that work on anything, not only on what they were built for.',
+      levels: Object.freeze([24]),
+      starsNeeded: 36,
+      /* Still being written. Its finale is written once its levels are all in. */
+      building: true,
     }),
   ]);
 
@@ -1232,6 +1246,81 @@
      below was run through the simulator first, calm and under all three surprises,
      so no stage asks for something a surprise can take away.
     */
+    /* ------------------------------------------------- chapter six: finer tools
+
+     One idea a level, as in chapter one, but for tools rather than for parts: each
+     of these does something no blocker in the drawer can do at all.
+    */
+
+    Object.freeze({
+      id: 24,
+      chapter: 6,
+      title: LESSON_TITLES[24],
+      goal: 'Silence a stretch you are not allowed to change, on demand, with IPTG.',
+      intro:
+        'The glowing stretch on the bench is the standard marker, and the brief says ' +
+        'it stays exactly as it is: not a block moved. It still has to be possible to ' +
+        'shut it up when the microscope room asks. Every blocker you have shuts one ' +
+        'promoter it was built for, and nothing was ever built for this one. A guide ' +
+        'is written for whatever stretch of DNA you name, and the blunt scissors go ' +
+        'wherever it sends them.',
+      unlocks: Object.freeze(['dCas9', 'gAnderson', 'gLac', 'gTet']),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015']),
+      par: Object.freeze({ parts: 11, burden: 2.0 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Leave the marker alone and build around it. A guide goes in a stretch of its own.',
+        'A guide needs no Start here block in front of it: it is RNA, and is never translated.',
+        'The scissors are a gene like any other, and they need a Start here block.',
+        'Put the guide behind the IPTG switch, so the silencing is what IPTG turns on.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'untouched',
+          text: 'The marker is still there, exactly as it was',
+          check: function (ctx) {
+            return holdsRun(ctx.construct, ['J23119', 'B0034', 'GFP', 'B0015']);
+          },
+          progress: function (ctx) {
+            return holdsRun(ctx.construct, ['J23119', 'B0034', 'GFP', 'B0015'])
+              ? 'untouched' : 'changed';
+          },
+        }),
+        conditionObjective({
+          id: 'lit',
+          name: 'GFP',
+          chemicals: { IPTG: 'off' },
+          want: 'on',
+          text: 'With no IPTG: green above 300 AU',
+        }),
+        conditionObjective({
+          id: 'silenced',
+          name: 'GFP',
+          chemicals: { IPTG: 'on' },
+          want: 'off',
+          text: 'With IPTG in: green below 100 AU',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        if (!holdsRun(ctx.construct, ['J23119', 'B0034', 'GFP', 'B0015'])) {
+          return 'The marker has been changed. Put it back as it was and work around it: that is the whole of the problem.';
+        }
+        const v = reporterLevel(r, 'GFP');
+        if (v === undefined) return 'Nothing here makes Green glow now.';
+        const codes = ctx.validation.warnings.map(function (w) { return w.code; });
+        if (codes.indexOf('no-scissors') !== -1) return 'There is a guide here with nothing to carry. Add a stretch that makes dCas9.';
+        if (codes.indexOf('no-guide') !== -1) return 'The scissors are being made with nowhere to go. Add the guide for the always-on family.';
+        const iptg = chemLevel(r, 'IPTG') > 0;
+        if (!iptg && v <= ctx.onAbove) return 'It is silenced with no IPTG in, so the guide is being made whatever you do. Drive the guide from the IPTG switch instead.';
+        if (iptg && v >= ctx.offBelow) return 'IPTG is in and the marker is still lit. Make more of the guide, or more of the scissors: it takes plenty of both.';
+        if (!iptg) return 'Lit with nothing added, as it should be. Now press IPTG and run this same construct again.';
+        return null;
+      },
+    }),
+
     Object.freeze({
       id: 101,
       chapter: 1,
@@ -1906,6 +1995,19 @@
     const dt = run.dt || 1;
     const i = Math.max(0, Math.min(line.length - 1, Math.round(minute / dt)));
     return line[i];
+  }
+
+  /* Whether a construct still holds these blocks, in this order, side by side. */
+  function holdsRun(construct, ids) {
+    if (!construct || construct.length < ids.length) return false;
+    for (let i = 0; i + ids.length <= construct.length; i++) {
+      let all = true;
+      for (let j = 0; j < ids.length; j++) {
+        if (construct[i + j] !== ids[j]) { all = false; break; }
+      }
+      if (all) return true;
+    }
+    return false;
   }
 
   function chemLevel(run, id) {

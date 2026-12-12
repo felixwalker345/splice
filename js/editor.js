@@ -358,6 +358,14 @@
         : 'Holds the reading back completely.');
     }
 
+    if (part.type === 'guide') {
+      const names = [].concat(part.target || []);
+      lines.push(names.length === 1
+        ? 'Sends the blunt scissors to ' + names[0] + ' and parks them there.'
+        : 'Sends the blunt scissors to all ' + names.length + ' of the always-on starters.');
+      lines.push('Needs no Start here block: it is RNA, and is never translated.');
+    }
+
     if (part.type === 'tag') {
       lines.push('Shortens the life of the protein in front of it to ' + part.halfLife + ' minutes.');
     }

@@ -69,6 +69,7 @@
   --cds:        var(--green);
   --terminator: var(--coral);
   --tag:        var(--orchid);
+  --guide:      var(--lemon);
 
   /* one art pixel of interface chrome, in CSS pixels */
   --px: 3px;

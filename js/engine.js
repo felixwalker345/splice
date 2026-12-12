@@ -78,6 +78,7 @@
           promoter: part,
           promoterIndex: block.index,
           genes: [],
+          guides: [],
           danglingRbs: [],
           genesWithoutRbs: [],
           strayTags: [],
@@ -115,6 +116,17 @@
         } else {
           unit.genesWithoutRbs.push(block);
         }
+      } else if (part.type === 'guide') {
+        /*
+         * A guide is RNA, not protein: it is never translated, so it needs no landing
+         * pad in front of it. Anything waiting to land is still waiting afterwards.
+         */
+        unit.guides.push({
+          unit: unit.index,
+          part: part,
+          index: block.index,
+          target: part.target,
+        });
       } else if (part.type === 'tag') {
         /* A tag belongs to the gene right in front of it, and only the first one does. */
         const last = unit.genes[unit.genes.length - 1];
@@ -240,9 +252,33 @@
     return 1;
   }
 
-  /* Promoter output, A = Pmax * regulation. */
+  /*
+   * CRISPR interference. A guide is a short piece of RNA that carries dCas9 to one
+   * named promoter and parks it there, and a parked dCas9 is a roadblock: the
+   * polymerase cannot get past. It takes both, because a guide with nothing to carry
+   * does nothing and dCas9 with nowhere to go does nothing either, so what matters is
+   * however much of the two can pair up.
+   *
+   *   C = min(dCas9, guide)
+   *   silencing = 1 / (1 + (C / Kc) ^ 2)
+   *
+   * The levels arrive in the same map the blockers do, under 'dCas9' and under
+   * 'guide:' plus the promoter the guide names, so a promoter nothing is aimed at is
+   * left exactly as it was.
+   */
+  function silencing(promoter, blockers) {
+    const levels = blockers || {};
+    const cas = levels.dCas9 || 0;
+    if (!cas) return 1;
+    const guide = levels['guide:' + promoter.id] || 0;
+    if (!guide) return 1;
+    const complex = Math.min(cas, guide);
+    return 1 / (1 + Math.pow(complex / CONSTANTS.crisprK, 2));
+  }
+
+  /* Promoter output, A = Pmax * regulation * silencing. */
   function activity(promoter, chemicals, blockers) {
-    return promoter.pmax * regulation(promoter, chemicals, blockers);
+    return promoter.pmax * regulation(promoter, chemicals, blockers) * silencing(promoter, blockers);
   }
 
   /* The host background, plus any blocker the circuit is currently making. */
@@ -388,6 +424,32 @@
           'Nothing here makes ' + reg.activator + ', so ' +
           nameOf(unit.promoter, naming) + ' stays shut whatever you add. Build a stretch that makes it.',
         indices: [unit.promoterIndex],
+      });
+    }
+
+    /*
+     * CRISPR takes two halves. A guide with no dCas9 to carry does nothing at all,
+     * and dCas9 with no guide has nowhere to sit, so each half on its own is worth
+     * saying out loud: the construct looks finished and does nothing.
+     */
+    const guideBlocks = [];
+    for (const unit of tree.units) for (const guide of unit.guides) guideBlocks.push(guide);
+    if (guideBlocks.length && !made.dCas9) {
+      warnings.push({
+        code: 'no-scissors',
+        message:
+          'Nothing here makes dCas9, so the guide has nothing to carry and silences nothing. ' +
+          'Add a stretch that makes it.',
+        indices: guideBlocks.map(function (g) { return g.index; }),
+      });
+    }
+    if (!guideBlocks.length && made.dCas9) {
+      warnings.push({
+        code: 'no-guide',
+        message:
+          'dCas9 is being made with no guide to send it anywhere, so it sits there doing nothing. ' +
+          'Add a guide naming the starter you want shut.',
+        indices: [],
       });
     }
 
@@ -541,7 +603,33 @@
       if (!already) signal.sources.push({ protein: gene.protein, rate: effect.rate });
     }
 
-    return { genes: genes, species: species, pools: pools, signals: signals };
+    /*
+     * Guides. Each distinct guide gets a slot in the state after the signals. A guide
+     * is made by transcription alone and lost at the mRNA rate, because that is what
+     * it is: a short piece of RNA. What it does is handled in the promoter activity,
+     * not here, because a guide silences whatever its target names rather than one
+     * fixed promoter of its own.
+     */
+    const guides = [];
+    for (const unit of tree.units) {
+      for (const guide of unit.guides) {
+        let entry = guides.find(function (g) { return g.id === guide.part.id; });
+        if (!entry) {
+          /* A guide may name several promoters, where they share the stretch it reads. */
+          entry = {
+            id: guide.part.id,
+            targets: [].concat(guide.target || []),
+            sources: [],
+          };
+          guides.push(entry);
+        }
+        entry.sources.push({ unit: guide.unit });
+      }
+    }
+
+    return {
+      genes: genes, species: species, pools: pools, signals: signals, guides: guides,
+    };
   }
 
   /*
@@ -627,6 +715,7 @@
     const chem = chemicalsWith(chemicals, c.add, c.set);
     const { genes, species, pools } = plan;
     const signals = plan.signals || [];
+    const guides = plan.guides || [];
     const n = genes.length;
     const proteins = Object.create(null);
     for (const name of species) proteins[name] = 0;
@@ -634,6 +723,20 @@
       proteins[pools[s].protein] += state[n + s];
     }
     const levels = blockerLevels(proteins);
+    /*
+     * dCas9 and the guides go into the same map, so a promoter can be silenced by
+     * name without anything else in the equations knowing that CRISPR exists.
+     */
+    if (guides.length) {
+      levels.dCas9 = proteins.dCas9 || 0;
+      for (let g = 0; g < guides.length; g++) {
+        const held = state[n + pools.length + signals.length + g];
+        for (const target of guides[g].targets) {
+          const key = 'guide:' + target;
+          levels[key] = (levels[key] || 0) + held;
+        }
+      }
+    }
 
     /*
      * A promoter that listens for a signal reads it exactly as it reads a chemical
@@ -669,6 +772,19 @@
      * is a cell nearly on its own, 2 is packed. That is what makes a quorum circuit
      * count the crowd rather than its own output.
      */
+    /*
+     * A guide is transcribed like any other stretch, and then it stays: folded RNA
+     * bound to dCas9 outlasts a messenger by a long way, which is why a little of the
+     * promoter driving it goes a long way. kdp scaling from an event reaches it too.
+     */
+    for (let g = 0; g < guides.length; g++) {
+      let made = 0;
+      for (const source of guides[g].sources) made += unitActivity[source.unit];
+      const slot = n + pools.length + signals.length + g;
+      d[slot] = CONSTANTS.guideGain * made -
+        CONSTANTS.kdGuide * (kdp / CONSTANTS.kdp) * state[slot];
+    }
+
     const density = typeof crowd === 'number' && crowd >= 0 ? crowd : 1;
     for (let g = 0; g < signals.length; g++) {
       let made = 0;
@@ -737,7 +853,9 @@
     applyMutations(plan, opts.mutations);
 
     const n = plan.genes.length;
-    let state = new Array(n + plan.pools.length + plan.signals.length).fill(0);
+    let state = new Array(
+      n + plan.pools.length + plan.signals.length + plan.guides.length
+    ).fill(0);
 
     const steps = Math.round(tEnd / dt);
     const time = [0];
@@ -771,9 +889,25 @@
         v > CONSTANTS.onAbove ? 'on' : v < CONSTANTS.offBelow ? 'off' : 'between';
     }
 
+    /* How much of each guide there is at the end, by the guide's own id. */
+    const guides = Object.create(null);
+    for (let g = 0; g < plan.guides.length; g++) {
+      guides[plan.guides[g].id] = state[n + plan.pools.length + plan.signals.length + g];
+    }
+
     const finalProteins = Object.create(null);
     for (const name of plan.species) finalProteins[name] = final[name];
     const levels = blockerLevels(finalProteins);
+    if (plan.guides.length) {
+      levels.dCas9 = final.dCas9 || 0;
+      for (let g = 0; g < plan.guides.length; g++) {
+        const held = guides[plan.guides[g].id];
+        for (const target of plan.guides[g].targets) {
+          const key = 'guide:' + target;
+          levels[key] = (levels[key] || 0) + held;
+        }
+      }
+    }
     /* Promoter output in the last moment of the run, so an event still live counts. */
     const last = conditionsAt(events, tEnd - dt / 2);
     const lastChem = chemicalsWith(conditions, last.add, last.set);
@@ -791,11 +925,13 @@
       signals[signal.name] = line[line.length - 1];
     }
 
+
     return {
       time: time,
       series: series,
       signalSeries: signalSeries,
       signals: signals,
+      guides: guides,
       mrna: mrna,
       finalMrna: finalMrna,
       final: final,
