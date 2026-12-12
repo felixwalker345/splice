@@ -49,7 +49,7 @@
         protein: 'GFP', band: Object.freeze([400, 1400]),
         with: 'arabinose', without: 'arabinose',
       }),
-      reward: Object.freeze({ xp: 120, coins: 40 }),
+      reward: Object.freeze({ xp: 85, coins: 28 }),
       thanks: 'The brewers say the vats have never been so easy to read.',
     },
     {
@@ -63,7 +63,7 @@
       ask: Object.freeze({
         protein: 'RFP', band: Object.freeze([320, 600]), maxBurden: 1.2,
       }),
-      reward: Object.freeze({ xp: 90, coins: 30 }),
+      reward: Object.freeze({ xp: 60, coins: 20 }),
       thanks: 'The ward sister says the children have named it the sleepy jellyfish.',
     },
     {
@@ -78,7 +78,7 @@
         protein: 'GFP', band: Object.freeze([500, 2000]),
         with: 'aTc', without: 'aTc',
       }),
-      reward: Object.freeze({ xp: 150, part: 'YFP', coins: 60 }),
+      reward: Object.freeze({ xp: 100, part: 'YFP', coins: 42 }),
       thanks: 'The water board has it in six boreholes and wants a hundred more.',
     },
     {
@@ -92,7 +92,7 @@
       ask: Object.freeze({
         protein: 'GFP', band: Object.freeze([320, 900]), maxBurden: 0.8, maxParts: 4,
       }),
-      reward: Object.freeze({ xp: 110, coins: 35 }),
+      reward: Object.freeze({ xp: 75, coins: 25 }),
       thanks: 'The curators say the exhibit has outlived two of the labels beside it.',
     },
     {
@@ -107,7 +107,7 @@
         protein: 'RFP', band: Object.freeze([700, 2500]),
         also: Object.freeze({ protein: 'GFP', band: Object.freeze([1, 250]) }),
       }),
-      reward: Object.freeze({ xp: 160, part: 'J23104', coins: 55 }),
+      reward: Object.freeze({ xp: 105, part: 'J23104', coins: 38 }),
       thanks: 'The lighting desk has retired two gels and kept your dish.',
     },
     {
@@ -122,7 +122,7 @@
         protein: 'GFP', band: Object.freeze([900, 3000]),
         with: 'IPTG', without: 'IPTG',
       }),
-      reward: Object.freeze({ xp: 100, coins: 30 }),
+      reward: Object.freeze({ xp: 70, coins: 20 }),
       thanks: 'The class voted it better than the volcano.',
     },
     {
@@ -136,7 +136,7 @@
       ask: Object.freeze({
         protein: 'GFP', band: Object.freeze([600, 1000]), maxParts: 4,
       }),
-      reward: Object.freeze({ xp: 80, coins: 25 }),
+      reward: Object.freeze({ xp: 55, coins: 20 }),
       thanks: 'The bakers have it over the proving drawer, next to the clock.',
     },
     {
@@ -151,7 +151,7 @@
         protein: 'GFP', band: Object.freeze([600, 3000]),
         also: Object.freeze({ protein: 'RFP', band: Object.freeze([600, 3000]) }),
       }),
-      reward: Object.freeze({ xp: 170, part: 'CFP', coins: 65 }),
+      reward: Object.freeze({ xp: 110, part: 'CFP', coins: 48 }),
       thanks: 'The divers say the tank looks like a fairground.',
     },
     {
@@ -166,7 +166,7 @@
         protein: 'GFP', band: Object.freeze([400, 3000]),
         with: null, without: 'IPTG', invert: true,
       }),
-      reward: Object.freeze({ xp: 200, part: 'B0030', coins: 80 }),
+      reward: Object.freeze({ xp: 120, part: 'B0030', coins: 58 }),
       thanks: 'The farm has one in every feed hopper and a photograph of you in the office.',
     },
 
@@ -189,7 +189,7 @@
         protein: 'RFP', band: Object.freeze([400, 3000]),
         with: null, without: 'arabinose', invert: true,
       }),
-      reward: Object.freeze({ xp: 190, coins: 70 }),
+      reward: Object.freeze({ xp: 90, coins: 20 }),
       thanks: 'Morag says the night shift now knows when to stop, which is new.',
     },
     {
@@ -208,7 +208,7 @@
         with: null, without: 'arabinose', invert: true,
         maxParts: 9, maxBurden: 1.3,
       }),
-      reward: Object.freeze({ xp: 220, part: 'mCherry', coins: 90 }),
+      reward: Object.freeze({ xp: 105, part: 'mCherry', coins: 22 }),
       thanks: 'Aberdeen has it. Morag has sent a crate back, with beer in it.',
     },
     {
@@ -225,7 +225,7 @@
       ask: Object.freeze({
         protein: 'RFP', band: Object.freeze([100, 360]), maxBurden: 0.5, maxParts: 4,
       }),
-      reward: Object.freeze({ xp: 140, coins: 50 }),
+      reward: Object.freeze({ xp: 80, coins: 18 }),
       thanks: 'Sister Dall says the little room has stopped being frightening.',
     },
     {
@@ -244,7 +244,7 @@
         with: 'aTc', without: 'aTc',
         also: Object.freeze({ protein: 'BFP', band: Object.freeze([40, 400]) }),
       }),
-      reward: Object.freeze({ xp: 230, part: 'B0012', coins: 85 }),
+      reward: Object.freeze({ xp: 100, part: 'B0012', coins: 22 }),
       thanks: 'Iain says he can read a borehole from the van now, in the rain.',
     },
     {
@@ -262,7 +262,7 @@
         protein: 'GFP', band: Object.freeze([300, 3000]),
         with: null, without: 'IPTG', invert: true,
       }),
-      reward: Object.freeze({ xp: 180, coins: 60 }),
+      reward: Object.freeze({ xp: 85, coins: 18 }),
       thanks: 'Mr Henderson reports the class is now arguing about something else.',
     },
     {
@@ -279,7 +279,7 @@
         protein: 'GFP', band: Object.freeze([700, 3000]),
         also: Object.freeze({ protein: 'RFP', band: Object.freeze([1, 250]) }),
       }),
-      reward: Object.freeze({ xp: 200, part: 'J23105', coins: 75 }),
+      reward: Object.freeze({ xp: 95, part: 'J23105', coins: 20 }),
       thanks: 'Bex says the revival looks better than the original and is blaming you.',
     },
     {
@@ -296,7 +296,7 @@
       ask: Object.freeze({
         protein: 'GFP', band: Object.freeze([100, 400]), maxBurden: 0.4, maxParts: 4,
       }),
-      reward: Object.freeze({ xp: 210, coins: 80 }),
+      reward: Object.freeze({ xp: 90, coins: 20 }),
       thanks: 'Dr Fyfe has had a brass label made. It has your name spelled correctly.',
     },
   ]);

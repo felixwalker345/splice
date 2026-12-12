@@ -18,7 +18,7 @@ const coins = require('../js/coins.js');
 const ranks = require('../js/ranks.js');
 const upgrades = require('../js/upgrades.js');
 const contracts = require('../js/contracts.js');
-const visitors = require('../js/visitors.js');
+const rivalry = require('../js/rivalry.js');
 const achievements = require('../js/achievements.js');
 
 /*
@@ -94,10 +94,8 @@ export function playthrough(kind) {
   let xp = 0;
   let purse = 0;
   let done = {};
-  let wagerCarry = 0;
   let index = 0;
   const secretPay = secretCoins();
-  const wagerXp = visitors.WAGER_XP;
   for (const chapter of lessons.CHAPTERS) {
     if (chapter.secret && !p.playsSecretChapter) continue;
     const start = { xp, coins: purse };
@@ -111,12 +109,14 @@ export function playthrough(kind) {
         { passed: true, stars, starsGained: stars, starsHeld: stars },
         { wasPassed: false, boss: isBoss, starsPerLevel: lessons.STARS_PER_LESSON },
       ));
-      /* Dr Vance: one chance per scored arrival, won at the player's rate. */
-      wagerCarry += p.arrivalsPerLevel * visitors.RIVAL_CHANCE * p.wagerWinRate;
-      while (wagerCarry >= 1) {
-        wagerCarry -= 1;
-        xp += wagerXp;
-        purse += Math.round(wagerXp / 2);
+      /*
+       * Dr Vance: she brings each act once, on the level after it comes due, and the
+       * player wins it at their own rate. Expected value, not a coin toss.
+       */
+      for (const act of rivalry.ACTS) {
+        if (act.after + 1 !== id) continue;
+        xp += Math.round(act.xp * p.wagerWinRate);
+        purse += Math.round(act.xp * p.wagerWinRate / 2);
       }
       /* Contracts: the board offers what this level allows, cheapest first. */
       const board = contracts.boardFor(isBoss ? ids[ids.length - 2] : id, done, contracts.BOARD_SIZE);

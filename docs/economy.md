@@ -27,9 +27,9 @@ against the curve below, and change this page and the tests together.
 | First pass of a level | | 12 |
 | Three stars on a level | | +25 |
 | Chapter finale, first pass | | +40 |
-| Contract (9, spread over chapters 1-4) | 80-200 | 25-80 |
-| Wager won against Dr Vance (repeatable, 30% of arrivals) | 40 (60 with the whiteboard) | half the XP |
-| Achievement (28) | 25-100 | |
+| Contract (16, spread over chapters 1-4; 7 of them second and third jobs from a client you have already delivered for) | 55-120 | 18-58 |
+| Wager won against Dr Vance (6 in all, one-off, due at levels 2, 5, 8, 11, 14 and the glow-off at 16) | 70-300 (1.5x with the whiteboard) | half the XP |
+| Achievement (30) | 25-100 | |
 | New creature kind, daily puzzle, friendly bout, secret, chaos survived, gel read | | 6, 20, 18, 30-50, 8, 6+ |
 
 Stars are the spine of both currencies: about half of all XP and most coins.
@@ -38,13 +38,13 @@ Stars are the spine of both currencies: about half of all XP and most coins.
 
 | Chapter | Typical XP | Typical coins | Completionist XP | Completionist coins |
 | --- | --- | --- | --- | --- |
-| 1 | 1,370 | 645 | 1,690 | 986 |
-| 2 | 2,695 | 1,290 | 3,370 | 1,952 |
-| 3 | 4,255 | 1,955 | 5,210 | 2,938 |
-| 4 | 5,285 | 2,572 | 6,860 | 3,896 |
-| 5 (secret) | | | 7,390 | 4,428 |
+| 1 | 1,245 | 608 | 1,466 | 899 |
+| 2 | 2,505 | 1,234 | 3,061 | 1,835 |
+| 3 | 4,350 | 1,949 | 5,511 | 2,967 |
+| 4 | 5,685 | 2,671 | 7,371 | 3,923 |
+| 5 (secret) | | | 7,821 | 4,415 |
 
-A typical level is worth roughly 230 XP and 107 coins, all told.
+A typical level is worth roughly 230 XP and 110 coins, all told.
 
 ## Ranks
 
@@ -96,3 +96,18 @@ end of chapter three, and a completionist was a Professor in chapter three's ope
 - Wagers pay 40 XP (was 70): they repeat, and luck should not outpace stars.
 - Lab gear costs scaled up (1,650 to 3,950 in all) so it stays a goal past chapter one.
 - The mug (25 to 35) and the rug (45 to 55), the two items that cost less than a quarter of a level.
+
+## The clients and the rivalry pass (December 2026)
+
+Seven second and third jobs were added to the board, and Dr Vance's wagers became six
+one-off acts ending in the glow-off. Both are story rather than income, so the curve was
+held where it was:
+
+- Contract payouts were spread across sixteen jobs instead of nine, 55-120 XP and 18-58
+  coins, rather than raising what the campaign pays in all. A job that follows another
+  pays a little more than the first one did, and three of them pay a collectable part.
+- Dr Vance's acts pay 70, 90, 110, 130 and 170, and the glow-off pays 300. They do not
+  repeat, so the old 30%-of-arrivals faucet is gone; a typical player wins about half of
+  them, which is close to what the old repeatable wagers paid over a campaign.
+- A typical player is still a Professor inside chapter four (3.67), and a completionist
+  no earlier than chapter three.
