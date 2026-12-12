@@ -1153,3 +1153,32 @@ html.calm .incubator::after { animation: none; opacity: 0; }
   50% { box-shadow: inset 0 -2px 0 var(--fawn), 0 0 0 3px var(--sky); }
 }
 html.calm .corkboard .node.is-here { animation: none; }
+
+/* ------------------------------------------------- part tiles, by family colour */
+
+/*
+ * Every tile carries its family's colour: a tinted face and a bar down its left
+ * edge in the drawer, a tinted face and a cap along the top on the bench. A
+ * construct reads promoter-orange, RBS-cyan, gene-green, stop-red at a glance.
+ */
+.part-promoter, .block-promoter { --family: var(--promoter); }
+.part-rbs, .block-rbs { --family: var(--rbs); }
+.part-cds, .block-cds { --family: var(--cds); }
+.part-tag, .block-tag { --family: var(--tag); }
+.part-terminator, .block-terminator { --family: var(--terminator); }
+
+.drawer .part[class*="part-"]:not(.part-cassette) {
+  background-color: color-mix(in srgb, var(--family, var(--slate)) 16%, var(--slate));
+  box-shadow: inset 4px 0 0 color-mix(in srgb, var(--family, var(--slate)) 75%, var(--ink));
+}
+.drawer .part[class*="part-"]:not(.part-cassette):disabled {
+  background-color: color-mix(in srgb, var(--family, var(--panel)) 6%, var(--panel));
+  box-shadow: inset 4px 0 0 color-mix(in srgb, var(--family, var(--panel)) 30%, var(--panel));
+}
+.bench .block[class*="block-"] {
+  background-color: color-mix(in srgb, var(--family, var(--panel)) 14%, var(--panel));
+  box-shadow: inset 0 4px 0 color-mix(in srgb, var(--family, var(--slate)) 80%, var(--ink)), inset 0 -3px 0 var(--ink);
+}
+.bench .block[class*="block-"]:hover {
+  box-shadow: inset 0 4px 0 var(--family, var(--steel)), inset 0 -3px 0 var(--ink), 0 0 0 3px var(--slate);
+}
