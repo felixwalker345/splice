@@ -12,9 +12,12 @@ import challenges from '../js/challenges.js';
 
 const { CONSTANTS } = parts;
 
-function ctxFor(construct, chemicals, runs) {
+function ctxFor(construct, chemicals, runs, environment) {
   const validation = engine.validate(construct);
-  const result = engine.simulate(construct, { chemicals: chemicals || {} });
+  const result = engine.simulate(construct, {
+    chemicals: chemicals || {},
+    environment: environment || {},
+  });
   return {
     result: result,
     validation: validation,
@@ -55,16 +58,30 @@ test('a switch clears only when one construct is dark and then lit', () => {
 });
 
 test('objectives met by two different constructs do not add up to a clear', () => {
+  /* Lesson three wants one colour per end of the temperature dial, from one circuit. */
   const level = lessons.lessonById(3);
+  const hot = { temperature: 42 };
+  const cold = { temperature: 25 };
   const attempt = challenges.newAttempt(3, 0);
-  challenges.recordRun(attempt, level, ctxFor(['J23119', 'B0034', 'GFP', 'B0015']));
-  const r = challenges.recordRun(attempt, level, ctxFor(['J23119', 'B0034', 'RFP', 'B0015']));
-  assert.equal(r.justCleared, false);
-  const both = challenges.recordRun(
-    attempt, level, ctxFor(['J23119', 'B0034', 'GFP', 'B0034', 'RFP', 'B0015'])
-  );
-  assert.equal(both.justCleared, true);
-  assert.equal(attempt.cleared.parts, 6);
+  const heatOnly = ['pHeat', 'B0034', 'RFP', 'B0015'];
+  const coldOnly = ['pCold', 'B0034', 'GFP', 'B0015'];
+  const both = ['pHeat', 'B0034', 'RFP', 'B0015', 'pCold', 'B0034', 'GFP', 'B0015'];
+
+  challenges.recordRun(attempt, level, ctxFor(heatOnly, {}, [], hot));
+  const half = challenges.recordRun(attempt, level, ctxFor(coldOnly, {}, [], cold));
+  assert.equal(half.justCleared, false, 'two circuits, one answer each, is not an answer');
+
+  const first = ctxFor(both, {}, [], hot);
+  challenges.recordRun(attempt, level, first);
+  const run = {
+    construct: first.construct,
+    chemicals: first.result.chemicals,
+    environment: first.result.environment,
+    final: first.result.final,
+  };
+  const done = challenges.recordRun(attempt, level, ctxFor(both, {}, [run], cold));
+  assert.equal(done.justCleared, true);
+  assert.equal(attempt.cleared.parts, 8);
 });
 
 test('a run with no result is ignored', () => {

@@ -38,9 +38,9 @@
   const LESSON_TITLES = Object.freeze({
     1: 'Make it glow',
     2: 'Switch it on',
-    3: 'Two colours',
-    4: 'Switch on with sugar',
-    5: 'Make your own blocker',
+    3: 'Read the room',
+    4: 'Smell of bananas',
+    5: 'Fix the broken one',
     6: 'Dim the lights',
     7: 'Bright and faint',
     8: 'Either will do',
@@ -208,101 +208,164 @@
     Object.freeze({
       id: 3,
       title: LESSON_TITLES[3],
-      goal: 'Build one cell that glows green and red at the same time.',
+      goal: 'Build one cell that answers the room: red when the incubator is hot, green when it is cold.',
       intro:
-        'A cell can run more than one thing at once. Add a second gene for Red glow, ' +
-        'either after the first with its own Start here block, or in a whole second ' +
-        'stretch with its own promoter. Get both colours above 300 AU.',
-      unlocks: Object.freeze(['RFP']),
-      /* Two genes in one unit: promoter, entry, gene, entry, gene, stop. The medium
-         promoter lands both colours at 375 AU, which is how the burden star is met. */
-      par: Object.freeze({ parts: 6, burden: 0.8 }),
+        'Not every switch is something you pour in. Some promoters read the world the ' +
+        'cell is sitting in, and answer it with no help from you. Use the bench dials ' +
+        'to move the incubator, and give the cell one colour for hot and another for ' +
+        'cold. That takes two stretches of DNA, each with its own promoter.',
+      unlocks: Object.freeze(['RFP', 'pHeat', 'pCold', 'pDawn']),
+      /*
+       * Two stretches, four blocks each. Both sensing promoters need the strong Start
+       * here block to clear the ON line, which puts the lightest working answer at
+       * 1.9: that is the burden star here, and it is the whole of the spare room.
+       */
+      par: Object.freeze({ parts: 8, burden: 1.9 }),
       chemicals: Object.freeze([]),
-      /* Last lesson's green glow, so the job is to add red to it. */
+      /* A lamp that ignores the room, so the job is to make it notice. */
       seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015']),
       hintAfter: 3,
       hints: Object.freeze([
-        'Two ways work. Add a Start here block then Red glow before the Stop here, or add a whole new promoter, Start here, Red glow, Stop here after it.',
-        'Each gene needs its own Start here block in front of it. Two genes cannot share one.',
-        'Use the strong starters and strong Start here blocks, so both colours clear 300 AU.',
+        'The heat switch and the cold switch are promoters like any other. Each one needs its own Start here block, gene and Stop here block.',
+        'Set the temperature dial to 42 and run, then to 25 and run the same construct again. One run cannot show both answers.',
+        'At the usual 37 both switches are shut, which is why nothing much happens there. That is correct, not a fault.',
+        'Keep the strong Start here block in front of both colours. A sensing promoter is not strong enough to carry a weak one.',
       ]),
       objectives: Object.freeze([
-        reporterObjective('green', 'GFP', 'Green glow above 300 AU'),
-        reporterObjective('red', 'RFP', 'Red glow above 300 AU'),
-        Object.freeze({
-          id: 'clean',
-          text: 'No errors',
-          check: function (ctx) { return ctx.validation.errors.length === 0; },
-          progress: function (ctx) {
-            const n = ctx.validation.errors.length;
-            return n === 0 ? 'none' : n === 1 ? '1 to fix' : n + ' to fix';
-          },
+        conditionObjective({
+          id: 'hot-red',
+          text: 'Hot, 41 and over: red above 300 AU',
+          name: 'RFP',
+          where: { temperature: { above: 41 } },
+          want: 'on',
+        }),
+        conditionObjective({
+          id: 'hot-dark',
+          text: 'Hot: green stays below 100 AU',
+          name: 'GFP',
+          where: { temperature: { above: 41 } },
+          want: 'off',
+        }),
+        conditionObjective({
+          id: 'cold-green',
+          text: 'Cold, 27 and under: green above 300 AU',
+          name: 'GFP',
+          where: { temperature: { below: 27 } },
+          want: 'on',
+        }),
+        conditionObjective({
+          id: 'cold-dark',
+          text: 'Cold: red stays below 100 AU',
+          name: 'RFP',
+          where: { temperature: { below: 27 } },
+          want: 'off',
         }),
       ]),
       nudge: function (ctx) {
         const r = ctx.result;
         if (!r) return null;
-        const g = r.final.GFP, red = r.final.RFP;
-        if (g === undefined && red === undefined) return 'Nothing glows yet. Start from a green glow and add red.';
-        if (g !== undefined && red === undefined) return 'Green is covered. Now add Red glow, with its own Start here block.';
-        if (red !== undefined && g === undefined) return 'Red is covered. Now bring the green back too.';
-        if (g <= ctx.onAbove || red <= ctx.onAbove) return 'Both are present but one is dim. Give each a strong Start here block.';
-        return null;
+        const t = envLevel(r, 'temperature');
+        const g = reporterLevel(r, 'GFP'), red = reporterLevel(r, 'RFP');
+        if (g === undefined && red === undefined) return 'Nothing glows yet. Each colour needs a promoter, a Start here block, a gene and a Stop here block.';
+        if (t > 27 && t < 41) return 'This run was at ' + t + ' degrees, where both switches are shut. Take the dial up past 41, and later down below 27.';
+        if (red === undefined) return 'Red is not being made at all. Add a stretch for it, driven by the heat switch.';
+        if (g === undefined) return 'Green is not being made at all. Add a stretch for it, driven by the cold switch.';
+        if (t >= 41 && red <= ctx.onAbove) return 'Hot, but red is dim. Drive it from the heat switch with the strong Start here block.';
+        if (t <= 27 && g <= ctx.onAbove) return 'Cold, but green is dim. Drive it from the cold switch with the strong Start here block.';
+        return 'That end of the dial is covered. Keep this construct and run it at the other end.';
       },
     }),
 
     Object.freeze({
       id: 4,
       title: LESSON_TITLES[4],
-      goal: 'Build a green glow you can switch on by adding sugar.',
+      goal: 'Make the flask smell of bananas when you feed it sugar, and of nothing when you do not.',
       intro:
-        'The IPTG switch was held shut by a blocker you pulled off. The sugar switch ' +
-        'works the other way round: it stays shut until sugar arrives and switches it ' +
-        'on. Make the cell dark with no sugar, then glow once you add it.',
-      unlocks: Object.freeze(['pBAD']),
+        'A glow is a reading. This is the cell doing a job: an enzyme that leaves the ' +
+        'flask smelling of bananas, which you check by lifting the lid rather than by ' +
+        'shining a lamp. The sugar switch stays shut until sugar arrives, so the smell ' +
+        'should arrive with the sugar and not before.',
+      unlocks: Object.freeze(['pBAD', 'BSMT1']),
       par: Object.freeze({ parts: 4, burden: 0.9 }),
       chemicals: Object.freeze(['arabinose']),
-      seed: Object.freeze(['pBAD', 'B0034', 'GFP', 'B0015']),
+      /* It smells of bananas day and night, so the job is to make it wait for sugar. */
+      seed: Object.freeze(['J23119', 'B0034', 'BSMT1', 'B0015']),
       hintAfter: 3,
       hints: Object.freeze([
-        'The sugar switch is pBAD, Switch, needs sugar. Run it once with sugar off, then press Sugar and run again.',
-        'If it is too dim with sugar, use the strong Start here block, B0034. The medium one lands just short.',
-        'An always-on starter ignores the sugar. Only the sugar switch responds to it.',
+        'An always-on starter cannot be switched off. Swap it for Switch, needs sugar (pBAD).',
+        'Run once with the sugar off, then press Sugar and run the very same construct again.',
+        'A smell is read off the enzyme like a glow is read off a reporter: keep the strong Start here block in front of it.',
       ]),
-      objectives: switchObjectives('GFP', 'arabinose', 'green glow', 'sugar'),
-      nudge: switchNudge('GFP', 'arabinose', 'sugar', {
-        none: 'Nothing here makes Green glow yet.',
-        alwaysOn: 'It glows with no sugar at all, so the sugar is not what turns it on. Start with the sugar switch instead.',
-      }),
+      objectives: Object.freeze([
+        acrossRuns({
+          id: 'quiet',
+          text: 'No sugar: barely a smell',
+          when: function (run) { return chemLevel(run, 'arabinose') <= 0; },
+          met: function (run, what, ctx) {
+            return !what.scent || what.scent.level < ctx.offBelow;
+          },
+          says: function (run, what) {
+            return what.scent ? Math.round(what.scent.level) + ' AU of the enzyme' : 'nothing made';
+          },
+        }),
+        acrossRuns({
+          id: 'bananas',
+          text: 'Sugar in: the flask smells of bananas',
+          when: function (run) { return chemLevel(run, 'arabinose') > 0; },
+          met: function (run, what) { return !!what.scent && what.scent.strength >= 0.6; },
+          says: function (run, what) {
+            return what.scent
+              ? Math.round(what.scent.strength * 100) + '% of a full smell'
+              : 'nothing made';
+          },
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const what = outcomeOf(r, ctx);
+        const sugar = chemLevel(r, 'arabinose') > 0;
+        if (!what || !what.scent) return 'Nothing here makes the banana enzyme yet.';
+        if (!sugar && what.scent.level >= ctx.offBelow) {
+          return 'It smells with no sugar at all, so the sugar is not what starts it. Drive the enzyme from the sugar switch.';
+        }
+        if (sugar && what.scent.strength < 0.6) {
+          return 'Sugar is in but the smell is faint. Give the enzyme the strong Start here block.';
+        }
+        if (!sugar) return 'Quiet with no sugar, as it should be. Now press Sugar and run this same construct again.';
+        return null;
+      },
     }),
 
     Object.freeze({
       id: 5,
       title: LESSON_TITLES[5],
-      goal: 'Shut the aTc switch with a blocker you make yourself, then open it with aTc.',
+      goal: 'Mend a lamp that was meant to wait for aTc, and glows for nobody.',
       intro:
-        'This cell makes no blocker for the aTc switch, so that switch starts wide ' +
-        'open and glows on its own. To control it, make the blocker yourself from a ' +
-        'second stretch of DNA. Keep it dark with no aTc, then glow once you add aTc.',
+        'This construct came off the next bench along. It was meant to stay dark until ' +
+        'aTc went in, and it does stay dark: it stays dark with aTc too. Read it before ' +
+        'you change it. The aTc switch is held shut by the TetR blocker, this circuit ' +
+        'makes its own TetR from the second stretch, and aTc can only pull off so much ' +
+        'blocker at a time.',
       unlocks: Object.freeze(['pTet', 'TetR', 'B0010']),
-      /* The switch plus a second stretch making the blocker weakly: eight blocks,
-         and a weakly driven blocker is also the lightest one. */
+      /* The mended circuit: the lamp as it stands, and the blocker made weakly. */
       par: Object.freeze({ parts: 8, burden: 1.21 }),
       chemicals: Object.freeze(['aTc']),
-      /* The aTc switch, glowing on its own, so its default-on behaviour is visible. */
-      seed: Object.freeze(['pTet', 'B0034', 'GFP', 'B0015']),
+      /* The broken construct, exactly as it was handed over. */
+      seed: Object.freeze(['pTet', 'B0034', 'GFP', 'B0015', 'J23119', 'B0034', 'TetR', 'B0015']),
       hintAfter: 3,
       hints: Object.freeze([
-        'Add a second stretch that makes the TetR blocker: a promoter, a Start here block, Blocker: aTc switch, a Stop here block.',
-        'Run with aTc off first. If it still glows, nothing is blocking it yet.',
-        'Make only a little blocker. A strong starter and strong Start here block pile on so much TetR that aTc cannot pull it off. Use the weak ones for the blocker.',
-        'Leave the aTc switch itself on a strong Start here block, so it glows brightly once aTc frees it.',
+        'Run it as it came, with aTc off and then on, so you can see the fault for yourself before you touch it.',
+        'The second stretch makes the blocker. A strong starter and a strong Start here block in front of TetR make far more of it than aTc can pull off.',
+        'Leave the lamp alone. Weaken the blocker stretch instead: the weak starter and the weak Start here block.',
+        'Make too little blocker and the lamp glows with no aTc at all. There is a middle, and the weak pair sits in it.',
       ]),
       objectives: switchObjectives('GFP', 'aTc', 'green glow', 'aTc'),
       nudge: switchNudge('GFP', 'aTc', 'aTc', {
-        none: 'Nothing here makes Green glow yet. Keep the aTc switch driving it.',
-        alwaysOn: 'It glows with no aTc, so nothing is blocking it. Add a stretch that makes the TetR blocker.',
-        stuck: 'aTc is in, but the glow is still low. You may be making too much blocker: drive TetR with the weak starter and weak Start here block.',
+        none: 'Nothing here makes Green glow now. Keep the aTc switch driving it.',
+        alwaysOn: 'It glows with no aTc, so the blocker stretch is making too little. Nudge it back up.',
+        stuck: 'aTc is in and the lamp is still dark: that is the fault as handed over. Make less blocker, with the weak starter and weak Start here block.',
       }),
     }),
 
@@ -1753,6 +1816,31 @@
     return (run && run.chemicals && run.chemicals[id]) || 0;
   }
 
+  /*
+   * The condition the dish was in for a run. A run that says nothing about the world
+   * was a run in an untouched dish, which is what the simulation assumes too.
+   */
+  function envLevel(run, key) {
+    const world = (run && run.environment) || {};
+    return typeof world[key] === 'number' ? world[key] : parts.DEFAULT_ENVIRONMENT[key];
+  }
+
+  /*
+   * Whether a run was made in the world an objective asks about. Each entry is
+   * { above } or { below } or both, in the condition's own units: { temperature:
+   * { above: 41 } } is a run in a hot incubator, whatever was poured in.
+   */
+  function inWorld(run, where) {
+    if (!where) return true;
+    for (const key of Object.keys(where)) {
+      const want = where[key];
+      const v = envLevel(run, key);
+      if (typeof want.above === 'number' && !(v >= want.above)) return false;
+      if (typeof want.below === 'number' && !(v <= want.below)) return false;
+    }
+    return true;
+  }
+
   function darkFor(run, ctx, name, chemId) {
     const v = reporterLevel(run, name);
     return v !== undefined && chemLevel(run, chemId) <= 0 && v < ctx.offBelow;
@@ -2025,7 +2113,8 @@
     const wantsOn = opts.want === 'on';
 
     function matches(run) {
-      for (const id of Object.keys(opts.chemicals)) {
+      if (!inWorld(run, opts.where)) return false;
+      for (const id of Object.keys(opts.chemicals || {})) {
         const inThere = chemLevel(run, id) > 0;
         if (opts.chemicals[id] === 'on' && !inThere) return false;
         if (opts.chemicals[id] === 'off' && inThere) return false;

@@ -115,7 +115,18 @@ function runCtx(construct, iptg, runs) {
 }
 
 function asRun(c) {
-  return { construct: c.construct, chemicals: c.result.chemicals, final: c.result.final };
+  return {
+    construct: c.construct,
+    chemicals: c.result.chemicals,
+    environment: c.result.environment,
+    final: c.result.final,
+  };
+}
+
+/* A run in a dish the dials have been moved on, for the sensing lessons. */
+function runWorld(construct, environment, runs) {
+  const result = engine.simulate(construct, { environment: environment });
+  return ctx({ result: result, construct: construct.slice(), runs: runs || [] });
 }
 
 const SWITCH = ['pLac', 'B0034', 'GFP', 'B0015'];
@@ -196,30 +207,99 @@ test('the lesson two nudge says what to do next after each half', () => {
 /* -------------------------------------------------- lessons three to five */
 
 test('lessons three, four, and five are built with the right unlocks', () => {
-  assert.equal(lessons.lessonById(3).title, 'Two colours');
-  assert.equal(lessons.lessonById(4).title, 'Switch on with sugar');
-  assert.equal(lessons.lessonById(5).title, 'Make your own blocker');
-  assert.ok(lessons.unlockedThrough(3).includes('RFP'));
-  assert.ok(lessons.unlockedThrough(4).includes('pBAD'));
+  assert.equal(lessons.lessonById(3).title, 'Read the room');
+  assert.equal(lessons.lessonById(4).title, 'Smell of bananas');
+  assert.equal(lessons.lessonById(5).title, 'Fix the broken one');
+  for (const id of ['RFP', 'pHeat', 'pCold']) {
+    assert.ok(lessons.unlockedThrough(3).includes(id), id + ' should unlock in lesson 3');
+  }
+  for (const id of ['pBAD', 'BSMT1']) {
+    assert.ok(lessons.unlockedThrough(4).includes(id), id + ' should unlock in lesson 4');
+  }
   for (const id of ['pTet', 'TetR']) assert.ok(lessons.unlockedThrough(5).includes(id));
   assert.deepEqual(lessons.chemicalsThrough(5), ['IPTG', 'arabinose', 'aTc']);
   assert.equal(lessons.chemicalLesson('arabinose'), 4);
   assert.equal(lessons.chemicalLesson('aTc'), 5);
 });
 
-test('lesson three needs green and red both on, from one construct', () => {
-  const twoUnits = ['J23119', 'B0034', 'GFP', 'B0015', 'J23119', 'B0034', 'RFP', 'B0015'];
-  const operon = ['J23119', 'B0034', 'GFP', 'B0034', 'RFP', 'B0015'];
-  for (const build of [twoUnits, operon]) {
-    const c = runCtx(build, 0);
-    assert.equal(objective(3, 'green').check(c), true, build.join(' '));
-    assert.equal(objective(3, 'red').check(c), true, build.join(' '));
+/* The reference answer to lesson three: one colour per end of the dial. */
+const ROOM = ['pHeat', 'B0034', 'RFP', 'B0015', 'pCold', 'B0034', 'GFP', 'B0015'];
+
+test('lesson three is answered by two sensing stretches, read at both ends of the dial', () => {
+  const hot = runWorld(ROOM, { temperature: 42 });
+  assert.equal(objective(3, 'hot-red').check(hot), true);
+  assert.equal(objective(3, 'hot-dark').check(hot), true);
+  /* One run cannot show both answers: the cold half is not met yet. */
+  assert.equal(objective(3, 'cold-green').check(hot), false);
+
+  const cold = runWorld(ROOM, { temperature: 25 }, [asRun(hot)]);
+  assert.equal(objective(3, 'cold-green').check(cold), true);
+  assert.equal(objective(3, 'cold-dark').check(cold), true);
+  /* And the hot half still counts, because it was the same construct. */
+  assert.equal(objective(3, 'hot-red').check(cold), true);
+});
+
+test('lesson three ignores a run made in the middle of the dial', () => {
+  const usual = runWorld(ROOM, { temperature: 37 });
+  for (const id of ['hot-red', 'hot-dark', 'cold-green', 'cold-dark']) {
+    assert.equal(objective(3, id).check(usual), false, id + ' at 37');
   }
-  /* Green only does not pass red. */
-  const greenOnly = runCtx(['J23119', 'B0034', 'GFP', 'B0015'], 0);
-  assert.equal(objective(3, 'green').check(greenOnly), true);
-  assert.equal(objective(3, 'red').check(greenOnly), false);
-  assert.match(lessons.lessonById(3).nudge(greenOnly), /add Red glow/);
+  assert.match(lessons.lessonById(3).nudge(usual), /both switches are shut/);
+});
+
+test('lesson three will not take one colour for both ends', () => {
+  const onlyHot = ['pHeat', 'B0034', 'RFP', 'B0015'];
+  const hot = runWorld(onlyHot, { temperature: 42 });
+  const cold = runWorld(onlyHot, { temperature: 25 }, [asRun(hot)]);
+  assert.equal(objective(3, 'hot-red').check(cold), true);
+  assert.equal(objective(3, 'cold-green').check(cold), false);
+  assert.match(lessons.lessonById(3).nudge(cold), /Green is not being made/);
+});
+
+test('lesson three is unmoved by a lamp that ignores the room', () => {
+  const lamp = ['J23119', 'B0034', 'GFP', 'B0015'];
+  const hot = runWorld(lamp, { temperature: 42 });
+  assert.equal(objective(3, 'hot-dark').check(hot), false, 'green is on when it should be dark');
+  assert.equal(objective(3, 'hot-red').check(hot), false);
+});
+
+/* Run a construct in a dish with sugar in it or not, for the banana lesson. */
+function runSugar(construct, sugar, runs) {
+  const chemicals = sugar ? { arabinose: 0.5 } : {};
+  const result = engine.simulate(construct, { chemicals: chemicals });
+  return ctx({ result: result, construct: construct.slice(), runs: runs || [] });
+}
+
+test('lesson four smells of bananas on sugar and of nothing without it', () => {
+  const build = ['pBAD', 'B0034', 'BSMT1', 'B0015'];
+  const dry = runSugar(build, false);
+  assert.equal(objective(4, 'quiet').check(dry), true);
+  assert.equal(objective(4, 'bananas').check(dry), false);
+  const wet = runSugar(build, true, [asRun(dry)]);
+  assert.equal(objective(4, 'bananas').check(wet), true);
+  assert.equal(objective(4, 'quiet').check(wet), true, 'the dry run still counts');
+  assert.match(objective(4, 'bananas').progress(wet), /% of a full smell/);
+});
+
+test('lesson four is not answered by a flask that always smells', () => {
+  const always = ['J23119', 'B0034', 'BSMT1', 'B0015'];
+  const dry = runSugar(always, false);
+  assert.equal(objective(4, 'quiet').check(dry), false);
+  assert.match(lessons.lessonById(4).nudge(dry), /smells with no sugar/);
+});
+
+test('lesson four is not answered by a lamp: a glow is not a smell', () => {
+  const lamp = ['pBAD', 'B0034', 'GFP', 'B0015'];
+  const wet = runSugar(lamp, true);
+  assert.equal(objective(4, 'bananas').check(wet), false);
+  assert.match(lessons.lessonById(4).nudge(wet), /banana enzyme/);
+});
+
+test('lesson four wants the smell plain, not a trace of it', () => {
+  const faint = ['pBAD', 'B0032', 'BSMT1', 'B0015'];
+  const wet = runSugar(faint, true);
+  assert.equal(objective(4, 'bananas').check(wet), false);
+  assert.match(lessons.lessonById(4).nudge(wet), /the smell is faint/);
 });
 
 /* Run a construct with an arbitrary chemical set, for the sugar and aTc switches. */
@@ -228,29 +308,12 @@ function runChem(construct, chemicals, runs) {
   return ctx({ result: result, construct: construct.slice(), runs: runs || [] });
 }
 
-test('lesson four is a sugar switch: dark dry, lit with sugar', () => {
-  const build = ['pBAD', 'B0034', 'GFP', 'B0015'];
-  const dry = runChem(build, {});
-  const wet = runChem(build, { arabinose: 0.5 });
-  assert.equal(objective(4, 'dark').check(dry), true);
-  assert.equal(objective(4, 'lit').check(wet), true);
-  assert.equal(objective(4, 'lit').check(dry), false);
-  const done = runChem(build, { arabinose: 0.5 }, [asRun(dry)]);
-  assert.equal(objective(4, 'switch').check(done), true);
-});
-
-test('the medium start block falls short on the sugar switch, as the hint says', () => {
-  const c = runChem(['pBAD', 'B0032', 'GFP', 'B0015'], { arabinose: 0.5 });
-  assert.equal(objective(4, 'lit').check(c), false);
-  assert.match(lessons.lessonById(4).nudge(c), /still under/);
-});
-
-test('lesson five: the aTc switch starts on until you make the blocker', () => {
+test('lesson five: the aTc switch is wide open until something blocks it', () => {
   const five = lessons.lessonById(5);
-  /* The seed glows on its own, so nothing is dark yet. */
+  /* Strip the blocker stretch out of the broken construct and it glows for nobody's sake. */
   const bare = runChem(['pTet', 'B0034', 'GFP', 'B0015'], {});
   assert.equal(objective(5, 'dark').check(bare), false);
-  assert.match(five.nudge(bare), /makes the TetR blocker|Add a stretch/);
+  assert.match(five.nudge(bare), /making too little/);
 
   /* A weak blocker source shuts it, and aTc opens it again. */
   const build = ['J23117', 'B0031', 'TetR', 'B0015', 'pTet', 'B0034', 'GFP', 'B0015'];
@@ -261,9 +324,15 @@ test('lesson five: the aTc switch starts on until you make the blocker', () => {
   assert.equal(objective(5, 'switch').check(on), true);
 });
 
-test('lesson five: too much blocker cannot be rescued by aTc', () => {
-  const build = ['J23119', 'B0034', 'TetR', 'B0015', 'pTet', 'B0034', 'GFP', 'B0015'];
-  const on = runChem(build, { aTc: 1.0 });
-  assert.equal(objective(5, 'lit').check(on), false);
-  assert.match(lessons.lessonById(5).nudge(on), /too much blocker/);
+test('lesson five: the construct as handed over cannot be rescued by aTc', () => {
+  const five = lessons.lessonById(5);
+  const broken = five.seed.slice();
+  const on = runChem(broken, { aTc: 1.0 });
+  assert.equal(objective(5, 'lit').check(on), false, 'the fault is that aTc does nothing');
+  assert.match(five.nudge(on), /Make less blocker/);
+  /* And the mend works: the same lamp, with the blocker made weakly. */
+  const mended = ['pTet', 'B0034', 'GFP', 'B0015', 'J23117', 'B0031', 'TetR', 'B0015'];
+  const off = runChem(mended, {});
+  const lit = runChem(mended, { aTc: 0.5 }, [asRun(off)]);
+  assert.equal(objective(5, 'switch').check(lit), true);
 });
