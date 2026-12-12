@@ -92,8 +92,9 @@ test('an idea is introduced no later than the level that leans on it', () => {
   }
   /* Each of these is the level whose goal cannot be met without the idea. */
   const needed = {
-    unit: 1, reporter: 1, repressor: 2, inducer: 2, 'two-genes': 3, activator: 4,
-    feedback: 5, band: 6, levels: 7, 'two-inputs': 8, routing: 9, dose: 10,
+    unit: 1, reporter: 1, repressor: 2, inducer: 2, sensing: 3, 'two-genes': 3,
+    activator: 4, scent: 4, feedback: 5, debugging: 5, band: 6, budget: 7,
+    'two-inputs': 8, routing: 9, dose: 10, noise: 10,
   };
   for (const id of Object.keys(needed)) {
     assert.ok(where[id] !== undefined, id + ' is introduced');

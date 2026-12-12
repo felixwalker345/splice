@@ -14,22 +14,37 @@ import engine from '../js/engine.js';
 
 const { CONSTANTS } = (await import('../js/parts.js')).default;
 
+/*
+ * A run is made in a dish: what was poured in, and where the dish was. A plain object
+ * of chemicals still works, so the chemical levels read as they always did.
+ */
+function dishOf(dose) {
+  const d = dose || {};
+  const world = d.environment || d.chemicals ? d : { chemicals: d };
+  return { chemicals: world.chemicals || {}, environment: world.environment || {} };
+}
+
 /* One run of a construct, in the shape app.js keeps and hands to the checks. */
-function asRun(ids, chemicals) {
-  const result = engine.simulate(ids, { chemicals: chemicals || {} });
+function asRun(ids, dose) {
+  const dish = dishOf(dose);
+  const result = engine.simulate(ids, dish);
   return {
     construct: ids.slice(),
-    chemicals: chemicals || {},
+    chemicals: dish.chemicals,
+    environment: result.environment,
     final: Object.assign({}, result.final),
   };
 }
 
-/* The context after running ids with these chemicals, carrying the earlier runs. */
-function ctxFor(ids, chemicals, earlier) {
+/* The context after running ids in this dish, carrying the earlier runs. */
+function ctxFor(ids, dose, earlier, spreadConfig) {
+  const dish = dishOf(dose);
   const validation = engine.validate(ids);
-  const result = engine.simulate(ids, { chemicals: chemicals || {} });
+  const result = engine.simulate(ids, dish);
+  /* A level scored across a flask carries the rest of the cells on the run. */
+  const spread = spreadConfig ? engine.spread(ids, dish, spreadConfig) : null;
   return {
-    result: Object.assign({}, result, { chemicals: chemicals || {} }),
+    result: Object.assign({}, result, { chemicals: dish.chemicals, spread: spread }),
     validation: validation,
     construct: ids.slice(),
     runs: (earlier || []).slice(),
@@ -50,7 +65,7 @@ function plays(lessonId, ids, doses) {
   const met = Object.create(null);
   const earlier = [];
   for (const dose of doses) {
-    const ctx = ctxFor(ids, dose, earlier);
+    const ctx = ctxFor(ids, dose, earlier, lesson.spread);
     for (const o of lesson.objectives) {
       if (o.check(ctx)) met[o.id] = true;
     }
@@ -117,24 +132,39 @@ test('six: a dim answer is under the band, and says so', () => {
   assert.match(lessons.lessonById(6).nudge(ctx), /under the band/);
 });
 
-/* --------------------------------------------------- seven: bright and faint */
+/* ------------------------------------------- seven: two ways to wake it */
 
-test('seven: strong green and medium red in one stretch passes', () => {
-  const build = ['J23119', 'B0034', 'GFP', 'B0032', 'RFP', 'B0015'];
-  const out = engine.simulate(build).final;
-  assert.ok(out.GFP > 600 && out.RFP >= 100 && out.RFP <= 300);
-  assert.equal(plays(7, build, [{}]), true);
+const TWO_WAYS = ['pCold', 'B0034', 'GFP', 'B0015', 'pDawn', 'B0034', 'GFP', 'B0015'];
+const COLD = { environment: { temperature: 25 } };
+const LAMP = { environment: { light: 1 } };
+
+test('seven: one colour, two senses, dark on the bench', () => {
+  assert.equal(plays(7, TWO_WAYS, [{}, COLD, LAMP]), true);
 });
 
-test('seven: two strong start blocks make the red too bright', () => {
-  const ctx = ctxFor(['J23119', 'B0034', 'GFP', 'B0034', 'RFP', 'B0015'], {});
-  assert.equal(objective(7, 'faint').check(ctx), false);
-  assert.match(lessons.lessonById(7).nudge(ctx), /too bright/);
+test('seven: one sense alone leaves one of the two worlds dark', () => {
+  const coldOnly = ['pCold', 'B0034', 'GFP', 'B0015'];
+  assert.equal(plays(7, coldOnly, [{}, COLD, LAMP]), false);
+  const ctx = ctxFor(coldOnly, LAMP, [asRun(coldOnly, {}), asRun(coldOnly, COLD)]);
+  assert.equal(objective(7, 'in-cold').check(ctx), true);
+  assert.equal(objective(7, 'under-lamp').check(ctx), false);
+  assert.match(lessons.lessonById(7).nudge(ctx), /light switch/);
 });
 
-test('seven: no red at all is named as the thing missing', () => {
-  const ctx = ctxFor(['J23119', 'B0034', 'GFP', 'B0015'], {});
-  assert.match(lessons.lessonById(7).nudge(ctx), /add Red glow/i);
+test('seven: a lamp that is always on fails on the bench', () => {
+  const always = ['J23119', 'B0034', 'GFP', 'B0015'];
+  const ctx = ctxFor(always, {});
+  assert.equal(objective(7, 'bench').check(ctx), false);
+  assert.match(lessons.lessonById(7).nudge(ctx), /must not be/);
+});
+
+test('seven: the budget is counted in blocks, and a third stretch breaks it', () => {
+  const fat = TWO_WAYS.concat(['J23117', 'B0031', 'RFP', 'B0015']);
+  assert.equal(objective(7, 'budget').check(ctxFor(TWO_WAYS, {})), true);
+  const ctx = ctxFor(fat, {});
+  assert.equal(objective(7, 'budget').check(ctx), false);
+  assert.equal(objective(7, 'budget').progress(ctx), '12 of 8');
+  assert.match(lessons.lessonById(7).nudge(ctx), /Over budget/);
 });
 
 /* ------------------------------------------------------ eight: either will do */
@@ -185,17 +215,41 @@ test('nine: wiring both colours to one switch fails the level', () => {
 
 /* ------------------------------------------------------- ten: hold it steady */
 
-test('ten: a dialled dose lands the glow in the band', () => {
-  const build = ['pBAD', 'B0034', 'GFP', 'B0015'];
-  const level = engine.simulate(build, { chemicals: { arabinose: 0.15 } }).final.GFP;
-  assert.ok(level >= 300 && level <= 350, 'the hint names a dose that works: ' + level);
-  assert.equal(plays(10, build, [{ arabinose: 0.15 }]), true);
+const DOSED = ['pBAD', 'B0034', 'GFP', 'B0015'];
+const FLASK = lessons.lessonById(10).spread;
+
+test('ten: a dose with a margin in it holds nearly every cell over the line', () => {
+  assert.equal(plays(10, DOSED, [{ arabinose: 0.15 }]), true);
+  const ctx = ctxFor(DOSED, { arabinose: 0.15 }, [], FLASK);
+  assert.match(objective(10, 'most-on').progress(ctx), /of 12 cells/);
 });
 
-test('ten: a full dose runs past the band', () => {
-  const ctx = ctxFor(['pBAD', 'B0034', 'GFP', 'B0015'], { arabinose: 1.0 });
-  assert.equal(objective(10, 'steady').check(ctx), false);
-  assert.match(lessons.lessonById(10).nudge(ctx), /over the top/);
+test('ten: the dose that just clears the line in the steady cell leaves the flask behind', () => {
+  /* 0.12 puts the cell on the page near the line, and most of the others under it. */
+  const steady = engine.simulate(DOSED, { chemicals: { arabinose: 0.12 } }).final.GFP;
+  assert.ok(steady < 300, 'the stingy dose is under the line even here: ' + steady);
+  const ctx = ctxFor(DOSED, { arabinose: 0.12 }, [], FLASK);
+  assert.equal(objective(10, 'most-on').check(ctx), false);
+  assert.match(lessons.lessonById(10).nudge(ctx), /put more in/);
+});
+
+test('ten: a full dose lets the loud cells run away', () => {
+  const ctx = ctxFor(DOSED, { arabinose: 1.0 }, [], FLASK);
+  assert.equal(objective(10, 'none-away').check(ctx), false);
+  assert.match(lessons.lessonById(10).nudge(ctx), /running away/);
+});
+
+test('ten: the steady cell is the one drawn on the page, with no wobble on it', () => {
+  const dish = { chemicals: { arabinose: 0.15 } };
+  const spread = engine.spread(DOSED, dish, FLASK);
+  const alone = engine.simulate(DOSED, dish).final.GFP;
+  assert.ok(Math.abs(spread.cells[0].final.GFP - alone) < 0.001);
+  /* And the spread is repeatable, so a level plays the same way twice. */
+  const again = engine.spread(DOSED, dish, FLASK);
+  assert.deepEqual(
+    spread.cells.map((c) => Math.round(c.final.GFP)),
+    again.cells.map((c) => Math.round(c.final.GFP))
+  );
 });
 
 test('ten: landing in the band with no chemical in does not count', () => {
@@ -209,7 +263,7 @@ test('ten: landing in the band with no chemical in does not count', () => {
 test('every chapter two level is solvable with the parts the lessons unlocked', () => {
   const answers = {
     6: [['J23119', 'B0032', 'GFP', 'B0015'], [{}]],
-    7: [['J23119', 'B0034', 'GFP', 'B0032', 'RFP', 'B0015'], [{}]],
+    7: [TWO_WAYS, [{}, COLD, LAMP]],
     8: [['pLac', 'B0034', 'GFP', 'B0015', 'pBAD', 'B0034', 'GFP', 'B0015'],
         [{}, { IPTG: 1.0 }, { arabinose: 1.0 }]],
     9: [['pLac', 'B0034', 'GFP', 'B0015', 'pBAD', 'B0034', 'RFP', 'B0015'],
@@ -230,7 +284,7 @@ test('every chapter two level is solvable with the parts the lessons unlocked', 
 test('the three star par of every chapter two level is reachable by its answer', () => {
   const answers = {
     6: ['J23119', 'B0032', 'GFP', 'B0015'],
-    7: ['J23119', 'B0034', 'GFP', 'B0032', 'RFP', 'B0015'],
+    7: TWO_WAYS,
     8: ['pLac', 'B0034', 'GFP', 'B0015', 'pBAD', 'B0034', 'GFP', 'B0015'],
     9: ['pLac', 'B0034', 'GFP', 'B0015', 'pBAD', 'B0034', 'RFP', 'B0015'],
     10: ['pBAD', 'B0034', 'GFP', 'B0015'],

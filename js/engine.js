@@ -801,6 +801,81 @@
     };
   }
 
+  /* ------------------------------------------------------- one cell is not all
+
+   No two cells are the same. They hold different numbers of plasmids, their
+   polymerases and ribosomes are shared out unevenly, and the same construct in the
+   same flask therefore lands on a spread of levels rather than on one. A design that
+   only works at the middle of that spread does not work.
+
+   This runs the same construct in several cells, each with its own small, fixed
+   wobble on what every block does, and hands back where each of them landed. The
+   wobble goes through the mutations seam, so nothing in the equations had to change.
+  */
+
+  /* A small, repeatable random number generator, so a level plays the same way twice. */
+  function rng(seed) {
+    let a = (seed >>> 0) || 1;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* A normal draw from two uniform ones, which is all the spread needs. */
+  function gauss(next) {
+    const u = Math.max(next(), 1e-9);
+    const v = next();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  /*
+   * Run one construct in several cells. spread is { count, noise, seed }: how many
+   * cells, how wide the wobble is (0.25 is a quarter either way, roughly), and the
+   * seed that makes it repeatable. Every promoter, landing pad and gene gets its own
+   * factor, log-normal so it cannot go negative and so halving is as likely as
+   * doubling. Returns the level each cell reached, and nothing heavier: a dozen full
+   * time courses are not worth keeping.
+   */
+  function spread(ids, options, config) {
+    const cfg = config || {};
+    const count = Math.max(1, Math.round(cfg.count || 12));
+    const noise = typeof cfg.noise === 'number' ? cfg.noise : 0.25;
+    const next = rng(cfg.seed === undefined ? 1 : cfg.seed);
+    const blocks = ids.map(function (id) { return getPart(id); });
+    const cells = [];
+
+    for (let c = 0; c < count; c++) {
+      const mutations = Object.create(null);
+      for (let i = 0; i < blocks.length; i++) {
+        const part = blocks[i];
+        if (!part) continue;
+        if (part.type !== 'promoter' && part.type !== 'rbs' && part.type !== 'cds') continue;
+        /* The first cell is the one on the page: the textbook cell, with no wobble. */
+        mutations[i] = c === 0 ? 1 : Math.exp(noise * gauss(next));
+      }
+      const run = simulate(ids, Object.assign({}, options, { mutations: mutations }));
+      const final = Object.create(null);
+      for (const name of Object.keys(run.final)) final[name] = run.final[name];
+      cells.push({ final: final, state: run.state, mutations: mutations });
+    }
+
+    return { cells: cells, count: count, noise: noise, seed: cfg.seed === undefined ? 1 : cfg.seed };
+  }
+
+  /*
+   * How many of the cells landed where they were wanted, which is the question a
+   * level about reliability asks. `wants` is a test run on one cell's final levels.
+   */
+  function howMany(spreadResult, wants) {
+    if (!spreadResult || !spreadResult.cells) return { in: 0, of: 0 };
+    let hits = 0;
+    for (const cell of spreadResult.cells) if (wants(cell.final)) hits += 1;
+    return { in: hits, of: spreadResult.cells.length };
+  }
+
   /*
    * The steady state the equations settle to, worked out directly rather than by
    * integrating. Promoter output is evaluated against the blocker levels given, so a
@@ -1000,5 +1075,7 @@
     effectsOf: effectsOf,
     outcomes: outcomes,
     conditionsAt: conditionsAt,
+    spread: spread,
+    howMany: howMany,
   };
 });
