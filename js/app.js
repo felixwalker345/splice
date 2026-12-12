@@ -3778,9 +3778,6 @@
     undo: function () {
       if (onBench() && !el.undo.disabled) el.undo.click();
     },
-    redo: function () {
-      if (onBench() && !el.redo.disabled) el.redo.click();
-    },
     part: function (n) {
       if (!onBench()) return;
       const usable = el.palette.querySelectorAll('.part:not([disabled])');

@@ -54,7 +54,6 @@
   const SHORTCUTS = [
     { action: 'run',      keys: ['r', 'R'],          label: 'R',       help: 'Run the circuit' },
     { action: 'undo',     keys: ['u', 'U'],          label: 'U',       help: 'Undo the last change' },
-    { action: 'redo',     keys: ['y', 'Y'],          label: 'Y',       help: 'Redo the change you undid' },
     { action: 'part',     keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9'], label: '1 to 9',
       help: 'Add the first, second, third... part you can use, at the marker' },
     { action: 'markLeft', keys: ['['],               label: '[',       help: 'Move the marker one gap left' },
