@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="css/splice.css">
 <link rel="stylesheet" href="css/lab.css">
 <link rel="stylesheet" href="css/onboarding.css">
+<link rel="stylesheet" href="css/tutorial.css">
 <link rel="stylesheet" href="css/world.css">
 <link rel="stylesheet" href="css/entry.css">
 </head>
@@ -396,6 +397,17 @@
 
   </div>
 
+  <!-- The storyline: a scene at the moments the game was reaching anyway. -->
+  <dialog class="prop-dialog panel arc-scene" id="arc-scene" aria-labelledby="arc-title">
+    <header class="prop-dialog-head">
+      <h2 id="arc-title">The story</h2>
+      <button type="button" class="btn btn-quiet" id="arc-close">Close</button>
+    </header>
+    <p class="arc-who" id="arc-who"></p>
+    <div class="arc-lines" id="arc-lines"></div>
+    <div class="arc-so-far" id="arc-so-far"></div>
+  </dialog>
+
   <!-- The badge wall: every achievement as a plaque, earned ones in brass. -->
   <dialog class="prop-dialog panel" id="ach-dialog" aria-labelledby="ach-h">
     <header class="prop-dialog-head">
@@ -694,6 +706,11 @@
             <p class="set-note">No screen shake, no bursts of pixels, no flashing. Your system's
               reduce motion setting does the same.</p>
           </div>
+          <div class="set-row">
+            <button type="button" class="btn btn-quiet" id="tut-restart">Show the tutorial again</button>
+            <p class="set-note">The step-by-step guide shows on any of the first two levels you have
+              not passed yet.</p>
+          </div>
         </section>
 
         <section class="settings-group settings-keys" aria-labelledby="set-keys-h">
@@ -728,6 +745,7 @@
 <script src="js/editor.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/story.js"></script>
+<script src="js/arc.js"></script>
 <script src="js/shelf.js"></script>
 <script src="js/ranks.js"></script>
 <script src="js/rooms.js"></script>
@@ -771,6 +789,7 @@
 <script src="js/lab-ui.js"></script>
 <script src="js/friends-ui.js"></script>
 <script src="js/quests-ui.js"></script>
+<script src="js/arc-ui.js"></script>
 <script src="js/lab.js"></script>
 <script src="js/rooms-ui.js"></script>
 <script src="js/grants.js"></script>
@@ -786,5 +805,6 @@
 <script src="js/creator-ui.js"></script>
 <script src="js/world-view.js"></script>
 <script src="js/onboarding.js"></script>
+<script src="js/tutorial.js"></script>
 </body>
 </html>

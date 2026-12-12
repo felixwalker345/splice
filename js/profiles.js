@@ -55,6 +55,7 @@
     'splice.lab.v1',
     'splice.friends.v1',
     'splice.quests.v1',
+    'splice.arc.v1',
     'splice.hat.v1',
     'splice.coins.v1',
     'splice.assistant.v1',
@@ -68,6 +69,7 @@
     'splice.grants.v1',
     'splice.days.v1',
     'splice.cultures.v1',
+    'splice.tutorial.v1',
   ]);
 
   /* What the computer owns, listed so a test can prove the two lists never overlap. */

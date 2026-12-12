@@ -1,0 +1,311 @@
+/*
+ * Splice: the storyline.
+ *
+ * The game already had colour: a line for each chapter, a line for each level, a scene
+ * when you are promoted. What it had no spine for was why any of it matters. This is
+ * the spine. The teaching lab in the corner of the building is under review, the
+ * department has four terms to decide whether to keep it, and everything the player
+ * already does — levels, bosses, grant reviews, the argument with Dr Vance — is the
+ * evidence either way. It ends on the open day, in front of the people deciding.
+ *
+ * Nothing here is a mechanic. No beat gates a level, pays anything, or has to be read
+ * to play; js/arc-ui.js shows each one once, at a moment the game was going to reach
+ * anyway, and keeps a note of which have been told.
+ *
+ * A beat is:
+ *   { id, at: { kind, key }, title, who, lines }
+ *
+ * `at.kind` is what has to happen: 'start', 'chapter', 'boss', 'term' (a grant
+ * review), 'glow-off', 'finale' or 'epilogue'. `at.key` picks which one.
+ *
+ * Plain data and pure functions: no DOM, no storage, no dependencies.
+ */
+(function (factory) {
+  'use strict';
+  const api = factory();
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  } else {
+    const ns = (globalThis.Splice = globalThis.Splice || {});
+    ns.arc = api;
+  }
+})(function () {
+  'use strict';
+
+  /* What the whole thing is about, in one line, for anywhere that needs it short. */
+  const PREMISE = 'The teaching lab is under review. Four terms, and then the ' +
+    'department decides whether it keeps it.';
+
+  const BEATS = Object.freeze([
+    Object.freeze({
+      id: 'first-day',
+      at: Object.freeze({ kind: 'start' }),
+      title: 'First day',
+      who: 'Professor Ode',
+      lines: Object.freeze([
+        'The teaching lab is three rooms and a corridor at the back of a building that ' +
+          'has better rooms in it.',
+        'Professor Ode clears the corner bench by moving a box from it to the floor.',
+        '"This is yours. The drawer sticks. The incubator is older than you are."',
+        '"There is a review at the end of next year, and the building is deciding which ' +
+          'labs it keeps. I am telling you now so that nobody tells you later."',
+        '"Build me something that works and we will worry about the rest of it in order."',
+      ]),
+    }),
+    Object.freeze({
+      id: 'first-review',
+      at: Object.freeze({ kind: 'term', key: 1 }),
+      title: 'The first review',
+      who: 'The council',
+      lines: Object.freeze([
+        'Two people from the department sit on the stools with their coats on and ask ' +
+          'what the lab is for.',
+        'Professor Ode answers in whole sentences, which is how you know she minds.',
+        'They write the number down, thank everybody, and are gone before the kettle boils.',
+        '"That is the first of four," she says. "They will be back in the spring, and by ' +
+          'then they will want to be shown rather than told."',
+      ]),
+    }),
+    Object.freeze({
+      id: 'the-memo',
+      at: Object.freeze({ kind: 'boss', key: 101 }),
+      title: 'The memo',
+      who: 'Professor Ode',
+      lines: Object.freeze([
+        'A single sheet goes up on the corridor board, in the font that departments use ' +
+          'when nobody wants to sign anything.',
+        'Teaching laboratory, east corridor: under consideration.',
+        'Somebody has written "ouch" on it in pencil. Professor Ode leaves the pencil mark.',
+        '"Under consideration," she says, "is what they call a thing while they look for ' +
+          'a reason to keep it. Give them one."',
+      ]),
+    }),
+    Object.freeze({
+      id: 'word-gets-round',
+      at: Object.freeze({ kind: 'chapter', key: 2 }),
+      title: 'Word gets round',
+      who: 'Priya',
+      lines: Object.freeze([
+        'Priya arrives with three requests on the back of an envelope and somebody ' +
+          'else’s dish.',
+        '"The brewery one is real. The ward one is real. The third one I made up to see ' +
+          'if you would notice."',
+        '"A lab that everybody uses does not get closed quietly. It gets closed loudly, ' +
+          'and people complain. That is better. Take the work."',
+      ]),
+    }),
+    Object.freeze({
+      id: 'the-offer',
+      at: Object.freeze({ kind: 'boss', key: 102 }),
+      title: 'An offer across the court',
+      who: 'Dr Imogen Vance',
+      lines: Object.freeze([
+        'Imogen comes in without knocking and stands at the end of the bench for a while.',
+        '"They have offered my lab this corridor. Not me. My lab. In the spring, if the ' +
+          'review goes the way they expect."',
+        '"I said the bench was already in use. They wrote that down as though it were a ' +
+          'complication."',
+        'She looks at your dish for longer than she means to, and leaves without the taunt.',
+      ]),
+    }),
+    Object.freeze({
+      id: 'cold-room-night',
+      at: Object.freeze({ kind: 'chapter', key: 3 }),
+      title: 'The night the cold room failed',
+      who: 'Professor Ode',
+      lines: Object.freeze([
+        'The cold room gives out at some point after eleven and nobody finds it until seven.',
+        'Two shelves of stocks are gone, including the ones the ward was waiting on.',
+        'Professor Ode writes the losses on the whiteboard in her immaculate hand and ' +
+          'does not say anything for an hour.',
+        'At nine, Imogen wheels a rack across the court, with her own name taped over ' +
+          'and yours written underneath.',
+        '"Do not read anything into it," she says, reading plenty into it herself.',
+      ]),
+    }),
+    Object.freeze({
+      id: 'a-date-is-set',
+      at: Object.freeze({ kind: 'boss', key: 103 }),
+      title: 'A date is set',
+      who: 'The council',
+      lines: Object.freeze([
+        'The decision has a date on it now, and the date has an open day attached to it.',
+        'The department will walk the corridors with the people who sign things, and ' +
+          'every lab gets a bench and twenty minutes.',
+        '"Twenty minutes," says Professor Ode, "is four runs and one question. Decide ' +
+          'now what the question will be."',
+      ]),
+    }),
+    Object.freeze({
+      id: 'the-deal',
+      at: Object.freeze({ kind: 'chapter', key: 4 }),
+      title: 'The deal she will not take',
+      who: 'Professor Ode',
+      lines: Object.freeze([
+        'They offer her a way out: fold the lab into the big group upstairs, keep her ' +
+          'title, keep her salary, lose the teaching rooms.',
+        'She is in the corner office for forty minutes and comes out looking ordinary, ' +
+          'which from her is alarming.',
+        '"The teaching rooms are the point," she says. "Everybody in this building ' +
+          'learned here, including the ones upstairs deciding."',
+        '"So we show them something only this lab would have bothered to build."',
+      ]),
+    }),
+    Object.freeze({
+      id: 'the-spring-review',
+      at: Object.freeze({ kind: 'term', key: 4 }),
+      title: 'The spring review',
+      who: 'The council',
+      lines: Object.freeze([
+        'The same two coats, the same stools, a thicker folder.',
+        'They ask to see a run rather than a plan, and watch the whole four hours of it ' +
+          'compressed into a minute on your bench.',
+        'One of them asks a question that is actually about the biology. Professor Ode ' +
+          'lets you answer it.',
+        'On the way out the other one says, to nobody: "The open day, then."',
+      ]),
+    }),
+    Object.freeze({
+      id: 'the-glow-off',
+      at: Object.freeze({ kind: 'glow-off' }),
+      title: 'After the glow-off',
+      who: 'Dr Imogen Vance',
+      lines: Object.freeze([
+        'Whatever the dish said, the argument is over, and both of you know it.',
+        '"I am down for the open day," Imogen says, to the window rather than to you. ' +
+          '"Twenty minutes each. Yours is better. Use mine as well."',
+        '"If they close this corridor I lose the only person in the building who makes ' +
+          'me work. I have no intention of being that lonely."',
+      ]),
+    }),
+    Object.freeze({
+      id: 'the-week-before',
+      at: Object.freeze({ kind: 'boss', key: 104 }),
+      title: 'The week before',
+      who: 'The lab',
+      lines: Object.freeze([
+        'The lab stays late all week without anybody asking it to.',
+        'Priya makes a list of every question a visitor might ask and answers them in ' +
+          'order of how annoying they are.',
+        'Pellet sits on the open day plan until it is moved, then sits on it again.',
+        'On the windowsill of the corner office there is a dish that has not glowed ' +
+          'since 2003, and Professor Ode has started looking at it.',
+      ]),
+    }),
+    Object.freeze({
+      id: 'the-open-day',
+      at: Object.freeze({ kind: 'finale' }),
+      title: 'The open day',
+      who: 'The corridor',
+      lines: Object.freeze([
+        'They come down the east corridor at twenty past eleven, eight of them, already ' +
+          'tired of being impressed.',
+        'You run it. It does what you asked it to do, in front of people who were waiting ' +
+          'to be told why that is hard.',
+        'Then Professor Ode brings the dish from the windowsill and sets it on the bench, ' +
+          'and the lab goes quiet in a way the corridor notices.',
+        '"This was built in this room, by somebody who learned here, and it stopped ' +
+          'glowing the year we lost the funding to keep it going."',
+        'You had rebuilt it on Tuesday. It lights, and holds, and the room full of people ' +
+          'who sign things has nothing at all to say.',
+      ]),
+    }),
+    Object.freeze({
+      id: 'kept',
+      at: Object.freeze({ kind: 'epilogue' }),
+      title: 'Kept',
+      who: 'Professor Ode',
+      lines: Object.freeze([
+        'The decision arrives as one line in an email, which is how the big ones always ' +
+          'arrive: teaching laboratory, east corridor, retained.',
+        'The drawer still sticks. The incubator is still older than you are.',
+        'Professor Ode puts a key on the bench, face down, and taps it twice, exactly as ' +
+          'she did on your first day.',
+        '"Somebody will be standing where you are standing in a few years, being told ' +
+          'the drawer sticks."',
+        '"Make sure there is still a lab to tell them about."',
+      ]),
+    }),
+  ]);
+
+  function beatById(id) {
+    return BEATS.find(function (b) { return b.id === id; }) || null;
+  }
+
+  /* The beat waiting on a thing that has just happened, or null. */
+  function beatAt(kind, key) {
+    return BEATS.find(function (b) {
+      if (b.at.kind !== kind) return false;
+      return b.at.key === undefined || b.at.key === key;
+    }) || null;
+  }
+
+  /* ------------------------------------------------------------- the record */
+
+  function sanitise(data) {
+    const out = { told: Object.create(null), order: [], terms: 0 };
+    if (!data || typeof data !== 'object') return out;
+    const list = Array.isArray(data.order) ? data.order : Object.keys(data.told || {});
+    for (const id of list) {
+      if (beatById(id) && !out.told[id]) {
+        out.told[id] = true;
+        out.order.push(id);
+      }
+    }
+    if (typeof data.terms === 'number' && data.terms > 0) out.terms = Math.floor(data.terms);
+    return out;
+  }
+
+  /* Count a grant review, because the terms are the clock the review runs on. */
+  function noteTerm(record) {
+    const next = sanitise(record);
+    next.terms += 1;
+    return next;
+  }
+
+  function isTold(record, id) {
+    return !!sanitise(record).told[id];
+  }
+
+  function tell(record, id) {
+    const next = sanitise(record);
+    if (!beatById(id) || next.told[id]) return next;
+    next.told[id] = true;
+    next.order.push(id);
+    return next;
+  }
+
+  /*
+   * The beat to show for something that has just happened, or null when there is none
+   * or it has been told already.
+   */
+  function due(record, kind, key) {
+    const beat = beatAt(kind, key);
+    if (!beat || isTold(record, beat.id)) return null;
+    return beat;
+  }
+
+  /* The story so far, in the order it was told. */
+  function told(record) {
+    const r = sanitise(record);
+    return r.order.map(beatById).filter(Boolean);
+  }
+
+  function progress(record) {
+    return { told: told(record).length, of: BEATS.length };
+  }
+
+  return {
+    PREMISE: PREMISE,
+    BEATS: BEATS,
+    beatById: beatById,
+    beatAt: beatAt,
+    sanitise: sanitise,
+    isTold: isTold,
+    tell: tell,
+    noteTerm: noteTerm,
+    due: due,
+    told: told,
+    progress: progress,
+  };
+});
