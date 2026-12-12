@@ -62,6 +62,7 @@
     24: 'Silence it',
     25: 'No way back',
     26: 'Count to two',
+    27: 'Not enough to go round',
     101: 'The night shift',
     102: 'The commission',
     103: 'The inspection',
@@ -128,7 +129,7 @@
       id: 6,
       title: 'Finer tools',
       blurb: 'Instruments that work on anything, not only on what they were built for.',
-      levels: Object.freeze([24, 25, 26]),
+      levels: Object.freeze([24, 25, 26, 27]),
       starsNeeded: 36,
       /* Still being written. Its finale is written once its levels are all in. */
       building: true,
@@ -1490,6 +1491,63 @@
           return 'It survived the first splash, which is the hard half. Now the second splash has to finish it: more of the second cutter once the stopper is gone.';
         }
         if (one <= 200) return 'The lamp is not burning at four hours. Start from a lamp bright on its own, then put the sites around it.';
+        return null;
+      },
+    }),
+
+    /*
+     The load level. Everything in the cell is translated by the same ribosomes, and
+     past the limit they are shared out: the total is capped, so the only way to give
+     one stretch more is to ask less of the others. Four colours at once is the
+     cleanest way to put a player against that ceiling.
+    */
+
+    Object.freeze({
+      id: 27,
+      chapter: 6,
+      title: LESSON_TITLES[27],
+      goal: 'All four colours, all of them bright, in the one cell.',
+      intro:
+        'The imaging course wants a slide with four colours on it: green, red, yellow ' +
+        'and cyan, each one bright enough to photograph. Four stretches at full ' +
+        'strength is more than this cell has ribosomes for, so they are shared out and ' +
+        'everything comes out slower. There is no trick that makes more of them. The ' +
+        'only thing you can do is make sure nothing else in the cell is taking a share.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 16, burden: 4.1 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Four stretches, one per colour, and the strongest starter and landing pad on each.',
+        'Watch the line under the run: it says how much of the cell is being shared out.',
+        'Anything else being made, a blocker or a cutter or a spare copy, takes its share too.',
+        'Cyan is CFP and yellow is YFP. Both want the same treatment as green.',
+      ]),
+      objectives: Object.freeze([
+        bandObjective('green', 'GFP', 650, 100000, 'Green above 650 AU'),
+        bandObjective('red', 'RFP', 650, 100000, 'Red above 650 AU'),
+        bandObjective('yellow', 'YFP', 650, 100000, 'Yellow above 650 AU'),
+        bandObjective('cyan', 'CFP', 650, 100000, 'Cyan above 650 AU'),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const colours = ['GFP', 'RFP', 'YFP', 'CFP'];
+        if (colours.every(function (name) { return reporterLevel(r, name) >= 650; })) return null;
+        const missing = colours.filter(function (name) {
+          return !(reporterLevel(r, name) > 0);
+        });
+        if (missing.length) return 'Nothing here makes ' + missing.length +
+          ' of the four colours yet. One stretch each.';
+        if (r.squeeze < 0.995 && r.load > 4.3) {
+          return 'The ribosomes are stretched further than four colours needs. Something ' +
+            'else in here is taking a share: take it out and the four get it back.';
+        }
+        if (r.squeeze < 0.995) {
+          return 'The ribosomes are shared out, which is simply what four colours costs. ' +
+            'Make sure each of the four is on the strongest starter and landing pad you have.';
+        }
         return null;
       },
     }),

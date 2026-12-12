@@ -131,6 +131,8 @@
     26: 'The same question from the collection, asked twice as hard: the strain is ' +
       'going to be handled, and a single splash of anything should not retire it. It ' +
       'should take two.',
+    27: 'The imaging course wants one slide with four colours on it, and the ' +
+      'photographer is not interested in your explanation of why three would do.',
     104: 'A field trial, which means a clipboard. Three things have to be shown before ' +
       'anything of yours is allowed past the door, and the third one is the one they ' +
       'actually care about.',
@@ -259,6 +261,14 @@
         'Cut a stopper out and the reading carries on into the next stretch, so the ' +
         'first thing to happen wires up the thing that answers the second.',
       lab: 'counting',
+    }),
+    Object.freeze({
+      id: 'sharing',
+      title: 'There is only so much cell',
+      line:
+        'Everything in here is made by the same ribosomes, so past a point they are ' +
+        'shared out: asking for more of one thing is taking it from another.',
+      lab: 'burden',
     }),
     Object.freeze({
       id: 'noise',
@@ -447,6 +457,7 @@
     24: Object.freeze(['crispr']),
     25: Object.freeze(['recombinase']),
     26: Object.freeze(['counting']),
+    27: Object.freeze(['sharing']),
     21: Object.freeze(['headroom']),
     22: Object.freeze(['labelling']),
     23: Object.freeze(['turnover']),

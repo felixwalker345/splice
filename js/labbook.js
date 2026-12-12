@@ -755,6 +755,13 @@
       'Load is the sum over genes of the starter strength times the landing pad strength. ' +
       'Above ' + CONSTANTS.burdenLimit + ' you get a warning that a real cell would grow ' +
       'slowly.',
+      'Above ' + CONSTANTS.loadLimit + ' it stops being a warning. The ribosomes are ' +
+      'shared out from there on, and everything is made more slowly in proportion: at a ' +
+      'load of ' + (CONSTANTS.loadLimit * 2) + ' every gene runs at half speed, its own ' +
+      'reporter included. The total the cell can make is capped, so more of one thing is ' +
+      'less of everything else. The run line says so whenever it is happening.',
+      'The load is counted as it stands rather than as the drawer adds it up: a gene ' +
+      'that is being held shut costs nothing while it is shut.',
       'If you are over, ask whether every gene truly needs the strong parts. A blocker ' +
       'rarely does.',
     ],

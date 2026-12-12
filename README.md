@@ -367,6 +367,22 @@ read, each scaled by `1 - f`. Fourth power and deliberately steep, so the trickl
 resting switch leaves behind does not fire it over an afternoon. Nothing in the model
 ever brings `f` back down: it is the one change to a cell the player cannot undo.
 
+### Sharing the cell out
+
+Everything is translated by the same ribosomes. Up to `loadLimit` there are enough to
+go round and nothing is slowed; past it they are shared out:
+
+```
+load    = kdm * sum over genes of rbs strength * m
+squeeze = load <= loadLimit ? 1 : loadLimit / load
+```
+
+`squeeze` multiplies every gene's translation, its own reporter included, so the total
+the cell can make is capped and more of one thing is less of everything else. The load
+is counted as it stands rather than as the drawer adds it up, so a gene being held shut
+costs nothing while it is shut. The warning on the bench still comes earlier, at
+`burdenLimit`, because a heavy cell is worth mentioning before it is in trouble.
+
 ### Per gene
 
 ```

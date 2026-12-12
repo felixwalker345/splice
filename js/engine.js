@@ -936,10 +936,31 @@
       const gene = genes[i];
       d[i] = shareOf(plan.geneRegions[i]) * driven[gene.unit] - kdm * state[i];
     }
+    /*
+     * The ribosomes are shared out. Up to the cell's limit there are enough to go
+     * round and nothing is slowed; past it the same ribosomes have to cover more
+     * work, so everything is made more slowly, in proportion to how far over the
+     * limit the demand has gone:
+     *
+     *   load   = kdm * sum over genes of rbs strength * mRNA   (burden, as it stands
+     *            now rather than as the drawer adds it up: a quiet gene costs nothing)
+     *   squeeze = load <= loadLimit ? 1 : loadLimit / load
+     *
+     * The warning on the bench comes earlier, at burdenLimit: a heavy cell is worth
+     * saying something about before it is actually in trouble. Past loadLimit it is in
+     * trouble, and pays for it everywhere at once, its own reporter included.
+     */
+    let load = 0;
+    for (let i = 0; i < n; i++) load += plan.geneStrength[i] * state[i];
+    load *= CONSTANTS.kdm;
+    const squeeze = load > CONSTANTS.loadLimit ? CONSTANTS.loadLimit / load : 1;
+
     for (let s = 0; s < pools.length; s++) {
       const pool = pools[s];
       let made = 0;
-      for (const i of pool.genes) made += ktl * plan.geneStrength[i] * genes[i].brightness * state[i];
+      for (const i of pool.genes) {
+        made += squeeze * ktl * plan.geneStrength[i] * genes[i].brightness * state[i];
+      }
       /* kdp scaling from an event applies to whatever the pool's own loss rate is. */
       d[n + s] = made - pool.loss * (kdp / CONSTANTS.kdp) * state[n + s];
     }
@@ -1135,6 +1156,16 @@
       return mrna[i][mrna[i].length - 1];
     });
 
+    /*
+     * How hard the ribosomes were being shared out at the end: 1 when there were
+     * enough to go round, and below that when the cell had run out and was making
+     * everything more slowly. See derivatives.
+     */
+    let endLoad = 0;
+    for (let i = 0; i < plan.genes.length; i++) endLoad += plan.geneStrength[i] * finalMrna[i];
+    endLoad *= CONSTANTS.kdm;
+    const squeeze = endLoad > CONSTANTS.loadLimit ? CONSTANTS.loadLimit / endLoad : 1;
+
     const signals = Object.create(null);
     for (const signal of plan.signals) {
       const line = signalSeries[signal.name];
@@ -1149,6 +1180,8 @@
       signals: signals,
       guides: guides,
       flips: flips,
+      load: endLoad,
+      squeeze: squeeze,
       mrna: mrna,
       finalMrna: finalMrna,
       final: final,
