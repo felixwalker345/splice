@@ -242,11 +242,11 @@
       lines.push('Stained ' + outcome.stain.colour + ' by its own pigment, which shows with no lamp on it.');
     }
     const calls = Object.keys(outcome.signals).filter(function (name) {
-      return outcome.signals[name] > 1;
+      return outcome.signals[name] > 0.005;
     });
     if (calls.length) {
-      lines.push('Calls out, at ' + Math.round(outcome.signals[calls[0]]) +
-        ' AU of signal, which the cells around it can hear.');
+      lines.push('Calls out, at ' + outcome.signals[calls[0]].toFixed(2) +
+        ' of signal it makes itself, which the cells around it can hear.');
     }
     if (outcome.poison && outcome.poison.dead) {
       lines.push('Did not survive the run: its own poison passed ' + outcome.poison.lethal +

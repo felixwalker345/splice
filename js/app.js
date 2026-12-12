@@ -2452,11 +2452,13 @@
       });
     }
     for (const name of Object.keys(what.signals)) {
-      if (what.signals[name] <= 1) continue;
+      if (what.signals[name] <= 0.005) continue;
+      const chem = INDUCERS[name];
       lines.push({
         kind: 'good', mark: '~',
-        text: 'It is calling out: ' + Math.round(what.signals[name]) + ' AU of ' + name +
-          ' around the cell, which a listening promoter can open on.',
+        text: 'It is calling out: ' + what.signals[name].toFixed(2) +
+          (chem ? ' ' + chem.unit : '') + ' of ' + (chem ? nameOf(chem) : name) +
+          ' made by the cell itself, on top of anything you added.',
       });
     }
     if (what.poison && what.poison.dead) {
