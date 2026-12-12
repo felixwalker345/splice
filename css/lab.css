@@ -1279,3 +1279,8 @@ html.calm .corkboard .node.is-here { animation: none; }
 
 /* -- the rank card keeps its perks folded until asked -- */
 .rank-perks > summary { cursor: pointer; font-size: 17px; margin-top: 6px; }
+
+/* -- a briefing shows one idea at a time (js/lab.js pageThrough) -- */
+.notice-idea[hidden], .notice-part[hidden], .notice-sub[hidden] { display: none; }
+.notice-pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; }
+.notice-count { font-family: var(--font-label); font-size: 15px; min-width: 64px; text-align: center; }
