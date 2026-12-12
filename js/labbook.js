@@ -405,6 +405,31 @@
   });
 
   page({
+    id: 'coculture', section: 'cell', plain: 'Two strains, one flask',
+    lab: 'Co-culture', unlockedIn: 29,
+    summary: 'Split a job between two cells that can only talk to each other in small molecules.',
+    body: [
+      'There is a limit to what one cell will carry. Past it the load bites, and a ' +
+      'circuit that needs a dozen genes is a sick cell doing none of them well. The way ' +
+      'round it is to stop asking one cell to do all of it.',
+      'Two strains in one flask each keep their own DNA, their own reading and their ' +
+      'own protein. Nothing crosses between them but small molecules: what you pour ' +
+      'into the dish reaches both, and a signal one of them leaks out is read by both. ' +
+      'So the only way one strain reaches the other is to call.',
+      'That is enough to split a job up. One strain senses, the other reports. One ' +
+      'counts, the other acts. Each carries half the load, and each can be built and ' +
+      'tested on its own.',
+    ],
+    inSplice: [
+      'A co-culture level runs your construct beside a strain the brief supplies, in ' +
+      'one flask. Signals are the flask\u2019s rather than any cell\u2019s: every cell adds ' +
+      'to the pool in proportion to how much of the flask it is, and every cell reads ' +
+      'all of what is there. Everything else stays private to each cell.',
+    ],
+    related: ['quorum', 'burden', 'chassis'],
+  });
+
+  page({
     id: 'sensing', section: 'control', plain: 'Reading the world', lab: 'Environmental sensing',
     unlockedIn: 3,
     summary: 'Promoters that answer where the cell is, with nothing poured in at all.',

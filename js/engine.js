@@ -872,7 +872,7 @@
    * cond carries the event scaling live at this moment; NO_CHANGE leaves the
    * equations as written.
    */
-  function derivatives(state, plan, chemicals, cond, crowd, copies) {
+  function derivatives(state, plan, chemicals, cond, crowd, copies, shared) {
     const copyNumber = typeof copies === 'number' && copies > 0 ? copies : 1;
     const c = cond || NO_CHANGE;
     const kdm = CONSTANTS.kdm * c.kdm;
@@ -908,11 +908,23 @@
      * A promoter that listens for a signal reads it exactly as it reads a chemical
      * poured into the dish, so the cell can switch itself on with its own call.
      */
-    const withSignals = signals.length ? Object.assign({}, chem) : chem;
-    for (let g = 0; g < signals.length; g++) {
-      const name = signals[g].name;
-      /* What the circuit makes adds to whatever was poured into the dish. */
-      withSignals[name] = (chem[name] || 0) + state[n + pools.length + g];
+    /*
+     * In a co-culture the signals are not this cell's own: they are the dish's, made
+     * by every cell in it and read by every cell in it. Then shared.values holds what
+     * is about and shared.made collects what this cell is adding, and this cell's own
+     * signal slots are left where they are.
+     */
+    const withSignals = signals.length || shared ? Object.assign({}, chem) : chem;
+    if (shared) {
+      for (const name of Object.keys(shared.values)) {
+        withSignals[name] = (chem[name] || 0) + shared.values[name];
+      }
+    } else {
+      for (let g = 0; g < signals.length; g++) {
+        const name = signals[g].name;
+        /* What the circuit makes adds to whatever was poured into the dish. */
+        withSignals[name] = (chem[name] || 0) + state[n + pools.length + g];
+      }
     }
 
     /*
@@ -1031,8 +1043,14 @@
     for (let g = 0; g < signals.length; g++) {
       let made = 0;
       for (const source of signals[g].sources) made += source.rate * (proteins[source.protein] || 0);
-      d[n + pools.length + g] =
-        density * made - CONSTANTS.kdSignal * (kdp / CONSTANTS.kdp) * state[n + pools.length + g];
+      if (shared) {
+        /* The dish keeps the signal; this cell only says how much it is adding. */
+        shared.made[signals[g].name] = (shared.made[signals[g].name] || 0) + density * made;
+        d[n + pools.length + g] = 0;
+      } else {
+        d[n + pools.length + g] =
+          density * made - CONSTANTS.kdSignal * (kdp / CONSTANTS.kdp) * state[n + pools.length + g];
+      }
     }
     return d;
   }
@@ -1075,6 +1093,171 @@
    * promoter's output, a Start here block's strength, or a gene's protein made. Leave
    * it out and every block works exactly as written.
    */
+
+  /*
+   * Two strains in one flask.
+   *
+   * Each cell keeps its own DNA, its own mRNA and its own protein: nothing crosses
+   * but the small molecules. Chemicals poured into the dish reach both, and signals
+   * are the dish's rather than anybody's, made by every cell in it and read by every
+   * cell in it. That is the whole of what co-culture is, and it is enough for one
+   * strain to do a job the other cannot do on its own.
+   *
+   * share is how much of the flask each strain is, between 0 and 1; they are scaled to
+   * add up to 1. A strain that is a tenth of the flask leaks a tenth as much signal
+   * into it, and still reads all of what is there.
+   *
+   * Returns { cells: [runA, runB], signals, signalSeries, time }. Each cell's run
+   * carries the same fields a single run does, its own signals included.
+   */
+  function coculture(idsA, idsB, options) {
+    const opts = options || {};
+    const chemicals = opts.chemicals || {};
+    const conditions = withEnvironment(chemicals, opts.environment);
+    const environment = withEnvironment(null, opts.environment);
+    const dt = opts.dt || CONSTANTS.dt;
+    const tEnd = opts.tEnd === undefined ? CONSTANTS.tEnd : opts.tEnd;
+    const events = Array.isArray(opts.events) ? opts.events : [];
+    const crowd = typeof opts.crowd === 'number' && opts.crowd >= 0 ? opts.crowd : 1;
+    const copies = typeof opts.copies === 'number' && opts.copies > 0 ? opts.copies : 1;
+    const wanted = Array.isArray(opts.share) && opts.share.length === 2
+      ? opts.share.slice() : [0.5, 0.5];
+    const sum = wanted[0] + wanted[1];
+    const share = sum > 0 ? [wanted[0] / sum, wanted[1] / sum] : [0.5, 0.5];
+
+    const cells = [idsA, idsB].map(function (ids, c) {
+      const tree = parse(ids);
+      const plan = layout(tree);
+      plan.units = tree.units;
+      applyMutations(plan, c === 0 ? opts.mutations : opts.partnerMutations);
+      const n = plan.genes.length;
+      return {
+        ids: ids.slice(),
+        tree: tree,
+        plan: plan,
+        n: n,
+        state: new Array(
+          n + plan.pools.length + plan.signals.length + plan.guides.length +
+            plan.regions.length
+        ).fill(0),
+        series: Object.create(null),
+      };
+    });
+
+    /* Every signal either strain can make, in one pool the dish holds. */
+    const names = [];
+    for (const cell of cells) {
+      for (const signal of cell.plan.signals) {
+        if (names.indexOf(signal.name) === -1) names.push(signal.name);
+      }
+    }
+    let pool = names.map(function () { return 0; });
+
+    for (const cell of cells) {
+      for (const name of cell.plan.species) cell.series[name] = [0];
+    }
+    const signalSeries = Object.create(null);
+    for (const name of names) signalSeries[name] = [0];
+    const time = [0];
+
+    /* One RK4 stage: both cells and the dish, from the same state. */
+    function slopes(statesIn, poolIn, t) {
+      const c = conditionsAt(events, t);
+      const values = Object.create(null);
+      names.forEach(function (name, i) { values[name] = poolIn[i]; });
+      const kdp = CONSTANTS.kdp * c.kdp;
+      const made = names.map(function () { return 0; });
+      const out = cells.map(function (cell, i) {
+        const shared = { values: values, made: Object.create(null) };
+        const d = derivatives(statesIn[i], cell.plan, conditions, c, crowd, copies, shared);
+        for (const name of Object.keys(shared.made)) {
+          const at = names.indexOf(name);
+          if (at !== -1) made[at] += share[i] * shared.made[name];
+        }
+        return d;
+      });
+      const dPool = made.map(function (value, i) {
+        return value - CONSTANTS.kdSignal * (kdp / CONSTANTS.kdp) * poolIn[i];
+      });
+      return { states: out, pool: dPool };
+    }
+
+    const addAll = function (base, slope, factor) {
+      return base.map(function (v, i) { return v + factor * slope[i]; });
+    };
+
+    const steps = Math.round(tEnd / dt);
+    for (let k = 0; k < steps; k++) {
+      const t = k * dt;
+      const states = cells.map(function (cell) { return cell.state; });
+      const k1 = slopes(states, pool, t);
+      const s2 = states.map(function (st, i) { return addAll(st, k1.states[i], dt / 2); });
+      const k2 = slopes(s2, addAll(pool, k1.pool, dt / 2), t + dt / 2);
+      const s3 = states.map(function (st, i) { return addAll(st, k2.states[i], dt / 2); });
+      const k3 = slopes(s3, addAll(pool, k2.pool, dt / 2), t + dt / 2);
+      const s4 = states.map(function (st, i) { return addAll(st, k3.states[i], dt); });
+      const k4 = slopes(s4, addAll(pool, k3.pool, dt), t + dt);
+      cells.forEach(function (cell, i) {
+        cell.state = cell.state.map(function (v, j) {
+          return v + (dt / 6) *
+            (k1.states[i][j] + 2 * k2.states[i][j] + 2 * k3.states[i][j] + k4.states[i][j]);
+        });
+      });
+      pool = pool.map(function (v, i) {
+        return v + (dt / 6) * (k1.pool[i] + 2 * k2.pool[i] + 2 * k3.pool[i] + k4.pool[i]);
+      });
+      time.push(t + dt);
+      for (const cell of cells) {
+        for (const name of cell.plan.species) cell.series[name].push(0);
+        for (let p = 0; p < cell.plan.pools.length; p++) {
+          const line = cell.series[cell.plan.pools[p].protein];
+          line[line.length - 1] += cell.state[cell.n + p];
+        }
+      }
+      names.forEach(function (name, i) { signalSeries[name].push(pool[i]); });
+    }
+
+    const signals = Object.create(null);
+    names.forEach(function (name, i) { signals[name] = pool[i]; });
+
+    const runs = cells.map(function (cell) {
+      const final = Object.create(null);
+      const levelState = Object.create(null);
+      for (const name of cell.plan.species) {
+        const v = cell.series[name][cell.series[name].length - 1];
+        final[name] = v;
+        levelState[name] =
+          v > CONSTANTS.onAbove ? 'on' : v < CONSTANTS.offBelow ? 'off' : 'between';
+      }
+      return {
+        time: time,
+        series: cell.series,
+        final: final,
+        state: levelState,
+        species: cell.plan.species,
+        genes: cell.plan.genes,
+        units: cell.tree.units,
+        construct: cell.ids,
+        signals: signals,
+        signalSeries: signalSeries,
+        chemicals: chemicals,
+        environment: environment,
+        crowd: crowd,
+        copies: copies,
+        dt: dt,
+      };
+    });
+
+    return {
+      cells: runs,
+      signals: signals,
+      signalSeries: signalSeries,
+      time: time,
+      share: share,
+      dt: dt,
+    };
+  }
+
   function simulate(ids, options) {
     const opts = options || {};
     const chemicals = opts.chemicals || {};
@@ -1497,6 +1680,7 @@
     validate: validate,
     suggestFix: suggestFix,
     simulate: simulate,
+    coculture: coculture,
     analyticSteadyState: analyticSteadyState,
     burdenOf: burdenOf,
     effectsOf: effectsOf,
