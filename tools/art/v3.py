@@ -61,6 +61,7 @@ def tiles(img):
     p = HPen(img)
     floor(p, 0, 0); floor(p, 24, 1); floor(p, 48, 2)
     walltop(p, 72); plaster(p, 96, True); plaster(p, 120, False); wainscot(p, 144)
+    import v3b; v3b.walls(img)
 
 # ------------------------------------------------------------------ props
 
@@ -163,7 +164,9 @@ def armchair(p, ox, oy):
 
 def props(img, atlas):
     p = HPen(img)
-    for name, fn in (('bench', bench), ('bigplant', bigplant), ('armchair', armchair)):
+    import v3b
+    fns = dict(bench=bench, bigplant=bigplant, armchair=armchair, **v3b.FLOOR)
+    for name, fn in fns.items():
         a = atlas[name]; fn(p, int(a[0] * S), int(a[1] * S))
 
 # ------------------------------------------------------------------ player (24x48)
