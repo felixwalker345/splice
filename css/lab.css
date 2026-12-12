@@ -851,6 +851,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 .lab-dialog .lab-art { width: 100%; height: auto; }
 .lab-dialog .lab-panel h4 { font-family: var(--font-label); font-size: 14px; text-transform: uppercase; color: var(--gold); margin: 10px 0 4px; }
 .clipboard .assistant:not(:empty) { margin-top: 10px; color: var(--ink); }
+.clipboard .assistant-says { color: var(--ink); }
 
 /* ------------------------------------------------------- the rooms of the lab
 
@@ -1182,3 +1183,30 @@ html.calm .corkboard .node.is-here { animation: none; }
 .bench .block[class*="block-"]:hover {
   box-shadow: inset 0 4px 0 var(--family, var(--steel)), inset 0 -3px 0 var(--ink), 0 0 0 3px var(--slate);
 }
+
+/* -- parts not yet earned, folded away at the bottom of the drawer -- */
+.drawer .part-later > summary {
+  cursor: pointer;
+  margin: 8px 2px 4px;
+  font-size: 14px;
+  color: var(--steel);
+  list-style: none;
+}
+.drawer .part-later > summary::before { content: '▸ '; }
+.drawer .part-later[open] > summary::before { content: '▾ '; }
+.drawer .part-later > summary:focus-visible { outline: 2px solid currentColor; }
+
+/* -- the first-visit line over the walk-around lab -- */
+.world-intro {
+  position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 6;
+  margin: 0; padding: 6px 14px; white-space: nowrap; text-align: center;
+  background: var(--ink); box-shadow: 0 0 0 3px var(--panel);
+  font-family: var(--font-read); font-size: 22px; color: var(--paper);
+}
+.world-intro[hidden] { display: none; }
+.world-intro kbd {
+  font-family: var(--font-label); font-size: 16px; color: var(--ink);
+  background: var(--lemon); padding: 2px 8px; box-shadow: 0 2px 0 var(--gold);
+}
+/* Not over the title card, which has the room behind it. */
+.title:not([hidden]) ~ .world .world-intro { display: none; }
