@@ -1288,8 +1288,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 .bests dt { color: var(--muted); }
 .bests dd { margin: 0; color: var(--paper); }
 
-.album-open { display: block; width: 100%; margin-top: 12px; }
-.album-open.is-new { color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
 
 /* The daily puzzle, on the map and in the Challenges panel. */
 .daily-card { margin-top: 12px; }
@@ -1333,19 +1331,16 @@ ul { margin: 0; padding: 0; list-style: none; }
 @keyframes chaos-blink { 50% { opacity: 0.6; } }
 
 /* The parts album. */
-.album {
-  max-width: 640px;
-  color: var(--paper);
-}
-.album::backdrop { background: color-mix(in srgb, var(--ink) 80%, transparent); }
+/* The collectable parts, under the creatures in the Collection tab. */
 .album-grid {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin: 12px 0;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 8px 0;
   padding: 0;
 }
+.collection-head { margin-top: 14px; border-top: 1px solid var(--steel); padding-top: 10px; }
 .album-card {
   display: grid;
   gap: 2px;

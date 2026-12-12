@@ -64,7 +64,7 @@
         <canvas class="prop-art" data-prop="frames" width="32" height="20" aria-hidden="true"></canvas>
         <span class="prop-label">Awards <span class="prop-count" id="ach-prop-count"></span></span>
       </button>
-      <button type="button" class="prop" id="chal-open" aria-haspopup="dialog" title="The lab clock: chaos, speedruns, the daily puzzle and the parts album">
+      <button type="button" class="prop" id="chal-open" aria-haspopup="dialog" title="The lab clock: chaos, speedruns and the daily puzzle">
         <canvas class="prop-art" data-prop="clock" width="32" height="20" aria-hidden="true"></canvas>
         <span class="prop-label" id="chal-prop-label">Challenges</span>
       </button>
@@ -382,7 +382,7 @@
     <ul class="badges achievements" id="achievements"></ul>
   </dialog>
 
-  <!-- The lab clock: chaos, speedruns, the daily puzzle and the parts album. -->
+  <!-- The lab clock: chaos, speedruns and the daily puzzle. -->
   <dialog class="prop-dialog panel" id="chal-dialog" aria-labelledby="chal-h">
     <header class="prop-dialog-head">
       <h2 id="chal-h">Challenges</h2>
@@ -413,9 +413,10 @@
         <textarea class="share-text" id="daily-text" readonly hidden aria-label="Your result, to share"></textarea>
       </div>
 
-      <button type="button" class="btn btn-quiet album-open" id="album-open">
-        Parts album, <span id="album-count">0 of 6</span>
-      </button>
+      <p class="hint-line">
+        Rare parts you find are kept in the Collection tab of the creature panel,
+        beside the creatures.
+      </p>
     </div>
   </dialog>
 
@@ -563,13 +564,6 @@
       <button type="button" class="btn btn-quiet" id="microscope-next">Field &#9654;</button>
       <button type="button" class="btn" id="microscope-close">Close</button>
     </div>
-  </dialog>
-
-  <dialog class="album panel" id="album" aria-labelledby="album-h">
-    <h2 id="album-h">Parts album</h2>
-    <p class="hint-line" id="album-rules"></p>
-    <ul class="album-grid" id="album-grid"></ul>
-    <button type="button" class="btn" id="album-close">Close</button>
   </dialog>
 
   <!-- ------------------------------------------------------------- the shop
