@@ -1056,3 +1056,66 @@ html.calm .columns.lab::after, html.calm .scope { transition: none; }
 .battle-stage, .battle-meter-name, .battle-meter-note, .battle-move-from,
 .battle-rival-who, .battle-rival-blurb { font-size: 16px; }
 .battle-rival-who, .battle-rival-blurb, .battle-stage { line-height: 1.1; }
+
+/* ---------------------------------------------------------------- the glow-off */
+
+/* Each rival has a face in the corridor; one not reached yet is a dark shape. */
+.battle-rival { grid-template-columns: 96px 1fr 150px; }
+.battle-rival .battle-portrait { width: 96px; }
+.battle-rival.is-shut { opacity: 1; }
+.battle-rival.is-shut > div { opacity: 0.55; }
+.battle-rival.is-shut .battle-portrait { filter: grayscale(0.6); }
+.battle-rival .battle-portrait, .battle-side .battle-portrait { background: var(--ink); }
+
+/* The bout opens on the two dishes, face to face. */
+.battle-faceoff {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 10px;
+  background: var(--ink);
+  border: 3px solid var(--slate);
+}
+.battle-side { display: grid; justify-items: center; gap: 4px; }
+.battle-side .battle-portrait { width: 200px; }
+.battle-side.is-you .battle-portrait {
+  border-color: var(--green);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--reporter-green) 45%, transparent);
+}
+.battle-side.is-rival .battle-portrait {
+  border-color: var(--coral);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--coral) 45%, transparent);
+  transform: scaleX(-1);
+}
+.battle-side-name { font-family: var(--font-label); font-size: 14px; text-transform: uppercase; color: var(--paper); }
+.battle-vs {
+  font-family: var(--font-label);
+  font-size: 32px;
+  text-transform: uppercase;
+  color: var(--lemon);
+  text-shadow: 3px 3px 0 var(--rust), 0 0 12px color-mix(in srgb, var(--gold) 60%, transparent);
+}
+
+/* Meters are lit segments, like a readout, rather than flat bars. */
+.battle-meter-bar, .battle-hp-bar {
+  height: 14px;
+  padding: 2px;
+  background: var(--ink);
+  border: 2px solid var(--slate);
+  box-sizing: border-box;
+}
+.battle-meter-fill, .battle-hp-fill {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 8px, var(--ink) 8px 10px),
+    linear-gradient(color-mix(in srgb, var(--green) 55%, var(--lemon)) 0 35%, var(--green) 35%);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--green) 55%, transparent);
+}
+.battle-hp.is-rival .battle-hp-fill {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 8px, var(--ink) 8px 10px),
+    linear-gradient(var(--coral) 0 35%, var(--red) 35%);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--coral) 55%, transparent);
+}
+.battle-hp-bar { height: 18px; }
