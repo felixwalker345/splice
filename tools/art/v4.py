@@ -573,6 +573,7 @@ def parkbench(img, ox, oy):
         c.px(x, y, k)
     for (x, y, k) in ((41, 31, '5ac54f'), (42, 32, '33984b'), (40, 32, '99e65f'), (5, 32, '33984b'), (6, 31, '5ac54f')):
         c.px(x, y, k)
+    selout(c)
     put(img, c, ox, oy)
 
 def lamppost(img, ox, oy):
@@ -623,6 +624,7 @@ def lamppost(img, ox, oy):
                       (10, 46, '33984b'), (9, 48, '1e6f50'), (7, 45, '33984b'), (10, 52, '1e6f50'), (6, 53, '5ac54f')):
         c.px(x, y, k)
     c.px(14, 8, 'f9e6cf'); c.px(15, 7, 'c7cfdd')  # a moth at the light
+    selout(c)
     put(img, c, ox, oy)
 
 FONT['D'] = ['##.', '#.#', '#.#', '#.#', '##.']
@@ -679,6 +681,7 @@ def signpost(img, ox, oy):
     for (x, y, k) in ((11, 38, 'ffeb57'), (11, 39, '33984b'), (25, 37, 'fdd2ed'), (26, 37, 'f389f5'), (25, 38, 'f389f5'),
                       (25, 39, '33984b'), (12, 37, 'ffffff'), (10, 37, 'ffffff'), (11, 36, 'ffffff'), (27, 39, '1e6f50')):
         c.px(x, y, k)
+    selout(c)
     put(img, c, ox, oy)
 
 # ------------------------------------------------------------------ lab furniture
@@ -721,12 +724,16 @@ def labbench(img, ox, oy):
             elif h32(x, y, 6) % 89 == 0: i = 2
             c.px(x, y, RESIN[i])
     for x in range(2, 142): c.px(x, 44, RESIN[7]); c.px(x, 45, RESIN[5]); c.px(x, 46, RESIN[2])
+    for (x, y) in ((128, 25), (129, 25), (130, 26), (130, 27), (129, 28), (128, 28), (127, 27), (127, 26)): c.px(x, y, RESIN[6])  # a mug ring
+    for i in range(7): c.px(46 + i, 41 - (i % 2), RESIN[5])  # a scuff
+    base = {(x, y): c.get(x, y) for y in range(22, 44) for x in range(2, 142)}
     # drawers
     box(c, 2, 47, 140, 17, WOOD13[2])
     for n, x0 in enumerate((4, 51, 98)):
         oak_front(c, x0, 48, 44, 14, 20 + n)
         handle(c, x0 + 18, 53, 8)
-        c.px(x0 + 3, 50, 'f9e6cf'); c.px(x0 + 4, 50, 'f9e6cf'); c.px(x0 + 5, 50, 'c7cfdd')  # a paper label
+        box(c, x0 + 15, 50, 14, 2, 'f9e6cf'); tiny(c, x0 + 16, 50, ('GLASS', 'TIPS ', 'GELS ')[n].replace('S', 'S ')[:12], '424c6e')
+        for (sx, sy) in ((x0 + 1, 49), (x0 + 42, 49), (x0 + 1, 60), (x0 + 42, 60)): c.px(sx, sy, STONE13[9]); c.px(sx + 1, sy + 1, WOOD13[2]) if sx < x0 + 40 else None
     for x in range(2, 142): c.px(x, 64, CONTACT[0]); c.px(x, 65, CONTACT[1])
     # test-tube rack (oak) with five tubes of colour, back left
     tubes = (('5ac54f', '33984b', '99e65f'), ('00cdf9', '0098dc', '94fdff'), ('ffa214', 'e07438', 'ffc825'),
@@ -805,6 +812,26 @@ def labbench(img, ox, oy):
     for (x, y, k) in ((14, 38, 'ffc825'), (17, 37, 'ea323c'), (19, 39, '5ac54f'), (15, 40, 'f389f5'), (18, 39, 'ffc825')): c.px(x, y, k)
     for i in range(16): c.px(28 + i, 38, GLASS[0] if i < 12 else '0098dc'); c.px(28 + i, 39, GLASS[2] if i < 12 else '00396d')
     c.px(28, 38, 'ffffff')
+    # tube rack holes, tube labels
+    for n in range(5):
+        x = 14 + n * 6
+        c.px(x - 1, 20, WOOD13[4]); c.px(x + 3, 20, WOOD13[4]); box(c, x, 17, 3, 1, 'ffffff'); c.px(x + 2, 17, GLASS[0])
+    tiny(c, 16, 25, 'PLASMIDS  01-05', WOOD13[3])
+    # monitor: vents, glare, badge, cable to the wall
+    for x in range(56, 82, 3): c.px(x, 3, CREAMP[6])
+    for i in range(5): c.px(76 + i, 22 - i, '1e6f50'); c.px(77 + i, 22 - i, '1e6f50')
+    box(c, 66, 27, 6, 1, CREAMP[5]); c.px(66, 27, 'ea323c')
+    for (x, y) in ((88, 20), (89, 21), (90, 22), (91, 23), (92, 23), (93, 22)): c.px(x, y, '1a1932')
+    # mug: bounce light on its shadow side and the tea-bag tag
+    for y in range(30, 36): c.px(97, y, 'c42430')
+    c.px(91, 30, 'f9e6cf'); c.px(91, 31, 'ffc825'); c.px(92, 29, 'f9e6cf')
+    # flask graduations and a cork
+    for y in (26, 29, 32): c.px(108 if y > 28 else 109, y, 'ffffff')
+    box(c, 110, 6, 4, 2, WOOD13[7]); c.px(110, 6, WOOD13[10]); c.px(113, 7, WOOD13[4])
+    # notebook ribbon
+    for y in range(40, 44): c.px(133, y, 'ea323c' if y < 43 else 'c42430')
+    cast(c, (2, 22, 142, 44), base)
+    selout(c)
     put(img, c, ox, oy)
 
 def labscope(img, ox, oy):
@@ -851,6 +878,10 @@ def labscope(img, ox, oy):
     box(c, 29, 15, 2, 3, MINT[9]); c.px(29, 15, 'ffffff')
     for y in range(31, 36):
         for x in range(38, 45): c.px(x, y, 'ea323c' if y == 31 else 'c42430' if x < 43 else '891e2b')
+    for (x, y) in ((7, 41), (40, 41), (7, 53), (40, 53)): c.px(x, y, STONE13[9])
+    for (x, y) in ((35, 31), (36, 32), (37, 33), (38, 34), (39, 35)): c.px(x, y, '1a1932')  # the lamp lead
+    tiny(c, 29, 33, '40X', CREAMP[4])
+    selout(c)
     put(img, c, ox, oy)
 
 def labincubator(img, ox, oy):
@@ -896,4 +927,49 @@ def labincubator(img, ox, oy):
     for x0 in (6, 38):
         box(c, x0, 62, 4, 2, STONE13[4]); c.px(x0, 62, STONE13[8])
     for x in range(4, 44): c.px(x, 64, CONTACT[0]); c.px(x, 65, CONTACT[1])
+    for y in range(4, 41): c.px(6, y, MINT[4]) if y % 12 else c.px(6, y, STONE13[7])  # door seam and hinges
+    for y in (8, 20, 32): c.px(5, y, STONE13[9]); c.px(5, y + 1, STONE13[5])
+    box(c, 15, 57, 14, 3, STONE13[8]); tiny(c, 16, 58, 'INCU-37', STONE13[3])
+    for (x, y) in ((6, 4), (41, 4), (6, 59), (41, 59)): c.px(x, y, STONE13[9])
+    selout(c)
     put(img, c, ox, oy)
+
+# ------------------------------------------------------------------ finishing passes
+
+def shade(k, f, shift=(0.0, -0.02, 0.06)):
+    """A darker (f < 1) or lighter (f > 1) palette colour, pulled cool in shadow and warm in light."""
+    r, g, b = k[:3]
+    if f < 1: r, g, b = r * f + 255 * shift[0], g * f + 255 * shift[1], b * f + 255 * shift[2]
+    else: r, g, b = r + (255 - r) * (f - 1), g + (255 - g) * (f - 1) * 0.9, b + (255 - b) * (f - 1) * 0.6
+    h = '%02x%02x%02x' % tuple(max(0, min(255, int(v))) for v in (r, g, b))
+    return snap(h)
+
+def selout(c):
+    """A coloured outline: each edge pixel takes a darker shade of its own colour, softer on the lit top left."""
+    edge = []
+    for y in range(c.h):
+        for x in range(c.w):
+            k = c.get(x, y)
+            if k[3] == 0: continue
+            out = [(dx, dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                   if not (0 <= x + dx < c.w and 0 <= y + dy < c.h) or c.get(x + dx, y + dy)[3] == 0]
+            if out: edge.append((x, y, k, out))
+    for (x, y, k, out) in edge:
+        lit = all(d in ((-1, 0), (0, -1)) for d in out)
+        c.px(x, y, shade(k, 0.72 if lit else 0.45))
+
+def cast(c, region, base, dx=2, dy=1):
+    """Shadows thrown down-right onto a surface by anything standing on it. base: the surface pixels before."""
+    x0, y0, x1, y1 = region
+    before = {k: c.get(*k) for k in base}
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if before.get((x, y)) != base.get((x, y)): continue
+            sx, sy = x - dx, y - dy
+            if (sx, sy) in base and before[(sx, sy)] != base[(sx, sy)]:
+                c.px(x, y, shade(c.get(x, y), 0.6))
+
+def tiny(c, x, y, text, k):
+    """A 1-pixel-high scribble standing for printed text: dashes of varying length."""
+    for i, ch in enumerate(text):
+        if ch != ' ': c.px(x + i, y, k)
