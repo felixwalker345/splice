@@ -31,6 +31,15 @@
     burdenLimit: 2.0, // sum over genes of pmax times RBS strength
     inducerHill: 2, // the exponent on I/Ki in the free repressor calculation
     leakyAbove: 0.05, // readthrough past which a stopper is worth warning about
+    /*
+     * What a gene can do besides glow. A signal is a small molecule a gene's protein
+     * makes and the cell leaks out, so a promoter that listens for it can be switched
+     * on by the cell next door; it is lost at the same rate a protein is diluted by.
+     */
+    kdSignal: 0.0231, // per minute, signal lost as the colony grows
+    swimFull: 500, //   AU of motor protein at which the cell swims flat out
+    pigmentFull: 500, // AU of pigment at which the colony is fully stained
+    lethal: 250, //     AU of toxin, over any antidote, at which the cell dies
   });
 
   /*
@@ -171,6 +180,59 @@
       desc: 'The recipe for a blocker that shuts aTc switches.',
       protein: 'TetR', colour: 'blocker', reporter: false, blocks: 'TetR',
       unlockedIn: 5, shown: true,
+    },
+
+    /*
+     * Genes that do something other than glow. A reporter is a reading off the
+     * circuit; these are the circuit doing a job. Each carries an `effect`, which is
+     * what the engine reads to work out what the cell does by the end of a run.
+     *
+     *   motility  a motor protein, so the cell swims rather than drifts
+     *   pigment   a colour the colony is stained with, visible without a lamp
+     *   signal    a small molecule the cell leaks out, which pLux listens for
+     *   toxin     a protein that kills the cell above the lethal level
+     *   antidote  a protein that holds a named toxin off
+     */
+    {
+      id: 'motA', type: 'cds', plain: 'Swim harder', lab: 'motA',
+      desc: 'The recipe for the motor that drives the cell\u2019s tail.',
+      protein: 'MotA', colour: 'motor', reporter: false,
+      effect: { kind: 'motility', full: 500 },
+      unlockedIn: 16, shown: true,
+    },
+    {
+      id: 'amilCP', type: 'cds', plain: 'Blue stain', lab: 'amilCP',
+      desc: 'The recipe for a blue pigment. It needs no lamp: the colony simply goes blue.',
+      protein: 'AmilCP', colour: 'pigment', reporter: false,
+      effect: { kind: 'pigment', colour: 'blue', full: 500 },
+      unlockedIn: 16, shown: true,
+    },
+    {
+      id: 'luxI', type: 'cds', plain: 'Call out', lab: 'luxI',
+      desc: 'The recipe for a protein that makes a signal the cell leaks out to its neighbours.',
+      protein: 'LuxI', colour: 'signal', reporter: false,
+      effect: { kind: 'signal', signal: 'AHL', rate: 0.02 },
+      unlockedIn: 17, shown: true,
+    },
+    {
+      id: 'ccdB', type: 'cds', plain: 'Self-destruct', lab: 'ccdB',
+      desc: 'The recipe for a poison the cell makes for itself. Enough of it kills the cell.',
+      protein: 'CcdB', colour: 'toxin', reporter: false,
+      effect: { kind: 'toxin', lethal: 250 },
+      unlockedIn: 18, shown: true,
+    },
+    {
+      id: 'ccdA', type: 'cds', plain: 'Antidote', lab: 'ccdA',
+      desc: 'The recipe for the antidote to the self-destruct poison. It holds the poison off.',
+      protein: 'CcdA', colour: 'antidote', reporter: false,
+      effect: { kind: 'antidote', against: 'CcdB' },
+      unlockedIn: 18, shown: true,
+    },
+    {
+      id: 'pLux', type: 'promoter', plain: 'Switch, needs the call', lab: 'pLux',
+      desc: 'Shut until the signal builds up around the cell, then it opens.',
+      pmax: 1.00, regulation: { kind: 'activated', inducer: 'AHL', Ks: 300, n: 2 },
+      unlockedIn: 17, shown: true,
     },
 
     {

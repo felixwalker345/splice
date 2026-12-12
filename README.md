@@ -55,6 +55,7 @@ js/ranks.js         the rank ladder and what each one unlocks. Plain data
 js/achievements.js  the achievements, their counters and their notes. Pure
 test/engine.test.mjs
 test/editor.test.mjs
+test/outputs.test.mjs
 test/lessons.test.mjs
 test/labbook.test.mjs
 test/music.test.mjs
@@ -247,6 +248,7 @@ tag is what makes the inverter, the latch and the blinker of chapter three possi
 | pTet | 1.20 | repressed by TetR, K = 0.10, n = 2 |
 | pBAD | 0.90 | activated by arabinose, Ks = 0.20, n = 2 |
 | pLam | 1.10 | repressed by cI, K = 0.10, n = 2 |
+| pLux | 1.00 | activated by the AHL signal, Ks = 300 AU, n = 2 |
 
 | Ribosome entry site | Strength |
 |---|---|
@@ -268,6 +270,40 @@ tag is what makes the inverter, the latch and the blinker of chapter three possi
 Readthrough is live in the model: see "Readthrough" above. The strong terminator B0015
 still lets 2 percent through, which is why two copies of the same gene in a row land at
 2.02 times one copy rather than exactly twice.
+
+### What a gene does besides glow
+
+A reporter is a measuring instrument. A gene with a job carries an `effect` in
+`js/parts.js`, which is the one field the engine reads to work out what the cell ends
+up doing:
+
+| Gene | Effect | What it means |
+|---|---|---|
+| motA | `motility`, full 500 AU | the cell drives itself along instead of drifting |
+| amilCP | `pigment`, blue, full 500 AU | the colony is stained, with no lamp on it |
+| luxI | `signal` AHL, rate 0.02 per AU per minute | a call the cells around it can hear |
+| ccdB | `toxin`, lethal 250 AU | past that level, over any antidote, the cell dies |
+| ccdA | `antidote` against CcdB | holds the poison off, AU for AU |
+
+`engine.outcomes(result, ids)` reads a finished run and returns all of it at once:
+`swim` from 0 to 1, `stain`, `signals`, `poison` (with the minute it crossed, read off
+the time course) and `alive`. The messages under the construct and the creature both
+come from that one function, so they can never disagree.
+
+A signal is **not** a protein. It gets a slot of its own in the state vector, is made
+at `rate` times the level of the protein that makes it, and is lost at `kdSignal`,
+0.0231 per minute, which is the same dilution a protein sees. A promoter listening for
+it reads it exactly as it reads a chemical poured into the dish, so one cell can switch
+itself on with its own call. `engine.simulate` returns it under `signals` and
+`signalSeries`, never under `final`, so nothing that iterates proteins trips over it.
+
+A strong always-on `luxI` settles at 937 AU, which holds AHL at 792 AU and opens pLux
+most of the way: 814 AU of GFP downstream. The weak starter J23117 leaves AHL at 48 AU
+and the gate shut, so the dynamic range is worth building a level on.
+
+Death is reported, not simulated: the run carries on after the toxin crosses, and the
+outcome says at which minute it did. `analyticSteadyState` ignores signals on purpose,
+since a cell calling to itself has feedback in it.
 
 | Chemical | Parameter |
 |---|---|
@@ -837,5 +873,9 @@ anything with a `data-open-profile` attribute opens it.
 ## What this pass does not do
 
 Deliberately not built yet: logic across more than two inputs, nested custom blocks,
-cell division, the chart toggle, and SBML or GenBank export. Where it cost nothing, the
+cell division, the chart toggle, and SBML or GenBank export. Nor do the new outputs
+have levels of their own yet: motA, amilCP, luxI, ccdB, ccdA and pLux name lessons 16
+to 18, which are not written, so for now they are the sandbox's to play with. The
+signal does not yet grow with the number of cells on the dish, which is what would
+make quorum sensing count a crowd rather than one cell's own output. Where it cost nothing, the
 data model makes room for them.

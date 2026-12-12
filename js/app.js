@@ -2381,6 +2381,49 @@
 
   /* ==================================================================== run */
 
+  /* The lines for everything a circuit does that is not light. */
+  function outcomeLines(what) {
+    const lines = [];
+    if (what.swim > 0.2) {
+      lines.push({
+        kind: 'good', mark: '~',
+        text: 'The cell drives itself along: ' + Math.round(what.motor) +
+          ' AU of motor, which is ' + Math.round(what.swim * 100) + '% of a full set.',
+      });
+    }
+    if (what.stain && what.stain.strength > 0.1) {
+      lines.push({
+        kind: 'good', mark: '~',
+        text: 'The colony is stained ' + what.stain.colour + ', at ' +
+          Math.round(what.stain.level) + ' AU. That colour needs no lamp on it.',
+      });
+    }
+    for (const name of Object.keys(what.signals)) {
+      if (what.signals[name] <= 1) continue;
+      lines.push({
+        kind: 'good', mark: '~',
+        text: 'It is calling out: ' + Math.round(what.signals[name]) + ' AU of ' + name +
+          ' around the cell, which a listening promoter can open on.',
+      });
+    }
+    if (what.poison && what.poison.dead) {
+      lines.push({
+        kind: 'warning', mark: '!',
+        text: 'The cell killed itself' +
+          (what.poison.at === null ? '' : ' at minute ' + Math.round(what.poison.at)) +
+          ': ' + Math.round(what.poison.net) + ' AU of poison, past the ' +
+          what.poison.lethal + ' AU it can take.',
+      });
+    } else if (what.poison && what.poison.level > 1) {
+      lines.push({
+        kind: 'good', mark: '~',
+        text: 'The poison sits at ' + Math.round(what.poison.net) + ' AU after the antidote, under the ' +
+          what.poison.lethal + ' AU line. The cell lives.',
+      });
+    }
+    return lines;
+  }
+
   function noteFor(validation, result) {
     if (!state.construct.length) return 'Add some parts, then run.';
     if (validation.errors.some(function (e) { return e.code === 'no-promoter'; })) {
@@ -2628,6 +2671,15 @@
           '. On is above ' + CONSTANTS.onAbove + ' AU, off is below ' + CONSTANTS.offBelow + ' AU.',
       });
     }
+    /*
+     * What the cell did besides glow. A circuit with a motor, a pigment, a call or a
+     * poison in it says so in its own line, so the thing the player built is read
+     * back to them rather than hidden inside the numbers.
+     */
+    if (result) {
+      for (const line of outcomeLines(engine.outcomes(result, state.construct))) extra.push(line);
+    }
+
     if (outcome.passed) {
       const next = nextLessonId();
       extra.push({

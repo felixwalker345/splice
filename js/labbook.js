@@ -227,6 +227,88 @@
     related: ['rbs', 'reporter', 'repressor', 'expression'],
   });
 
+  /* ------------------------------------------- what a gene can do besides glow */
+
+  page({
+    id: 'output', section: 'cell', plain: 'What a circuit can do', lab: 'Outputs', unlockedIn: 16,
+    summary: 'Light is the easiest output to read, and the least interesting one to build.',
+    body: [
+      'A reporter is a measuring instrument: it tells you the circuit worked. It is not ' +
+      'usually the point. Real circuits are built to make the cell do something \u2014 swim ' +
+      'towards a smell, stain a colony so it can be counted, make a drug, kill itself when ' +
+      'it escapes, or tell the cells around it what it has found.',
+      'The reasoning is the same whichever output you choose. A promoter decides when, a ' +
+      'landing pad decides how much, and the gene decides what. Only the last of those ' +
+      'changes when you swap a glow for a motor.',
+    ],
+    inSplice: [
+      'A gene with a job carries an effect: motility, pigment, signal, toxin or antidote. ' +
+      'After a run, the messages under the construct say what the cell ended up doing, and ' +
+      'your creature shows it: a motor drives it along, a pigment stains it, a call goes ' +
+      'out to its neighbours, and a poison can see it off.',
+    ],
+    related: ['reporter', 'motility', 'quorum', 'killswitch'],
+  });
+
+  page({
+    id: 'motility', section: 'cell', plain: 'Making a cell swim', lab: 'Motility', unlockedIn: 16,
+    summary: 'A motor protein spins the tail, and the cell drives itself instead of drifting.',
+    body: [
+      'A bacterium swims with a flagellum: a stiff corkscrew turned by a motor in the cell ' +
+      'wall. The motor is built from proteins, so how fast the cell swims is something a ' +
+      'circuit can decide.',
+      'Switch the motor genes on in response to something, and you have a cell that moves ' +
+      'when it finds what you are looking for.',
+    ],
+    inSplice: [
+      'Swim harder makes the motor protein. A full set, around ' + Math.round(CONSTANTS.swimFull) +
+      ' AU, drives the cell flat out, and it makes up for a heavy load: a circuit that would ' +
+      'otherwise drift darts about once it builds its own motor.',
+    ],
+    related: ['output', 'burden'],
+  });
+
+  page({
+    id: 'quorum', section: 'control', plain: 'Cells talking to each other', lab: 'Quorum sensing',
+    unlockedIn: 17,
+    summary: 'A cell leaks a small molecule out, and listens for how much of it is about.',
+    body: [
+      'Bacteria count each other. One gene makes a small molecule that drifts out through ' +
+      'the wall; a promoter elsewhere opens when enough of that molecule is around. Alone, ' +
+      'a cell hears almost nothing. In a crowd, every cell adds to the signal until it ' +
+      'crosses the line and the whole colony switches on together.',
+      'That is how some bacteria wait until there are enough of them to be worth glowing, ' +
+      'or worth attacking.',
+    ],
+    inSplice: [
+      'Call out makes the signal, and Switch, needs the call opens on it. The signal is not ' +
+      'a protein: it keeps its own books, builds up while the gene that makes it is on, and ' +
+      'thins out as the colony grows. Put the caller behind a switch and the whole cascade ' +
+      'waits for your chemical.',
+    ],
+    related: ['activator', 'output', 'inducer'],
+  });
+
+  page({
+    id: 'killswitch', section: 'control', plain: 'A cell that can be stopped', lab: 'Kill switches',
+    unlockedIn: 18,
+    summary: 'A poison the cell makes for itself, and the antidote that holds it off.',
+    body: [
+      'Anything built to be let out of the lab needs a way to be stopped. The usual trick ' +
+      'is a toxin gene the cell carries all along, held in check by an antidote gene. While ' +
+      'the conditions you chose hold, the antidote is made and the cell lives. Take them ' +
+      'away, the antidote runs out, and the toxin finishes the job.',
+      'It is the one circuit where you want the output to be final.',
+    ],
+    inSplice: [
+      'Self-destruct is the poison and Antidote holds it off, AU for AU. Past ' +
+      CONSTANTS.lethal + ' AU of poison the cell does not survive, and the messages say at ' +
+      'which minute it crossed. The run itself carries on: the model reports the death ' +
+      'rather than simulating what follows it.',
+    ],
+    related: ['output', 'repressor', 'inverter'],
+  });
+
   page({
     id: 'terminator', section: 'types', plain: 'Stoppers', lab: 'Terminators', unlockedIn: 1,
     summary: 'Where the polymerase lets go, so one stretch does not run into the next.',
