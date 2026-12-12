@@ -446,41 +446,42 @@ def building(W, H, wall, roof, door_at, windows, sign, brick=False, glass=False)
             c.px(fx, y0 + 24, LEAF[3]); c.px(fx + 1, y0 + 24, LEAF[2]); c.px(fx, y0 + 23, col); c.px(fx + 1, y0 + 22, col)
     # the door: panelled double doors in a trim frame, glazed tops, brass handles, a stone step
     dx, dw = door_at, 36
-    for y in range(fy + 4, H):
+    dt = max(fy + 4, H - 64)  # a door about 1.3 times a person's height
+    for y in range(dt, H):
         for x in range(dx - 4, dx + dw + 4):
             c.px(x, y, TRIM[0] if x in (dx - 4, dx + dw + 3) else TRIM[2] if x < dx else TRIM[1] if x >= dx + dw else WOOD[2])
     for half in (0, 1):
         hx = dx + 1 + half * (dw // 2)
         hw = dw // 2 - 2
-        for y in range(fy + 6, H - 4):
+        for y in range(dt + 2, H - 4):
             for x in range(hx, hx + hw):
                 k = WOOD[3]
                 if x == hx: k = WOOD[4]
                 if x == hx + hw - 1: k = WOOD[1]
                 c.px(x, y, k)
-        for (py, ph) in ((fy + 9, 12), (fy + 25, fh - 33)):     # top glazed, bottom panel
+        for (py, ph) in ((dt + 5, 12), (dt + 21, H - dt - 29)):     # top glazed, bottom panel
             for y in range(py, py + ph):
                 for x in range(hx + 3, hx + hw - 3):
-                    if py == fy + 9:
+                    if py == dt + 5:
                         k = WATER[3] if (x + y) % 9 else WATER[5]
                         if y == py or x == hx + 3: k = WOOD[1]
                     else:
                         k = WOOD[2] if (y == py or x == hx + 3) else WOOD[4] if (y == py + ph - 1 or x == hx + hw - 4) else WOOD[3]
                     c.px(x, y, k)
         kx = hx + hw - 4 if half == 0 else hx + 2
-        c.px(kx, fy + 23, 'ffc825'); c.px(kx + 1, fy + 23, 'ffa214'); c.px(kx, fy + 24, 'ed7614')
+        c.px(kx, dt + 30, 'ffc825'); c.px(kx + 1, dt + 30, 'ffa214'); c.px(kx, dt + 31, 'ed7614')
     for y in range(H - 4, H):
         for x in range(dx - 6, dx + dw + 6): c.px(x, y, STONE[5] if y == H - 4 else STONE[4] if y < H - 1 else STONE[2])
     # the sign over the door: a board with painted letters
     tw = len(sign) * 4 + 5
     sx = dx + dw // 2 - tw // 2
-    for y in range(fy - 3, fy + 6):
+    for y in range(dt - 12, dt - 3):
         for x in range(sx, sx + tw):
-            c.px(x, y, WOOD[1] if y in (fy - 3, fy + 5) or x in (sx, sx + tw - 1) else WOOD[3])
+            c.px(x, y, WOOD[1] if y in (dt - 12, dt - 4) or x in (sx, sx + tw - 1) else WOOD[3])
     for i, ch in enumerate(sign):
         for r, line in enumerate(FONT[ch]):
             for q, v in enumerate(line):
-                if v == '#': c.px(sx + 3 + i * 4 + q, fy - 1 + r, 'f9e6cf')
+                if v == '#': c.px(sx + 3 + i * 4 + q, dt - 10 + r, 'f9e6cf')
     # a stone plinth along the foot, with shrubs against it between the windows
     for y in range(H - 6, H):
         for x in range(W):
@@ -1054,14 +1055,15 @@ def dress(c, W, H, fy, wall, roof, dx, dw, windows, glass, brick):
     box(c, px0 - 1, fy - 2, 5, 3, STONE13[6]); c.px(px0 - 1, fy - 2, STONE13[10])
     c.px(px0 + 3, H - 3, STONE13[5]); c.px(px0 + 4, H - 3, STONE13[3])
     # a lamp beside the door: brass bracket, warm glass
-    lx, ly = dx + dw + 8, fy + 10
+    lx, ly = dx + dw + 8, H - 58
     if lx + 5 < W - 8:
         c.px(lx, ly + 3, BRASS[2]); c.px(lx + 1, ly + 3, BRASS[3])
         box(c, lx + 2, ly, 4, 7, BRASS[2]); box(c, lx + 3, ly + 1, 2, 5, 'ffeb57'); c.px(lx + 3, ly + 1, 'ffffff')
         c.px(lx + 3, ly - 1, BRASS[4]); c.px(lx + 4, ly - 1, BRASS[3])
     # door: a brass letterbox, a house number, a kick plate, a doormat on the step
-    box(c, dx + 3, fy + 29, 10, 2, BRASS[3]); c.px(dx + 3, fy + 29, BRASS[5]); box(c, dx + 4, fy + 30, 8, 1, BRASS[1])
-    box(c, dx + dw // 2 + 6, fy + 36, 5, 5, BRASS[3]); c.px(dx + dw // 2 + 6, fy + 36, BRASS[5]); c.px(dx + dw // 2 + 8, fy + 37, BRASS[1]); c.px(dx + dw // 2 + 8, fy + 38, BRASS[1]); c.px(dx + dw // 2 + 8, fy + 39, BRASS[1])
+    dt = max(fy + 4, H - 64)
+    box(c, dx + 3, dt + 36, 10, 2, BRASS[3]); c.px(dx + 3, dt + 36, BRASS[5]); box(c, dx + 4, dt + 37, 8, 1, BRASS[1])
+    box(c, dx + dw // 2 + 6, dt + 22, 5, 5, BRASS[3]); c.px(dx + dw // 2 + 6, dt + 22, BRASS[5]); c.px(dx + dw // 2 + 8, dt + 23, BRASS[1]); c.px(dx + dw // 2 + 8, dt + 24, BRASS[1]); c.px(dx + dw // 2 + 8, dt + 25, BRASS[1])
     for half in (0, 1):
         box(c, dx + 2 + half * (dw // 2), H - 8, dw // 2 - 4, 3, BRASS[2]); c.px(dx + 2 + half * (dw // 2), H - 8, BRASS[4])
     for y in range(H - 3, H):
@@ -1323,3 +1325,63 @@ def note(img, ox, oy):
     c.px(5, 0, 'ea323c'); c.px(6, 0, 'c42430'); c.px(5, 1, 'f5555d')
     selout(c)
     put(img, c, ox, oy)
+
+# ------------------------------------------------------------------ people
+
+E32 = {'ink': '181425', 'slate': '3a4466', 'umber': '733e39', 'leather': 'b86f50', 'tan': 'e4a672', 'sand': 'ead4aa',
+       'fawn': 'c28569', 'navy': '124e89', 'white': 'ffffff', 'paper': 'c0cbdc', 'mist': '8b9bb4', 'blush': 'e8b796'}
+
+def finish_player(img):
+    """The finishing layer on the player and people sheet (see v3p for the block layout). Works on the
+    colours the game swaps, so every look still recolours: coloured outlines (skin and hair take their own
+    darkest shade), iris and nose, hair sheen, and fixed-colour detail on the coat: a lanyard and ID card,
+    pens in the pocket, cuffs; laces on the shoes."""
+    from v3p import HAIRS
+    px = img.load()
+    K = {k: rgb(v) for k, v in E32.items()}
+    blocks = ['under', 'coat', 'skin'] + list(HAIRS)
+    for b, layer in enumerate(blocks):
+        for r, d in enumerate(('down', 'left', 'right', 'up')):
+            for f in range(5):
+                x0, y0 = f * 24, b * 192 + r * 48
+                def get(x, y): return px[x0 + x, y0 + y] if 0 <= x < 24 and 0 <= y < 48 else (0, 0, 0, 0)
+                def put_(x, y, k):
+                    if 0 <= x < 24 and 0 <= y < 48: px[x0 + x, y0 + y] = rgb(k) if isinstance(k, str) else k
+                bob = 1 if f in (1, 3) else 0
+                if layer in ('skin',) or layer in HAIRS:
+                    for y in range(48):
+                        for x in range(24):
+                            if get(x, y) == K['ink']:
+                                n_in = sum(1 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if get(x + dx, y + dy)[3] == 0)
+                                if n_in: put_(x, y, E32['umber'])  # outline: the layer's own darkest shade
+                if layer in ('coat', 'under'):
+                    for y in range(48):
+                        for x in range(24):
+                            if get(x, y) == K['ink']: put_(x, y, E32['slate'])
+                if layer in HAIRS:  # sheen: strands of the light shade through the mid shade
+                    for y in range(48):
+                        for x in range(24):
+                            if get(x, y) == K['leather'] and (x + 2 * y) % 6 == 0 and y < 12: put_(x, y, E32['tan'])
+                            elif get(x, y) == K['leather'] and (x - y) % 7 == 0: put_(x, y, E32['umber'])
+                if layer == 'skin' and d == 'down':
+                    for ex in (8, 15):  # iris below the catchlight
+                        if get(ex, 13 + bob) == K['ink']: put_(ex, 13 + bob, E32['navy'])
+                    put_(12, 14 + bob, E32['fawn'])
+                if layer == 'skin' and d in ('left', 'right'):
+                    xe = 17 if d == 'right' else 6
+                    if get(xe, 13 + bob) == K['ink']: put_(xe, 13 + bob, E32['navy'])
+                if layer == 'coat' and d == 'down':
+                    for y in range(21, 30): put_(10 + (y - 21) // 4, y + bob, '0098dc'); put_(13 - (y - 21) // 4, y + bob, '0098dc')
+                    for (x, y, k) in ((10, 30, 'ffffff'), (11, 30, 'ffffff'), (12, 30, 'ffffff'), (13, 30, 'c7cfdd'),
+                                      (10, 31, 'ffffff'), (11, 31, 'ea323c'), (12, 31, '424c6e'), (13, 31, 'c7cfdd'),
+                                      (10, 32, 'c7cfdd'), (11, 32, 'c7cfdd'), (12, 32, 'c7cfdd'), (13, 32, '92a1b9')):
+                        put_(x, y + bob, k)
+                    put_(14, 30 + bob, 'ea323c'); put_(15, 30 + bob, '0069aa')  # pens over the pocket
+                if layer == 'coat' and d in ('left', 'right'):
+                    xb = 14 if d == 'right' else 9
+                    put_(xb, 21 + bob, '0098dc'); put_(xb, 22 + bob, '0098dc'); put_(xb, 23 + bob, 'ffffff')
+                if layer == 'under' and d == 'down':
+                    for y in range(44, 48):
+                        for x in range(24):
+                            if get(x, y) == K['tan'] and x % 3 == 1: put_(x, y, E32['sand'])
+    return img
