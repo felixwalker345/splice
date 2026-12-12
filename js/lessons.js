@@ -61,6 +61,7 @@
     23: 'All work, nothing to show',
     24: 'Silence it',
     25: 'No way back',
+    26: 'Count to two',
     101: 'The night shift',
     102: 'The commission',
     103: 'The inspection',
@@ -127,7 +128,7 @@
       id: 6,
       title: 'Finer tools',
       blurb: 'Instruments that work on anything, not only on what they were built for.',
-      levels: Object.freeze([24, 25]),
+      levels: Object.freeze([24, 25, 26]),
       starsNeeded: 36,
       /* Still being written. Its finale is written once its levels are all in. */
       building: true,
@@ -1401,6 +1402,94 @@
         if (early <= ctx.onAbove && cut >= 0.9) return 'It was cut before you ever saw it glow, so the cutter is being made with nothing added. Drive it from the sugar switch.';
         if (early <= ctx.onAbove) return 'Nothing is glowing in the first hour. Start with a marker bright on its own, then put the sites around it.';
         if (cut < 0.9) return 'The splash came and went and the stretch is still there. More cutter during that hour: a stronger Start here block, or a stronger switch.';
+        return null;
+      },
+    }),
+
+    /*
+     A counter. The trick is that cutting a stopper out leaves the starter above it
+     reading on into the next stretch, so the first splash does not do the job itself:
+     it wires up the thing that the second splash then drives. Getting the first cutter
+     slow enough that it finishes near the end of its own splash is the whole puzzle.
+    */
+
+    Object.freeze({
+      id: 26,
+      chapter: 6,
+      title: LESSON_TITLES[26],
+      goal: 'Make a lamp that ignores the first splash of sugar and goes out on the second.',
+      intro:
+        'Two splashes of arabinose are coming, four hours apart. The lamp has to be ' +
+        'burning after the first one and out after the second, and once it is out it ' +
+        'stays out. One cutter cannot tell one splash from two. Two can, if the first ' +
+        'one\u2019s job is to take a stopper out of the way, so that the second cutter is ' +
+        'only ever made once the first splash has been and gone.',
+      unlocks: Object.freeze(['phiC31', 'attB31', 'attP31']),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      /* The brief\u2019s own two splashes, an hour each, four hours apart. */
+      events: Object.freeze([
+        Object.freeze({ from: 60, to: 120, add: Object.freeze({ arabinose: 1 }) }),
+        Object.freeze({ from: 300, to: 360, add: Object.freeze({ arabinose: 1 }) }),
+      ]),
+      tEnd: 600,
+      par: Object.freeze({ parts: 16, burden: 2.4 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Put the first cutter\u2019s sites around its own stopper, not around a whole stretch.',
+        'With that stopper gone, the sugar switch reads on into whatever stretch comes next. Put the second cutter there.',
+        'The second family ignores the first family\u2019s sites, so give the lamp sites of its own.',
+        'If the lamp dies on the first splash, the first cutter is too quick: a weaker Start here block in front of it buys the time.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'after-one',
+          text: 'Still burning after the first splash: green above 200 AU at four hours',
+          check: function (ctx) {
+            return levelAt(ctx.result, 'GFP', 280) > 200;
+          },
+          progress: function (ctx) {
+            return Math.round(levelAt(ctx.result, 'GFP', 280)) + ' AU';
+          },
+        }),
+        Object.freeze({
+          id: 'after-two',
+          text: 'Out after the second splash: green below 100 AU at the end',
+          check: function (ctx) {
+            return reporterLevel(ctx.result, 'GFP') < ctx.offBelow;
+          },
+          progress: function (ctx) {
+            const v = reporterLevel(ctx.result, 'GFP');
+            return v === undefined ? 'nothing' : Math.round(v) + ' AU';
+          },
+        }),
+        Object.freeze({
+          id: 'in-the-dna',
+          text: 'The lamp is cut out of the DNA, so it cannot come back',
+          check: function (ctx) {
+            return flipShare(ctx.result, 'phic31') >= 0.8;
+          },
+          progress: function (ctx) {
+            return Math.round(flipShare(ctx.result, 'phic31') * 100) + '% cut';
+          },
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const codes = ctx.validation.warnings.map(function (w) { return w.code; });
+        if (codes.indexOf('lone-site') !== -1) return 'A landing site here has no partner of its own family.';
+        if (codes.indexOf('no-flipper') !== -1) return 'A pair of sites here has no cutter to work on it.';
+        if (codes.indexOf('no-sites') !== -1) return 'A cutter here has no pair of its own sites to work on.';
+        const one = levelAt(r, 'GFP', 280);
+        const end = reporterLevel(r, 'GFP');
+        if (one <= 200 && end < ctx.offBelow) {
+          return 'It went out on the first splash. The second cutter is being made too soon: slow the first one down, or make less of the second.';
+        }
+        if (one > 200 && end >= ctx.offBelow) {
+          return 'It survived the first splash, which is the hard half. Now the second splash has to finish it: more of the second cutter once the stopper is gone.';
+        }
+        if (one <= 200) return 'The lamp is not burning at four hours. Start from a lamp bright on its own, then put the sites around it.';
         return null;
       },
     }),

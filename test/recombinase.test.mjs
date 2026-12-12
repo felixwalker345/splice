@@ -121,3 +121,57 @@ test('every new part is granted, lengthed, and written up', () => {
   assert.equal(page.unlockedIn, 25);
   assert.ok(page.inSplice.join(' ').includes(String(CONSTANTS.flipK)));
 });
+
+/* ------------------------------------------------------- counting to two */
+
+/* The answer to level 26: the first splash clears a stopper, the second does the job. */
+const COUNTER = [
+  'pBAD', 'B0031', 'Bxb1', 'attB', 'B0015', 'attP',
+  'J23117', 'B0032', 'phiC31', 'B0015',
+  'attB31', 'J23106', 'B0034', 'GFP', 'B0015', 'attP31',
+];
+
+test('a cut stopper lets the reading carry on into the next stretch', () => {
+  const ids = ['pBAD', 'B0034', 'Bxb1', 'attB', 'B0015', 'attP', 'J23117', 'B0034', 'GFP', 'B0015'];
+  const shut = engine.simulate(ids, {});
+  const opened = engine.simulate(ids, { chemicals: { arabinose: 1 } });
+  assert.ok(opened.flips.bxb1 > 0.9, 'the stopper is cut out');
+  assert.ok(opened.final.GFP > shut.final.GFP * 3,
+    'with the stopper gone the sugar switch reads on into the lamp');
+});
+
+test('a cut that takes the starter with the stopper carries nothing', () => {
+  /* Both ends of the lamp inside the sites: nothing is left to read on from. */
+  const ids = ['attB', 'J23119', 'B0034', 'GFP', 'B0015', 'attP', 'J23117', 'B0034', 'RFP', 'B0015',
+    'pBAD', 'B0034', 'Bxb1', 'B0015'];
+  const run = engine.simulate(ids, { chemicals: { arabinose: 1 } });
+  const calm = engine.simulate(ids, {});
+  assert.ok(run.flips.bxb1 > 0.9);
+  assert.ok(run.final.RFP < calm.final.RFP * 1.2, 'the red lamp is not driven by the cut');
+});
+
+test('level 26 counts to two, and a quicker first cutter counts to one', () => {
+  const level = lessons.lessonById(26);
+  assert.equal(level.tEnd, 600);
+  assert.equal(level.events.length, 2);
+  const ctxFor = (ids) => ({
+    construct: ids,
+    result: engine.simulate(ids, { events: level.events, tEnd: level.tEnd }),
+    validation: engine.validate(ids),
+    onAbove: CONSTANTS.onAbove,
+    offBelow: CONSTANTS.offBelow,
+  });
+  const good = ctxFor(COUNTER);
+  for (const objective of level.objectives) {
+    assert.ok(objective.check(good), objective.id + ' should pass');
+  }
+  assert.equal(level.nudge(good), null);
+
+  const hasty = ctxFor(COUNTER.map((id, i) => (i === 1 ? 'B0034' : id)));
+  assert.ok(!level.objectives[0].check(hasty), 'a quick first cutter goes out on splash one');
+  assert.ok(level.nudge(hasty));
+
+  const single = ctxFor(['attB31', 'J23106', 'B0034', 'GFP', 'B0015', 'attP31',
+    'pBAD', 'B0034', 'phiC31', 'B0015']);
+  assert.ok(!level.objectives[0].check(single), 'one cutter cannot tell one splash from two');
+});

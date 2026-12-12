@@ -2934,6 +2934,8 @@
        * chaos adds is piled on top rather than replacing it.
        */
       if (Array.isArray(LESSON.events)) options.events = LESSON.events.slice();
+      /* A level whose brief takes longer than the usual four hours says how long. */
+      if (typeof LESSON.tEnd === 'number') options.tEnd = LESSON.tEnd;
       if (extraOptions && Array.isArray(extraOptions.events)) {
         options.events = (options.events || []).concat(extraOptions.events);
       }
@@ -3003,7 +3005,7 @@
         mark: says === 'on' ? '✓' : '·',
         text:
           scene.reporter.name + ' settles at ' + level + ' AU after ' +
-          CONSTANTS.tEnd + ' minutes, which reads as ' +
+          Math.round(result.time[result.time.length - 1]) + ' minutes, which reads as ' +
           (says === 'on' ? 'on' : says === 'off' ? 'off' : 'neither on nor off') +
           '. On is above ' + CONSTANTS.onAbove + ' AU, off is below ' + CONSTANTS.offBelow + ' AU.',
       });

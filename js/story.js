@@ -128,6 +128,9 @@
     25: 'The collection wants a strain it can retire. Something that glows on the ' +
       'shelf, and that one afternoon puts out for good, with no way of talking it back ' +
       'into glowing afterwards.',
+    26: 'The same question from the collection, asked twice as hard: the strain is ' +
+      'going to be handled, and a single splash of anything should not retire it. It ' +
+      'should take two.',
     104: 'A field trial, which means a clipboard. Three things have to be shown before ' +
       'anything of yours is allowed past the door, and the third one is the one they ' +
       'actually care about.',
@@ -248,6 +251,14 @@
         'Two marked places in the DNA and the right enzyme, and the stretch between ' +
         'them is cut out and gone: a memory nothing washes out, and nothing undoes.',
       lab: 'recombinase',
+    }),
+    Object.freeze({
+      id: 'counting',
+      title: 'Counting what has happened',
+      line:
+        'Cut a stopper out and the reading carries on into the next stretch, so the ' +
+        'first thing to happen wires up the thing that answers the second.',
+      lab: 'counting',
     }),
     Object.freeze({
       id: 'noise',
@@ -435,6 +446,7 @@
     20: Object.freeze(['containment']),
     24: Object.freeze(['crispr']),
     25: Object.freeze(['recombinase']),
+    26: Object.freeze(['counting']),
     21: Object.freeze(['headroom']),
     22: Object.freeze(['labelling']),
     23: Object.freeze(['turnover']),
