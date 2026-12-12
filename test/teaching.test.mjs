@@ -83,3 +83,38 @@ test('a definition follows the naming in use', () => {
   assert.equal(labbook.define('rbs', 'lab').title, 'Ribosome entry sites');
   assert.equal(labbook.define('nope'), null);
 });
+
+/* ---------------------------------------------------------------- the notebook */
+
+const shelf = require('../js/shelf.js');
+
+test('a kept build remembers what it made and whether it worked', () => {
+  const e = shelf.createEntry({
+    construct: ['J23119', 'B0034', 'GFP', 'B0015'], source: 1,
+    levels: { GFP: 937.4, '<b>': 3, RFP: NaN, cI: -1 }, worked: true,
+  });
+  assert.deepEqual(e.levels, { GFP: 937 });
+  assert.equal(e.worked, true);
+  assert.match(shelf.summarise(e), /made GFP 937 AU/);
+  /* An old shelf with neither field still reads. */
+  const old = shelf.parse(JSON.stringify({ entries: [{ construct: ['J23119'], source: 2 }] }));
+  assert.deepEqual(old[0].levels, {});
+  assert.equal(old[0].worked, false);
+  /* And both survive a save. */
+  const back = shelf.parse(shelf.serialise([e]))[0];
+  assert.deepEqual(back.levels, { GFP: 937 });
+  assert.equal(back.worked, true);
+});
+
+test('the notebook reads the shelf by level, what worked first, sandbox last', () => {
+  const list = [
+    shelf.createEntry({ construct: ['a'], source: 0, at: 9 }),
+    shelf.createEntry({ construct: ['b'], source: 5, sourceTitle: 'Fix it', at: 8 }),
+    shelf.createEntry({ construct: ['c'], source: 5, at: 1, worked: true }),
+    shelf.createEntry({ construct: ['d'], source: 2, at: 3 }),
+  ];
+  const book = shelf.notebook(list);
+  assert.deepEqual(book.map(function (g) { return g.source; }), [2, 5, 0]);
+  assert.equal(book[2].title, 'The sandbox');
+  assert.deepEqual(shelf.forSource(list, 5).map(function (e) { return e.construct[0]; }), ['c', 'b']);
+});

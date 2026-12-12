@@ -63,8 +63,24 @@
       sourceTitle: typeof f.sourceTitle === 'string' ? f.sourceTitle : '',
       stars: clampStars(f.stars),
       burden: isFinite(Number(f.burden)) ? Number(f.burden) : 0,
+      /* What it made when it was kept, protein by protein, so the notebook can say. */
+      levels: cleanLevels(f.levels),
+      /* Whether it passed the level it was kept from, when it was kept. */
+      worked: f.worked === true,
       at: now,
     };
+  }
+
+  /* At most a handful of whole-number readings, each a finite number above nothing. */
+  const LEVELS_KEPT = 6;
+  function cleanLevels(levels) {
+    const out = {};
+    if (!levels || typeof levels !== 'object') return out;
+    for (const name of Object.keys(levels).slice(0, LEVELS_KEPT)) {
+      const v = Number(levels[name]);
+      if (/^[\w-]{1,24}$/.test(name) && isFinite(v) && v >= 0) out[name] = Math.round(v);
+    }
+    return out;
   }
 
   function cleanName(name) {
@@ -114,6 +130,38 @@
     });
   }
 
+  /*
+   * The notebook: the same entries, read as a record of what was built where. A
+   * level's page lists what was kept from it, the ones that worked first and then the
+   * newest; the sandbox is the last page.
+   */
+  function forSource(list, source) {
+    return (list || []).filter(function (e) { return e.source === source; })
+      .sort(function (a, b) {
+        if (a.worked !== b.worked) return a.worked ? -1 : 1;
+        return b.at - a.at;
+      });
+  }
+
+  function notebook(list) {
+    const sources = [];
+    for (const e of list || []) if (sources.indexOf(e.source) < 0) sources.push(e.source);
+    sources.sort(function (a, b) {
+      if (a === 0) return 1;
+      if (b === 0) return -1;
+      return a - b;
+    });
+    return sources.map(function (source) {
+      const entries = forSource(list, source);
+      return {
+        source: source,
+        title: source === 0 ? 'The sandbox'
+          : 'Level ' + source + (entries[0].sourceTitle ? ', ' + entries[0].sourceTitle : ''),
+        entries: entries,
+      };
+    });
+  }
+
   /* Read a stored shelf. Anything unreadable or malformed gives an empty shelf. */
   function parse(raw) {
     if (typeof raw !== 'string' || !raw) return [];
@@ -149,6 +197,12 @@
     }
     if (entry.source > 0) {
       parts.push(entry.stars + ' of 3 stars');
+    }
+    const made = Object.keys(entry.levels || {});
+    if (made.length) {
+      parts.push('made ' + made.map(function (name) {
+        return name + ' ' + entry.levels[name] + ' AU';
+      }).join(', '));
     }
     return parts.join(' · ');
   }
@@ -190,5 +244,7 @@
     summarise: summarise,
     sourceLine: sourceLine,
     when: when,
+    forSource: forSource,
+    notebook: notebook,
   };
 });

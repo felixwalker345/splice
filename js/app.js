@@ -1043,6 +1043,7 @@
     const ids = [
       'palette', 'strip', 'strip-empty', 'run', 'undo', 'fix', 'clear', 'messages',
       'objectives', 'achievements', 'ach-count', 'ach-note', 'chemicals', 'sliders', 'fine', 'hint', 'hint-text',
+      'notebook', 'notebook-count', 'notebook-list',
       'counter', 'cutaway', 'cutaway-note', 'replay', 'replay-play', 'replay-back',
       'replay-step', 'replay-scrub', 'replay-time', 'replay-chart', 'replay-now', 'chassis', 'cell-panel', 'xp-fill',
       'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'music',
@@ -2162,6 +2163,7 @@
     renderMode();
     renderSelection();
     renderInspector();
+    renderNotebook();
 
     el.undo.disabled = !editor.canUndo(historyView());
     el.redo.disabled = !editor.canRedo(historyView());
@@ -4594,6 +4596,8 @@
       sourceTitle: inSandbox() ? '' : LESSON.title,
       stars: inSandbox() || inCustom() ? 0 : (state.stars[LESSON.id] || 0),
       burden: validation.burden,
+      levels: madeLevels(state.lastRun),
+      worked: opts.worked === true,
     });
     state.shelf = shelf.addEntry(state.shelf, entry, shelf.LIMIT + roomPerks().keepSlots);
     saveShelf();
@@ -4613,6 +4617,20 @@
     return entry;
   }
 
+  /*
+   * What a run made that a player would look at again: the glowing, swimming, smelling
+   * proteins, not the blockers working behind them.
+   */
+  function madeLevels(run) {
+    const out = {};
+    if (!run || !run.final) return out;
+    for (const name of Object.keys(run.final)) {
+      const part = PARTS.find(function (p) { return p.type === 'cds' && p.protein === name; });
+      if (part && (part.reporter || part.effect)) out[name] = run.final[name];
+    }
+    return out;
+  }
+
   function say(text) {
     el['keep-said'].textContent = text;
     globalThis.setTimeout(function () {
@@ -4626,9 +4644,67 @@
    * would otherwise throw it away when the level is reopened.
    */
   function keepIfBest(outcome) {
-    if (inSandbox() || inCustom() || !(outcome.stars >= lessons.STARS_PER_LESSON)) return;
+    if (inSandbox() || inCustom() || !outcome.passed) return;
     if (shelf.holds(state.shelf, state.construct, LESSON.id)) return;
-    keepConstruct({ name: LESSON.title + ', three stars' });
+    const three = outcome.stars >= lessons.STARS_PER_LESSON;
+    keepConstruct({ name: LESSON.title + (three ? ', three stars' : ', worked'), worked: true });
+    renderNotebook();
+  }
+
+  /*
+   * The notebook on the bench: what was kept from this level, the ones that worked
+   * first, each one a press away from being back on the bench. It reads the shelf, so
+   * there is one store, and stays hidden when there is nothing in it.
+   */
+  function renderNotebook() {
+    if (!el.notebook) return;
+    const source = inSandbox() || inCustom() ? 0 : LESSON.id;
+    const entries = shelf.forSource(state.shelf, source);
+    el.notebook.hidden = entries.length === 0;
+    el['notebook-count'].textContent = String(entries.length);
+    const host = el['notebook-list'];
+    host.textContent = '';
+    for (const entry of entries) {
+      const li = document.createElement('li');
+      li.className = 'notebook-item' + (entry.worked ? ' is-worked' : '');
+      const name = document.createElement('span');
+      name.className = 'kept-name';
+      name.textContent = (entry.worked ? '✓ ' : '') + entry.name;
+      const sum = document.createElement('span');
+      sum.className = 'kept-from';
+      sum.textContent = shelf.when(entry) + ' · ' + shelf.summarise(entry);
+      const put = document.createElement('button');
+      put.type = 'button';
+      put.className = 'btn btn-small';
+      put.textContent = 'Put on the bench';
+      const missing = entry.construct.filter(function (id) { return !UNLOCKED.has(id); });
+      put.disabled = missing.length > 0;
+      put.title = missing.length ? 'Needs parts this bench does not have' : 'Replace what is on the bench with this';
+      put.addEventListener('click', function () {
+        audio.play('press');
+        putOnBench(entry.id);
+      });
+      li.appendChild(name);
+      li.appendChild(sum);
+      li.appendChild(put);
+      host.appendChild(li);
+    }
+  }
+
+  /* Back onto the bench as it was kept, chemicals too; Undo takes it off again. */
+  function putOnBench(id) {
+    const entry = shelf.findEntry(state.shelf, id);
+    if (!entry || entry.construct.some(function (p) { return !UNLOCKED.has(p); })) return;
+    setConstruct(entry.construct.slice());
+    for (const chem of Object.keys(state.chemicals)) {
+      state.chemicals[chem] = CHEMS.has(chem) ? (entry.chemicals[chem] || 0) : 0;
+    }
+    state.selected = null;
+    state.selection = null;
+    state.lastRun = null;
+    save();
+    render();
+    say('"' + entry.name + '" is back on the bench. Run it to see it again.');
   }
 
   /* Copy a kept construct into the sandbox and open it there. */
@@ -4658,13 +4734,23 @@
         'these can be opened there.';
     el['shelf-empty'].hidden = state.shelf.length > 0;
 
-    for (const entry of state.shelf) {
+    for (const group of shelf.notebook(state.shelf)) {
+      const head = document.createElement('li');
+      head.className = 'kept-group';
+      head.textContent = group.title;
+      host.appendChild(head);
+      for (const entry of group.entries) renderKept(host, entry);
+    }
+  }
+
+  function renderKept(host, entry) {
+    {
       const li = document.createElement('li');
-      li.className = 'kept-item';
+      li.className = 'kept-item' + (entry.worked ? ' is-worked' : '');
 
       const name = document.createElement('span');
       name.className = 'kept-name';
-      name.textContent = entry.name;
+      name.textContent = (entry.worked ? '✓ ' : '') + entry.name;
 
       const from = document.createElement('span');
       from.className = 'kept-from';
@@ -4706,6 +4792,7 @@
         state.shelf = shelf.removeEntry(state.shelf, entry.id);
         saveShelf();
         renderShelf();
+        renderNotebook();
       });
       actions.appendChild(open);
       actions.appendChild(drop);
