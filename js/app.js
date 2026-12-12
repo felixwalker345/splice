@@ -65,6 +65,17 @@
         'm 22.5,24 13,6 -13,6 z',
       ],
     },
+    /*
+     * The guide mark is not an SBOL glyph either: a hairpin of RNA with a tail,
+     * written out as path data the same way the tag is. See CREDITS.md.
+     */
+    guide: {
+      dy: 0,
+      paths: [
+        'm 14,39 0,-13 c 0,-7 9,-7 9,0 l 0,13',
+        'm 23,39 10,0',
+      ],
+    },
     terminator: {
       dy: 8.314501,
       paths: [
@@ -2212,6 +2223,7 @@
   function colourFor(part) {
     if (part.type === 'promoter') return 'var(--promoter)';
     if (part.type === 'rbs') return 'var(--rbs)';
+    if (part.type === 'guide') return 'var(--guide)';
     if (part.type === 'cds') return geneColour(part);
     return 'var(--terminator)';
   }
