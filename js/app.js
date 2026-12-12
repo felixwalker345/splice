@@ -2614,7 +2614,8 @@
   let pendingNotes = [];
   /* Each run's report is numbered, so a stale one is never announced. */
   let reportSeq = 0;
-  const RESULT_AFTER_MS = 3200;
+  const RESULT_AFTER_MS = 4000;
+  const RESULT_HOLD_MS = 900;
 
   function noteFact(id, value) {
     if (typeof id !== 'string' || !id) return;
@@ -2931,7 +2932,8 @@
     };
     globalThis.setTimeout(announce, RESULT_AFTER_MS);
     startAnimation(function () {
-      announce();
+      /* A beat to look at the lit cell before the box covers it. */
+      globalThis.setTimeout(announce, RESULT_HOLD_MS);
       setBaseNote(noteFor(validation, result));
       /* The payoff lands when the cell has finished filling, not before. */
       if (outcome.passed || outcome.gained) {
