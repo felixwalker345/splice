@@ -222,11 +222,32 @@ def note(p, ox, oy):
     p.hline(ox + 1, oy + 4, 10, 'm'); p.hline(ox + 3, oy + 2, 5, 't'); p.hline(ox + 3, oy + 6, 6, 't')
     p.hline(ox + 1, oy + 8, 10, 'k')
 
+def booth(p, ox, oy):
+    clear(p, ox, oy, 72, 66)
+    # bunting strung between two poles
+    for x in (6, 64): p.rect(ox + x, oy + 4, 2, 58, 'u'); p.px(ox + x, oy + 4, 'T')
+    for i in range(56):
+        x = 8 + i; y = 6 + int(5 * (1 - ((i - 28) / 28) ** 2))
+        p.px(ox + x, oy + y, 'k')
+        if i % 7 == 2:
+            k = 'RlyGgz'[(i // 7) % 6]
+            for j in range(5): p.hline(ox + x - 2 + j // 2, oy + y + 1 + j, 5 - j, k)
+    # the banner over the table
+    p.rect(ox + 12, oy + 20, 48, 12, 'n'); p.rect(ox + 13, oy + 21, 46, 10, 'y'); p.hline(ox + 13, oy + 21, 46, 'c')
+    for x in range(17, 56, 6): p.rect(ox + x, oy + 24, 3, 4, 'W')
+    # the table, a cloth, and things on show
+    p.rect(ox + 8, oy + 42, 56, 6, 'a'); p.hline(ox + 8, oy + 42, 56, 'W'); p.rect(ox + 8, oy + 48, 56, 10, 'R')
+    for x in range(10, 62, 8): p.vline(ox + x, oy + 48, 10, 'i')
+    p.rect(ox + 14, oy + 34, 8, 8, 'b'); p.rect(ox + 15, oy + 35, 6, 6, 'g'); p.px(ox + 16, oy + 36, 'l')
+    p.rect(ox + 30, oy + 32, 12, 10, 'S'); p.hline(ox + 32, oy + 35, 8, 't'); p.hline(ox + 32, oy + 38, 6, 't')
+    p.rect(ox + 48, oy + 36, 4, 6, 'c'); p.rect(ox + 53, oy + 34, 4, 8, 'z'); p.px(ox + 49, oy + 37, 'W')
+    p.hline(ox + 6, oy + 59, 60, 'k')
+
 ITEMS = [
     ('deco-poster-palette', 24, 42, poster_palette), ('deco-poster-cell', 24, 42, poster_cell),
     ('deco-poster-creature', 24, 42, poster_creature), ('deco-plant-spider', 24, 30, plant_spider),
     ('deco-plant-cactus', 24, 30, plant_cactus), ('deco-mug', 24, 30, mug), ('deco-lamp-desk', 24, 36, lamp_desk),
     ('deco-lamp-lava', 18, 36, lamp_lava), ('deco-meteorite', 24, 36, meteorite), ('deco-trophy-wall', 48, 48, trophy_wall),
     ('deco-lamp-neon', 48, 18, lamp_neon), ('deco-photo-ode', 24, 30, photo_ode), ('deco-rug', 72, 48, rug),
-    ('kettle', 24, 30, kettle), ('fountain', 72, 60, fountain), ('market', 72, 60, market), ('dome', 48, 42, dome), ('shed', 72, 60, shed), ('note', 12, 9, note),
+    ('kettle', 24, 30, kettle), ('fountain', 72, 60, fountain), ('market', 72, 60, market), ('dome', 48, 42, dome), ('shed', 72, 60, shed), ('note', 12, 9, note), ('booth', 72, 66, booth),
 ]
