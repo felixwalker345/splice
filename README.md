@@ -16,6 +16,23 @@ package to install, and no server to start.
 Splice needs a window at least 1000 pixels wide. On a narrower screen it says so
 instead of trying to squeeze.
 
+## Playing it in a browser
+
+The game is published at **https://felixwalker345.github.io/splice/** , which is the
+link to share with anyone who should not have to clone a repository first.
+`.github/workflows/pages.yml` republishes it on every push to `main`, and can be run by
+hand from the Actions tab. There is no build step: it copies `index.html`, `css/`,
+`js/` and `assets/` into a staging folder, so the tests, the art tools and the design
+notes stay unpublished, and uploads that.
+
+Nothing else changes between the two ways of opening it. Every path in the page is
+relative, nothing is fetched at runtime, and progress is kept in `localStorage`, which
+means a saved game from the hosted page and one from a local copy are separate.
+
+Turning the site on is a repository setting and has to be done once, by hand: Settings,
+then Pages, then set the source to GitHub Actions. Until that is done the workflow runs
+and fails at its last step.
+
 ## Running the tests
 
 ```
