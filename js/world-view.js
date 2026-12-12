@@ -95,7 +95,7 @@
 
   function drawOutdoors() {
     const painted = sheets['ground-' + room.id];
-    if (painted && painted.complete && painted.width) { blit(painted, 0, 0, RW, RH, 0, 0); return; }
+    if (painted && painted.complete && painted.width) { blit(painted, 0, 0, RW, RH, 0, 0); if (!calm()) drawLawnLife(); return; }
     const rows = room.tiles;
     for (let y = 0; y < rows.length; y++) {
       for (let x = 0; x < rows[y].length; x++) {
@@ -163,7 +163,68 @@
     if (!s) return;
     const a = ART.atlas[artOf(prop)];
     if (a !== s.a) s.a = a;
+    if (artOf(prop) === 'tree' && !calm()) { drawSway(prop, s); return; }
     blit(sheets.props, s.a[0], s.a[1], s.a[2], s.a[3], s.x, s.y);
+    if (prop.id === 'fountain' && !calm()) drawSpray(s);
+  }
+
+  /* ---- small animations: the wind in the trees and grass, light on the water, the fountain ---- */
+
+  let now = 0;
+  const GREENS = ['#1e6f50', '#33984b', '#5ac54f', '#99e65f'];
+  // The crown sways in art-pixel steps, most at the top, none at the trunk; each tree on its own beat.
+  function drawSway(prop, s) {
+    const a = s.a, crown = Math.round(a[3] * 0.66), rows = a[3] * AS;
+    const gust = Math.sin(now * 0.45 + prop.x * 0.3) * 0.5 + 0.5;
+    for (let r = 0; r < rows; r += 2) {
+      const y = r / AS, lift = Math.max(0, 1 - y / crown);
+      const off = Math.round(Math.sin(now * 1.7 + prop.x * 0.9 + y * 0.05) * 1.6 * lift * (0.4 + gust)) / AS;
+      ctx.drawImage(sheets.props, a[0] * AS, a[1] * AS + r, a[2] * AS, 2, snap(s.x + off), snap(s.y) + r / AS, a[2], 2 / AS);
+    }
+    // now and then a leaf lets go and drifts down past the trunk
+    const ph = (now * 0.13 + prop.x * 0.37 + prop.y * 0.11) % 1;
+    if (ph < 0.35) {
+      const k = ph / 0.35, lx = s.x + a[2] * (0.3 + 0.5 * ((prop.x * 7) % 5) / 5) + Math.sin(k * 9) * 3, ly = s.y + a[3] * (0.35 + k * 0.6);
+      ctx.fillStyle = k > 0.8 ? '#5f7041' : '#8d9a4d';
+      ctx.fillRect(snap(lx), snap(ly), 1, 1 / AS);
+    }
+  }
+  // Grass tufts on lawn tiles nod in the wind; the pond glints.
+  function drawLawnLife() {
+    const rows = room.tiles;
+    for (let i = 0; i < 90; i++) {
+      const h = hash(i * 31 + 7, i * 17 + 3), tx = h % rows[0].length, ty = (h >>> 8) % rows.length;
+      if (rows[ty][tx] !== '.') continue;
+      const x = tx * TILE + (h >>> 16) % 14 + 1, y = ty * TILE + (h >>> 20) % 12 + 3;
+      const lean = Math.round(Math.sin(now * 2.1 + x * 0.21 + Math.sin(now * 0.5) * 2)) / AS;
+      ctx.fillStyle = GREENS[0]; ctx.fillRect(snap(x), snap(y), 1 / AS, 2 / AS);
+      ctx.fillStyle = GREENS[1]; ctx.fillRect(snap(x + 1 / AS + lean), snap(y - 1 / AS), 1 / AS, 2 / AS);
+      ctx.fillStyle = GREENS[2 + (i % 2)]; ctx.fillRect(snap(x - 1 / AS + lean), snap(y - 2 / AS), 1 / AS, 1 / AS);
+    }
+    for (let ty = 0; ty < rows.length; ty++) {
+      for (let tx = 0; tx < rows[ty].length; tx++) {
+        if (rows[ty][tx] !== '~') continue;
+        for (let j = 0; j < 3; j++) {
+          const h = hash(tx * 5 + j, ty * 9 + j), ph = (now * 0.6 + (h % 100) / 100) % 1;
+          if (ph > 0.45) continue;
+          const x = tx * TILE + (h >>> 8) % 14 + ph * 4, y = ty * TILE + (h >>> 16) % 13 + 1;
+          ctx.fillStyle = ph < 0.15 || ph > 0.3 ? '#94fdff' : '#ffffff';
+          ctx.fillRect(snap(x), snap(y), (ph < 0.2 ? 3 : 2) / AS, 1 / AS);
+        }
+      }
+    }
+  }
+  // Drops falling from the fountain's bowl, and the jet's crown flickering.
+  function drawSpray(s) {
+    const a = s.a, cx = s.x + a[2] / 2;
+    for (let i = 0; i < 10; i++) {
+      const side = i % 2 ? 1 : -1, k = (now * 1.4 + i * 0.13) % 1;
+      const x = cx + side * (8 + k * 2.5 + (i % 3) * 0.7), y = s.y + 12 + k * 12;
+      ctx.fillStyle = k > 0.85 ? '#ffffff' : '#94fdff';
+      ctx.fillRect(snap(x), snap(y), 1 / AS, (k > 0.85 ? 1 : 2) / AS);
+    }
+    const j = Math.round(Math.sin(now * 9) * 1) / AS;
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(snap(cx + j), snap(s.y), 1 / AS, 1 / AS);
   }
 
   function drawPlayer(t) {
@@ -366,6 +427,7 @@
   }
 
   function render(t, dt) {
+    now = t;
     ctx.imageSmoothingEnabled = false;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = HEX.ink;
