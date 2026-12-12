@@ -455,6 +455,30 @@
   });
 
   page({
+    id: 'roundtrip', section: 'control', plain: 'There and back',
+    lab: 'Two-way signalling', unlockedIn: 33,
+    summary: 'Two signals, one each way, so two strains can hold a conversation.',
+    body: [
+      'One signal carries one direction. A cell that calls out and a cell that hears the ' +
+      'call have had half a conversation: for the answer to come back, the second cell ' +
+      'has to speak on something the first one can hear, and the first one must not be ' +
+      'able to hear itself.',
+      'That is what a second channel is for. The crowd signal goes out, the far strain ' +
+      'answers on a different molecule, and the near strain carries the receiver for ' +
+      'that one rather than for its own call. Each half of the round trip is an ' +
+      'ordinary quorum switch; what makes it a round trip is that they do not overlap.',
+      'A cell that lights up alone never made a round trip. The empty flask is the test ' +
+      'that matters, because it is the one where nothing should happen.',
+    ],
+    inSplice: [
+      'The second channel is C4-HSL, heard by RhlR through pRhl and made by rhlI, and ' +
+      'it works exactly as the crowd signal does on the same numbers. LuxR cannot hear ' +
+      'it and RhlR cannot hear the crowd signal, so the two conversations stay apart.',
+    ],
+    related: ['quorum', 'channels', 'coculture'],
+  });
+
+  page({
     id: 'sensing', section: 'control', plain: 'Reading the world', lab: 'Environmental sensing',
     unlockedIn: 3,
     summary: 'Promoters that answer where the cell is, with nothing poured in at all.',

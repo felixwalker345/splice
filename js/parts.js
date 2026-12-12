@@ -131,7 +131,7 @@
   const HOST = Object.freeze({
     name: 'E. coli, standard lab strain',
     plainName: 'The cell you build in',
-    regulators: Object.freeze({ LacI: 1.0, TetR: 0.0, cI: 0.0, PhlF: 0.0, LuxR: 0.0 }),
+    regulators: Object.freeze({ LacI: 1.0, TetR: 0.0, cI: 0.0, PhlF: 0.0, LuxR: 0.0, RhlR: 0.0 }),
     hasAraC: true,
     /* The lab notes are the precise ones; the plain notes say the same in plainer words. */
     notes: Object.freeze([
@@ -187,6 +187,18 @@
       needs: 'LuxR', onValue: 0.5, max: 1.0, step: 0.05,
       desc: 'The signal cells use to tell how crowded they are. Opens a quorum switch, but only where LuxR is about.',
       unlockedIn: 15, shown: true,
+    }),
+
+    /*
+     * A second quorum signal, on a channel of its own. It is the same idea as the
+     * crowd signal and a different molecule: RhlR hears it and LuxR does not, so two
+     * strains can hold two conversations in one flask without talking over each other.
+     */
+    C4: Object.freeze({
+      id: 'C4', plain: 'Second signal', lab: 'C4-HSL', unit: 'nM', kind: 'activator',
+      needs: 'RhlR', onValue: 0.5, max: 1.0, step: 0.05,
+      desc: 'A second crowd signal on its own channel. Opens a reply switch, but only where RhlR is about.',
+      unlockedIn: 33, shown: true,
     }),
   });
 
@@ -307,6 +319,18 @@
       pmax: 0.95,
       regulation: { kind: 'coactivated', activator: 'LuxR', inducer: 'AHL', Ka: 30, Ks: 0.20, n: 2 },
       unlockedIn: 15, shown: true,
+    },
+
+    /*
+     * The reply switch: the same coactivated rule on the second channel, so a cell can
+     * listen for an answer without hearing its own call.
+     */
+    {
+      id: 'pRhl', type: 'promoter', plain: 'Switch, needs a reply', lab: 'pRhl',
+      desc: 'Stays shut until both RhlR and the second signal are in the cell together.',
+      pmax: 0.95,
+      regulation: { kind: 'coactivated', activator: 'RhlR', inducer: 'C4', Ka: 30, Ks: 0.20, n: 2 },
+      unlockedIn: 33, shown: true,
     },
 
     /*
@@ -445,6 +469,12 @@
       protein: 'LuxR', colour: 'blocker', reporter: false, activates: 'LuxR',
       unlockedIn: 15, shown: true,
     },
+    {
+      id: 'RhlR', type: 'cds', plain: 'Opener: reply switch', lab: 'RhlR',
+      desc: 'The recipe for a helper that opens reply switches, once the second signal is in.',
+      protein: 'RhlR', colour: 'blocker', reporter: false, activates: 'RhlR',
+      unlockedIn: 33, shown: true,
+    },
 
     /*
      * Genes that do something other than glow. A reporter is a reading off the
@@ -580,6 +610,14 @@
        */
       effect: { kind: 'signal', signal: 'AHL', rate: 0.00002 },
       unlockedIn: 18, shown: true,
+    },
+    {
+      id: 'rhlI', type: 'cds', plain: 'Call back', lab: 'rhlI',
+      desc: 'The recipe for a protein that makes the second signal, which the cell leaks out to its neighbours.',
+      protein: 'RhlI', colour: 'signal', reporter: false,
+      /* Same rate as luxI, so the two channels behave alike and only differ in who hears them. */
+      effect: { kind: 'signal', signal: 'C4', rate: 0.00002 },
+      unlockedIn: 33, shown: true,
     },
     {
       id: 'ccdB', type: 'cds', plain: 'Self-destruct', lab: 'ccdB',
