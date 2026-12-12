@@ -51,38 +51,38 @@ def legs(d, f):
     """Two legs and two shoes: [(leg pts, shoe pts, near)]."""
     out = []
     if d in ('down', 'up'):
-        for i, lx in enumerate((7, 13)):
+        for i, lx in enumerate((8, 13)):
             lift = 2 if (f == 1 and i == 0) or (f == 3 and i == 1) else 0
-            leg = rect(lx, 32, 4, 12 - lift)
-            shoe = rect(lx - (1 if i == 0 else 0), 43 - lift, 5, 4) - {(lx - (1 if i == 0 else 0), 43 - lift)} - {(lx + 3 + (0 if i == 0 else 1), 43 - lift)}
+            leg = rect(lx, 32, 3, 12 - lift)
+            shoe = rect(lx - (1 if i == 0 else 0), 43 - lift, 4, 4) - {(lx - (1 if i == 0 else 0), 43 - lift)} - {(lx + 2 + (0 if i == 0 else 1), 43 - lift)}
             out.append((leg, shoe, True))
     else:
         st = {1: 3, 3: -3}.get(f, 0)
         for off, near in ((-st, False), (st, True)):
             lx = 10 + off
-            leg = rect(lx, 32, 4, 12)
-            shoe = rect(lx, 43, 6, 4) - {(lx + 5, 43)}
+            leg = rect(lx + 1, 32, 3, 12)
+            shoe = rect(lx + 1, 43, 5, 4) - {(lx + 5, 43)}
             out.append((leg, shoe, near))
     return out
 
 def torso(d):
     if d in ('down', 'up'):
-        t = rect(6, 17, 12, 13) | rect(7, 16, 10, 1) | rect(5, 30, 14, 4)
+        t = rect(7, 17, 10, 13) | rect(8, 16, 8, 1) | rect(7, 30, 10, 4) | {(6, 32), (6, 33), (17, 32), (17, 33)}
     else:
-        t = rect(8, 16, 7, 14) | rect(7, 30, 9, 4) | {(15, 17), (15, 18)}
+        t = rect(9, 16, 6, 14) | rect(8, 30, 8, 4) | {(15, 17)}
     return t
 
 def arms(d, f):
     sw = {1: 1, 3: -1}.get(f, 0)
     if d in ('down', 'up'):
-        return [rect(3, 18 + sw, 3, 11) | {(4, 17 + sw), (5, 17 + sw)}, rect(18, 18 - sw, 3, 11) | {(18, 17 - sw), (19, 17 - sw)}]
+        return [rect(4, 18 + sw, 3, 11) | {(5, 17 + sw), (6, 17 + sw)}, rect(17, 18 - sw, 3, 11) | {(17, 17 - sw), (18, 17 - sw)}]
     s = {1: 2, 3: -2}.get(f, 0)
-    return [{(x + (s * (y - 18)) // 11, y) for x in range(10, 13) for y in range(18, 29)} | {(10, 17), (11, 17)}]
+    return [{(x + (s * (y - 18)) // 11, y) for x in range(10, 13) for y in range(18, 29)} | {(11, 17)}]
 
 def hands(d, f):
     sw = {1: 1, 3: -1}.get(f, 0)
     if d in ('down', 'up'):
-        return [rect(3, 29 + sw, 3, 2), rect(18, 29 - sw, 3, 2)]
+        return [rect(4, 29 + sw, 3, 2), rect(17, 29 - sw, 3, 2)]
     s = {1: 2, 3: -2}.get(f, 0)
     return [rect(10 + s, 29, 3, 2)]
 
@@ -120,10 +120,6 @@ def hair_pts(style, d):
 def draw_under(p, d, f):
     for (leg, shoe, near) in legs(d, f):
         shade(p, leg, 't' if near else 's', 's' if near else 'p', 'p', 'q')
-        if d == 'down':  # a crease down each leg
-            xs = sorted({x for x, _ in leg}); mx = xs[1]
-            for (x, y) in leg:
-                if x == mx and 34 < y < max(yy for _, yy in leg) and y % 2: p.px(x, y, 't')
         shade(p, shoe, 'T', 'L', 'u', 'q')
         top = min(y for _, y in shoe)
         sx = min(x for x, _ in shoe)
@@ -133,7 +129,7 @@ def draw_under(p, d, f):
 
 def draw_coat(p, d, f, bob):
     t = torso(d)
-    shade(p, t, 'W', 'W', 'a', 's', bob, dark_from=15 if d != 'right' else 13)
+    shade(p, t, 'W', 'W', 'a', 's', bob, dark_from=15 if d != 'right' else 14)
     for arm in arms(d, f):
         shade(p, arm, 'W', 'W', 'a', 's', bob)
     if d == 'down':
@@ -147,18 +143,18 @@ def draw_coat(p, d, f, bob):
         p.px(11, 16 + bob, 'n'); p.px(12, 16 + bob, 'n')
         for y in range(23, 33): p.px(12, y + bob, 'a')  # the coat's front edge
         for y in (25, 29): p.px(11, y + bob, 'm')
-        for x in range(7, 10): p.px(x, 27 + bob, 'a')  # hip pocket
-        for x in range(14, 17): p.px(x, 27 + bob, 'm')
-        for x in range(14, 17): p.px(x, 19 + bob, 'a')  # breast pocket and a pen
-        p.px(15, 18 + bob, 'O'); p.px(15, 17 + bob, 'G')
+        for x in range(8, 10): p.px(x, 27 + bob, 'a')  # hip pocket
+        for x in range(14, 16): p.px(x, 27 + bob, 'm')
+        for x in range(14, 16): p.px(x, 19 + bob, 'a')  # breast pocket and a pen
+        p.px(14, 18 + bob, 'O'); p.px(14, 17 + bob, 'G')
         for (x, y) in ((9, 17), (9, 18), (10, 19)): p.px(x, y + bob, 'y')  # lanyard
         for (x, y, k) in ((9, 20, 'S'), (10, 20, 'S'), (9, 21, 'S'), (10, 21, 'k'), (9, 22, 'T'), (10, 22, 'T')): p.px(x, y + bob, k)
         for arm, cy in ((0, 28), (1, 28)):  # cuffs
-            for x in ((3, 4, 5) if arm == 0 else (18, 19, 20)): p.px(x, cy + ({1: 1, 3: -1}.get(f, 0) * (1 if arm == 0 else -1)) + bob, 'a')
+            for x in ((4, 5, 6) if arm == 0 else (17, 18, 19)): p.px(x, cy + ({1: 1, 3: -1}.get(f, 0) * (1 if arm == 0 else -1)) + bob, 'a')
     elif d == 'right':
         for y in range(16, 20): p.px(14, y + bob, 'y'); p.px(15, y + bob, 'R' if y > 16 else 'y')
         for y in range(20, 33): p.px(14, y + bob, 'a')
-        for x in range(9, 12): p.px(x, 27 + bob, 'a')
+        for x in range(10, 12): p.px(x, 27 + bob, 'a')
     else:
         for y in range(22, 33): p.px(12, y + bob, 'a')  # back seam
         for x in range(9, 15): p.px(x, 24 + bob, 'a')  # belt tab
