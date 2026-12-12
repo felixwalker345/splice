@@ -76,6 +76,18 @@
         'm 23,39 10,0',
       ],
     },
+    /*
+     * Nor is the landing site mark: a bracket pointing along the DNA, the pair of them
+     * facing the same way, written out as path data like the tag. See CREDITS.md.
+     */
+    site: {
+      dy: 0,
+      paths: [
+        'm 15,26 8,0 0,13 -8,0',
+        'm 23,32.5 7,0',
+        'm 27,29 3,3.5 -3,3.5',
+      ],
+    },
     terminator: {
       dy: 8.314501,
       paths: [
@@ -2224,6 +2236,7 @@
     if (part.type === 'promoter') return 'var(--promoter)';
     if (part.type === 'rbs') return 'var(--rbs)';
     if (part.type === 'guide') return 'var(--guide)';
+    if (part.type === 'site') return 'var(--site)';
     if (part.type === 'cds') return geneColour(part);
     return 'var(--terminator)';
   }

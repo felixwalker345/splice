@@ -44,6 +44,7 @@
     Object.freeze({ id: 'rbs', title: 'Start here blocks' }),
     Object.freeze({ id: 'cds', title: 'Recipes' }),
     Object.freeze({ id: 'guide', title: 'Guides' }),
+    Object.freeze({ id: 'site', title: 'Landing sites' }),
     Object.freeze({ id: 'tag', title: 'Spoil quickly blocks' }),
     Object.freeze({ id: 'terminator', title: 'Stoppers' }),
     Object.freeze({ id: 'chemicals', title: 'Chemicals' }),
@@ -321,6 +322,32 @@
       'supply of dCas9 included if that is what is driving it.',
     ],
     related: ['repressor', 'promoter', 'gene'],
+  });
+
+  page({
+    id: 'recombinase', section: 'control', plain: 'Cutting it out for good',
+    lab: 'Recombinases', unlockedIn: 25,
+    summary: 'An enzyme that joins two marked places in the DNA and throws away the middle.',
+    body: [
+      'A recombinase is an enzyme with a taste for one short stretch of DNA, its site. ' +
+      'Give it two of them and it holds both at once, joins them to each other, and the ' +
+      'piece that used to sit between them is cut out and lost.',
+      'That makes a different sort of memory from a latch. A latch remembers in protein, ' +
+      'and protein is washed out, starved out, or diluted away as the cell grows: it has ' +
+      'to keep arguing for itself. A recombinase writes the decision into the DNA, so ' +
+      'there is nothing left to argue with. Every cell that comes after inherits it.',
+      'The cost is that it is the one thing in the drawer you cannot take back. A cutter ' +
+      'made by accident, by a promoter that leaks or by one you forgot answers to ' +
+      'something, has already finished the job by the time you notice.',
+    ],
+    inSplice: [
+      'Two sites of one family mark the stretch between them. The cutting gathers pace ' +
+      'with the fourth power of how much enzyme there is, half speed at ' +
+      CONSTANTS.flipK + ' AU, so a resting switch leaking a little will not fire it over ' +
+      'an afternoon, and a splash of the right chemical will. Nothing in the maths ever ' +
+      'puts the stretch back.',
+    ],
+    related: ['dna', 'construct', 'crispr'],
   });
 
   page({
@@ -846,6 +873,16 @@
         ' AU of the pair, and a starter with nothing aimed at it is left exactly as it was. ' +
         'Both halves are needed: a guide with no dCas9 silences nothing.');
       related.push('crispr', 'promoter', 'repressor');
+    } else if (part.type === 'site') {
+      body.push('Not a recipe and not read: a short stretch of DNA that a recombinase ' +
+        'recognises and takes hold of. On its own it does nothing at all.');
+      body.push('Two of these, of the same family and facing the same way, mark a stretch. ' +
+        'When the recombinase that matches them is about, it joins the two sites and ' +
+        'everything between them leaves the cell for good.');
+      inSplice.push('Sites pair in the order you place them, first with second. A promoter ' +
+        'or a gene inside a stretch that has gone is gone with it, and no later run ' +
+        'brings it back.');
+      related.push('recombinase', 'construct', 'dna');
     } else if (part.type === 'tag') {
       body.push('Half of the protein is gone in ' + part.halfLife + ' minutes once this ' +
         'tag is on it, against half an hour for an untagged one, which only thins out as ' +

@@ -54,6 +54,8 @@
     motA: 888, amilCP: 681, luxI: 603, ccdB: 306, ccdA: 216, eforRed: 678,
     /* dCas9 is an enormous gene, and a guide is barely a smear. */
     dCas9: 4104, gAnderson: 102, gLac: 102, gTet: 102,
+    /* An integrase is a middling gene; a landing site is a scrap of punctuation. */
+    Bxb1: 1368, attB: 48, attP: 50, phiC31: 1842, attB31: 51, attP31: 55,
     BSMT1: 1092,
     /* Degradation tags: a few codons on the end of a gene. */
     LVA: 36, AAV: 36, ASV: 36, DAS: 36,

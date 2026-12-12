@@ -366,6 +366,11 @@
       lines.push('Needs no Start here block: it is RNA, and is never translated.');
     }
 
+    if (part.type === 'site') {
+      lines.push('A place the cutter can take hold. Needs a second site of the same family to pair with.');
+      lines.push('Everything between the pair goes when the cutter runs, and it does not come back.');
+    }
+
     if (part.type === 'tag') {
       lines.push('Shortens the life of the protein in front of it to ' + part.halfLife + ' minutes.');
     }
