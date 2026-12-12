@@ -94,13 +94,19 @@ a time, so it never settles into a loop. It is off until you turn it on, from th
 from the Sound button in the top bar, which holds both on and off switches and a volume
 for the music and the sound effects, each remembered between visits.
 
+It is written in the style of the classic handheld monster-collecting RPGs: a bright
+pulse lead, a second pulse a third under it or running fast arpeggios, a gritty
+wavetable bass bouncing in octaves, and noise drums. Only the style is borrowed. Every
+tune is original to this game, and none quotes or imitates an existing melody.
+
 What it writes depends on where you are:
 
 | Scene | What it sounds like |
 |---|---|
-| `title` | The signature theme, an eight bar slow air written for this game, over held chords and then with the band under it |
-| `map` | Calm songs that open by quoting the theme |
-| `level` | Grows level by level: level 1 is slow and sparse, and each level after adds pace, busier drums, brighter sounds, and a likelier lift into the last chorus |
+| `title` | A heroic march: a snare roll, then the signature theme over a bouncing bass, then again with the whole band and a harmony line |
+| `map` | Bright, bouncing town tunes that open by quoting the theme |
+| `level` | Brisk major route tunes that quicken level by level, with busier drums and a likelier lift into the last chorus |
+| `battle` | A chapter's boss, or any level with chaos on: fast and minor, a running sixteenth-note bass, and an intro that climbs into the fight |
 | `study` | Quiet and slow with no drums, for reading the lab book |
 
 Good news in the game is answered in the music's own key, and the music dips under it:
@@ -111,6 +117,9 @@ Good news in the game is answered in the music's own key, and the music dips und
 | `star` | A run earns a star or a badge |
 | `unlock` | A run passes the level, opening the next one |
 | `chapter` | The player moves on to the next level |
+| `levelup` | A run earns a promotion to the next lab rank |
+| `victory` | A run beats a chapter's boss |
+| `alarm` | A chaos event strikes during a run |
 
 With the music off, the plain sound effects play instead.
 
@@ -121,6 +130,7 @@ Everything is on `Splice.audio`, safe to call at any time, music on or off:
 ```js
 Splice.audio.setScene('title');                  // or 'map', 'study'
 Splice.audio.setScene('level', { chapter: 3 });  // chapters 1 to 8; later ones hold at 8
+Splice.audio.setScene('battle', { chapter: 3 }); // a boss, or chaos on
 Splice.audio.cue('star');                        // true if it played, false if the music is off
 if (!Splice.audio.cue('unlock')) Splice.audio.play('success');
 Splice.audio.nowPlaying();                       // scene, chapter, key, section, or null
