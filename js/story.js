@@ -135,6 +135,8 @@
       'photographer is not interested in your explanation of why three would do.',
     28: 'The standards lab has sent down two numbers and no explanation of why those ' +
       'two. A reference strain is a reference strain.',
+    29: 'The flask on the end of the bench has two strains in it and only one of them ' +
+      'is yours. The other one is nobody\u2019s to open, and it is the one being watched.',
     104: 'A field trial, which means a clipboard. Three things have to be shown before ' +
       'anything of yours is allowed past the door, and the third one is the one they ' +
       'actually care about.',
@@ -279,6 +281,14 @@
         'How many copies the cell carries sets how loud everything is together; a ' +
         'spacer in one starter sets the balance and leaves the rest alone.',
       lab: 'dials',
+    }),
+    Object.freeze({
+      id: 'coculture',
+      title: 'Two strains, one flask',
+      line:
+        'Nothing crosses between two cells but the small molecules, so a job too big ' +
+        'for one cell can be split between two that talk to each other.',
+      lab: 'coculture',
     }),
     Object.freeze({
       id: 'noise',
@@ -469,6 +479,7 @@
     26: Object.freeze(['counting']),
     27: Object.freeze(['sharing']),
     28: Object.freeze(['dials']),
+    29: Object.freeze(['coculture']),
     21: Object.freeze(['headroom']),
     22: Object.freeze(['labelling']),
     23: Object.freeze(['turnover']),

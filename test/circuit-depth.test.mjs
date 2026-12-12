@@ -290,3 +290,71 @@ test('level 28 takes both dials, and neither on its own', () => {
     assert.ok(!level.objectives.every((o) => o.check(ctx)), 'no copy number fixes the balance');
   }
 });
+
+/* ----------------------------------------------------- two in one flask */
+
+const LISTENER = ['J23119', 'B0034', 'LuxR', 'B0015', 'pLux', 'B0034', 'GFP', 'B0015'];
+const COLD_CALLER = ['pCold', 'B0034', 'luxI', 'B0015'];
+
+test('only the small molecules cross between two strains', () => {
+  const flask = engine.coculture(['J23119', 'B0034', 'RFP', 'B0015'], LISTENER, {});
+  assert.ok(flask.cells[0].final.RFP > 800, 'your cell makes its own protein');
+  assert.equal(flask.cells[1].final.RFP, undefined, 'and the other one has none of it');
+  assert.ok(flask.cells[1].final.GFP < 100, 'nothing called, so nothing answered');
+});
+
+test('a strain can light a strain it never touches', () => {
+  const warm = engine.coculture(COLD_CALLER, LISTENER, { environment: { temperature: 37 } });
+  const cold = engine.coculture(COLD_CALLER, LISTENER, { environment: { temperature: 25 } });
+  assert.ok(warm.cells[1].final.GFP < 100);
+  assert.ok(cold.cells[1].final.GFP > 300);
+  assert.ok(cold.signals.AHL > warm.signals.AHL * 10, 'the call is what crossed');
+  /* And the listener on its own, with nobody calling, stays dark in either room. */
+  assert.ok(engine.simulate(LISTENER, { environment: { temperature: 25 } }).final.GFP < 100);
+});
+
+test('a strain that is a sliver of the flask calls more quietly', () => {
+  const even = engine.coculture(COLD_CALLER, LISTENER,
+    { environment: { temperature: 25 }, share: [0.5, 0.5] });
+  const sliver = engine.coculture(COLD_CALLER, LISTENER,
+    { environment: { temperature: 25 }, share: [0.02, 0.98] });
+  assert.ok(sliver.signals.AHL < even.signals.AHL / 10);
+  assert.ok(sliver.cells[1].final.GFP < even.cells[1].final.GFP);
+});
+
+test('level 29 is passed by calling only in the cold', () => {
+  const level = lessons.lessonById(29);
+  const runs = [];
+  const ctxFor = (ids, temperature) => {
+    const environment = { temperature };
+    const result = engine.simulate(ids, { environment });
+    result.flask = engine.coculture(ids, level.partner, { environment });
+    const ctx = {
+      construct: ids, result, runs: runs.slice(), chemicals: {},
+      validation: engine.validate(ids),
+      onAbove: parts.CONSTANTS.onAbove, offBelow: parts.CONSTANTS.offBelow,
+    };
+    runs.push({
+      construct: ids, environment, chemicals: {},
+      final: result.final, partner: result.flask.cells[1].final,
+    });
+    return ctx;
+  };
+  ctxFor(COLD_CALLER, 37);
+  const cold = ctxFor(COLD_CALLER, 25);
+  for (const objective of level.objectives) assert.ok(objective.check(cold), objective.id);
+  assert.equal(level.nudge(cold), null);
+
+  /* Calling all the time lights the flask on the bench too, which the brief forbids. */
+  const loud = [];
+  const always = ['J23119', 'B0034', 'luxI', 'B0015'];
+  const result = engine.simulate(always, { environment: { temperature: 37 } });
+  result.flask = engine.coculture(always, level.partner, { environment: { temperature: 37 } });
+  const ctx = {
+    construct: always, result, runs: loud, chemicals: {},
+    validation: engine.validate(always),
+    onAbove: parts.CONSTANTS.onAbove, offBelow: parts.CONSTANTS.offBelow,
+  };
+  assert.ok(!level.objectives[0].check(ctx), 'the bench is lit when it should be dark');
+  assert.ok(level.nudge(ctx).includes('bench'));
+});

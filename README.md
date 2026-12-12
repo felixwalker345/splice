@@ -367,6 +367,17 @@ read, each scaled by `1 - f`. Fourth power and deliberately steep, so the trickl
 resting switch leaves behind does not fire it over an afternoon. Nothing in the model
 ever brings `f` back down: it is the one change to a cell the player cannot undo.
 
+### Two strains in one flask
+
+`coculture(idsA, idsB, options)` runs two constructs in one dish. Each cell keeps its
+own mRNA, protein and DNA; only the small molecules cross. Chemicals and conditions
+reach both, and signals are the dish's: every cell adds to the pool in proportion to
+`share` (how much of the flask it is, default half each) and every cell reads all of
+what is there. It returns `{ cells: [runA, runB], signals, signalSeries, time }`.
+
+A level with a `partner` construct runs the player's construct beside it and reports
+the flask under `result.flask`; the cell drawn on the page is still the player's own.
+
 ### The two dials
 
 `simulate` takes `copies`, how many of the construct the cell carries as a multiple of

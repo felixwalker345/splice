@@ -64,6 +64,7 @@
     26: 'Count to two',
     27: 'Not enough to go round',
     28: 'Dial it in',
+    29: 'Call across the flask',
     101: 'The night shift',
     102: 'The commission',
     103: 'The inspection',
@@ -130,7 +131,7 @@
       id: 6,
       title: 'Finer tools',
       blurb: 'Instruments that work on anything, not only on what they were built for.',
-      levels: Object.freeze([24, 25, 26, 27, 28]),
+      levels: Object.freeze([24, 25, 26, 27, 28, 29]),
       starsNeeded: 36,
       /* Still being written. Its finale is written once its levels are all in. */
       building: true,
@@ -1604,6 +1605,77 @@
       },
     }),
 
+    /*
+     Co-culture. Two strains share the flask: each keeps its own DNA and its own
+     protein, and only the small molecules cross. Your cell is judged on what it makes
+     the OTHER one do, which is a different feeling from every level before it.
+    */
+
+    Object.freeze({
+      id: 29,
+      chapter: 6,
+      title: LESSON_TITLES[29],
+      goal: 'Make the reporter strain glow in the cold, without touching the reporter strain.',
+      intro:
+        'There is a second strain in the flask and you are not allowed to open it. It ' +
+        'carries the listener: it makes the receiver protein all the time, and its ' +
+        'green comes on when it hears the crowd signal. Your strain shares the flask ' +
+        'with it. Nothing crosses between the two but small molecules, so the only way ' +
+        'to reach it is to call. The brief is that the flask lights up in the cold ' +
+        'room and stays dark on the bench.',
+      /* The strain in the other half of the flask. You cannot change it. */
+      partner: Object.freeze(['J23119', 'B0034', 'LuxR', 'B0015', 'pLux', 'B0034', 'GFP', 'B0015']),
+      partnerName: 'the listener',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      par: Object.freeze({ parts: 4, burden: 1.0 }),
+      seed: Object.freeze([]),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'The listener answers the crowd signal and nothing else. Your job is to make some.',
+        'The recipe that makes the crowd signal is luxI. It needs a starter and a landing pad like any gene.',
+        'The starter has to be one that reads the cold: the dish is the only thing telling you which room you are in.',
+        'Your own cell has nothing to show for it. Watch the line about the other strain.',
+      ]),
+      objectives: Object.freeze([
+        flaskObjective({
+          id: 'dark-warm',
+          name: 'GFP',
+          where: { temperature: { above: 35 } },
+          want: 'off',
+          text: 'On the bench at 37\u00b0C: the other strain below 100 AU',
+        }),
+        flaskObjective({
+          id: 'lit-cold',
+          name: 'GFP',
+          where: { temperature: { below: 28 } },
+          want: 'on',
+          text: 'In the cold room: the other strain above 300 AU',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const theirs = partnerLevel(r, 'GFP');
+        const signal = r.flask && r.flask.signals ? r.flask.signals.AHL || 0 : 0;
+        const cold = envLevel(r, 'temperature') < 28;
+        if (!signal) {
+          return 'Nothing in the flask is making the crowd signal, so the listener has ' +
+            'nothing to hear. luxI is the recipe that makes it.';
+        }
+        if (!cold && theirs >= ctx.offBelow) {
+          return 'The call is going out on the bench as well. Put the caller behind a ' +
+            'starter that only reads in the cold.';
+        }
+        if (cold && theirs <= ctx.onAbove) {
+          return 'The cold room is not calling loudly enough yet. A stronger landing ' +
+            'pad in front of the caller, or more copies of it.';
+        }
+        if (!cold) return 'Dark on the bench, which is half of it. Now run the same construct in the cold room.';
+        return null;
+      },
+    }),
+
     Object.freeze({
       id: 101,
       chapter: 1,
@@ -2705,6 +2777,54 @@
     });
   }
 
+  /*
+   * The same thing, but about the other strain in the flask. A co-culture level judges
+   * what your cell makes the partner do rather than what your own cell shows, so the
+   * reading comes from the flask's second cell: run.partner on a kept run, and the
+   * live result's own flask on this one.
+   */
+  function partnerLevel(run, name) {
+    if (!run) return undefined;
+    if (run.partner) return run.partner[name];
+    if (run.flask && run.flask.cells && run.flask.cells[1]) return run.flask.cells[1].final[name];
+    return undefined;
+  }
+
+  function flaskObjective(opts) {
+    const wantsOn = opts.want === 'on';
+
+    function matches(run) {
+      if (!inWorld(run, opts.where)) return false;
+      for (const id of Object.keys(opts.chemicals || {})) {
+        const inThere = chemLevel(run, id) > 0;
+        if (opts.chemicals[id] === 'on' && !inThere) return false;
+        if (opts.chemicals[id] === 'off' && inThere) return false;
+      }
+      return true;
+    }
+
+    function satisfies(run, ctx) {
+      const v = partnerLevel(run, opts.name);
+      if (wantsOn) return v !== undefined && v > (opts.above === undefined ? ctx.onAbove : opts.above);
+      return v === undefined || v < (opts.below === undefined ? ctx.offBelow : opts.below);
+    }
+
+    return Object.freeze({
+      id: opts.id,
+      text: opts.text,
+      check: function (ctx) {
+        return sameConstructRuns(ctx).some(function (run) {
+          return matches(run) && satisfies(run, ctx);
+        });
+      },
+      progress: function (ctx) {
+        if (!ctx.result || !matches(ctx.result)) return null;
+        const v = partnerLevel(ctx.result, opts.name);
+        return v === undefined ? 'not made' : Math.round(v) + ' AU';
+      },
+    });
+  }
+
   /* Every run of the construct on screen, this one included, newest last. */
   function sameConstructRuns(ctx) {
     if (!ctx.result || !ctx.construct) return [];
@@ -2909,5 +3029,6 @@
     unlockedThrough: unlockedThrough,
     chemicalsThrough: chemicalsThrough,
     chemicalLesson: chemicalLesson,
+    partnerLevel: partnerLevel,
   };
 });

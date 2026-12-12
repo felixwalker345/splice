@@ -3006,6 +3006,14 @@
       if (LESSON.spread) {
         result.spread = engine.spread(state.construct, options, LESSON.spread);
       }
+      /*
+       * A co-culture level runs the same construct again beside the strain the brief
+       * supplies, in one flask: what crosses between them is only the small molecules.
+       * The cell on the page is still your own; the flask is reported beside it.
+       */
+      if (Array.isArray(LESSON.partner)) {
+        result.flask = engine.coculture(state.construct, LESSON.partner, options);
+      }
       state.runs.push({
         construct: state.construct.slice(),
         chemicals: Object.assign({}, state.chemicals),
@@ -3013,6 +3021,9 @@
         crowd: state.crowd,
         copies: state.copies,
         signals: Object.assign({}, result.signals),
+        partner: result.flask
+          ? Object.assign({}, result.flask.cells[1].final)
+          : null,
         final: Object.assign({}, result.final),
       });
       if (state.runs.length > RUNS_KEPT) state.runs.splice(0, state.runs.length - RUNS_KEPT);
@@ -3068,6 +3079,27 @@
           '. On is above ' + CONSTANTS.onAbove + ' AU, off is below ' + CONSTANTS.offBelow + ' AU.',
       });
     }
+    /* A co-culture level says what the other strain in the flask did. */
+    if (result && result.flask) {
+      const theirs = result.flask.cells[1];
+      const shown = theirs.species.filter(function (name) {
+        const part = PARTS.find(function (p) { return p.protein === name && p.reporter; });
+        return !!part;
+      });
+      const words = shown.length
+        ? shown.map(function (name) {
+          return name + ' ' + Math.round(theirs.final[name]) + ' AU';
+        }).join(', ')
+        : 'nothing to show';
+      extra.push({
+        kind: shown.some(function (name) { return theirs.state[name] === 'on'; }) ? 'good' : 'warning',
+        mark: '~',
+        text:
+          'In the flask beside ' + (LESSON.partnerName || 'the other strain') + ': ' +
+          words + '. Nothing crossed between the two cells but the small molecules.',
+      });
+    }
+
     /* A cell that has run out of ribosomes says so, because it explains every number. */
     if (result && result.squeeze < 0.995) {
       extra.push({
