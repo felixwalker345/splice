@@ -125,6 +125,7 @@
 
       const osc = audio.createOscillator();
       const gain = audio.createGain();
+      gain.gain.value = 0; /* silent until its start: see musicNote */
       osc.type = 'square';
       osc.frequency.setValueAtTime(freq, start);
 
@@ -164,7 +165,7 @@
   */
 
   const MUSIC_KEY = 'splice.music.v1';
-  const MUSIC_LEVEL = 0.9; /* master, well under the effects, and low-passed besides */
+  const MUSIC_LEVEL = 1.45; /* master: the voices are quiet, so this brings the bed back to where it sat, under the effects */
   const STEPS_PER_BAR = 16; /* sixteenth notes */
 
   /* ---------------------------------------------------------- composer */
@@ -1043,7 +1044,7 @@
     if (FANFARES[name]) {
       const f = FANFARES[name];
       for (const n of f.line) {
-        const top = lead(n[2], n[0], n[1], name === 'alarm' ? 0.8 : 1);
+        const top = lead(n[2], n[0], n[1], name === 'alarm' ? 1.4 : 1);
         notes.push(top);
         if (n[1] >= 2 && name !== 'alarm') {
           let h = degreeMidi(k, n[2] - 2, 1);
@@ -1108,14 +1109,26 @@
   const volume = { music: 0.8, effects: 1 };
 
   /* Level and envelope per voice: [level, attack, release] in gain and seconds. */
+  /* Balanced by ear and by meter (tools/render-music.mjs): the tune on top, the bass
+     a few decibels under it, the drums under that, the pad and arpeggio as a bed. */
   const VOICE = {
-    bass: [0.075, 0.01, 0.06],
-    pad: [0.022, 0.2, 0.3],
-    arp: [0.022, 0.004, 0.04],
-    lead: [0.034, 0.01, 0.08],
-    harm: [0.02, 0.006, 0.05],
+    bass: [0.025, 0.01, 0.06],
+    pad: [0.03, 0.2, 0.3],
+    arp: [0.04, 0.004, 0.04],
+    lead: [0.054, 0.01, 0.08],
+    harm: [0.03, 0.006, 0.05],
+  };
+  /* Per scene: the level of the whole song, and of its drums. Study music sits back
+     for reading; battle grooves are busy enough to need their drums pulled down. */
+  const SCENE_MIX = {
+    title: { level: 1, drums: 1 },
+    map: { level: 1, drums: 1 },
+    level: { level: 1, drums: 0.85 },
+    study: { level: 0.75, drums: 0 },
+    battle: { level: 1, drums: 0.5 },
   };
   const DUCK = 0.45; /* how far the bed dips under a cue */
+  const CUE_LEVEL = 1.6; /* a cue stands a few decibels proud of the bed it ducks */
 
   function musicRead() {
     try {
@@ -1269,12 +1282,17 @@
     const release = Math.min(spec[2], length * 0.5);
     const osc = audio.createOscillator();
     const gain = audio.createGain();
+    /* A gain starts at 1, and a source that starts between two samples gets its first
+       sample through before the scheduled level takes over: a full-scale click on
+       every note. Holding the gain at 0 until the envelope starts removes it. */
+    gain.gain.value = 0;
     setWave(audio, osc, wave);
     osc.frequency.setValueAtTime(midiHz(midi), start);
     /* A touch of vibrato on long lead notes, so they sing rather than drone. */
     if (voice === 'lead' && length > 0.4) {
       const lfo = audio.createOscillator();
       const depth = audio.createGain();
+      depth.gain.value = 0;
       lfo.frequency.setValueAtTime(5.5, start);
       depth.gain.setValueAtTime(0, start);
       depth.gain.linearRampToValueAtTime(midiHz(midi) * 0.006, start + length);
@@ -1306,6 +1324,7 @@
 
   function musicDrum(audio, kind, start, vel) {
     const gain = audio.createGain();
+    gain.gain.value = 0; /* silent until the hit: see musicNote */
     gain.connect(musicDuck);
     if (kind === 'kick') {
       const osc = audio.createOscillator();
@@ -1339,13 +1358,14 @@
   /* Hand every note that starts on this sixteenth to the audio clock. */
   function musicScheduleStep(audio, when, stepLen) {
     const bar = song.bars[songBar];
+    const mix = SCENE_MIX[song.scene] || SCENE_MIX.level;
     for (const n of bar.notes) {
       if (n.t !== songStep) continue;
       const wave = n.voice === 'bass' ? 'wave' : song.voices[n.voice] || 'pulse12';
-      musicNote(audio, n.voice, wave, n.midi, when, n.len * stepLen * 0.95, n.vel);
+      musicNote(audio, n.voice, wave, n.midi, when, n.len * stepLen * 0.95, n.vel * mix.level);
     }
     for (const d of bar.drums) {
-      if (d.t === songStep) musicDrum(audio, d.kind, when, d.vel);
+      if (d.t === songStep) musicDrum(audio, d.kind, when, d.vel * mix.level * mix.drums);
     }
   }
 
@@ -1497,7 +1517,7 @@
     musicDuck.gain.setTargetAtTime(1, end, 0.2);
     for (const n of spec.notes) {
       const wave = n.voice === 'bass' ? 'wave' : song.voices[n.voice] || 'pulse12';
-      musicNote(audio, n.voice, wave, n.midi, start + n.t * stepLen, n.len * stepLen * 0.95, n.vel, cueBus);
+      musicNote(audio, n.voice, wave, n.midi, start + n.t * stepLen, n.len * stepLen * 0.95, n.vel * CUE_LEVEL, cueBus);
     }
     return true;
   }
