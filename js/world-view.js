@@ -8,7 +8,6 @@
  * are a whole screen rather than a pop-up (the bench, the map, the shelf) lift the
  * room away and show a "Back to the room" button until you return.
  *
- * Settings > Walk-around lab turns all of this off (html.one-screen-lab).
  */
 (function () {
   'use strict';
@@ -71,7 +70,7 @@
   let cam = { x: 0, y: 0 };
   const motes = [];
 
-  function on() { return !doc.documentElement.classList.contains('one-screen-lab'); }
+  function on() { return true; }
   function calm() { return doc.documentElement.classList.contains('calm'); }
   function night() { const h = new Date().getHours(); return h < 7 || h >= 19; }
 

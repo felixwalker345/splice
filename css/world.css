@@ -39,3 +39,7 @@
 .world-decor-item { font-family: var(--font-label); font-size: 14px; color: var(--ink);
   background: var(--sand); border: 0; padding: 4px 8px; box-shadow: 0 2px 0 var(--umber); cursor: pointer; }
 .world-decor-item.is-picked { background: var(--lemon); box-shadow: 0 2px 0 var(--gold); }
+
+/* The room holds every prop now, so the old wall of prop buttons stays out of sight when
+   you step up to the bench; js/world-view.js still presses those buttons for you. */
+#wall .props { display: none; }

@@ -125,243 +125,22 @@
     return !!(document.documentElement.classList.contains('calm'));
   }
 
-  /* ------------------------------------------------------------- the lab art
-
-   One small canvas, drawn in art pixels and scaled up by the stylesheet: the corner of
-   the lab, with whatever is up in each slot. A lamp lights the bench, so the room gets
-   visibly warmer as it is furnished rather than simply busier.
-  */
-  const LAB = { w: 150, h: 84 };
-
-  function px(ctx, colour, list) {
-    ctx.fillStyle = colour;
-    for (const r of list) ctx.fillRect(r[0], r[1], r[2], r[3] === undefined ? 1 : r[3]);
-  }
-
-  /*
-   * Light falling from a lamp: a cone of dithered pixels that thins as it drops, so
-   * the glow reads as light in a room rather than as three stacked rectangles. The
-   * dither is the same ordered 4 by 4 pattern the rest of the game's pixel art uses.
-   */
-  function pour(ctx, colour, cx, top, halfTop, depth, strength) {
-    ctx.fillStyle = colour;
-    for (let y = 0; y < depth; y++) {
-      const t = y / depth;
-      const half = Math.round(halfTop + t * halfTop * 1.6);
-      /* A bright core with a wider, fainter edge: two bands, both fading downwards. */
-      ctx.globalAlpha = strength * (1 - t) * 0.5;
-      ctx.fillRect(cx - half, top + y, half * 2 + 1, 1);
-      ctx.globalAlpha = strength * (1 - t);
-      const core = Math.max(1, Math.round(half * 0.45));
-      ctx.fillRect(cx - core, top + y, core * 2 + 1, 1);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  /* Every decoration draws itself here, in the same art pixel grid. */
-  const ART = {
-    'poster-palette': function (ctx, pal) {
-      px(ctx, pal.paper, [[18, 10, 30, 22]]);
-      px(ctx, pal.slate, [[18, 10, 30, 1], [18, 31, 30, 1], [18, 10, 1, 22], [47, 10, 1, 22]]);
-      for (let i = 0; i < 5; i++) {
-        const h = 3 + i * 3;
-        px(ctx, i % 2 ? pal.moss : pal.green, [[21 + i * 5, 29 - h, 3, h]]);
-      }
-    },
-    'poster-cell': function (ctx, pal) {
-      px(ctx, pal.panel, [[16, 8, 34, 26]]);
-      px(ctx, pal.steel, [[16, 8, 34, 1], [16, 33, 34, 1], [16, 8, 1, 26], [49, 8, 1, 26]]);
-      /* A cell, two rings and a squiggle of DNA. */
-      px(ctx, mix(pal.pine, pal.cyan, 0.4), [[24, 14, 18, 14]]);
-      px(ctx, pal.cyan, [[26, 16, 14, 1], [26, 25, 14, 1], [26, 16, 1, 10], [39, 16, 1, 10]]);
-      px(ctx, pal.lemon, [[29, 19, 2, 2], [34, 21, 2, 2]]);
-    },
-    'poster-creature': function (ctx, pal) {
-      px(ctx, pal.tan, [[17, 8, 32, 27]]);
-      px(ctx, pal.umber, [[17, 8, 32, 1], [17, 34, 32, 1], [17, 8, 1, 27], [48, 8, 1, 27]]);
-      px(ctx, mix(pal.green, pal.lemon, 0.3), [[26, 17, 14, 8]]);
-      px(ctx, pal.ink, [[30, 19, 2, 2], [35, 19, 2, 2]]);
-      px(ctx, pal.moss, [[22, 20, 4, 1], [21, 19, 1, 3]]);
-      px(ctx, pal.umber, [[24, 29, 18, 1]]);
-    },
-    'plant-spider': function (ctx, pal) {
-      px(ctx, pal.clay, [[100, 58, 12, 10]]);
-      px(ctx, pal.rust, [[100, 58, 12, 1], [100, 67, 12, 1]]);
-      for (const [x, y, w] of [[98, 52, 4], [103, 48, 4], [109, 52, 4], [96, 56, 3], [112, 56, 3]]) {
-        px(ctx, pal.moss, [[x, y, w, 1]]);
-        px(ctx, pal.green, [[x + 1, y + 1, Math.max(1, w - 1), 1], [x + w - 1, y + 2, 1, 4]]);
-      }
-      px(ctx, pal.green, [[105, 50, 2, 9]]);
-    },
-    'plant-cactus': function (ctx, pal) {
-      px(ctx, pal.clay, [[101, 60, 10, 8]]);
-      px(ctx, pal.rust, [[101, 60, 10, 1], [101, 67, 10, 1]]);
-      px(ctx, pal.pine, [[104, 44, 4, 16]]);
-      px(ctx, pal.moss, [[105, 44, 2, 16], [100, 50, 4, 2], [108, 47, 4, 2]]);
-      px(ctx, pal.moss, [[100, 46, 2, 5], [110, 43, 2, 5]]);
-      px(ctx, pal.lemon, [[104, 42, 1], [107, 42, 1]]);
-      px(ctx, pal.coral, [[105, 41, 2, 2]]);
-    },
-    mug: function (ctx, pal) {
-      px(ctx, pal.paper, [[103, 60, 9, 8]]);
-      px(ctx, pal.mist, [[103, 60, 9, 1], [103, 67, 9, 1], [112, 62, 2, 1], [114, 62, 1, 4], [112, 65, 2, 1]]);
-      px(ctx, pal.coral, [[104, 63, 7, 2]]);
-      px(ctx, pal.ink, [[105, 66, 5, 1]]);
-    },
-    'trophy-wall': function (ctx, pal) {
-      px(ctx, mix(pal.umber, pal.ink, 0.3), [[8, 40, 26, 34]]);
-      px(ctx, mix(pal.cyan, pal.panel, 0.65), [[10, 42, 22, 30]]);
-      px(ctx, pal.umber, [[10, 52, 22, 1], [10, 62, 22, 1]]);
-      px(ctx, pal.gold, [[14, 46, 3, 3], [20, 46, 3, 3], [26, 46, 3, 3]]);
-      px(ctx, pal.lemon, [[15, 47, 1], [21, 47, 1], [27, 47, 1]]);
-      px(ctx, pal.green, [[14, 56, 4, 4], [22, 56, 4, 4]]);
-      px(ctx, pal.orchid, [[16, 66, 5, 4], [24, 66, 4, 4]]);
-      px(ctx, pal.white, [[10, 42, 1, 30]]);
-    },
-    rug: function (ctx, pal) {
-      px(ctx, mix(pal.plum, pal.orchid, 0.4), [[40, 66, 62, 12]]);
-      px(ctx, pal.orchid, [[40, 66, 62, 1], [40, 77, 62, 1]]);
-      for (let i = 0; i < 6; i++) px(ctx, pal.tan, [[46 + i * 10, 70, 4, 4]]);
-    },
-    'lamp-desk': function (ctx, pal, glow) {
-      px(ctx, pal.steel, [[70, 0, 2, 10]]);
-      px(ctx, pal.slate, [[62, 10, 18, 3]]);
-      px(ctx, pal.mist, [[64, 13, 14, 1]]);
-      px(ctx, pal.lemon, [[66, 14, 10, 1]]);
-      if (glow) pour(ctx, pal.gold, 71, 15, 15, 46, 0.1);
-    },
-    'lamp-neon': function (ctx, pal, glow) {
-      px(ctx, pal.steel, [[56, 0, 2, 7], [86, 0, 2, 7]]);
-      px(ctx, pal.slate, [[54, 7, 36, 4]]);
-      px(ctx, pal.cyan, [[56, 11, 32, 2]]);
-      px(ctx, pal.white, [[58, 11, 28, 1]]);
-      if (glow) pour(ctx, pal.cyan, 72, 13, 22, 44, 0.09);
-    },
-
-    /* The limited pieces, and the stool that finishes the comforts set. */
-    'photo-ode': function (ctx, pal) {
-      px(ctx, pal.gold, [[20, 11, 26, 20]]);
-      px(ctx, mix(pal.umber, pal.ink, 0.4), [[22, 13, 22, 16]]);
-      px(ctx, mix(pal.paper, pal.umber, 0.35), [[23, 14, 20, 14]]);
-      /* The professor, mid-sentence, holding a plate. */
-      px(ctx, pal.mist, [[30, 16, 5, 4]]);
-      px(ctx, pal.tan, [[31, 17, 3, 3]]);
-      px(ctx, pal.paper, [[28, 20, 9, 8]]);
-      px(ctx, pal.slate, [[28, 20, 9, 1]]);
-      px(ctx, pal.green, [[38, 22, 4, 4]]);
-      px(ctx, pal.moss, [[39, 23, 2, 2]]);
-      px(ctx, pal.lemon, [[24, 27, 14, 1]]);
-      px(ctx, pal.white, [[20, 11, 26, 1], [20, 11, 1, 20]]);
-    },
-    meteorite: function (ctx, pal) {
-      px(ctx, pal.ink, [[99, 64, 14, 4]]);
-      px(ctx, pal.steel, [[100, 63, 12, 1]]);
-      px(ctx, mix(pal.plum, pal.ink, 0.4), [[101, 54, 10, 10]]);
-      px(ctx, pal.plum, [[102, 55, 8, 8]]);
-      px(ctx, mix(pal.orchid, pal.plum, 0.5), [[103, 56, 3, 3], [107, 59, 2, 2]]);
-      px(ctx, pal.cyan, [[104, 57, 1], [108, 60, 1], [106, 61, 1]]);
-      px(ctx, pal.white, [[102, 55, 1]]);
-    },
-    'lamp-lava': function (ctx, pal, glow) {
-      px(ctx, pal.steel, [[70, 0, 2, 5]]);
-      px(ctx, pal.slate, [[65, 5, 12, 2]]);
-      px(ctx, mix(pal.rust, pal.ink, 0.3), [[66, 7, 10, 10]]);
-      px(ctx, pal.rust, [[67, 8, 8, 8]]);
-      px(ctx, pal.clay, [[68, 9, 3, 3], [72, 12, 2, 3]]);
-      px(ctx, pal.lemon, [[69, 10, 1], [73, 13, 1]]);
-      px(ctx, pal.mist, [[66, 7, 1, 10]]);
-      if (glow) pour(ctx, pal.clay, 71, 17, 13, 44, 0.11);
-    },
-    stool: function (ctx, pal) {
-      px(ctx, mix(pal.umber, pal.ink, 0.2), [[24, 70, 14, 2]]);
-      px(ctx, pal.umber, [[24, 68, 14, 2]]);
-      px(ctx, pal.tan, [[25, 68, 12, 1]]);
-      px(ctx, pal.clay, [[26, 70, 2, 7], [34, 70, 2, 7], [30, 70, 2, 7]]);
-      px(ctx, pal.tan, [[26, 74, 10, 1]]);
-    },
-  };
-
-  function drawLab(canvas) {
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const pal = readPalette();
-    const lamp = coins.placedIn(purse, 'ceiling');
-    const lit = !!lamp;
-    ctx.clearRect(0, 0, LAB.w, LAB.h);
-
-    /* The room: wall, skirting, floor. Warmer when a lamp is on. */
-    const wall = lit ? mix(pal.slate, pal.gold, 0.12) : pal.slate;
-    const floor = lit ? mix(pal.panel, pal.gold, 0.1) : pal.panel;
-    px(ctx, wall, [[0, 0, LAB.w, 62]]);
-    px(ctx, mix(pal.slate, pal.ink, 0.5), [[0, 62, LAB.w, 2]]);
-    px(ctx, floor, [[0, 64, LAB.w, LAB.h - 64]]);
-    /* Floor boards, so the corner reads as a room rather than a block of colour. */
-    for (let x = 6; x < LAB.w; x += 18) px(ctx, mix(floor, pal.ink, 0.35), [[x, 64, 1, LAB.h - 64]]);
-    /* The bench itself, always there: it is the one thing you did not have to buy. */
-    px(ctx, mix(pal.umber, pal.ink, 0.25), [[92, 68, 50, 3]]);
-    px(ctx, pal.umber, [[94, 56, 48, 12]]);
-    px(ctx, mix(pal.tan, pal.umber, 0.5), [[94, 56, 48, 2]]);
-
-    for (const slot of ['floor', 'wall', 'bench', 'ceiling']) {
-      const item = coins.placedIn(purse, slot);
-      if (item && ART[item.id]) ART[item.id](ctx, pal, true);
-    }
-    if (!Object.keys(purse.placed).length) {
-      /* A bare lab says so in the panel's text rather than here, so this stays quiet. */
-      px(ctx, mix(pal.slate, pal.ink, 0.3), [[20, 20, 24, 2], [20, 26, 16, 2]]);
-    }
-  }
-
   /* -------------------------------------------------------- the lab panel */
 
   const el = {};
 
-  function makeCanvas(w, h, className, label) {
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    canvas.className = className;
-    canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', label);
-    return canvas;
-  }
-
+  /* The board's own panel: the trophy cabinet. Decorations are put up in the room (js/decor.js). */
   function mountLab(panel) {
     panel.textContent = '';
-    const head = document.createElement('div');
-    head.className = 'lab-head';
-    const h2 = document.createElement('h2');
-    h2.textContent = 'Your corner of the lab';
-    const openShop = document.createElement('button');
-    openShop.type = 'button';
-    openShop.className = 'btn btn-quiet';
-    openShop.textContent = 'Shop';
-    openShop.addEventListener('click', function () { openShopDialog('lab'); });
-    head.append(h2, openShop);
-
-    const art = makeCanvas(LAB.w, LAB.h, 'lab-art', 'Your corner of the lab.');
-    const note = document.createElement('p');
-    note.className = 'hint-line lab-note';
-
     const trophies = document.createElement('div');
     trophies.className = 'trophy-case';
     trophies.hidden = true;
-
-    panel.append(head, art, note, trophies);
-    el.labArt = art;
-    el.labNote = note;
+    panel.append(trophies);
     el.trophies = trophies;
     renderLab();
   }
 
   function renderLab() {
-    if (!el.labArt) return;
-    drawLab(el.labArt);
-    const up = Object.keys(purse.placed).length;
-    const stock = coins.itemsOfKind('decoration').length;
-    el.labNote.textContent = up
-      ? up + ' of ' + stock + ' things you own are up. Change them in the shop.'
-      : 'Bare walls, bare bench. The shop sells posters, plants and a lamp.';
     renderTrophies();
   }
 
@@ -699,19 +478,10 @@
         side.appendChild(short);
       }
     } else if (item.kind === 'decoration') {
-      const up = purse.placed[item.slot] === item.id;
-      const toggle = document.createElement('button');
-      toggle.type = 'button';
-      toggle.className = 'btn';
-      toggle.textContent = up ? 'Take it down' : 'Put it up';
-      toggle.addEventListener('click', function () {
-        purse = up ? coins.clear(purse, item.slot) : coins.place(purse, item.id);
-        save();
-        renderShop();
-        renderLab();
-        announce(0, 'placed');
-      });
-      side.appendChild(toggle);
+      const where = document.createElement('p');
+      where.className = 'shop-short';
+      where.textContent = 'Yours: press F in the lab to put it somewhere';
+      side.appendChild(where);
     }
     li.append(main, side);
     return li;
