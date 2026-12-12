@@ -227,6 +227,22 @@
         </div>
         </div>
         <p class="cutaway-note" id="cutaway-note"></p>
+        <!-- Filled in by app.js after a run: step back through it and watch it build. -->
+        <div class="replay" id="replay" hidden>
+          <div class="replay-bar">
+            <button type="button" class="btn btn-quiet replay-btn" id="replay-back"
+                    aria-label="Back ten minutes">&#9664;10</button>
+            <button type="button" class="btn replay-btn" id="replay-play" aria-pressed="false">Play</button>
+            <button type="button" class="btn btn-quiet replay-btn" id="replay-step"
+                    aria-label="On ten minutes">10&#9654;</button>
+            <input type="range" class="replay-scrub" id="replay-scrub" min="0" max="1000" value="1000"
+                   aria-label="Moment in the run">
+            <output class="replay-time" id="replay-time" for="replay-scrub"></output>
+          </div>
+          <canvas class="replay-chart" id="replay-chart" width="600" height="72"
+                  aria-hidden="true"></canvas>
+          <p class="replay-now" id="replay-now" aria-live="polite"></p>
+        </div>
       </div>
 
       <!-- Filled in by js/creature-view.js: the creature a run grows, and its petri dish. -->

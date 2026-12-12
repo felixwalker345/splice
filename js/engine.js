@@ -872,7 +872,7 @@
    * cond carries the event scaling live at this moment; NO_CHANGE leaves the
    * equations as written.
    */
-  function derivatives(state, plan, chemicals, cond, crowd, copies, shared) {
+  function derivatives(state, plan, chemicals, cond, crowd, copies, shared, probe) {
     const copyNumber = typeof copies === 'number' && copies > 0 ? copies : 1;
     const c = cond || NO_CHANGE;
     const kdm = CONSTANTS.kdm * c.kdm;
@@ -948,6 +948,12 @@
       return copyNumber * unit.tune * c.pmax * plan.unitScale[u] * shareOf(plan.unitRegions[u]) *
         activity(unit.promoter, withSignals, levels);
     });
+    /* A caller tracing the run (see simulate, options.trace) reads what the starters saw. */
+    if (probe) {
+      probe.unitActivity = unitActivity;
+      probe.levels = levels;
+      probe.chemicals = withSignals;
+    }
 
     /*
      * What actually reaches each stretch: its own starter, plus whatever carried past
@@ -1296,10 +1302,24 @@
     const mrna = plan.genes.map(function () { return [0]; });
     for (const name of plan.species) series[name] = [0];
     for (const signal of plan.signals) signalSeries[signal.name] = [0];
+    /*
+     * options.trace asks for how hard each starter was reading at every step, which
+     * the bench's step-through replay draws. It costs one more look per step, so only
+     * a caller that will show it asks. It reads the state, never changes it.
+     */
+    const unitSeries = opts.trace ? plan.units.map(function () { return []; }) : null;
+    const traceAt = function (st, t) {
+      const probe = {};
+      derivatives(st, plan, conditions, conditionsAt(events, t), crowd, copies, null, probe);
+      for (let u = 0; u < unitSeries.length; u++) unitSeries[u].push(probe.unitActivity[u]);
+    };
+    if (unitSeries) traceAt(state, 0);
 
     for (let k = 0; k < steps; k++) {
       state = step(state, plan, conditions, dt, k * dt, events, crowd, copies);
       time.push((k + 1) * dt);
+      /* The conditions of the step just taken, as the end-of-run reading uses. */
+      if (unitSeries) traceAt(state, (k + 0.5) * dt);
       for (let i = 0; i < n; i++) mrna[i].push(state[i]);
       /* Pools of the same protein are added back together for the time course. */
       for (const name of plan.species) series[name].push(0);
@@ -1401,6 +1421,7 @@
       genes: plan.genes,
       units: tree.units,
       unitActivity: unitActivity,
+      unitSeries: unitSeries,
       chemicals: chemicals,
       environment: environment,
       crowd: crowd,

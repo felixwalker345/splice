@@ -2452,3 +2452,15 @@ html.calm .wordmark.is-crooked { animation: none; }
 .cultures-variants li { color: var(--muted); }
 .cultures-variants li.is-found strong { color: var(--lemon); }
 .cultures-rarity { color: var(--mist); }
+
+/* ------------------------------------------------ step-through replay of a run */
+.replay { margin: 6px 0 0; }
+.replay-bar { display: flex; align-items: center; gap: 6px; }
+.replay-btn { padding: 2px 8px; font-size: 15px; min-width: 0; }
+.replay-scrub { flex: 1; accent-color: var(--reporter, var(--reporter-green)); }
+.replay-time { color: var(--muted); font-size: 15px; white-space: nowrap; min-width: 9.5em; text-align: right; }
+.replay-chart {
+  display: block; width: 100%; height: 72px; margin-top: 4px;
+  image-rendering: pixelated; background: var(--ink); border: 2px solid var(--muted);
+}
+.replay-now { color: var(--muted); font-size: 15px; line-height: 1.1; margin: 4px 0 0; min-height: 34px; }
