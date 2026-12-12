@@ -31,7 +31,7 @@ test('normalise fills gaps and throws out nonsense', () => {
 
 test('the layers are the three fixed ones then one per hair style', () => {
   assert.deepEqual(look.LAYERS.slice(0, 3), ['under', 'coat', 'skin']);
-  assert.equal(look.LAYERS.length, 3 + look.HAIRS.length);
+  assert.equal(look.LAYERS.length, 3 + look.HAIRS.length + look.EXTRAS.length);
   for (const h of look.HAIRS) assert.deepEqual(look.stack({ hair: h.id }), [0, 1, 2, look.LAYERS.indexOf(h.id)]);
 });
 

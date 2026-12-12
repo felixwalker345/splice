@@ -38,7 +38,10 @@
     { id: 'buzz', name: 'Cropped' },
     { id: 'tails', name: 'Bunches' },
   ]);
-  const LAYERS = Object.freeze(['under', 'coat', 'skin'].concat(HAIRS.map(function (h) { return h.id; })));
+  // Optional extras for the cast, stacked after the hair (glasses keep their own colours,
+  // a beard takes the hair's, freckles the skin's).
+  const EXTRAS = Object.freeze(['glasses', 'beard', 'freckles']);
+  const LAYERS = Object.freeze(['under', 'coat', 'skin'].concat(HAIRS.map(function (h) { return h.id; }), EXTRAS));
 
   // [base, shade, cheeks, mouth]
   const SKINS = Object.freeze([
@@ -92,10 +95,13 @@
   function normalise(raw) {
     const r = raw && typeof raw === 'object' ? raw : {};
     const pick = function (list, key) { return byId(list, r[key]) ? r[key] : DEFAULT[key]; };
-    return {
+    const out = {
       skin: pick(SKINS, 'skin'), hair: pick(HAIRS, 'hair'), hairColour: pick(HAIR_COLOURS, 'hairColour'),
       coat: pick(COATS, 'coat'), pet: pick(PETS, 'pet'),
     };
+    const extras = Array.isArray(r.extras) ? EXTRAS.filter(function (e) { return r.extras.indexOf(e) >= 0; }) : [];
+    if (extras.length) out.extras = extras;   // only the cast wears these for now
+    return out;
   }
 
   /* A look from a 0..1 random source, for the Surprise me button. */
@@ -117,13 +123,16 @@
       coat: lower({ [C.white]: coat[0], [C.paper]: coat[1], [C.mist]: coat[2] }),
       skin: lower({ [C.blush]: skin[0], [C.fawn]: skin[1], [C.coral]: skin[2], [C.umber]: skin[3] }),
       hair: lower({ [C.sand]: hair[0], [C.tan]: hair[1], [C.leather]: hair[2], [C.umber]: hair[3] }),
+      beard: lower({ [C.sand]: hair[0], [C.tan]: hair[1], [C.leather]: hair[2], [C.umber]: hair[3] }),
+      freckles: lower({ [C.blush]: skin[0], [C.fawn]: skin[1], [C.coral]: skin[2], [C.umber]: skin[3] }),
+      glasses: {},
     };
   }
 
   /* The blocks to stack for a look, bottom first: indexes into LAYERS. */
   function stack(look) {
     const l = normalise(look);
-    return [0, 1, 2, LAYERS.indexOf(l.hair)];
+    return [0, 1, 2, LAYERS.indexOf(l.hair)].concat((l.extras || []).map(function (e) { return LAYERS.indexOf(e); }));
   }
 
   /* Where a pet's block starts in the pet sheet, in 16px rows of frames, or -1. */
@@ -152,7 +161,7 @@
   }
 
   return {
-    KEY, C, HAIRS, LAYERS, SKINS, HAIR_COLOURS, COATS, PETS, DEFAULT,
+    KEY, C, HAIRS, EXTRAS, LAYERS, SKINS, HAIR_COLOURS, COATS, PETS, DEFAULT,
     normalise, random, colourMaps, stack, petRow, load, save,
   };
 });

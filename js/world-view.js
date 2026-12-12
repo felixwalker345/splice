@@ -163,14 +163,32 @@
     if (!s) return;
     const a = ART.atlas[artOf(prop)];
     if (a !== s.a) s.a = a;
-    if (artOf(prop) === 'tree' && !calm()) { drawSway(prop, s); return; }
-    blit(sheets.props, s.a[0], s.a[1], s.a[2], s.a[3], s.x, s.y);
+    const flip = FLIPS.has(artOf(prop)) && hash(prop.x + 3, prop.y + 5) % 2 === 1;
+    if (flip) { ctx.save(); ctx.translate(snap(s.x) * 2 + s.a[2], 0); ctx.scale(-1, 1); }
+    if (artOf(prop) === 'tree' && !calm()) drawSway(prop, s);
+    else blit(sheets.props, s.a[0], s.a[1], s.a[2], s.a[3], s.x, s.y);
+    if (artOf(prop) === 'tree') drawTreeVariety(prop, s);
+    if (flip) ctx.restore();
     if (prop.id === 'fountain' && !calm()) drawSpray(s);
   }
 
   /* ---- small animations: the wind in the trees and grass, light on the water, the fountain ---- */
 
   let now = 0;
+  // Repeated outdoor pieces differ a little: some are mirrored, and each tree carries its own
+  // fruit or blossom (or none), so no two look stamped from one mould.
+  const FLIPS = new Set(['tree', 'parkbench', 'lamppost']);
+  const TREE_TRIM = [null, ['#ea323c', '#c42430'], ['#ffffff', '#fdd2ed'], ['#ffc825', '#ed7614'], null];
+  function drawTreeVariety(prop, s) {
+    const h = hash(prop.x * 7 + 1, prop.y * 13 + 2), trim = TREE_TRIM[h % TREE_TRIM.length];
+    if (!trim) return;
+    for (let i = 0; i < 7; i++) {
+      const k = hash(h + i, i * 5);
+      const x = s.x + 6 + (k % 22), y = s.y + 4 + ((k >>> 8) % 20);
+      ctx.fillStyle = trim[0]; ctx.fillRect(snap(x), snap(y), 1 / AS, 1 / AS);
+      ctx.fillStyle = trim[1]; ctx.fillRect(snap(x), snap(y + 1 / AS), 1 / AS, 1 / AS);
+    }
+  }
   const GREENS = ['#1e6f50', '#33984b', '#5ac54f', '#99e65f'];
   // The crown sways in art-pixel steps, most at the top, none at the trunk; each tree on its own beat.
   function drawSway(prop, s) {
@@ -746,18 +764,18 @@
   // How each person is drawn: the player's own layers (js/look.js), or a pet for the cat.
   const PEOPLE = {
     priya: { skin: 'brown', hair: 'long', hairColour: 'black', coat: 'white' },
-    ode: { skin: 'pale', hair: 'short', hairColour: 'grey', coat: 'slate' },
+    ode: { skin: 'pale', hair: 'short', hairColour: 'grey', coat: 'slate', extras: ['glasses', 'beard'] },
     pellet: { pet: 'cat' },
-    vance: { skin: 'light', hair: 'short', hairColour: 'dark', coat: 'white' },
-    morag: { skin: 'light', hair: 'buzz', hairColour: 'ginger', coat: 'coral' },
-    agnes: { skin: 'pale', hair: 'tails', hairColour: 'grey', coat: 'sky' },
-    iain: { skin: 'warm', hair: 'buzz', hairColour: 'chestnut', coat: 'lemon' },
-    lorna: { skin: 'pale', hair: 'long', hairColour: 'grey', coat: 'green' },
-    coll: { skin: 'light', hair: 'short', hairColour: 'chestnut', coat: 'tan' },
+    vance: { skin: 'light', hair: 'short', hairColour: 'dark', coat: 'white', extras: ['glasses'] },
+    morag: { skin: 'light', hair: 'buzz', hairColour: 'ginger', coat: 'coral', extras: ['freckles'] },
+    agnes: { skin: 'pale', hair: 'tails', hairColour: 'grey', coat: 'sky', extras: ['glasses'] },
+    iain: { skin: 'warm', hair: 'buzz', hairColour: 'chestnut', coat: 'lemon', extras: ['freckles'] },
+    lorna: { skin: 'pale', hair: 'long', hairColour: 'grey', coat: 'green', extras: ['glasses'] },
+    coll: { skin: 'light', hair: 'short', hairColour: 'chestnut', coat: 'tan', extras: ['beard'] },
     bex: { skin: 'warm', hair: 'short', hairColour: 'blonde', coat: 'slate' },
-    sandy: { skin: 'light', hair: 'short', hairColour: 'grey', coat: 'tan' },
-    eilidh: { skin: 'light', hair: 'long', hairColour: 'blonde', coat: 'sky' },
-    rab: { skin: 'deep', hair: 'curly', hairColour: 'black', coat: 'white' },
+    sandy: { skin: 'light', hair: 'short', hairColour: 'grey', coat: 'tan', extras: ['beard'] },
+    eilidh: { skin: 'light', hair: 'long', hairColour: 'blonde', coat: 'sky', extras: ['freckles'] },
+    rab: { skin: 'deep', hair: 'curly', hairColour: 'black', coat: 'white', extras: ['glasses'] },
   };
   const npcSheets = {};
   const npcFacing = {};

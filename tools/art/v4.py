@@ -1336,10 +1336,10 @@ def finish_player(img):
     colours the game swaps, so every look still recolours: coloured outlines (skin and hair take their own
     darkest shade), iris and nose, hair sheen, and fixed-colour detail on the coat: a lanyard and ID card,
     pens in the pocket, cuffs; laces on the shoes."""
-    from v3p import HAIRS
+    from v3p import HAIRS, EXTRAS
     px = img.load()
     K = {k: rgb(v) for k, v in E32.items()}
-    blocks = ['under', 'coat', 'skin'] + list(HAIRS)
+    blocks = ['under', 'coat', 'skin'] + list(HAIRS) + list(EXTRAS)
     for b, layer in enumerate(blocks):
         for r, d in enumerate(('down', 'left', 'right', 'up')):
             for f in range(5):
@@ -1366,7 +1366,13 @@ def finish_player(img):
                 if layer == 'skin' and d == 'down':
                     for ex in (8, 15):  # iris below the catchlight
                         if get(ex, 13 + bob) == K['ink']: put_(ex, 13 + bob, E32['navy'])
-                    put_(12, 14 + bob, E32['fawn'])
+                if layer in HAIRS and d == 'down' and f != 4:  # brows, in the hair's dark shade
+                    for x in (7, 8, 9, 14, 15, 16): put_(x, 9 + bob, E32['umber'])
+                if layer in HAIRS and d == 'right':
+                    for x in (16, 17, 18): put_(x, 9 + bob, E32['umber'])
+                if layer == 'coat' and d == 'down':  # a tie down the shirt, cuffs, a deeper fold on the right
+                    for y in range(23, 38):
+                        if get(16, y + bob) == K['white']: put_(16, y + bob, E32['mist']) if y % 4 == 0 else None
                 if layer == 'skin' and d in ('left', 'right'):
                     xe = 17 if d == 'right' else 6
                     if get(xe, 13 + bob) == K['ink']: put_(xe, 13 + bob, E32['navy'])
@@ -1376,7 +1382,6 @@ def finish_player(img):
                                       (10, 31, 'ffffff'), (11, 31, 'ea323c'), (12, 31, '424c6e'), (13, 31, 'c7cfdd'),
                                       (10, 32, 'c7cfdd'), (11, 32, 'c7cfdd'), (12, 32, 'c7cfdd'), (13, 32, '92a1b9')):
                         put_(x, y + bob, k)
-                    put_(14, 30 + bob, 'ea323c'); put_(15, 30 + bob, '0069aa')  # pens over the pocket
                 if layer == 'coat' and d in ('left', 'right'):
                     xb = 14 if d == 'right' else 9
                     put_(xb, 21 + bob, '0098dc'); put_(xb, 22 + bob, '0098dc'); put_(xb, 23 + bob, 'ffffff')

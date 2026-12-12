@@ -17,6 +17,7 @@ from PIL import Image
 from v3 import HPen, ellipse
 
 HAIRS = ('short', 'long', 'curly', 'buzz', 'tails')
+EXTRAS = ('glasses', 'beard', 'freckles')  # optional blocks after the hair, for the cast
 DIRS = ('down', 'left', 'right', 'up')
 OUT = lambda pts, x, y: (x, y) not in pts
 
@@ -85,6 +86,7 @@ def paint_head(p, x0, y0, d, blink):
     inside = head_shape()
     if d == 'right':
         for y in range(11, 14): inside.add((21, y))
+        inside |= {(10, 12), (10, 13), (11, 14)} - inside
     for (x, y) in inside:
         k = 'h'
         if (x + 1, y) not in inside or (x, y + 1) not in inside or y <= 9: k = 'f' if y > 9 or d == 'up' else 'h'
@@ -98,11 +100,12 @@ def paint_head(p, x0, y0, d, blink):
             if blink: p.hline(x0 + ex, y0 + 13, 3, 'u')
             else: p.rect(x0 + ex + 1, y0 + 11, 2, 3, 'k'); p.px(x0 + ex + 1, y0 + 11, 'W')
         p.hline(x0 + 5, y0 + 15, 2, 'C'); p.hline(x0 + 17, y0 + 15, 2, 'C')
-        p.hline(x0 + 11, y0 + 16, 2, 'u')
+        p.hline(x0 + 11, y0 + 17, 2, 'u'); p.px(x0 + 10, y0 + 16, 'u'); p.px(x0 + 13, y0 + 16, 'u')  # a smile
+        p.px(x0 + 12, y0 + 14, 'f');
     elif d == 'right':
         if blink: p.hline(x0 + 16, y0 + 13, 2, 'u')
         else: p.rect(x0 + 17, y0 + 11, 2, 3, 'k'); p.px(x0 + 17, y0 + 11, 'W')
-        p.hline(x0 + 18, y0 + 15, 2, 'C'); p.hline(x0 + 19, y0 + 16, 2, 'u')
+        p.hline(x0 + 18, y0 + 15, 2, 'C'); p.px(x0 + 19, y0 + 17, 'u'); p.px(x0 + 20, y0 + 16, 'u')
         p.rect(x0 + 12, y0 + 10, 2, 4, 'f')
 
 def paint_hands(p, x0, y0, d, f):
@@ -115,9 +118,36 @@ def paint_hands(p, x0, y0, d, f):
         ax = 9 + {1: 3, 3: -3}.get(f, 0)
         p.rect(x0 + ax, y0 + 34, 5, 3, 'k'); p.rect(x0 + ax + 1, y0 + 34, 3, 2, 'h')
 
+def paint_extra(p, x0, y0, kind, d):
+    """Glasses (fixed colours), a beard (hair colours, so it matches the hair), freckles (skin shade)."""
+    if kind == 'glasses':
+        if d == 'down':
+            for lx in (6, 13):
+                for x in range(lx, lx + 6): p.px(x0 + x, y0 + 10, 's'); p.px(x0 + x, y0 + 14, 's')
+                for y in range(10, 15): p.px(x0 + lx, y0 + y, 's'); p.px(x0 + lx + 5, y0 + y, 's')
+                p.px(x0 + lx + 1, y0 + 11, 'W')
+            p.px(x0 + 12, y0 + 11, 's'); p.hline(x0 + 3, y0 + 11, 3, 's'); p.hline(x0 + 19, y0 + 11, 3, 's')
+        elif d == 'right':
+            for x in range(15, 21): p.px(x0 + x, y0 + 10, 's'); p.px(x0 + x, y0 + 14, 's')
+            for y in range(10, 15): p.px(x0 + 15, y0 + y, 's'); p.px(x0 + 20, y0 + y, 's')
+            p.px(x0 + 16, y0 + 11, 'W'); p.hline(x0 + 9, y0 + 11, 6, 's')
+        else:
+            p.hline(x0 + 2, y0 + 11, 2, 's'); p.hline(x0 + 20, y0 + 11, 2, 's')
+    elif kind == 'beard':
+        inside = head_shape()
+        for (x, y) in inside:
+            if d == 'down' and y >= 15 and not (9 <= x <= 14 and 15 <= y <= 17):
+                p.px(x0 + x, y0 + y, 'u' if y == 20 or x in (3, 20) else 'T' if (x + y) % 5 == 0 else 'L')
+            if d == 'right' and y >= 15 and x >= 11 and not (x >= 18 and y <= 17):
+                p.px(x0 + x, y0 + y, 'u' if y == 20 else 'T' if (x + y) % 5 == 0 else 'L')
+        if d == 'down': p.hline(x0 + 9, y0 + 15, 6, 'L')  # moustache
+    elif kind == 'freckles':
+        pts = {'down': ((5, 14), (7, 15), (6, 16), (16, 14), (17, 16), (18, 15)), 'right': ((17, 15), (19, 14), (18, 16))}.get(d, ())
+        for (x, y) in pts: p.px(x0 + x, y0 + y, 'f')
+
 def player():
     import v3
-    blocks = ['under', 'coat', 'skin'] + list(HAIRS)
+    blocks = ['under', 'coat', 'skin'] + list(HAIRS) + list(EXTRAS)
     img = Image.new('RGBA', (120, 192 * len(blocks)), (0, 0, 0, 0))
     for b, layer in enumerate(blocks):
         for r, d in enumerate(DIRS):
@@ -133,6 +163,8 @@ def player():
                     p.rect(10 if base != 'right' else 11, 19 + bob, 4, 2, 'f')
                     paint_head(p, 0, bob, base, blink=(c == 4))
                     paint_hands(p, 0, bob, base, f)
+                elif layer in EXTRAS:
+                    paint_extra(p, 0, bob, layer, base)
                 else:
                     paint_hair(p, 0, bob, hair_of(layer, base), base)
                 if d == 'left': frame = frame.transpose(Image.FLIP_LEFT_RIGHT)
