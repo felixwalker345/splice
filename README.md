@@ -53,6 +53,14 @@ js/profiles.js      player profiles and save files. Pure; takes the store as an 
 js/profile-ui.js    the profile panel, as a dialog or mounted in a container
 js/ranks.js         the rank ladder and what each one unlocks. Plain data
 js/achievements.js  the achievements, their counters and their notes. Pure
+js/microscope.js    the microscope slide: specks, stains and scoring. Pure
+js/microscope-ui.js draws the slide and plays the rounds, on app.js's hooks
+js/contracts.js     the contracts board: jobs from clients, and judging them. Pure
+js/mutations.js     drift in a construct left in the incubator. Pure
+js/upgrades.js      lab gear bought with experience. Pure
+js/visitors.js      Pellet the cat, and Dr Vance's wagers. Pure
+js/photo.js         the caption plate on a photograph. Pure
+js/lab-ui.js        the lab panel, the gear shop and photo mode, on app.js's hooks
 test/engine.test.mjs
 test/editor.test.mjs
 test/outputs.test.mjs
@@ -71,6 +79,8 @@ test/story.test.mjs
 test/shelf.test.mjs
 test/ranks.test.mjs
 test/achievements.test.mjs
+test/microscope.test.mjs
+test/lab.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
@@ -99,13 +109,19 @@ a time, so it never settles into a loop. It is off until you turn it on, from th
 from the Sound button in the top bar, which holds both on and off switches and a volume
 for the music and the sound effects, each remembered between visits.
 
+It is written in the style of the classic handheld monster-collecting RPGs: a bright
+pulse lead, a second pulse a third under it or running fast arpeggios, a gritty
+wavetable bass bouncing in octaves, and noise drums. Only the style is borrowed. Every
+tune is original to this game, and none quotes or imitates an existing melody.
+
 What it writes depends on where you are:
 
 | Scene | What it sounds like |
 |---|---|
-| `title` | The signature theme, an eight bar slow air written for this game, over held chords and then with the band under it |
-| `map` | Calm songs that open by quoting the theme |
-| `level` | Grows level by level: level 1 is slow and sparse, and each level after adds pace, busier drums, brighter sounds, and a likelier lift into the last chorus |
+| `title` | A heroic march: a snare roll, then the signature theme over a bouncing bass, then again with the whole band and a harmony line |
+| `map` | Bright, bouncing town tunes that open by quoting the theme |
+| `level` | Brisk major route tunes that quicken level by level, with busier drums and a likelier lift into the last chorus |
+| `battle` | A chapter's boss, or any level with chaos on: fast and minor, a running sixteenth-note bass, and an intro that climbs into the fight |
 | `study` | Quiet and slow with no drums, for reading the lab book |
 
 Good news in the game is answered in the music's own key, and the music dips under it:
@@ -116,6 +132,9 @@ Good news in the game is answered in the music's own key, and the music dips und
 | `star` | A run earns a star or a badge |
 | `unlock` | A run passes the level, opening the next one |
 | `chapter` | The player moves on to the next level |
+| `levelup` | A run earns a promotion to the next lab rank |
+| `victory` | A run beats a chapter's boss |
+| `alarm` | A chaos event strikes during a run |
 
 With the music off, the plain sound effects play instead.
 
@@ -126,6 +145,7 @@ Everything is on `Splice.audio`, safe to call at any time, music on or off:
 ```js
 Splice.audio.setScene('title');                  // or 'map', 'study'
 Splice.audio.setScene('level', { chapter: 3 });  // chapters 1 to 8; later ones hold at 8
+Splice.audio.setScene('battle', { chapter: 3 }); // a boss, or chaos on
 Splice.audio.cue('star');                        // true if it played, false if the music is off
 if (!Splice.audio.cue('unlock')) Splice.audio.play('success');
 Splice.audio.nowPlaying();                       // scene, chapter, key, section, or null
@@ -189,6 +209,18 @@ Activated promoters, where `S` is the concentration of the signal:
 regulation = (S / Ks) ^ n / (1 + (S / Ks) ^ n)
 ```
 
+Coactivated promoters need two things at once: a helper protein the circuit makes, `A`,
+and the signal that makes that helper able to open the promoter. The signal activates
+the helper, and the active helper opens the promoter:
+
+```
+A*         = A * (S / Ks) ^ n / (1 + (S / Ks) ^ n)
+regulation = (A* / Ka) ^ n / (1 + (A* / Ka) ^ n)
+```
+
+Neither one does anything alone, which is what makes the quorum switch pLux a two part
+problem rather than another button.
+
 `R` is the host background plus anything the circuit itself is making, so a circuit that
 expresses its own blocker shuts its own promoter. That coupling is live in the
 integrator, not bolted on afterwards.
@@ -197,11 +229,15 @@ integrator, not bolted on afterwards.
 
 ```
 dm/dt = A_gene - kdm * m
-dp/dt = ktl * rbs * m - loss * p
+dp/dt = ktl * rbs * brightness * m - loss * p
 ```
 
 One mRNA per gene. `loss` is the gene's own protein loss rate: `kdp` for an untagged
-gene, and `ln 2 / halfLife` for one carrying a degradation tag.
+gene, and `ln 2 / halfLife` for one carrying a degradation tag. `brightness` is the
+light a reporter gives for the same reading, against the original GFP at 1.00; every
+part without one counts as 1.00, so it changes nothing that was here before. It is
+light rather than weight: burden is still `Pmax * rbs`, so a brighter reporter is a way
+of reaching a target without leaning harder on the cell.
 
 Protein is held in pools rather than one lump per species: a pool is one protein at one
 loss rate, and the level reported for a species is the sum of its pools. Two copies of
@@ -242,19 +278,38 @@ tag is what makes the inverter, the latch and the blinker of chapter three possi
 | Promoter | Pmax | Regulation |
 |---|---|---|
 | J23119 | 1.00 | constitutive |
+| J23111 | 0.58 | constitutive |
 | J23106 | 0.40 | constitutive |
+| J23110 | 0.33 | constitutive |
+| J23116 | 0.16 | constitutive |
+| J23114 | 0.10 | constitutive |
 | J23117 | 0.06 | constitutive |
 | pLac | 1.00 | repressed by LacI, K = 0.15, n = 2 |
 | pTet | 1.20 | repressed by TetR, K = 0.10, n = 2 |
 | pBAD | 0.90 | activated by arabinose, Ks = 0.20, n = 2 |
 | pLam | 1.10 | repressed by cI, K = 0.10, n = 2 |
-| pLux | 1.00 | activated by the AHL signal, Ks = 300 AU, n = 2 |
+| pPhlF | 1.00 | repressed by PhlF, K = 0.12, n = 2 |
+| pLux | 0.95 | coactivated by LuxR with 3OC6-HSL, Ka = 30 AU, Ks = 0.20, n = 2 |
+
+The always-on promoters are the Anderson family, on the scale that puts J23119 at 1.00.
+Two more of them, J23104 and J23105, and the near-silent J23113, come from the parts
+album rather than from a lesson.
 
 | Ribosome entry site | Strength |
 |---|---|
 | B0034 | 1.00 |
 | B0032 | 0.30 |
 | B0031 | 0.07 |
+| B0033 | 0.02 |
+
+| Reporter | Brightness |
+|---|---|
+| GFP | 1.00 |
+| RFP | 1.00 |
+| sfGFP | 1.50 |
+| mCherry | 1.40, from the album |
+| BFP | 0.80 |
+| YFP, CFP | 1.00, from the album |
 
 | Degradation tag | Half life |
 |---|---|
@@ -265,6 +320,7 @@ tag is what makes the inverter, the latch and the blinker of chapter three possi
 | Terminator | Readthrough |
 |---|---|
 | B0015 | 0.02 |
+| B0011 | 0.08 |
 | B0010 | 0.15 |
 
 Readthrough is live in the model: see "Readthrough" above. The strong terminator B0015
@@ -281,7 +337,7 @@ up doing:
 |---|---|---|
 | motA | `motility`, full 500 AU | the cell drives itself along instead of drifting |
 | amilCP | `pigment`, blue, full 500 AU | the colony is stained, with no lamp on it |
-| luxI | `signal` AHL, rate 0.02 per AU per minute | a call the cells around it can hear |
+| luxI | `signal` AHL, rate 0.00002 per AU per minute | makes the crowd signal the cell leaks out |
 | ccdB | `toxin`, lethal 250 AU | past that level, over any antidote, the cell dies |
 | ccdA | `antidote` against CcdB | holds the poison off, AU for AU |
 
@@ -292,14 +348,18 @@ come from that one function, so they can never disagree.
 
 A signal is **not** a protein. It gets a slot of its own in the state vector, is made
 at `rate` times the level of the protein that makes it, and is lost at `kdSignal`,
-0.0231 per minute, which is the same dilution a protein sees. A promoter listening for
-it reads it exactly as it reads a chemical poured into the dish, so one cell can switch
-itself on with its own call. `engine.simulate` returns it under `signals` and
+0.0231 per minute, which is the same dilution a protein sees. A promoter reads it
+exactly as it reads a chemical poured into the dish, and what the circuit makes is
+added to what you poured, so a quorum switch cannot tell the two apart and a cell can
+switch itself on with its own call. `engine.simulate` returns it under `signals` and
 `signalSeries`, never under `final`, so nothing that iterates proteins trips over it.
 
-A strong always-on `luxI` settles at 937 AU, which holds AHL at 792 AU and opens pLux
-most of the way: 814 AU of GFP downstream. The weak starter J23117 leaves AHL at 48 AU
-and the gate shut, so the dynamic range is worth building a level on.
+The signal `luxI` makes is the same 3OC6-HSL the crowd slider pours in, so the rate is
+set on that scale rather than in AU: a strong always-on `luxI` settles at 937 AU of
+LuxI and holds the signal at about 0.81, past the Ks of 0.20, while the weak starter
+J23117 leaves it near 0.05 and the switch shut. pLux still needs LuxR as well, so a
+cell that calls to itself takes three genes: the caller, the helper, and whatever the
+switch is driving.
 
 Death is reported, not simulated: the run carries on after the toxin crosses, and the
 outcome says at which minute it did. `analyticSteadyState` ignores signals on purpose,
@@ -310,6 +370,8 @@ since a cell calling to itself has feedback in it.
 | IPTG | Ki = 0.10 mM |
 | aTc | Ki = 0.05 ug/mL |
 | arabinose | Ks = 0.20 % w/v, an activator, so it uses Ks rather than Ki |
+| DAPG | Ki = 0.08 uM |
+| 3OC6-HSL | Ks = 0.20 nM on pLux, and it needs LuxR as well as the signal |
 
 ### The host
 
@@ -320,12 +382,20 @@ LacI  1.0 AU
 AraC  present, so pBAD responds to arabinose with no AraC part needed
 TetR  0.0
 cI    0.0
+PhlF  0.0
+LuxR  0.0
 ```
 
 The absence of TetR is deliberate and is stated in the interface. It means pTet sits
 fully on until the user expresses TetR themselves, which is the job of lesson five.
 It is not a bug and it has not been papered over. cI is absent for the same reason, so
-pLam also starts wide open and only closes once the circuit makes its own cI.
+pLam also starts wide open and only closes once the circuit makes its own cI, and so is
+PhlF, so the DAPG switch starts open too.
+
+LuxR is the other way round. The quorum promoter pLux needs it, the host makes none, and
+no chemical can stand in for it, so pLux is shut until the circuit builds its own helper.
+A construct that uses pLux and makes no LuxR earns a warning (`no-activator`) saying so,
+because the promoter looks perfectly healthy and the signal alone does nothing.
 
 ### Integration
 
@@ -409,7 +479,7 @@ each trait reads off the run, so the creature says something true about the circ
 | Trait | Comes from |
 |---|---|
 | Glow | the reporter proteins, full at 900 AU |
-| Colour | green, red, yellow or cyan from one reporter. Amber from green with red, as red and green light look yellow-orange. Any other blend is worn as stripes. A reporter counts once it gives a quarter of the light. Dark below 100 AU |
+| Colour | green, red, yellow, cyan or blue from one reporter. Amber from green with red, as red and green light look yellow-orange. Any other blend is worn as stripes. A reporter counts once it gives a quarter of the light. Dark below 100 AU |
 | Freckles | one dark spot per 150 AU of blocker the circuit makes itself, up to six. The host's own LacI does not count |
 | Swimming | the load: `1 - burden / 2.0`. A light load leaves energy to swim, a heavy one drifts |
 | Tails | one per transcription unit, up to three |
@@ -459,6 +529,33 @@ many are lit, and the minutes gone.
 `js/app.js` fires a `splice:run` event on `document` after every run, with the run, the
 validation, the construct, and the chemicals in `detail`. The creature panel listens for
 it, and anything else can too.
+
+## The microscope
+
+A run that makes something can be put under the microscope, from the button under the
+cell. The cell is stained, the view zooms in, and each round names one protein to tag:
+click every speck of it and leave the rest alone.
+
+The slide is honest about where its colours come from. A reporter glows its own colour,
+because it needs no stain. A blocker is invisible in a real cell, so it takes the colour
+of the stain used on it: violet, then magenta, then silver, handed out brightest protein
+first so the key never shuffles between slides. Reporters are round specks; blockers are
+short rods. The clutter is ribosomes and loose mRNA, small and grey, and a tap that
+catches one counts against you.
+
+| What the slide does | How |
+|---|---|
+| Which proteins appear | every protein above 25 AU at the end of the run |
+| How many specks each one gets | one per 60 AU, from 4 to 14 |
+| Where the specks sit | one to a cell of a 12 by 12 grid, scattered from a seed built out of the construct and the chemicals, so the same run always gives the same slide |
+| What a round asks for | one protein per round, up to three, faintest asked for first |
+| The score | the share of the asked-for specks tagged, each wrong tap costing one find. Three stars for a clean sweep, two above 80 per cent, one above half |
+
+`js/microscope.js` is pure and depends only on `js/parts.js`, like the engine, and
+`test/microscope.test.mjs` plays a slide through. The drawing and the storage live in
+`js/microscope-ui.js`, which follows the game through the hooks on `Splice.app` and
+keeps its own record under `splice.microscope.v1`. Two achievements come from it: a
+clean slide, and a hundred proteins tagged.
 
 ## Editing the construct
 
@@ -571,6 +668,44 @@ The daily is played as a custom level: `Splice.app.enterCustom(level)` puts it o
 bench while the campaign level and its construct wait untouched, and it earns no stars
 or experience. Its record lives under `splice.daily.v1`.
 
+## The lab
+
+Five things sit around the bench, all of them built on the hook seam in `js/app.js` and
+all of them keeping their own record under `splice.lab.v1`, so the campaign save is never
+touched.
+
+**Visitors.** Pellet, the lab cat, turns up unannounced and contributes nothing but
+company. Dr Imogen Vance, from down the corridor, arrives with a wager: pass this level
+in five blocks, or on your very next run, or with the load under 1.00. Winning one pays
+experience; losing one means she tells the story at coffee. `js/visitors.js` holds the
+lines and the judging, and takes its randomness as an argument so a test can decide the
+afternoon.
+
+**The contracts board.** Clients pin jobs to the wall: a brewery that wants a sugar
+alarm, a children's ward that wants a night light that never gets too bright, a water
+board that wants an arsenic sniffer. A contract's ask is plain data, so it can be shown
+as a sentence and judged the way a level's objectives are judged, against the recent runs
+of one construct. A job that asks for a dark run and a bright one needs both. Some pay a
+rare part, which goes straight into the palette through `setExtraUnlocked`.
+
+**Mutations.** Leave one construct in the incubator run after run and the cells drift. A
+mutation lands on a block and becomes a factor on what that block does, handed to
+`engine.simulate` as its `mutations` option: `{ blockIndex: factor }`. A promoter's
+factor scales its output, a Start here block's scales how hard the ribosomes land, a
+gene's scales the protein that copy makes. Rebuilding the block clears it; that is the
+fix. Some of them are a gift, and leaving one in place to use it earns an achievement.
+
+**Lab gear.** Experience buys a faster incubator, a cold shelf that calms mutations, a
+bigger notice board, a bed for the cat, a camera tripod, a whiteboard for wagers and a
+quiet incubator room. Experience is never taken away, because ranks are measured on
+everything ever earned: the shop spends from a separate purse, and what is left to spend
+is what you have earned minus what you have spent.
+
+**Photo mode.** A print of whatever is in the dish, with the construct along the bottom
+and a caption plate: the creature's name, the level, what the reporters settled at, and
+the date. The tripod brings the printed frames. Saved as a PNG; the caption copies on
+its own for posting beside it.
+
 ## Adding a part
 
 `js/parts.js` is the extension point. It is plain data, and nothing else needs editing.
@@ -590,11 +725,15 @@ Every part needs `id`, `type`, `plain`, `lab`, `desc`, `unlockedIn`, and `shown`
 rest depends on the type:
 
 - `promoter` needs `pmax` and a `regulation` block, whose `kind` is `constitutive`,
-  `repressed` (with `blocker`, `K`, and `n`), or `activated` (with `inducer`, `Ks`,
-  and `n`).
+  `repressed` (with `blocker`, `K`, and `n`), `activated` (with `inducer`, `Ks`, and
+  `n`), or `coactivated` (with `activator`, `inducer`, `Ka`, `Ks`, and `n`). A new
+  blocker or opener also needs its protein listed in `HOST.regulators`, at 0.0 where
+  the host makes none, so the model tracks it.
 - `rbs` needs `strength`, relative to B0034.
 - `cds` needs `protein` and `colour`, and sets `reporter: true` if its level should be
-  shown on the counter, or `blocks` if it is a blocker.
+  shown on the counter, `blocks` if it is a blocker, or `activates` if it is an opener.
+  A reporter may carry `brightness`, the light it gives per unit of reading against the
+  original GFP at 1.00.
 - `terminator` needs `readthrough`.
 - `tag` needs `halfLife`, in minutes.
 
@@ -874,8 +1013,9 @@ anything with a `data-open-profile` attribute opens it.
 
 Deliberately not built yet: logic across more than two inputs, nested custom blocks,
 cell division, the chart toggle, and SBML or GenBank export. Nor do the new outputs
-have levels of their own yet: motA, amilCP, luxI, ccdB, ccdA and pLux name lessons 16
-to 18, which are not written, so for now they are the sandbox's to play with. The
+have levels of their own yet: motA, amilCP, luxI, ccdB and ccdA are granted by lesson
+15 only because every part has to be reachable, and chapter four should teach them one
+at a time. Until then they are the sandbox's to play with. The
 signal does not yet grow with the number of cells on the dish, which is what would
 make quorum sensing count a crowd rather than one cell's own output. Where it cost nothing, the
 data model makes room for them.

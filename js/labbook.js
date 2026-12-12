@@ -230,7 +230,7 @@
   /* ------------------------------------------- what a gene can do besides glow */
 
   page({
-    id: 'output', section: 'cell', plain: 'What a circuit can do', lab: 'Outputs', unlockedIn: 16,
+    id: 'output', section: 'cell', plain: 'What a circuit can do', lab: 'Outputs', unlockedIn: 15,
     summary: 'Light is the easiest output to read, and the least interesting one to build.',
     body: [
       'A reporter is a measuring instrument: it tells you the circuit worked. It is not ' +
@@ -251,7 +251,7 @@
   });
 
   page({
-    id: 'motility', section: 'cell', plain: 'Making a cell swim', lab: 'Motility', unlockedIn: 16,
+    id: 'motility', section: 'cell', plain: 'Making a cell swim', lab: 'Motility', unlockedIn: 15,
     summary: 'A motor protein spins the tail, and the cell drives itself instead of drifting.',
     body: [
       'A bacterium swims with a flagellum: a stiff corkscrew turned by a motor in the cell ' +
@@ -270,7 +270,7 @@
 
   page({
     id: 'quorum', section: 'control', plain: 'Cells talking to each other', lab: 'Quorum sensing',
-    unlockedIn: 17,
+    unlockedIn: 15,
     summary: 'A cell leaks a small molecule out, and listens for how much of it is about.',
     body: [
       'Bacteria count each other. One gene makes a small molecule that drifts out through ' +
@@ -291,7 +291,7 @@
 
   page({
     id: 'killswitch', section: 'control', plain: 'A cell that can be stopped', lab: 'Kill switches',
-    unlockedIn: 18,
+    unlockedIn: 15,
     summary: 'A poison the cell makes for itself, and the antidote that holds it off.',
     body: [
       'Anything built to be let out of the lab needs a way to be stopped. The usual trick ' +
@@ -639,6 +639,14 @@
         r.K + ') ^ ' + r.n + '), where R is how much ' + r.blocker + ' is about. Full ' +
         'speed is ' + part.pmax + '.';
     }
+    if (r.kind === 'coactivated') {
+      const chem = INDUCERS[r.inducer] ? INDUCERS[r.inducer].lab : r.inducer;
+      return 'Takes two things at once: the ' + r.activator + ' helper, which the cell ' +
+        'does not make for you, and ' + chem + '. The signal makes the helper active, ' +
+        'A* = A times (S / ' + r.Ks + ') ^ ' + r.n + ' / (1 + (S / ' + r.Ks + ') ^ ' +
+        r.n + '), and the active helper opens the promoter, (A* / ' + r.Ka + ') ^ ' +
+        r.n + ' / (1 + (A* / ' + r.Ka + ') ^ ' + r.n + '). Full speed is ' + part.pmax + '.';
+    }
     return 'Switched on by ' + (INDUCERS[r.inducer] ? INDUCERS[r.inducer].lab : r.inducer) +
       '. Regulation is (S / ' + r.Ks + ') ^ ' + r.n + ' / (1 + (S / ' + r.Ks + ') ^ ' +
       r.n + '). Full speed is ' + part.pmax + '.';
@@ -657,6 +665,7 @@
       related.push('promoter');
       if (part.regulation.kind === 'repressed') related.push('repressor', 'inducer');
       if (part.regulation.kind === 'activated') related.push('activator');
+      if (part.regulation.kind === 'coactivated') related.push('activator', 'inducer', 'gene');
       related.push('strength');
     } else if (part.type === 'rbs') {
       body.push('Strength ' + part.strength.toFixed(2) + ', measured against B0034 at ' +
@@ -665,14 +674,26 @@
         'near ' + Math.round(steadyProtein(1, part.strength)) + ' AU.');
       related.push('rbs', 'strength', 'burden');
     } else if (part.type === 'cds') {
-      body.push(part.reporter
-        ? 'A reporter, so you can see how much of it there is. The cell panel colours ' +
-          'itself with it and objectives are written in AU of it.'
-        : 'Not a reporter. You see what it does rather than the protein itself: it shuts ' +
-          'every starter that answers to ' + part.blocks + '.');
+      if (part.reporter) {
+        body.push('A reporter, so you can see how much of it there is. The cell panel ' +
+          'colours itself with it and objectives are written in AU of it.');
+        if (typeof part.brightness === 'number' && part.brightness !== 1) {
+          body.push('Brightness ' + part.brightness.toFixed(2) + ', against the original ' +
+            'green at 1.00, so the same amount of reading gives ' +
+            (part.brightness > 1 ? 'more' : 'less') + ' light: ' +
+            Math.round(part.brightness * 100) + ' AU where the original gives 100.');
+        }
+      } else if (part.activates) {
+        body.push('Not a reporter, and not a blocker either. It is an opener: with its ' +
+          'signal on it, it switches on every starter that answers to ' + part.activates +
+          '. Without the signal it does nothing, and without it the signal does nothing.');
+      } else {
+        body.push('Not a reporter. You see what it does rather than the protein itself: ' +
+          'it shuts every starter that answers to ' + part.blocks + '.');
+      }
       inSplice.push('Tracked in the simulation as ' + part.protein + '. Two copies of ' +
         'this gene feed the same pool, so their output adds up.');
-      related.push('gene', part.reporter ? 'reporter' : 'repressor', 'rbs');
+      related.push('gene', part.reporter ? 'reporter' : part.activates ? 'activator' : 'repressor', 'rbs');
     } else if (part.type === 'tag') {
       body.push('Half of the protein is gone in ' + part.halfLife + ' minutes once this ' +
         'tag is on it, against half an hour for an untagged one, which only thins out as ' +
@@ -717,6 +738,12 @@
         ': free blocker is R / (1 + (I / ' + chem.Ki + ') ^ ' + CONSTANTS.inducerHill +
         ').');
       related.push('inducer', 'repressor');
+    } else if (chem.needs) {
+      body.push('It acts as a signal that switches its promoter on, but only through the ' +
+        chem.needs + ' helper, which the cell does not make. Build a stretch that makes ' +
+        chem.needs + ' as well, or the switch never opens. How far it opens is set on the ' +
+        'promoter itself rather than here.');
+      related.push('activator', 'gene');
     } else {
       body.push('It acts as a signal that switches its promoter on, working through the ' +
         'helper protein the cell already makes. How far it opens the promoter is set on ' +

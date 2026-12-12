@@ -36,6 +36,7 @@
     /* the glow colours, which the colour-safe setting swaps */
     'reporter-green': '#63c74d', 'reporter-red': '#f6757a',
     'reporter-yellow': '#fee761', 'reporter-cyan': '#2ce8f5',
+    'reporter-blue': '#0099db',
   };
 
   function readPalette() {
@@ -68,6 +69,7 @@
     if (colour === 'red') return pal['reporter-red'];
     if (colour === 'yellow') return pal['reporter-yellow'];
     if (colour === 'cyan') return pal['reporter-cyan'];
+    if (colour === 'blue') return pal['reporter-blue'];
     if (colour === 'amber') return pal.gold;
     return pal.slate;
   }

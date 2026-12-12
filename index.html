@@ -218,6 +218,9 @@
         </svg>
         </div>
         <p class="cutaway-note" id="cutaway-note"></p>
+        <button type="button" class="btn btn-quiet micro-open" id="microscope-open" disabled>
+          Microscope
+        </button>
       </div>
 
       <!-- Filled in by js/creature-view.js: the creature a run grows, and its petri dish. -->
@@ -305,15 +308,83 @@
         </button>
       </div>
 
+      <!-- ----------------------------------------------------------- the lab
+
+       Who has come by, the jobs pinned to the board, how old the cells in the
+       incubator are, and the way into the gear shop and photo mode. Filled in by
+       js/lab-ui.js from the pure modules beside it.
+      -->
+      <div class="panel lab-panel" id="lab-panel">
+        <h3>The lab</h3>
+        <p class="hint-line" id="lab-xp"></p>
+
+        <h4>Visitors</h4>
+        <ul class="visitors" id="lab-visitors"></ul>
+
+        <h4>Contracts board</h4>
+        <p class="hint-line" id="lab-board-note"></p>
+        <ul class="board" id="lab-board"></ul>
+
+        <h4>The incubator</h4>
+        <ul class="drift" id="lab-drift"></ul>
+
+        <div class="challenge-row">
+          <button type="button" class="btn" id="lab-gear-open">Lab gear</button>
+          <button type="button" class="btn" id="photo-open">Photo mode</button>
+        </div>
+      </div>
+
     </section>
 
   </main>
+
+  <!-- Filled in by js/microscope-ui.js: the slide, the stain key and the score. -->
+  <dialog class="microscope panel" id="microscope" aria-labelledby="microscope-h">
+    <h2 id="microscope-h">Under the microscope</h2>
+    <p class="micro-headline" id="microscope-headline" aria-live="polite"></p>
+    <div class="micro-stage">
+      <canvas class="micro-slide" id="microscope-slide" width="180" height="180"
+              role="img" aria-label="The stained cell, zoomed in. Tap a speck to tag it."></canvas>
+      <div class="micro-side">
+        <p class="micro-tally" id="microscope-tally" aria-live="polite"></p>
+        <ul class="micro-key" id="microscope-key" aria-label="What the stains show"></ul>
+      </div>
+    </div>
+    <div class="micro-controls">
+      <button type="button" class="btn btn-quiet" id="microscope-prev">&#9664; Field</button>
+      <output class="micro-field" id="microscope-field">Field 1 of 4</output>
+      <button type="button" class="btn btn-quiet" id="microscope-next">Field &#9654;</button>
+      <button type="button" class="btn" id="microscope-close">Close</button>
+    </div>
+  </dialog>
 
   <dialog class="album panel" id="album" aria-labelledby="album-h">
     <h2 id="album-h">Parts album</h2>
     <p class="hint-line" id="album-rules"></p>
     <ul class="album-grid" id="album-grid"></ul>
     <button type="button" class="btn" id="album-close">Close</button>
+  </dialog>
+
+  <dialog class="gear-shop panel" id="lab-gear" aria-labelledby="lab-gear-h">
+    <h2 id="lab-gear-h">Lab gear</h2>
+    <p class="hint-line" id="lab-gear-purse"></p>
+    <ul class="gear-list" id="lab-gear-list"></ul>
+    <button type="button" class="btn" id="lab-gear-close">Close</button>
+  </dialog>
+
+  <dialog class="photo-shoot panel" id="photo" aria-labelledby="photo-h">
+    <h2 id="photo-h">Photo mode</h2>
+    <p class="hint-line">A print of whatever is in the dish, with a caption plate. Save it
+       or copy the caption to post beside it.</p>
+    <canvas class="photo-print" id="photo-canvas" width="480" height="300"
+            aria-label="A photograph of your creature on the bench"></canvas>
+    <div class="photo-frames" id="photo-frames" role="group" aria-label="Frame"></div>
+    <div class="challenge-row">
+      <button type="button" class="btn btn-run" id="photo-save">Save the picture</button>
+      <button type="button" class="btn" id="photo-copy">Copy the caption</button>
+      <button type="button" class="btn btn-quiet" id="photo-close">Close</button>
+    </div>
+    <p class="hint-line" id="photo-said" role="status" aria-live="polite"></p>
   </dialog>
 
   <!-- -------------------------------------------------------- the lab book
@@ -382,8 +453,9 @@
             <p class="set-note">Swaps the glow colours for ones that stay apart with colour blindness:
               <span class="swatch swatch-green">green</span>,
               <span class="swatch swatch-red">red</span>,
-              <span class="swatch swatch-yellow">yellow</span> and
-              <span class="swatch swatch-cyan">cyan</span>
+              <span class="swatch swatch-yellow">yellow</span>,
+              <span class="swatch swatch-cyan">cyan</span> and
+              <span class="swatch swatch-blue">blue</span>
               glows show as these.</p>
           </div>
           <div class="set-row">
@@ -435,7 +507,15 @@
 <script src="js/app.js"></script>
 <script src="js/creature.js"></script>
 <script src="js/creature-view.js"></script>
+<script src="js/microscope.js"></script>
+<script src="js/contracts.js"></script>
+<script src="js/mutations.js"></script>
+<script src="js/upgrades.js"></script>
+<script src="js/visitors.js"></script>
+<script src="js/photo.js"></script>
 <script src="js/challenge-ui.js"></script>
+<script src="js/microscope-ui.js"></script>
 <script src="js/profile-ui.js"></script>
+<script src="js/lab-ui.js"></script>
 </body>
 </html>

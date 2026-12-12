@@ -350,18 +350,28 @@
                         result, validation, outcome, ctx }); fn may return a list of
                         { kind, mark, text } lines to show with the run's messages
      setSimOptions(fn)  fn({ level, construct, chemicals }) returns extra options for
-                        engine.simulate, such as chaos events, or null
+                        engine.simulate, such as chaos events or mutations, or null.
+                        Several add-ons can each set one: their events are joined and
+                        their mutations multiplied together
      setExtraUnlocked(fn)  fn() returns part ids to add to the palette, such as
-                        collected parts; call refreshUnlocked() when it changes
+                        collected parts; call refreshUnlocked() when it changes. Several
+                        add-ons can each set one, and the palette gets them all
+     naming()           'plain' or 'lab', the names the player has asked for
+     xp()               the experience earned so far
+     addXp(n, why)      pay experience for something an add-on judged, such as a
+                        lab contract; why is shown with the run's messages
+     setAnimationScale(x)  play run animations x times as long (0.5 is twice as fast)
      note(id, value)    record a fact only the add-on knows, for the achievements
                         that ask for it: 'chaos-survived', 'chaos-all-survived',
                         'chaos-survived-leanest' (blocks), 'cells-lit',
-                        'creatures-found'. A number is kept at its highest; leave
+                        'creatures-found', 'contracts-done', 'upgrades-bought',
+                        'wagers-won', 'cat-visits', 'mutation-exploited'. A number is kept at its highest; leave
                         value out for a plain fact.
   */
   const listeners = Object.create(null);
-  let simOptionsHook = null;
-  let extraUnlockedHook = null;
+  const simOptionsHooks = [];
+  const extraUnlockedHooks = [];
+  let animationScale = 1;
 
   function emit(name, payload) {
     const out = [];
@@ -378,42 +388,82 @@
   }
 
   function extraUnlocked() {
-    if (!extraUnlockedHook) return [];
-    try {
-      return extraUnlockedHook() || [];
-    } catch (e) {
-      return [];
+    const out = [];
+    for (const hook of extraUnlockedHooks) {
+      try {
+        for (const id of hook() || []) out.push(id);
+      } catch (e) {
+        /* One add-on failing leaves the others' parts in place. */
+      }
     }
+    return out;
   }
 
   function extraSimOptions(construct, chemicals) {
-    if (!simOptionsHook) return null;
-    try {
-      return simOptionsHook({ level: LESSON, construct: construct, chemicals: chemicals });
-    } catch (e) {
-      if (globalThis.console) globalThis.console.error(e);
-      return null;
+    if (!simOptionsHooks.length) return null;
+    let merged = null;
+    for (const hook of simOptionsHooks) {
+      let got = null;
+      try {
+        got = hook({ level: LESSON, construct: construct, chemicals: chemicals });
+      } catch (e) {
+        if (globalThis.console) globalThis.console.error(e);
+      }
+      if (!got) continue;
+      merged = merged || {};
+      if (Array.isArray(got.events)) merged.events = (merged.events || []).concat(got.events);
+      if (got.mutations) {
+        merged.mutations = merged.mutations || {};
+        for (const k of Object.keys(got.mutations)) {
+          merged.mutations[k] = (merged.mutations[k] === undefined ? 1 : merged.mutations[k]) * got.mutations[k];
+        }
+      }
     }
+    return merged;
+  }
+
+  /* Experience an add-on pays out, with a line for the run's messages if one is showing. */
+  function addXp(n, why) {
+    const amount = Math.floor(Number(n));
+    if (!(amount > 0)) return;
+    state.xp += amount;
+    save();
+    renderProgress();
+    const line = { kind: 'good', mark: '+', text: amount + ' XP' + (why ? ', ' + why : '') + '.' };
+    if (scoring) pendingNotes.push(line);
+    else appendMessages([line]);
   }
 
   globalThis.Splice.app = {
     on: function (name, fn) {
       (listeners[name] = listeners[name] || []).push(fn);
     },
-    setSimOptions: function (fn) { simOptionsHook = fn; },
-    setExtraUnlocked: function (fn) { extraUnlockedHook = fn; },
+    setSimOptions: function (fn) { if (typeof fn === 'function') simOptionsHooks.push(fn); },
+    setExtraUnlocked: function (fn) { if (typeof fn === 'function') extraUnlockedHooks.push(fn); },
+    xp: function () { return state.xp; },
+    addXp: addXp,
+    setAnimationScale: function (x) {
+      animationScale = typeof x === 'number' && x > 0 && isFinite(x) ? x : 1;
+    },
     note: function (id, value) { noteFact(id, value); },
     refreshUnlocked: function () {
       UNLOCKED = unlockedFor(state.lessonId);
       render();
     },
     restartLevel: resetBench,
+    /* Chaos switched on or off, so the music can turn to a fight or back. */
+    setChaos: function (on) {
+      chaosOn = !!on;
+      syncMusic();
+    },
     enterCustom: enterCustom,
     inCustom: inCustom,
     level: function () { return LESSON; },
+    /* 'plain' or 'lab': which set of names an add-on should show. */
+    naming: function () { return state.naming; },
     isRunning: function () { return state.running; },
     /* How long a run's animation lasts, in ms, so timed effects can line up with it. */
-    animationMs: function () { return reducedMotion() ? 0 : DURATION; },
+    animationMs: function () { return reducedMotion() ? 0 : DURATION * animationScale; },
   };
 
   /* ---------------------------------------------------------- persistence */
@@ -1639,6 +1689,8 @@
     const ns = globalThis.Splice || {};
     if (name === 'chaos') return !!ns.chaos;
     if (name === 'creatures') return !!ns.creature;
+    if (name === 'lab') return !!ns.contracts;
+    if (name === 'microscope') return !!ns.microscope;
     return false;
   }
 
@@ -1935,6 +1987,7 @@
   /* Through the --reporter-* properties, so the colour-safe setting can swap them. */
   const GENE_COLOURS = {
     red: 'var(--reporter-red)', yellow: 'var(--reporter-yellow)', cyan: 'var(--reporter-cyan)',
+    blue: 'var(--reporter-blue)',
   };
   function geneColour(part) {
     return GENE_COLOURS[part.colour] || 'var(--reporter-green)';
@@ -2367,7 +2420,7 @@
 
     animStart = globalThis.performance.now();
     const tick = function (now) {
-      const progress = Math.min(1, (now - animStart) / DURATION);
+      const progress = Math.min(1, (now - animStart) / (DURATION * animationScale));
       applyFrame(progress);
       if (progress < 1) {
         raf = globalThis.requestAnimationFrame(tick);
@@ -2615,6 +2668,7 @@
       const options = { chemicals: Object.assign({}, state.chemicals) };
       const extraOptions = extraSimOptions(state.construct.slice(), Object.assign({}, state.chemicals));
       if (extraOptions && Array.isArray(extraOptions.events)) options.events = extraOptions.events;
+      if (extraOptions && extraOptions.mutations) options.mutations = extraOptions.mutations;
       result = engine.simulate(state.construct, options);
       state.runs.push({
         construct: state.construct.slice(),
@@ -2631,8 +2685,10 @@
      * why an empty or broken construct cannot score.
      */
     let outcome;
+    const rankBefore = ranks.rankFor(state.xp).name;
     if (result) {
       outcome = award(validation, result);
+      outcome.promoted = ranks.rankFor(state.xp).name !== rankBefore;
     } else {
       state.failedRuns += 1;
       save();
@@ -2744,7 +2800,8 @@
     /* With the music on, good news is answered in the music's own key; otherwise by
        the plain effect. */
     if (validation.errors.length) audio.play('error');
-    else if (outcome.passed && outcome.gained) cueOr('unlock');
+    else if (outcome.promoted) cueOr('levelup');
+    else if (outcome.passed && outcome.gained) cueOr(lessons.isBoss(LESSON) ? 'victory' : 'unlock');
     else if (outcome.starsGained || outcome.badges.length) cueOr('star');
     else if (outcome.gained) cueOr('success');
     else audio.play('press');
@@ -3257,11 +3314,16 @@
    * level's number is what it is given as its chapter; the sandbox, open to everything,
    * gets the fullest music.
    */
+  let chaosOn = false; /* told by the challenges screen, through Splice.app.setChaos */
+
   function syncMusic() {
     if (titleUp) audio.setScene('title');
     else if (state.labbookOpen) audio.setScene('study');
     else if (state.screen === 'map' || state.screen === 'shelf') audio.setScene('map');
-    else audio.setScene('level', { chapter: LESSON.id || lessons.LESSONS.length });
+    else if (lessons.isBoss(LESSON) || (chaosOn && !inSandbox())) {
+      /* A boss, or chaos switched on, is a fight: the battle music. */
+      audio.setScene('battle', { chapter: LESSON.chapter || LESSON.id || lessons.LESSONS.length });
+    } else audio.setScene('level', { chapter: LESSON.id || lessons.LESSONS.length });
   }
 
   function cueOr(name) {

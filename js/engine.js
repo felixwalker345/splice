@@ -105,6 +105,8 @@
             rbsIndex: pendingRbs.index,
             strength: pendingRbs.part.strength,
             protein: part.protein,
+            /* Light per unit of mRNA. Only reporters differ; everything else is 1. */
+            brightness: typeof part.brightness === 'number' ? part.brightness : 1,
             /* A tag may follow and change these two. */
             tag: null,
             loss: CONSTANTS.kdp,
@@ -172,6 +174,9 @@
    * repressed     R_eff      = R / (1 + (I / Ki) ^ 2)
    *               regulation = 1 / (1 + (R_eff / K) ^ n)
    * activated     regulation = (S / Ks) ^ n / (1 + (S / Ks) ^ n)
+   * coactivated   A* = A * (S / Ks) ^ n / (1 + (S / Ks) ^ n)
+   *               regulation = (A* / Ka) ^ n / (1 + (A* / Ka) ^ n)
+   *               so it takes the helper protein and the signal together
    *
    * blockers holds the current level of each blocker protein, which is the host
    * background plus anything the circuit itself is making.
@@ -195,6 +200,20 @@
     if (reg.kind === 'activated') {
       const S = chem[reg.inducer] || 0;
       const x = Math.pow(S / reg.Ks, reg.n);
+      return x / (1 + x);
+    }
+
+    /*
+     * Two things at once: the helper protein the circuit makes, and the signal you add.
+     * The signal is what makes the helper able to open the promoter, so neither one on
+     * its own does anything.
+     */
+    if (reg.kind === 'coactivated') {
+      const A = levels[reg.activator] || 0;
+      const S = chem[reg.inducer] || 0;
+      const s = Math.pow(S / reg.Ks, reg.n);
+      const active = A * (s / (1 + s));
+      const x = Math.pow(active / reg.Ka, reg.n);
       return x / (1 + x);
     }
 
@@ -330,6 +349,28 @@
       });
     }
 
+    /*
+     * A promoter that needs a helper protein is dead until something makes that
+     * helper, and the host makes none of it. Worth saying out loud, because the
+     * promoter looks fine and the chemical alone does nothing.
+     */
+    const made = Object.create(null);
+    for (const unit of tree.units) {
+      for (const gene of unit.genes) made[gene.protein] = true;
+    }
+    for (const unit of tree.units) {
+      const reg = unit.promoter.regulation;
+      if (reg.kind !== 'coactivated') continue;
+      if (made[reg.activator] || (HOST.regulators[reg.activator] || 0) > 0) continue;
+      warnings.push({
+        code: 'no-activator',
+        message:
+          'Nothing here makes ' + reg.activator + ', so ' +
+          nameOf(unit.promoter, naming) + ' stays shut whatever you add. Build a stretch that makes it.',
+        indices: [unit.promoterIndex],
+      });
+    }
+
     const seen = Object.create(null);
     for (const unit of tree.units) {
       for (const gene of unit.genes) {
@@ -345,31 +386,6 @@
           indices: [],
         });
       }
-    }
-
-    /*
-     * A promoter that listens for a signal nobody in the construct makes will never
-     * open. That is a warning rather than an error: a player building a two-cell
-     * story may mean the call to come from the other cell.
-     */
-    for (const unit of tree.units) {
-      const reg = unit.promoter.regulation || {};
-      if (reg.kind !== 'activated' || INDUCERS[reg.inducer]) continue;
-      const makers = [];
-      for (const other of tree.units) {
-        for (const gene of other.genes) {
-          const effect = gene.cds.effect;
-          if (effect && effect.kind === 'signal' && effect.signal === reg.inducer) makers.push(gene);
-        }
-      }
-      if (makers.length) continue;
-      warnings.push({
-        code: 'no-signal',
-        message:
-          nameOf(unit.promoter, naming) +
-          ' is listening for a call nothing here makes. Add a gene that calls out.',
-        indices: [unit.promoterIndex],
-      });
     }
 
     const burden = burdenOf(tree.units);
@@ -578,11 +594,13 @@
      */
     const withSignals = signals.length ? Object.assign({}, chem) : chem;
     for (let g = 0; g < signals.length; g++) {
-      withSignals[signals[g].name] = state[n + pools.length + g];
+      const name = signals[g].name;
+      /* What the circuit makes adds to whatever was poured into the dish. */
+      withSignals[name] = (chem[name] || 0) + state[n + pools.length + g];
     }
 
-    const unitActivity = plan.units.map(function (unit) {
-      return c.pmax * activity(unit.promoter, withSignals, levels);
+    const unitActivity = plan.units.map(function (unit, u) {
+      return c.pmax * plan.unitScale[u] * activity(unit.promoter, withSignals, levels);
     });
 
     const d = new Array(state.length).fill(0);
@@ -593,7 +611,7 @@
     for (let s = 0; s < pools.length; s++) {
       const pool = pools[s];
       let made = 0;
-      for (const i of pool.genes) made += ktl * genes[i].strength * state[i];
+      for (const i of pool.genes) made += ktl * plan.geneStrength[i] * genes[i].brightness * state[i];
       /* kdp scaling from an event applies to whatever the pool's own loss rate is. */
       d[n + s] = made - pool.loss * (kdp / CONSTANTS.kdp) * state[n + s];
     }
@@ -622,10 +640,26 @@
     });
   }
 
+  /* Per-unit and per-gene factors from mutations; all 1 when there are none. */
+  function applyMutations(plan, mutations) {
+    const m = mutations || {};
+    const f = function (index) {
+      const v = m[index];
+      return typeof v === 'number' && isFinite(v) && v >= 0 ? v : 1;
+    };
+    plan.unitScale = plan.units.map(function (unit) { return f(unit.promoterIndex); });
+    plan.geneStrength = plan.genes.map(function (gene) {
+      return gene.strength * f(gene.rbsIndex) * f(gene.cdsIndex);
+    });
+  }
+
   /*
    * Run the construct. Returns the full time course plus the final value per protein.
-   * Options: { dt, tEnd, chemicals, events }. Starts from an empty cell. events is a
-   * list of timed changes, see conditionsAt; leave it out for a calm run.
+   * Options: { dt, tEnd, chemicals, events, mutations }. Starts from an empty cell.
+   * events is a list of timed changes, see conditionsAt; leave it out for a calm run.
+   * mutations maps a block's position in ids to a factor on what that block does: a
+   * promoter's output, a Start here block's strength, or a gene's protein made. Leave
+   * it out and every block works exactly as written.
    */
   function simulate(ids, options) {
     const opts = options || {};
@@ -637,6 +671,7 @@
     const tree = parse(ids);
     const plan = layout(tree);
     plan.units = tree.units;
+    applyMutations(plan, opts.mutations);
 
     const n = plan.genes.length;
     let state = new Array(n + plan.pools.length + plan.signals.length).fill(0);
@@ -679,8 +714,8 @@
     /* Promoter output in the last moment of the run, so an event still live counts. */
     const last = conditionsAt(events, tEnd - dt / 2);
     const lastChem = chemicalsWith(chemicals, last.add);
-    const unitActivity = tree.units.map(function (unit) {
-      return last.pmax * activity(unit.promoter, lastChem, levels);
+    const unitActivity = tree.units.map(function (unit, u) {
+      return last.pmax * plan.unitScale[u] * activity(unit.promoter, lastChem, levels);
     });
 
     const finalMrna = plan.genes.map(function (gene, i) {
@@ -739,7 +774,7 @@
     for (const name of plan.species) final[name] = 0;
     plan.genes.forEach(function (gene, i) {
       /* Each gene's protein is lost at its own rate, set by its tag if it has one. */
-      final[gene.protein] += (CONSTANTS.ktl * gene.strength * mrna[i]) / gene.loss;
+      final[gene.protein] += (CONSTANTS.ktl * gene.strength * gene.brightness * mrna[i]) / gene.loss;
     });
 
     return { final: final, mrna: mrna, unitActivity: unitActivity, species: plan.species };

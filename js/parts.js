@@ -49,7 +49,7 @@
   const HOST = Object.freeze({
     name: 'E. coli, standard lab strain',
     plainName: 'The cell you build in',
-    regulators: Object.freeze({ LacI: 1.0, TetR: 0.0, cI: 0.0 }),
+    regulators: Object.freeze({ LacI: 1.0, TetR: 0.0, cI: 0.0, PhlF: 0.0, LuxR: 0.0 }),
     hasAraC: true,
     /* The lab notes are the precise ones; the plain notes say the same in plainer words. */
     notes: Object.freeze([
@@ -57,12 +57,16 @@
       'Makes AraC, so a sugar switch works with no extra parts.',
       'Makes no TetR at all, so an aTc switch starts wide open.',
       'Makes no cI either, so a lambda switch starts wide open too.',
+      'Makes no PhlF, so a DAPG switch starts wide open as well.',
+      'Makes no LuxR, so a quorum switch stays shut until the circuit makes some.',
     ]),
     plainNotes: Object.freeze([
       'It already makes the blocker for the IPTG switch, so that switch starts off.',
       'It is ready for the sugar switch, so that one needs no extra blocker.',
       'It makes no blocker for the aTc switch, so that one starts on.',
       'It makes no blocker for the lambda switch either, so that one starts on as well.',
+      'It makes no blocker for the DAPG switch, so that one starts on too.',
+      'It makes none of the helper the quorum switch needs, so you have to build that yourself.',
     ]),
   });
 
@@ -86,6 +90,22 @@
       onValue: 0.5, max: 1.0, step: 0.05,
       desc: 'Switches a sugar promoter on, working through AraC.', unlockedIn: 4, shown: true,
     }),
+    DAPG: Object.freeze({
+      id: 'DAPG', plain: 'DAPG', lab: 'DAPG', unit: 'uM', kind: 'derepressor',
+      blocker: 'PhlF', Ki: 0.08, onValue: 1.0, max: 2.0, step: 0.05,
+      desc: 'Pulls the PhlF blocker off a DAPG switch.', unlockedIn: 15, shown: true,
+    }),
+    /*
+     * The quorum signal. Unlike sugar it has no helper waiting in the cell: it works
+     * through LuxR, which the circuit has to make itself, so a quorum switch takes two
+     * things at once. needs names that helper, for the lab book and the warnings.
+     */
+    AHL: Object.freeze({
+      id: 'AHL', plain: 'Crowd signal', lab: '3OC6-HSL', unit: 'nM', kind: 'activator',
+      needs: 'LuxR', onValue: 0.5, max: 1.0, step: 0.05,
+      desc: 'The signal cells use to tell how crowded they are. Opens a quorum switch, but only where LuxR is about.',
+      unlockedIn: 15, shown: true,
+    }),
   });
 
   /*
@@ -94,7 +114,9 @@
    *
    *   promoter    pmax, plus a regulation block
    *   rbs         strength, relative to B0034
-   *   cds         protein species the simulation tracks, and a colour token
+   *   cds         protein species the simulation tracks, and a colour token. A reporter
+   *               may carry brightness, the light it gives per unit of mRNA against the
+   *               original GFP at 1.00; leaving it out means 1.00
    *   tag         halfLife in minutes for the protein of the gene it follows
    *   terminator  readthrough, the fraction of polymerases that carry on past it
    *               and transcribe whatever stretch comes next
@@ -141,6 +163,62 @@
       unlockedIn: 4, shown: true,
     },
 
+    /*
+     * More of the Anderson always-on family, which fills in the gaps between the three
+     * taught in lesson one. The pmax values follow the family's measured strengths,
+     * scaled so J23119 is 1.00, the same scale the first three use.
+     */
+    {
+      id: 'J23111', type: 'promoter', plain: 'Always-on, middling strong', lab: 'J23111',
+      desc: 'Reads the DNA after it all the time, a little over half speed.',
+      pmax: 0.58, regulation: { kind: 'constitutive' },
+      unlockedIn: 12, shown: true,
+    },
+    {
+      id: 'J23110', type: 'promoter', plain: 'Always-on, middling', lab: 'J23110',
+      desc: 'Reads the DNA after it all the time, at about a third of full speed.',
+      pmax: 0.33, regulation: { kind: 'constitutive' },
+      unlockedIn: 11, shown: true,
+    },
+    {
+      id: 'J23116', type: 'promoter', plain: 'Always-on, quiet', lab: 'J23116',
+      desc: 'Reads the DNA after it all the time, at about a sixth of full speed.',
+      pmax: 0.16, regulation: { kind: 'constitutive' },
+      unlockedIn: 11, shown: true,
+    },
+    {
+      id: 'J23114', type: 'promoter', plain: 'Always-on, very quiet', lab: 'J23114',
+      desc: 'Reads the DNA after it all the time, but at only a tenth of full speed.',
+      pmax: 0.10, regulation: { kind: 'constitutive' },
+      unlockedIn: 12, shown: true,
+    },
+
+    /* The DAPG switch. A fourth blocker, so a fourth independent channel of control. */
+    {
+      id: 'pPhlF', type: 'promoter', plain: 'Switch, needs DAPG', lab: 'pPhlF',
+      desc: 'Held shut by the PhlF blocker until DAPG pulls the blocker away.',
+      pmax: 1.00, regulation: { kind: 'repressed', blocker: 'PhlF', K: 0.12, n: 2 },
+      unlockedIn: 15, shown: true,
+    },
+
+    /*
+     * The quorum switch. It needs two things at once: the LuxR helper, which the cell
+     * does not make, and the crowd signal, which you add or make for yourself with
+     * luxI. Ka is how much active helper it takes to open the promoter, Ks how much
+     * signal it takes to make the helper active.
+     *
+     * Ka is in AU of helper, which is the scale a gene makes protein on: hundreds,
+     * not fractions. A smaller Ka would mean any trace of LuxR opened the switch
+     * whatever the signal did, and a gate that is always on is not a gate.
+     */
+    {
+      id: 'pLux', type: 'promoter', plain: 'Switch, needs a crowd', lab: 'pLux',
+      desc: 'Stays shut until both LuxR and the crowd signal are in the cell together.',
+      pmax: 0.95,
+      regulation: { kind: 'coactivated', activator: 'LuxR', inducer: 'AHL', Ka: 30, Ks: 0.20, n: 2 },
+      unlockedIn: 15, shown: true,
+    },
+
     {
       id: 'B0034', type: 'rbs', plain: 'Start here, strong', lab: 'B0034',
       desc: 'A landing pad that pulls in ribosomes very well.',
@@ -156,6 +234,11 @@
       desc: 'A landing pad that ribosomes find only rarely.',
       strength: 0.07, unlockedIn: 1, shown: true,
     },
+    {
+      id: 'B0033', type: 'rbs', plain: 'Start here, barely', lab: 'B0033',
+      desc: 'A landing pad ribosomes almost never find. Use it when you want a trace.',
+      strength: 0.02, unlockedIn: 11, shown: true,
+    },
 
     {
       id: 'GFP', type: 'cds', plain: 'Green glow', lab: 'GFP',
@@ -169,6 +252,23 @@
       protein: 'RFP', colour: 'red', reporter: true,
       unlockedIn: 3, shown: true,
     },
+    /*
+     * Brighter and dimmer reporters. Same job, different amount of light for the same
+     * amount of reading, so a colour can be dialled in without touching the promoter.
+     * sfGFP folds faster and brighter than the original green; BFP is a dim blue.
+     */
+    {
+      id: 'sfGFP', type: 'cds', plain: 'Green glow, bright', lab: 'sfGFP',
+      desc: 'The recipe for a green protein that folds well, so it glows half again as brightly.',
+      protein: 'sfGFP', colour: 'green', reporter: true, brightness: 1.50,
+      unlockedIn: 12, shown: true,
+    },
+    {
+      id: 'BFP', type: 'cds', plain: 'Blue glow', lab: 'mTagBFP2',
+      desc: 'The recipe for a protein that glows blue, though not very strongly.',
+      protein: 'BFP', colour: 'blue', reporter: true, brightness: 0.80,
+      unlockedIn: 12, shown: true,
+    },
     {
       id: 'LacI', type: 'cds', plain: 'Blocker: IPTG switch', lab: 'LacI',
       desc: 'The recipe for a blocker that shuts IPTG switches.',
@@ -181,6 +281,23 @@
       protein: 'TetR', colour: 'blocker', reporter: false, blocks: 'TetR',
       unlockedIn: 5, shown: true,
     },
+    {
+      id: 'PhlF', type: 'cds', plain: 'Blocker: DAPG switch', lab: 'PhlF',
+      desc: 'The recipe for a blocker that shuts DAPG switches.',
+      protein: 'PhlF', colour: 'blocker', reporter: false, blocks: 'PhlF',
+      unlockedIn: 15, shown: true,
+    },
+    /*
+     * An opener rather than a blocker: with the crowd signal on it, LuxR switches a
+     * quorum promoter on. activates names the promoters that answer to it, the mirror
+     * of blocks.
+     */
+    {
+      id: 'LuxR', type: 'cds', plain: 'Opener: quorum switch', lab: 'LuxR',
+      desc: 'The recipe for a helper that opens quorum switches, once the crowd signal is in.',
+      protein: 'LuxR', colour: 'blocker', reporter: false, activates: 'LuxR',
+      unlockedIn: 15, shown: true,
+    },
 
     /*
      * Genes that do something other than glow. A reporter is a reading off the
@@ -189,7 +306,7 @@
      *
      *   motility  a motor protein, so the cell swims rather than drifts
      *   pigment   a colour the colony is stained with, visible without a lamp
-     *   signal    a small molecule the cell leaks out, which pLux listens for
+     *   signal    a small molecule the cell leaks out, which a quorum switch hears
      *   toxin     a protein that kills the cell above the lethal level
      *   antidote  a protein that holds a named toxin off
      */
@@ -198,43 +315,42 @@
       desc: 'The recipe for the motor that drives the cell\u2019s tail.',
       protein: 'MotA', colour: 'motor', reporter: false,
       effect: { kind: 'motility', full: 500 },
-      unlockedIn: 16, shown: true,
+      unlockedIn: 15, shown: true,
     },
     {
       id: 'amilCP', type: 'cds', plain: 'Blue stain', lab: 'amilCP',
       desc: 'The recipe for a blue pigment. It needs no lamp: the colony simply goes blue.',
       protein: 'AmilCP', colour: 'pigment', reporter: false,
       effect: { kind: 'pigment', colour: 'blue', full: 500 },
-      unlockedIn: 16, shown: true,
+      unlockedIn: 15, shown: true,
     },
     {
       id: 'luxI', type: 'cds', plain: 'Call out', lab: 'luxI',
-      desc: 'The recipe for a protein that makes a signal the cell leaks out to its neighbours.',
+      desc: 'The recipe for a protein that makes the crowd signal, which the cell leaks out to its neighbours.',
       protein: 'LuxI', colour: 'signal', reporter: false,
-      effect: { kind: 'signal', signal: 'AHL', rate: 0.02 },
-      unlockedIn: 17, shown: true,
+      /*
+       * The signal is the same 3OC6-HSL the crowd slider pours in, so the two add up
+       * and a quorum switch cannot tell them apart. The rate is set so a strong
+       * always-on luxI holds it at about 0.8, which is past the Ks of pLux, while a
+       * weak starter leaves it well under: see README.
+       */
+      effect: { kind: 'signal', signal: 'AHL', rate: 0.00002 },
+      unlockedIn: 15, shown: true,
     },
     {
       id: 'ccdB', type: 'cds', plain: 'Self-destruct', lab: 'ccdB',
       desc: 'The recipe for a poison the cell makes for itself. Enough of it kills the cell.',
       protein: 'CcdB', colour: 'toxin', reporter: false,
       effect: { kind: 'toxin', lethal: 250 },
-      unlockedIn: 18, shown: true,
+      unlockedIn: 15, shown: true,
     },
     {
       id: 'ccdA', type: 'cds', plain: 'Antidote', lab: 'ccdA',
       desc: 'The recipe for the antidote to the self-destruct poison. It holds the poison off.',
       protein: 'CcdA', colour: 'antidote', reporter: false,
       effect: { kind: 'antidote', against: 'CcdB' },
-      unlockedIn: 18, shown: true,
+      unlockedIn: 15, shown: true,
     },
-    {
-      id: 'pLux', type: 'promoter', plain: 'Switch, needs the call', lab: 'pLux',
-      desc: 'Shut until the signal builds up around the cell, then it opens.',
-      pmax: 1.00, regulation: { kind: 'activated', inducer: 'AHL', Ks: 300, n: 2 },
-      unlockedIn: 17, shown: true,
-    },
-
     {
       id: 'B0015', type: 'terminator', plain: 'Stop here, strong', lab: 'B0015',
       desc: 'Stops the reading. Almost nothing gets past it.',
@@ -244,6 +360,11 @@
       id: 'B0010', type: 'terminator', plain: 'Stop here, weak', lab: 'B0010',
       desc: 'Stops most of the reading, but about one reading in seven gets past.',
       readthrough: 0.15, unlockedIn: 5, shown: true,
+    },
+    {
+      id: 'B0011', type: 'terminator', plain: 'Stop here, medium', lab: 'B0011',
+      desc: 'Stops most of the reading. About one reading in twelve gets past.',
+      readthrough: 0.08, unlockedIn: 15, shown: true,
     },
 
     /*
@@ -325,6 +446,18 @@
       id: 'B0012', type: 'terminator', plain: 'Stop here, compact', lab: 'B0012',
       desc: 'A short stopper that halts nearly all of the reading.',
       readthrough: 0.05, unlockedIn: null, shown: true, collectable: true, rarity: 'rare',
+    },
+    {
+      id: 'mCherry', type: 'cds', plain: 'Red glow, bright', lab: 'mCherry',
+      desc: 'The recipe for a deep red protein that glows far more brightly than the first one.',
+      protein: 'mCherry', colour: 'red', reporter: true, brightness: 1.40,
+      unlockedIn: null, shown: true, collectable: true, rarity: 'rare',
+    },
+    {
+      id: 'J23113', type: 'promoter', plain: 'Always-on, almost silent', lab: 'J23113',
+      desc: 'Reads the DNA after it at a hundredth of full speed. A curiosity, and sometimes exactly enough.',
+      pmax: 0.01, regulation: { kind: 'constitutive' },
+      unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
     },
   ]);
 

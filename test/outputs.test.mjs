@@ -80,34 +80,39 @@ test('a stain is not a glow', () => {
 
 /* ------------------------------------------------------------ signalling */
 
-test('a calling gene builds a signal up, and a listening promoter opens on it', () => {
-  const quorum = ['J23119', 'B0034', 'luxI', 'B0015', 'pLux', 'B0034', 'GFP', 'B0015'];
-  const result = run(quorum);
-  assert.ok(result.signals.AHL > 700, 'AHL was ' + result.signals.AHL);
-  assert.equal(result.state.GFP, 'on');
+test('a calling gene builds the crowd signal up by itself', () => {
+  const ids = ['J23119', 'B0034', 'luxI', 'B0015'];
+  const result = run(ids);
+  assert.ok(result.signals.AHL > 0.7 && result.signals.AHL < 0.9, 'signal was ' + result.signals.AHL);
 });
 
-test('a quiet call leaves the listening promoter shut', () => {
-  const quiet = ['J23117', 'B0034', 'luxI', 'B0015', 'pLux', 'B0034', 'GFP', 'B0015'];
-  const result = run(quiet);
-  assert.ok(result.signals.AHL < 100, 'AHL was ' + result.signals.AHL);
-  assert.equal(result.state.GFP, 'off');
+test('the caller and the helper together light the cell, with nothing poured in', () => {
+  const quorum = ['J23119', 'B0034', 'luxI', 'B0015', 'J23119', 'B0032', 'LuxR', 'B0015',
+    'pLux', 'B0034', 'GFP', 'B0015'];
+  assert.equal(run(quorum).state.GFP, 'on');
+
+  /* The helper on its own hears nothing, so the switch stays shut. */
+  const helperOnly = ['J23119', 'B0032', 'LuxR', 'B0015', 'pLux', 'B0034', 'GFP', 'B0015'];
+  assert.equal(run(helperOnly).state.GFP, 'off');
 });
 
-test('the call can be put behind a switch, so IPTG turns the whole cascade on', () => {
-  const ids = ['pLac', 'B0034', 'luxI', 'B0015', 'pLux', 'B0034', 'GFP', 'B0015'];
+test('the call adds to what was poured in rather than replacing it', () => {
+  const ids = ['J23119', 'B0034', 'luxI', 'B0015'];
+  const alone = run(ids).signals.AHL;
+  const topped = run(ids, { AHL: 0.5 }).signals.AHL;
+  /* The slider is not in the cell's books, so what it makes is unchanged... */
+  assert.ok(Math.abs(alone - topped) < 1e-9);
+  /* ...but the promoter sees both at once. */
+  const gate = ['J23119', 'B0031', 'luxI', 'B0015', 'J23119', 'B0032', 'LuxR', 'B0015',
+    'pLux', 'B0034', 'GFP', 'B0015'];
+  assert.ok(run(gate, { AHL: 0.5 }).final.GFP > run(gate).final.GFP);
+});
+
+test('a call behind a switch waits for the chemical', () => {
+  const ids = ['pLac', 'B0034', 'luxI', 'B0015', 'J23119', 'B0032', 'LuxR', 'B0015',
+    'pLux', 'B0034', 'GFP', 'B0015'];
   assert.equal(run(ids).state.GFP, 'off');
   assert.equal(run(ids, { IPTG: 1 }).state.GFP, 'on');
-});
-
-test('a promoter listening for a call nobody makes is warned about, not blocked', () => {
-  const check = engine.validate(['pLux', 'B0034', 'GFP', 'B0015']);
-  assert.equal(check.ok, true);
-  const warning = check.warnings.find((w) => w.code === 'no-signal');
-  assert.ok(warning);
-  assert.deepEqual(warning.indices, [0]);
-  const withCall = engine.validate(['J23119', 'B0034', 'luxI', 'B0015', 'pLux', 'B0034', 'GFP', 'B0015']);
-  assert.equal(withCall.warnings.some((w) => w.code === 'no-signal'), false);
 });
 
 test('a signal is not a protein: it keeps its own books', () => {
