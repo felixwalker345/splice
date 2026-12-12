@@ -404,7 +404,7 @@ def coathook(p, ox, oy):
         "..kkmaaaaaamkk..",
         "...kkkkkkkkkk...",
     ])
-    return 16, 21
+    return 16, 22
 
 def bin_(p, ox, oy):
     p.grid(ox, oy + 3, [
@@ -420,7 +420,7 @@ def bin_(p, ox, oy):
         "..kkkkkkkk..",
     ])
     p.grid(ox + 3, oy, ["..kk..", ".kWak.", "kWaWak"])
-    return 12, 13
+    return 12, 14
 
 def boxes(p, ox, oy):
     W, H = 28, 30

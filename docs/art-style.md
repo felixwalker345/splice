@@ -5,7 +5,7 @@ next. Sheets live in `assets/world/` and are drawn by `tools/art/`.
 
 ## Pixel size
 
-- Every sheet is drawn at **two art pixels per room pixel** (a tile is 32×32 art pixels).
+- Every sheet is drawn at **1.5 art pixels per room pixel** (a tile is 24×24 art pixels; Felix chose this middle ground).
 - Everything is drawn **natively at that size**. Never upscale old art, never mix
   pixel sizes in one picture.
 - The renderer shows each art pixel as a whole number of device pixels.
@@ -53,7 +53,7 @@ and shadows lean purple while highlights lean gold:
 - Top-down with fronts showing: every floor object shows its **top and its front** at
   the same angle (the top is about half the depth of the front for furniture).
   Wall objects are seen flat-on.
-- Everything is sized against the character (16×32 room pixels, 32×64 art pixels):
+- Everything is sized against the character (16×32 room pixels, 24×48 art pixels):
   a bench top at waist height, a stool at knee height, an armchair wider than the
   character, a door a little taller.
 

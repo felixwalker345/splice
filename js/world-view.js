@@ -73,8 +73,9 @@
   // The sheets are drawn at AS (2) art pixels to each room pixel: room maths stays in
   // 16px tiles, and every drawImage below maps AS sheet pixels onto one room pixel.
   const AS = ART.scale || 1;
+  function snap(v) { return Math.round(v * AS) / AS; }     // onto the art-pixel grid
   function blit(img, sx, sy, sw, sh, x, y) {
-    ctx.drawImage(img, sx * AS, sy * AS, sw * AS, sh * AS, x, y, sw, sh);
+    ctx.drawImage(img, sx * AS, sy * AS, sw * AS, sh * AS, snap(x), snap(y), sw, sh);
   }
   function tile(i, x, y) { blit(sheets.tiles, i * 16, 0, 16, 16, x, y); }
 
@@ -163,7 +164,7 @@
         const d = (i * i) / (ax * ax) + (j * j) / (ay * ay);
         if (d > 1) continue;
         if (d > 0.6 && ((i + j) & 1)) continue;                 // dithered rim
-        ctx.fillRect(cx + i / AS, cy + j / AS, 1 / AS, 1 / AS);
+        ctx.fillRect(snap(cx) + i / AS, snap(cy) + j / AS, 1 / AS, 1 / AS);
       }
     }
   }
@@ -274,7 +275,7 @@
         const k = BADGE[j][i];
         if (k === '.') continue;
         ctx.fillStyle = BADGE_HEX[k];
-        ctx.fillRect(x + i / AS, y + j / AS, 1 / AS, 1 / AS);
+        ctx.fillRect(snap(x) + i / AS, snap(y) + j / AS, 1 / AS, 1 / AS);
       }
     }
   }
@@ -310,8 +311,8 @@
   /* Centre on the player, but never show past the room's edges. */
   function follow() {
     const cx = Math.round(player.x - view.w / 2), cy = Math.round(player.y - 16 - view.h / 2);
-    cam.x = view.w >= RW ? Math.round((RW - view.w) / 2) : Math.max(0, Math.min(RW - view.w, cx));
-    cam.y = view.h >= RH ? Math.round((RH - view.h) / 2) : Math.max(0, Math.min(RH - view.h, cy));
+    cam.x = snap(view.w >= RW ? Math.round((RW - view.w) / 2) : Math.max(0, Math.min(RW - view.w, cx)));
+    cam.y = snap(view.h >= RH ? Math.round((RH - view.h) / 2) : Math.max(0, Math.min(RH - view.h, cy)));
   }
 
   /* ---- the loop ---- */
@@ -404,7 +405,8 @@
     const fitCss = Math.min(aw / (18 * TILE), ah / (11 * TILE));          // CSS px per room px
     const n = Math.max(1, Math.round(Math.min(3, fitCss) * dpr / AS));    // device px per art px
     const css = n * AS / dpr;                                              // CSS px per room px
-    view = { w: Math.min(RW, Math.floor(aw / css)), h: Math.min(RH, Math.floor(ah / css)) };
+    const even = function (v) { return v - (v % 2); };      // so view * 1.5 is whole
+    view = { w: even(Math.min(RW, Math.floor(aw / css))), h: even(Math.min(RH, Math.floor(ah / css))) };
     el.canvas.width = view.w * AS; el.canvas.height = view.h * AS;
     el.canvas.style.width = view.w * css + 'px';
     el.canvas.style.height = view.h * css + 'px';
