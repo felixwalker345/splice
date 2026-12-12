@@ -122,6 +122,10 @@ pets (a cat, a dog and an axolotl) on their own sheet, `pets.png`, both by hand 
 each layer's colours for other Endesga 32 colours (`js/look.js`), so every look stays in
 the palette.
 
+The corridor, the five rank rooms and the campus (their floor and wall tiles, doors,
+freezers, chalkboard, desks, culture tanks, bookcase, globe, trees, benches, lamp posts,
+signpost and the three buildings) are drawn by hand the same way in `tools/art/v3r.py`.
+
 The look follows a cosy top-down farm game Felix pointed to, and some lab pictures he
 shared for mood and colour. Nothing was copied or traced from any of them, and no image
 model was used. A CC0 tileset was planned for the floors and walls, but its site refused

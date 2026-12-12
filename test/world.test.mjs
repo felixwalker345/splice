@@ -152,3 +152,59 @@ test('the sheets are drawn at the declared detail scale', () => {
     assert.ok((a[0] + a[2]) * art.scale <= props.w && (a[1] + a[3]) * art.scale <= props.h, name + ' fits the sheet');
   }
 });
+
+/* ---------------------------------------------------- the campus and its rooms */
+
+import rooms from '../js/rooms.js';
+
+test('every room is a whole rectangle, and every prop has a sprite', () => {
+  for (const [id, r] of Object.entries(world.ROOMS)) {
+    assert.equal(r.id, id);
+    const w = r.tiles[0].length;
+    r.tiles.forEach((row, i) => assert.equal(row.length, w, id + ' row ' + i));
+    for (const p of r.props) assert.ok(art.atlas[p.art || p.id], id + ': ' + p.id + ' has a sprite');
+  }
+  assert.ok(art.atlas.doorshut);
+});
+
+test('every way out leads to a room that has a way to put you down', () => {
+  for (const r of Object.values(world.ROOMS)) {
+    for (const e of r.exits) {
+      if (!e.to) continue;
+      const there = world.ROOMS[e.to];
+      assert.ok(there, r.id + ' leads to ' + e.to);
+      assert.ok(there.entries && there.entries[r.id], e.to + ' has an entry from ' + r.id);
+      const p = world.entry(there, r.id);
+      assert.equal(world.collides(there, p.x, p.y), false, 'arriving in ' + e.to + ' from ' + r.id + ' is clear');
+      assert.equal(world.exitAt(there, p), null, 'arriving in ' + e.to + ' from ' + r.id + ' is not on a way out');
+    }
+  }
+});
+
+test('the corridor has a door for each rank room, and shut ones are solid', () => {
+  const locks = world.DOORS.map((d) => d.lock).filter(Boolean);
+  assert.deepEqual(locks, rooms.ROOMS.map((r) => r.id));
+  const hall = world.ROOMS.hall;
+  const d = world.DOORS.find((x) => x.lock === 'cold-room');
+  const below = { x: d.x * 16 + 16, y: 82, facing: 'up', moving: false, frame: 0, clock: 0 };
+  const shut = new Set(['cold-room']);
+  let s = below;
+  for (let i = 0; i < 60; i++) s = world.step(hall, s, { up: true }, 1 / 30, shut);
+  assert.equal(world.exitAt(hall, s), null, 'a shut door stops you');
+  s = below;
+  for (let i = 0; i < 60; i++) s = world.step(hall, s, { up: true }, 1 / 30, new Set());
+  assert.equal(world.exitAt(hall, s).to, 'cold-room', 'an open one lets you through');
+});
+
+test('what each prop does is something the room view knows', () => {
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  const own = new Set(['bench', 'scope', 'incubator', 'door', 'soon', 'room-info']);
+  for (const r of Object.values(world.ROOMS)) {
+    for (const p of r.props) {
+      if (!p.use) continue;
+      assert.ok(p.label, r.id + ': ' + p.id + ' has a hint');
+      if (!own.has(p.use)) assert.ok(html.includes('id="' + p.use + '"'), r.id + ': ' + p.id + ' uses #' + p.use);
+      if (p.use === 'door') assert.ok(world.ROOMS[p.to], p.id + ' opens onto a room');
+    }
+  }
+});

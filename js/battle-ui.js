@@ -98,7 +98,7 @@
         construct: construct.slice(),
         result: result,
         outcomes: outcomes,
-        bonus: step.stage.bonus + comfortsBonus(),
+        bonus: step.stage.bonus + comfortsBonus() + cultureBonus(kind),
       }),
     };
     render();
@@ -113,6 +113,21 @@
     const wallet = globalThis.Splice && globalThis.Splice.wallet;
     if (!wallet || typeof wallet.bonus !== 'function') return 0;
     return wallet.bonus('vigour') || 0;
+  }
+
+  /*
+   * A kind harvested from the culture tanks (js/cultures.js) brings its best variant's
+   * small vigour bonus. Read from storage each run, so a fresh harvest counts at once.
+   */
+  function cultureBonus(kind) {
+    const cultures = globalThis.Splice && globalThis.Splice.cultures;
+    const s = store();
+    if (!cultures || !s) return 0;
+    try {
+      return cultures.boutBonus(JSON.parse(s.getItem(cultures.STORAGE_KEY) || 'null'), kind);
+    } catch (e) {
+      return 0;
+    }
   }
 
   /* What your creature is called, with its stage in front of it. */
@@ -493,6 +508,8 @@
     load();
 
     el['battle-open'].addEventListener('click', show);
+    /* A harvest adds runs to a kind's stage in storage: take the new count. */
+    document.addEventListener('splice:culture', load);
     for (const close of el['battle-dialog'].querySelectorAll('[data-close]')) {
       close.addEventListener('click', function () {
         if (timer) globalThis.clearTimeout(timer);

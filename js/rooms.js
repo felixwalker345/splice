@@ -94,7 +94,7 @@
 
   const SCENES = Object.freeze({
     postgrad: Object.freeze([
-      'She finds you at the borrowed bench, reading your own notes back.',
+      'Professor Ode finds you at the borrowed bench, reading your own notes back.',
       '"That circuit on Tuesday. Was that yours, or was that luck wearing your coat?"',
       '"Both, then. Luck gets bored of people who keep turning up."',
       'She puts a key on the bench, face down, and taps it twice.',

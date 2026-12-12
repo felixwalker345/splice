@@ -83,6 +83,15 @@
         <canvas class="prop-art" data-prop="dish" width="32" height="20" aria-hidden="true"></canvas>
         <span class="prop-label">Glow-off</span>
       </button>
+      <button type="button" class="prop" id="cultures-open" aria-haspopup="dialog"
+              title="The culture tanks: plant a creature, run an experiment or two a day, and see what grows">
+        <canvas class="prop-art" data-prop="room-culture" width="32" height="20" aria-hidden="true"></canvas>
+        <span class="prop-label">Tanks <span class="prop-count" id="cultures-prop-count"></span></span>
+      </button>
+      <!-- The bed: no art in the one-screen lab; the walkable lab's bed presses it (E). -->
+      <button type="button" class="prop" id="bed-sleep" hidden title="Go to bed and start the next day">
+        <span class="prop-label">Sleep</span>
+      </button>
       <button type="button" class="prop" id="drawer-open" aria-haspopup="dialog" hidden
               title="The bottom drawer: what you have found that nobody mentioned">
         <canvas class="prop-art" data-prop="drawer" width="32" height="20" aria-hidden="true"></canvas>
@@ -425,6 +434,15 @@
     <div class="battle-body" id="battle-body"></div>
   </dialog>
 
+  <!-- The culture tanks and the day: filled in by js/farm-ui.js. -->
+  <dialog class="prop-dialog panel cultures-dialog" id="cultures-dialog" aria-labelledby="cultures-h">
+    <header class="prop-dialog-head">
+      <h2 id="cultures-h">The culture tanks</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="cultures-body" id="cultures-body"></div>
+  </dialog>
+
   <!-- The bottom drawer: rumours, and what you have found. Filled in by js/secrets-ui.js. -->
   <dialog class="prop-dialog panel drawer-dialog" id="drawer-dialog" aria-labelledby="drawer-h">
     <header class="prop-dialog-head">
@@ -443,9 +461,18 @@
   <dialog class="prop-dialog panel rooms-dialog" id="rooms-dialog" aria-labelledby="rooms-h">
     <header class="prop-dialog-head">
       <h2 id="rooms-h">The rooms of the lab</h2>
+      <button type="button" class="btn" data-open-grants title="Grant funding, and what it builds on campus">Grants office</button>
       <button type="button" class="btn btn-quiet" data-close>Close</button>
     </header>
     <div class="rooms-body" id="rooms-body"></div>
+  </dialog>
+
+  <dialog class="prop-dialog panel grants-dialog" id="grants-dialog" aria-labelledby="grants-h">
+    <header class="prop-dialog-head">
+      <h2 id="grants-h">The grants office</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="grants-body" id="grants-body"></div>
   </dialog>
 
   <dialog class="prop-dialog panel lab-dialog" id="board-dialog" aria-labelledby="board-h">
@@ -488,7 +515,6 @@
   </dialog>
 
   <!-- Pop-up boxes for what matters: a new idea, a level passed, a promotion. -->
-  <div class="notices" id="notices" aria-live="polite"></div>
 
   <!-- Filled in by js/gel-ui.js: the tank, the plasmids on the bench and the card. -->
   <dialog class="gel panel" id="gel" aria-labelledby="gel-h">
@@ -689,11 +715,14 @@
 </div>
 
 <section class="world" id="world" hidden aria-label="The lab: walk with WASD or the arrow keys, press E to use what you face">
+  <p class="world-intro" id="world-intro" hidden>Walk with <kbd>W A S D</kbd> or the arrow keys. Press <kbd>E</kbd> at the computer on the big bench to start.</p>
   <canvas class="world-canvas" id="world-canvas" tabindex="0"></canvas>
   <p class="world-hint" id="world-hint" hidden><kbd id="world-hint-key">E</kbd> <span id="world-hint-text"></span></p>
 </section>
 <button type="button" class="btn btn-quiet world-back" id="world-back" hidden>&#9664; Back to the room <kbd>Esc</kbd></button>
 
+<!-- Pop-up boxes live outside .app so they sit above the walkable room (z-index 5). -->
+<div class="notices" id="notices" aria-live="polite"></div>
 <script src="js/parts.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/editor.js"></script>
@@ -719,6 +748,8 @@
 <script src="js/app.js"></script>
 <script src="js/creature.js"></script>
 <script src="js/creature-view.js"></script>
+<script src="js/days.js"></script>
+<script src="js/cultures.js"></script>
 <script src="js/microscope.js"></script>
 <script src="js/gel.js"></script>
 <script src="js/contracts.js"></script>
@@ -732,6 +763,7 @@
 <script src="js/challenge-ui.js"></script>
 <script src="js/shop-ui.js"></script>
 <script src="js/battle-ui.js"></script>
+<script src="js/farm-ui.js"></script>
 <script src="js/secrets-ui.js"></script>
 <script src="js/microscope-ui.js"></script>
 <script src="js/gel-ui.js"></script>
@@ -740,6 +772,8 @@
 <script src="js/friends-ui.js"></script>
 <script src="js/lab.js"></script>
 <script src="js/rooms-ui.js"></script>
+<script src="js/grants.js"></script>
+<script src="js/grants-ui.js"></script>
 <script src="js/world.js"></script>
 <script src="js/world-art.js"></script>
 <script src="js/look.js"></script>

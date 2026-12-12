@@ -31,6 +31,7 @@ against the curve below, and change this page and the tests together.
 | Wager won against Dr Vance (6 in all, one-off, due at levels 2, 5, 8, 11, 14 and the glow-off at 16) | 70-300 (1.5x with the whiteboard) | half the XP |
 | Achievement (31) | 25-100 | |
 | New creature kind, daily puzzle, friendly bout, secret, chaos survived, gel read | | 6, 20, 18, 30-50, 8, 6+ |
+| Culture tanks: first find of each variant (6 variants) | | 10-40, 120 in all |
 
 Stars are the spine of both currencies: about half of all XP and most coins.
 
@@ -85,6 +86,16 @@ the night-shift lamps add one slot to the stall, and the comforts add 5% vigour 
 A new bonus should follow the same rule: worth a quarter to all of its price over the rest of
 the campaign, never more.
 
+## Days and the culture tanks
+
+The lab keeps its own calendar (`js/days.js`): energy limits the experiments you run at the
+culture tanks, sleeping starts the next day, and nothing else in the game costs energy or
+waits for a day. Tanks (`js/cultures.js`) pay coins only the first time each variant is found
+(hearty 10, giant/swift/radiant 15, sport 25, prismatic 40: 120 in all), and no XP, so
+sleeping through a hundred days cannot move a rank or empty the shop. Repeat harvests pay in
+glow-off progress instead: three runs of the kind towards its stage, and the best variant's
+small vigour bonus (1-5%, never more than the comforts set).
+
 ## What changed in this pass (December 2026)
 
 Before this, a typical player was a Lecturer at the end of chapter one and a Professor at the
@@ -114,3 +125,29 @@ held where it was:
 - Friendships (js/friends.js) pay nothing at all: a collectable part nobody sells, a
   keepsake for the shelf, and being told something true. They are deliberately outside
   the curve.
+
+## Grant season (December 2026)
+
+Every three campaign levels passed (two terms a chapter: Michaelmas, Lent, Easter, then
+year two) the lab is reviewed. `js/grants.js` marks the term out of 100: stars taken (60,
+up to 9), achievements (15, up to 3), a contract delivered (10) and new creatures (15, up
+to 3). The grade is Outstanding (85+), Excellent (70+), Strong (50+) or Promising; nobody
+fails. The council pays **funding**: £10k plus £1k for every 5 marks, so £10k-£30k a term.
+
+Funding is a third purse on purpose. It pays no XP and no coins, and it buys only the
+campus list (kettle 15, library 25, market licence 30, fountain 35, greenhouse 40,
+observatory 50; £195k in all). The curve had no slack left after the clients pass, and
+in-game days and growing cultures are next in line for an income, so grant season takes
+none of it. The three campus perks use bonus kinds the shop already reads and stay small:
+the kettle adds 3% vigour, the library 15% off hints, the market licence one stall slot.
+
+| | Typical | Completionist |
+| --- | --- | --- |
+| A term | Excellent, 72-82, £24k-£26k | Outstanding, 90-100, £28k-£30k |
+| Funding by the end of chapter two | about £102k (four pieces) | about £118k |
+| Funding by the end of chapter four | about £202k (the whole campus) | about £234k |
+
+The test holds a typical term to Strong or Excellent, keeps Outstanding for the
+completionist, lets the first review buy something and the campus finish only in chapter
+four, and caps coins, hints, stall and vigour bonuses from sets and campus together. Any
+campus piece that adds coins or XP has to make room in the curve first.

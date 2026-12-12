@@ -502,7 +502,7 @@
   }
 
   function refreshStall() {
-    stall = coins.stallFor(today(), purse);
+    stall = coins.stallFor(today(), boosted());
     return stall;
   }
 
@@ -810,6 +810,16 @@
   let lastLift = 0;
 
   /*
+   * The purse as the price and bonus rules should see it: with whatever the campus
+   * adds (js/grants.js, bought with grant funding) riding along, never saved.
+   */
+  function boosted() {
+    const g = globalThis.Splice && globalThis.Splice.grantsUI;
+    const campus = g && typeof g.bonuses === 'function' ? g.bonuses() : null;
+    return campus ? Object.assign({}, purse, { campus: campus }) : purse;
+  }
+
+  /*
    * Pay out. Other modules call this through Splice.wallet.earn, and it is also what
    * the run hook uses, so there is one way in and one event out.
    */
@@ -817,7 +827,7 @@
     const asked = Math.max(0, Math.floor(amount) || 0);
     if (!asked) return 0;
     /* A finished poster wall is worth a little on every payout. */
-    const lift = coins.bonusFor(purse, 'coins');
+    const lift = coins.bonusFor(boosted(), 'coins');
     const n = lift > 0 ? Math.round(asked * (1 + lift)) : asked;
     lastLift = n - asked;
     purse = coins.earn(purse, n);
@@ -866,7 +876,7 @@
     if (!el.assistantHint) return;
     const level = app.level();
     const sandbox = !level || level.id === SANDBOX_ID;
-    const discount = coins.hintDiscount(purse);
+    const discount = coins.hintDiscount(boosted());
     const boughtHere = level ? assistant.boughtOn(priya, level.id) : 0;
     const left = assistant.leftFor(level, boughtHere);
     const price = assistant.priceFor(boughtHere, discount);
@@ -905,7 +915,7 @@
     const boughtHere = assistant.boughtOn(priya, level.id);
     const text = assistant.hintFor(level, boughtHere);
     if (!text) return;
-    const price = assistant.priceFor(boughtHere, coins.hintDiscount(purse));
+    const price = assistant.priceFor(boughtHere, coins.hintDiscount(boosted()));
     const paid = coins.spend(purse, price);
     if (!paid.ok) return;
     purse = paid.record;
@@ -923,7 +933,7 @@
   function buyRead() {
     const level = app.level();
     if (!level || level.id === SANDBOX_ID) return;
-    const price = assistant.readPrice(coins.hintDiscount(purse));
+    const price = assistant.readPrice(coins.hintDiscount(boosted()));
     const paid = coins.spend(purse, price);
     if (!paid.ok) return;
     const bench = app.bench ? app.bench() : null;
@@ -1032,6 +1042,12 @@
     app.on('level', onLevel);
     app.on('run', onRun);
     document.addEventListener('splice:creature', onCreature);
+    /* A campus piece can widen the stall or cut Priya's prices: show it at once. */
+    document.addEventListener('splice:grants', function () {
+      refreshStall();
+      renderShop();
+      renderAssistant();
+    });
     document.addEventListener('splice:settings', function () {
       renderLab();
       renderPurse();
@@ -1057,7 +1073,7 @@
       },
       owns: function (id) { return coins.owns(purse, id); },
       /* What a finished set is worth, by kind: coins, hints, stall, vigour. */
-      bonus: function (kind) { return coins.bonusFor(purse, kind); },
+      bonus: function (kind) { return coins.bonusFor(boosted(), kind); },
       /* Today's stall, for anything that wants to show what is out. */
       stall: function () {
         if (!stall || stall.key !== today()) refreshStall();

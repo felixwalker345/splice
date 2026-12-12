@@ -39,8 +39,11 @@
    *   w  window in the wall (solid)
    *   .  floor
    *   d  door: floor you can stand on, marks a way out
+   *   D  a door in the back wall: floor, unless its room is locked
+   * Outdoors (the campus):
+   *   .  grass   =  path   ,  flowers   T  hedge (solid)   ~  water (solid)
    */
-  const SOLID_TILES = new Set(['#', 'w']);
+  const SOLID_TILES = new Set(['#', 'w', 'T', '~']);
 
   /*
    * The main lab. 24 by 16 tiles = 384 by 256 room pixels; the camera follows you
@@ -107,13 +110,209 @@
       { id: 'boxes',      x: 1,  y: 13, w: 2, h: 2, solid: [1, 14, 2, 1], use: null,       label: null },
     ],
     exits: [
-      { x: 11, y: 15, w: 2, h: 1, to: null, use: 'rooms-open', label: 'Your rooms (the campus is coming)' },
+      { x: 11, y: 15, w: 2, h: 1, to: 'hall', label: 'Out to the corridor' },
     ],
+    entries: { hall: { x: 192, y: 228, facing: 'up' } },
     // warm lamp light pools hanging over the room, in room pixels
     lamps: [[96, 120], [288, 110], [312, 176]],
   };
 
-  const ROOMS = { main: MAIN_LAB };
+
+  /* ------------------------------------------------------------ the corridor */
+
+  // The rank rooms open off the corridor, in the order the ranks hand them over
+  // (js/ranks.js); `lock` names the room, and js/world-view.js shuts the doors of rooms
+  // you have not earned.
+  const DOORS = [
+    { x: 2, to: 'main', lock: null, label: 'The lab' },
+    { x: 7, to: 'own-bench', lock: 'own-bench', label: 'Your own bench' },
+    { x: 12, to: 'cold-room', lock: 'cold-room', label: 'The cold room' },
+    { x: 18, to: 'teaching-room', lock: 'teaching-room', label: 'The teaching room' },
+    { x: 23, to: 'culture-room', lock: 'culture-room', label: 'The culture room' },
+    { x: 28, to: 'corner-office', lock: 'corner-office', label: 'The corner office' },
+  ];
+
+  function hallTiles() {
+    const row3 = '################################'.split('');
+    for (const d of DOORS) { row3[d.x] = 'D'; row3[d.x + 1] = 'D'; }
+    const floor = '#' + '.'.repeat(30) + '#';
+    return ['################################', '################################', '################################',
+      row3.join(''), floor, floor, floor, floor, '###############dd###############'];
+  }
+
+  const HALL = {
+    id: 'hall',
+    name: 'The corridor',
+    look: 'hall',
+    wallRows: 4,
+    tiles: hallTiles(),
+    start: { x: 256, y: 120, facing: 'up' },
+    props: DOORS.map(function (d) {
+      return { id: 'door-' + d.to, art: 'door', x: d.x, y: 1, w: 2, h: 3, wall: true, use: 'door', to: d.to, lock: d.lock, label: d.label };
+    }).concat([
+      { id: 'poster', x: 5, y: 1, w: 1, h: 2, wall: true, use: null, label: null },
+      { id: 'frames', x: 10, y: 1, w: 1, h: 2, wall: true, use: null, label: null },
+      { id: 'noticeboard', x: 15, y: 1, w: 2, h: 2, wall: true, use: 'rooms-open', label: 'Your rooms, and what each rank opens' },
+      { id: 'clock', x: 21, y: 1, w: 1, h: 1, wall: true, use: null, label: null },
+      { id: 'hall-poster', art: 'poster', x: 26, y: 1, w: 1, h: 2, wall: true, use: null, label: null },
+      { id: 'plant', x: 4, y: 4, w: 1, h: 1, solid: [4, 4, 1, 1], use: null, label: null },
+      { id: 'hall-plant', art: 'bigplant', x: 10, y: 3, w: 1, h: 2, solid: [10, 4, 1, 1], use: null, label: null },
+      { id: 'bin', x: 17, y: 4, w: 1, h: 1, solid: [17, 4, 1, 1], use: null, label: null },
+      { id: 'hall-plant2', art: 'bigplant', x: 21, y: 3, w: 1, h: 2, solid: [21, 4, 1, 1], use: null, label: null },
+      { id: 'parkbench', x: 25, y: 6, w: 2, h: 1, solid: [25, 6, 2, 1], use: null, label: null },
+      { id: 'hall-bench', art: 'parkbench', x: 5, y: 6, w: 2, h: 1, solid: [5, 6, 2, 1], use: null, label: null },
+    ]),
+    exits: DOORS.map(function (d) {
+      return { x: d.x, y: 3, w: 2, h: 1, to: d.to, lock: d.lock, label: d.label };
+    }).concat([{ x: 15, y: 8, w: 2, h: 1, to: 'campus', label: 'Out onto the campus' }]),
+    entries: DOORS.reduce(function (out, d) {
+      out[d.to] = { x: d.x * TILE + TILE, y: 82, facing: 'down' };
+      return out;
+    }, { campus: { x: 256, y: 124, facing: 'up' } }),
+    lamps: [[64, 100], [256, 100], [448, 100]],
+  };
+
+  /* ------------------------------------------------------------ the rank rooms */
+
+  function rankTiles(windows) {
+    const wall = '################';
+    const win = wall.split('');
+    for (const x of windows) win[x] = 'w';
+    const floor = '#' + '.'.repeat(14) + '#';
+    return [wall, win.join(''), win.join(''), wall, floor, floor, floor, floor, floor, floor, '#######dd#######'];
+  }
+
+  function rankRoom(id, name, look, windows, props, lamps) {
+    return {
+      id: id, name: name, look: look, wallRows: 4, tiles: rankTiles(windows),
+      start: { x: 128, y: 150, facing: 'up' },
+      props: props,
+      exits: [{ x: 7, y: 10, w: 2, h: 1, to: 'hall', label: 'Back to the corridor' }],
+      entries: { hall: { x: 128, y: 150, facing: 'up' } },
+      lamps: lamps || [[128, 110]],
+    };
+  }
+
+  const INFO = 'room-info';
+  const OWN_BENCH = rankRoom('own-bench', 'Your own bench', 'mint', [3, 4, 9, 10], [
+    { id: 'plaque', x: 1, y: 1, w: 1, h: 1, wall: true, use: INFO, label: 'What this room gives you' },
+    { id: 'frames', x: 7, y: 1, w: 1, h: 2, wall: true, use: null, label: null },
+    { id: 'shelf', x: 12, y: 2, w: 3, h: 3, solid: [12, 4, 3, 1], use: 'to-shelf', label: 'The shelf' },
+    { id: 'plant', x: 1, y: 4, w: 1, h: 1, solid: [1, 4, 1, 1], use: null, label: null },
+    { id: 'bench', x: 5, y: 6, w: 6, h: 2, solid: [5, 6, 6, 2], use: 'bench', label: 'Build a circuit at your own bench' },
+    { id: 'stool', x: 4, y: 7, w: 1, h: 1, solid: null, use: null, label: null },
+    { id: 'bigplant', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
+    { id: 'floorlamp', x: 1, y: 8, w: 1, h: 1, solid: [1, 8, 1, 1], use: null, label: null },
+  ], [[40, 140], [128, 100]]);
+
+  const COLD_ROOM = rankRoom('cold-room', 'The cold room', 'cold', [], [
+    { id: 'plaque', x: 8, y: 1, w: 1, h: 1, wall: true, use: INFO, label: 'What this room gives you' },
+    { id: 'freezer', x: 1, y: 3, w: 2, h: 2, solid: [1, 4, 2, 1], use: INFO, label: 'The freezers: your kept cassettes' },
+    { id: 'freezer2', art: 'freezer', x: 3, y: 3, w: 2, h: 2, solid: [3, 4, 2, 1], use: null, label: null },
+    { id: 'freezer3', art: 'freezer', x: 11, y: 3, w: 2, h: 2, solid: [11, 4, 2, 1], use: null, label: null },
+    { id: 'freezer4', art: 'freezer', x: 13, y: 3, w: 2, h: 2, solid: [13, 4, 2, 1], use: null, label: null },
+    { id: 'shelf', x: 6, y: 2, w: 3, h: 3, solid: [6, 4, 3, 1], use: 'to-shelf', label: 'The shelf' },
+    { id: 'boxes', x: 13, y: 8, w: 2, h: 2, solid: [13, 9, 2, 1], use: null, label: null },
+    { id: 'bin', x: 1, y: 9, w: 1, h: 1, solid: [1, 9, 1, 1], use: null, label: null },
+  ], [[128, 120, 'paper']]);
+
+  const TEACHING_ROOM = rankRoom('teaching-room', 'The teaching room', 'school', [1, 2, 13, 14], [
+    { id: 'chalkboard', x: 5, y: 1, w: 6, h: 2, wall: true, use: null, label: null },
+    { id: 'clock', x: 11, y: 1, w: 1, h: 1, wall: true, use: null, label: null },
+    { id: 'lectern', x: 7, y: 4, w: 2, h: 2, solid: [7, 5, 2, 1], use: INFO, label: 'The lectern: everything explained so far' },
+    { id: 'desk', x: 2, y: 7, w: 2, h: 2, solid: [2, 7, 2, 1], use: null, label: null },
+    { id: 'desk2', art: 'desk', x: 5, y: 7, w: 2, h: 2, solid: [5, 7, 2, 1], use: null, label: null },
+    { id: 'desk3', art: 'desk', x: 9, y: 7, w: 2, h: 2, solid: [9, 7, 2, 1], use: null, label: null },
+    { id: 'desk4', art: 'desk', x: 12, y: 7, w: 2, h: 2, solid: [12, 7, 2, 1], use: null, label: null },
+    { id: 'plant', x: 14, y: 4, w: 1, h: 1, solid: [14, 4, 1, 1], use: null, label: null },
+  ], [[128, 90], [128, 140]]);
+
+  const CULTURE_ROOM = rankRoom('culture-room', 'The culture room', 'culture', [], [
+    { id: 'plaque', x: 8, y: 1, w: 1, h: 1, wall: true, use: INFO, label: 'What this room gives you' },
+    { id: 'culturetank', x: 1, y: 3, w: 2, h: 2, solid: [1, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
+    { id: 'culturetank2', x: 4, y: 3, w: 2, h: 2, solid: [4, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
+    { id: 'culturetank3', x: 10, y: 3, w: 2, h: 2, solid: [10, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
+    { id: 'culturetank4', art: 'culturetank', x: 13, y: 3, w: 2, h: 2, solid: [13, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
+    { id: 'armchair', x: 6, y: 8, w: 2, h: 1, solid: [6, 8, 2, 1], use: null, label: null },
+    { id: 'floorlamp', x: 9, y: 8, w: 1, h: 1, solid: [9, 8, 1, 1], use: null, label: null },
+    { id: 'bigplant', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
+  ], [[152, 136]]);
+
+  const CORNER_OFFICE = rankRoom('corner-office', 'The corner office', 'office', [2, 3, 12, 13], [
+    { id: 'frames', x: 8, y: 1, w: 1, h: 2, wall: true, use: null, label: null },
+    { id: 'books', x: 5, y: 2, w: 3, h: 3, solid: [5, 4, 3, 1], use: INFO, label: 'Your archive: every rank so far' },
+    { id: 'globe', x: 14, y: 3, w: 1, h: 2, solid: [14, 4, 1, 1], use: null, label: null },
+    { id: 'rug', x: 4, y: 6, w: 7, h: 3, decal: true, use: null, label: null },
+    { id: 'bigdesk', x: 5, y: 5, w: 6, h: 3, solid: [5, 6, 6, 2], use: INFO, label: 'Your desk, Professor' },
+    { id: 'armchair', x: 12, y: 8, w: 2, h: 1, solid: [12, 8, 2, 1], use: null, label: null },
+    { id: 'bigplant', x: 1, y: 8, w: 1, h: 2, solid: [1, 9, 1, 1], use: null, label: null },
+    { id: 'floorlamp', x: 14, y: 8, w: 1, h: 1, solid: [14, 8, 1, 1], use: null, label: null },
+  ], [[128, 110], [220, 140]]);
+
+  /* ------------------------------------------------------------ the campus */
+
+  function campusTiles() {
+    const W = 34, H = 22;
+    const g = [];
+    for (let y = 0; y < H; y++) {
+      let row = '';
+      for (let x = 0; x < W; x++) {
+        let c = '.';
+        if (y === 0 || y === H - 1 || x === 0 || x === W - 1) c = 'T';
+        else if ((y === 10 || y === 11) && x > 0 && x < W - 1) c = '=';
+        else if ((x === 16 || x === 17) && y >= 8 && y < H - 1) c = '=';
+        else if ((x === 6 || x === 7 || x === 26 || x === 27) && y === 10) c = '=';
+        else if (x >= 4 && x <= 8 && y >= 15 && y <= 17) c = '~';
+        else if ((x >= 22 && x <= 25 && y === 14) || (x >= 10 && x <= 13 && y === 14) || (x >= 3 && x <= 9 && y === 18)) c = ',';
+        row += c;
+      }
+      g.push(row);
+    }
+    return g;
+  }
+
+  const CAMPUS = {
+    id: 'campus',
+    name: 'The campus',
+    look: 'outdoor',
+    outdoor: true,
+    wallRows: 0,
+    tiles: campusTiles(),
+    start: { x: 272, y: 156, facing: 'down' },
+    props: [
+      { id: 'labhouse', x: 12, y: 2, w: 10, h: 6, solid: [12, 3, 10, 5], use: null, label: null },
+      { id: 'library', x: 2, y: 4, w: 8, h: 6, solid: [2, 5, 8, 5], use: 'soon', label: 'The library: opens later' },
+      { id: 'greenhouse', x: 24, y: 4, w: 8, h: 6, solid: [24, 5, 8, 5], use: 'soon', label: 'The greenhouse: opens later' },
+      { id: 'signpost', x: 19, y: 12, w: 2, h: 1, solid: [19, 12, 2, 1], use: null, label: null },
+      { id: 'lamppost', x: 15, y: 9, w: 1, h: 1, solid: [15, 9, 1, 1], use: null, label: null },
+      { id: 'lamppost2', art: 'lamppost', x: 18, y: 9, w: 1, h: 1, solid: [18, 9, 1, 1], use: null, label: null },
+      { id: 'lamppost3', art: 'lamppost', x: 11, y: 12, w: 1, h: 1, solid: [11, 12, 1, 1], use: null, label: null },
+      { id: 'lamppost4', art: 'lamppost', x: 23, y: 12, w: 1, h: 1, solid: [23, 12, 1, 1], use: null, label: null },
+      { id: 'parkbench', x: 13, y: 12, w: 2, h: 1, solid: [13, 12, 2, 1], use: null, label: null },
+      { id: 'parkbench2', art: 'parkbench', x: 4, y: 13, w: 2, h: 1, solid: [4, 13, 2, 1], use: null, label: null },
+      { id: 'tree', x: 1, y: 12, w: 2, h: 3, solid: [1, 14, 2, 1], use: null, label: null },
+      { id: 'tree2', art: 'tree', x: 10, y: 16, w: 2, h: 3, solid: [10, 18, 2, 1], use: null, label: null },
+      { id: 'tree3', art: 'tree', x: 21, y: 16, w: 2, h: 3, solid: [21, 18, 2, 1], use: null, label: null },
+      { id: 'tree4', art: 'tree', x: 28, y: 13, w: 2, h: 3, solid: [28, 15, 2, 1], use: null, label: null },
+      { id: 'tree5', art: 'tree', x: 30, y: 17, w: 2, h: 3, solid: [30, 19, 2, 1], use: null, label: null },
+      { id: 'tree6', art: 'tree', x: 24, y: 18, w: 2, h: 3, solid: [24, 20, 2, 1], use: null, label: null },
+      { id: 'tree7', art: 'tree', x: 13, y: 18, w: 2, h: 3, solid: [13, 20, 2, 1], use: null, label: null },
+    ],
+    exits: [{ x: 16, y: 8, w: 2, h: 1, to: 'hall', label: 'Into the lab building' }],
+    entries: { hall: { x: 272, y: 158, facing: 'down' } },
+    lamps: [[248, 150], [296, 150], [184, 196], [376, 196]],
+  };
+
+  const ROOMS = {
+    main: MAIN_LAB, hall: HALL, campus: CAMPUS, 'own-bench': OWN_BENCH, 'cold-room': COLD_ROOM,
+    'teaching-room': TEACHING_ROOM, 'culture-room': CULTURE_ROOM, 'corner-office': CORNER_OFFICE,
+  };
+
+  /* Where you appear in `room` coming from room `from`. */
+  function entry(room, from) {
+    const e = (room.entries && room.entries[from]) || room.start;
+    return { x: e.x, y: e.y, facing: e.facing || 'down', moving: false, frame: 0, clock: 0 };
+  }
 
   function tileAt(room, tx, ty) {
     const row = room.tiles[ty];
@@ -122,8 +321,13 @@
   }
 
   /* Is this tile blocked, by the walls or by a prop's solid part? */
-  function blocked(room, tx, ty) {
+  function blocked(room, tx, ty, shut) {
     if (SOLID_TILES.has(tileAt(room, tx, ty))) return true;
+    if (shut && shut.size) {
+      for (const e of room.exits || []) {
+        if (e.lock && shut.has(e.lock) && tx >= e.x && tx < e.x + e.w && ty >= e.y && ty < e.y + e.h) return true;
+      }
+    }
     for (const p of room.props) {
       const s = p.solid;
       if (s && tx >= s[0] && tx < s[0] + s[2] && ty >= s[1] && ty < s[1] + s[3]) return true;
@@ -136,12 +340,12 @@
   }
 
   /* Does the feet box at (x, y) overlap anything solid? */
-  function collides(room, x, y) {
+  function collides(room, x, y, shut) {
     const b = feetBox(x, y);
     const tx0 = Math.floor(b.x0 / TILE), tx1 = Math.floor((b.x1 - 0.001) / TILE);
     const ty0 = Math.floor(b.y0 / TILE), ty1 = Math.floor((b.y1 - 0.001) / TILE);
     for (let ty = ty0; ty <= ty1; ty++) {
-      for (let tx = tx0; tx <= tx1; tx++) if (blocked(room, tx, ty)) return true;
+      for (let tx = tx0; tx <= tx1; tx++) if (blocked(room, tx, ty, shut)) return true;
     }
     return false;
   }
@@ -156,7 +360,7 @@
    * Each axis moves on its own, so walking into a wall at an angle slides along it.
    * Diagonals are normalised so they are not faster. Returns a new state.
    */
-  function step(room, state, input, dt) {
+  function step(room, state, input, dt, shut) {
     let dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     let dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
     const next = Object.assign({}, state);
@@ -173,8 +377,8 @@
     const len = Math.hypot(dx, dy);
     const dist = SPEED * Math.min(dt, 0.1);
     const mx = (dx / len) * dist, my = (dy / len) * dist;
-    if (!collides(room, next.x + mx, next.y)) next.x += mx;
-    if (!collides(room, next.x, next.y + my)) next.y += my;
+    if (!collides(room, next.x + mx, next.y, shut)) next.x += mx;
+    if (!collides(room, next.x, next.y + my, shut)) next.y += my;
     next.clock = state.clock + dt;
     next.frame = Math.floor(next.clock / FRAME_TIME) % 4;
     return next;
@@ -236,7 +440,7 @@
   }
 
   return {
-    TILE, SPEED, FEET, DIRS, ROOMS, MAIN_LAB,
-    tileAt, blocked, collides, newPlayer, step, lookPoint, facingProp, exitAt, usable, sortY,
+    TILE, SPEED, FEET, DIRS, ROOMS, MAIN_LAB, DOORS,
+    tileAt, blocked, collides, newPlayer, entry, step, lookPoint, facingProp, exitAt, usable, sortY,
   };
 });
