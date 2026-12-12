@@ -878,6 +878,12 @@
     const shut = prop.tank >= tankOpen;
     ctx.fillStyle = shut ? HEX.ink : HEX.abyss;
     ctx.fillRect(gx, gy, gw, gh);
+    if (!shut) {   // deeper water at the bottom, light at the surface, a glint on the glass
+      ctx.fillStyle = hexA(HEX.ink, 0.35); ctx.fillRect(gx, gy + gh * 0.6, gw, gh * 0.4);
+      ctx.fillStyle = hexA(HEX.cyan, 0.35); ctx.fillRect(gx, gy + 2, gw, A * 2);
+      ctx.fillStyle = hexA(HEX.white, 0.5);
+      for (let i = 0; i < 6; i++) ctx.fillRect(gx + 2 + Math.floor(i / 2) * A, gy + 3 + i * A * 2, A, A * 2);
+    }
     if (shut) {
       ctx.fillStyle = '#3a4466';
       for (let i = 0; i < 4; i++) ctx.fillRect(gx + 3 + i * 6, gy + gh - 3, 3, A * 2);

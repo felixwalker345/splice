@@ -454,6 +454,11 @@ def build(out_dir, props_img, atlas, end):
     # new campus pieces, in a row below everything else (1x units, even so art pixels land whole)
     y1 = -(-end * 2 // 3); y1 += y1 % 2
     x1 = 0
+    for name, paint in (('culturetank', between(['391f21', '5d2c28', '8a4836', 'bf6f4a', 'e69c69'])),
+                        ('culturetank2', between(['00396d', '0069aa', '0098dc', '00cdf9', '94fdff'])),
+                        ('culturetank3', between(['3b1443', '6b3e75', '905ea9', 'a884f3', 'eaaded']))):
+        a = atlas[name]; culturetank(props_img, int(a[0] * 1.5), int(a[1] * 1.5), paint)
+        done.add(name)
     for name, fn, w, h in (('statue', statue, 32, 48), ('gate', gate, 64, 48), ('busstop', busstop, 32, 32), ('stone', stone, 16, 32)):
         atlas[name] = [x1, y1, w, h]
         fn(props_img, int(x1 * 1.5), int(y1 * 1.5))
@@ -2057,3 +2062,89 @@ def stone(img, ox, oy):
     for (x, y, k) in ((4, 43, LEAF[4]), (5, 42, LEAF[3]), (19, 43, LEAF[3]), (20, 42, 'ffffff'), (18, 42, LEAF[4])):
         c.px(x, y, k)
     selout(c); put(img, c, ox, oy)
+
+# ------------------------------------------------------------------ lab: culture tanks
+
+def culturetank(img, ox, oy, paint):
+    """48x66: a glass growth tank (the game paints its contents) in a riveted frame, a lid with a
+    vent and a hose, on a painted cabinet with a dial, a readout and a label."""
+    c = Canvas(48, 66)
+    for x in range(1, 47):
+        for y in (63, 64): c.px(x, y, CONTACT[0] if 3 < x < 44 else CONTACT[1])
+    # cabinet
+    for y in range(44, 63):
+        for x in range(3, 45):
+            k = paint[7] if x < 6 else paint[3] if x > 41 else paint[5]
+            if y == 44: k = paint[9]
+            if y == 62: k = paint[1]
+            if noise(x, y, 3, 301) > 0.88: k = paint[4]
+            c.px(x, y, k)
+    for x in range(7, 41):   # a door seam and a kick plate
+        c.px(x, 59, paint[2]); c.px(x, 60, IRON[4])
+    for y in range(47, 58): c.px(24, y, paint[2])
+    for (hx) in (21, 27): c.px(hx, 52, BRASS[4]); c.px(hx, 53, BRASS[1])
+    for x in range(8, 18):   # a little readout
+        for y in range(47, 52): c.px(x, y, '0e071b' if 8 < x < 17 and 47 < y < 51 else IRON[5])
+    tiny(c, 10, 49, 'II I', '5ac54f'); c.px(15, 48, 'ea323c')
+    for (dx, dy) in ((0, 0), (1, 0), (-1, 1), (0, 1), (1, 1), (2, 1), (0, 2), (1, 2)): c.px(34 + dx, 48 + dy, IRON[7])
+    c.px(35, 48, 'ea323c'); c.px(34, 50, IRON[3])   # the dial
+    for x in range(29, 40):  # a paper label
+        for y in range(53, 57): c.px(x, y, 'f9e6cf' if y > 53 else 'e69c69')
+    tiny(c, 30, 55, 'III II', '8a4836')
+    # frame round the glass: steel uprights with rivets
+    for y in range(8, 45):
+        for (x, k) in ((3, IRON[7]), (4, IRON[5]), (5, IRON[3]), (44, IRON[6]), (45, IRON[4]), (46, IRON[2])):
+            c.px(x, y, k)
+        if y % 7 == 3: c.px(4, y, STONE[5]); c.px(45, y, STONE[5])
+    for x in range(3, 47): c.px(x, 44, IRON[2])
+    # the glass itself (the game draws the culture over this)
+    for y in range(9, 44):
+        for x in range(6, 44): c.px(x, y, '0b5e65' if y < 14 else '134c4c')
+    # lid: a dome of steel with a vent, a hose going over the side
+    for y in range(1, 9):
+        for x in range(2, 46):
+            k = IRON[8] if y == 1 else IRON[6] if y < 4 else IRON[4] if y < 7 else IRON[2]
+            if x < 4 or x > 43: k = IRON[3]
+            c.px(x, y, k)
+    for x in range(14, 34, 3): c.px(x, 4, IRON[1]); c.px(x, 5, IRON[1])
+    for (x, y) in ((38, 0), (39, 0), (40, 0), (41, 1), (42, 2), (43, 3), (44, 4)): c.px(x, y, '1a1932'); c.px(x, y + 1, '424c6e')
+    c.px(8, 2, '5ac54f'); c.px(10, 2, 'ffc825')   # status lights
+    # a sticky note on the frame and a plant by the foot
+    for x in range(38, 44):
+        for y in range(12, 18): c.px(x, y, 'ffeb57' if y > 12 else 'ffc825')
+    tiny(c, 39, 14, 'III', 'e07438'); tiny(c, 39, 16, 'II', 'e07438')
+    selout(c)
+    # glints on the glass after the outline so they stay bright
+    for i in range(8): c.px(8 + i // 2, 12 + i, 'c7cfdd' if i % 3 else 'ffffff')
+    put(img, c, ox, oy)
+
+# ------------------------------------------------------------------ the lab floor
+
+def floor_tiles(img):
+    """Three 24x24 floorboard tiles: four boards each of their own tone, a dark gap with a lit
+    lip, running grain, a knot here and there, nail heads by the joints, staggered ends."""
+    for v in range(3):
+        c = Canvas(24, 24)
+        for b in range(4):
+            y0 = b * 6
+            joint = [(None,), (7,), (17,)][v][0] if b == (1 if v == 1 else 3) else None
+            for seg, (xa, xb) in enumerate(((0, joint), (joint, 24)) if joint else ((0, 24),)):
+                tone = 8 + (1 if h32(v, b, seg, 401) % 4 == 0 else 0)
+                for y in range(y0, y0 + 6):
+                    for x in range(xa, xb):
+                        k = WOOD13[tone]
+                        g = noise(x * 0.35, y * 3 + b * 17, 3, 402 + v)
+                        if g > 0.74: k = WOOD13[tone + 1]
+                        elif g < 0.22: k = WOOD13[tone - 1]
+                        if y == y0: k = WOOD13[3]                  # the gap
+                        elif y == y0 + 1: k = WOOD13[tone + 2]     # the lit lip
+                        c.px(x, y, k)
+                if joint:
+                    for y in range(y0 + 1, y0 + 6): c.px(joint, y, WOOD13[3]); c.px(joint + 1, y, WOOD13[tone + 1])
+                    c.px(joint - 2, y0 + 3, WOOD13[2]); c.px(joint + 3, y0 + 3, WOOD13[2])   # nail heads
+            hh = h32(v, b, 409)
+            if hh % 3 == 0:   # a knot with grain bending round it
+                kx, ky = 3 + hh % 18, y0 + 3
+                c.px(kx, ky, WOOD13[2]); c.px(kx + 1, ky, WOOD13[3]); c.px(kx, ky - 1, WOOD13[5]); c.px(kx + 1, ky + 1, WOOD13[5])
+                c.px(kx - 1, ky - 1, WOOD13[6]); c.px(kx + 2, ky + 1, WOOD13[6])
+        put(img, c, v * 24, 0)
