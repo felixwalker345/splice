@@ -322,6 +322,32 @@
         </button>
       </div>
 
+      <!-- ----------------------------------------------------------- the lab
+
+       Who has come by, the jobs pinned to the board, how old the cells in the
+       incubator are, and the way into the gear shop and photo mode. Filled in by
+       js/lab-ui.js from the pure modules beside it.
+      -->
+      <div class="panel lab-panel" id="lab-panel">
+        <h3>The lab</h3>
+        <p class="hint-line" id="lab-xp"></p>
+
+        <h4>Visitors</h4>
+        <ul class="visitors" id="lab-visitors"></ul>
+
+        <h4>Contracts board</h4>
+        <p class="hint-line" id="lab-board-note"></p>
+        <ul class="board" id="lab-board"></ul>
+
+        <h4>The incubator</h4>
+        <ul class="drift" id="lab-drift"></ul>
+
+        <div class="challenge-row">
+          <button type="button" class="btn" id="lab-gear-open">Lab gear</button>
+          <button type="button" class="btn" id="photo-open">Photo mode</button>
+        </div>
+      </div>
+
     </section>
 
   </main>
@@ -372,6 +398,27 @@
       <p class="hint-line shop-said" id="shop-said" role="status" aria-live="polite"></p>
     </div>
   </div>
+  <dialog class="gear-shop panel" id="lab-gear" aria-labelledby="lab-gear-h">
+    <h2 id="lab-gear-h">Lab gear</h2>
+    <p class="hint-line" id="lab-gear-purse"></p>
+    <ul class="gear-list" id="lab-gear-list"></ul>
+    <button type="button" class="btn" id="lab-gear-close">Close</button>
+  </dialog>
+
+  <dialog class="photo-shoot panel" id="photo" aria-labelledby="photo-h">
+    <h2 id="photo-h">Photo mode</h2>
+    <p class="hint-line">A print of whatever is in the dish, with a caption plate. Save it
+       or copy the caption to post beside it.</p>
+    <canvas class="photo-print" id="photo-canvas" width="480" height="300"
+            aria-label="A photograph of your creature on the bench"></canvas>
+    <div class="photo-frames" id="photo-frames" role="group" aria-label="Frame"></div>
+    <div class="challenge-row">
+      <button type="button" class="btn btn-run" id="photo-save">Save the picture</button>
+      <button type="button" class="btn" id="photo-copy">Copy the caption</button>
+      <button type="button" class="btn btn-quiet" id="photo-close">Close</button>
+    </div>
+    <p class="hint-line" id="photo-said" role="status" aria-live="polite"></p>
+  </dialog>
 
   <!-- -------------------------------------------------------- the lab book
 
@@ -496,9 +543,15 @@
 <script src="js/creature.js"></script>
 <script src="js/creature-view.js"></script>
 <script src="js/microscope.js"></script>
+<script src="js/contracts.js"></script>
+<script src="js/mutations.js"></script>
+<script src="js/upgrades.js"></script>
+<script src="js/visitors.js"></script>
+<script src="js/photo.js"></script>
 <script src="js/challenge-ui.js"></script>
 <script src="js/shop-ui.js"></script>
 <script src="js/microscope-ui.js"></script>
 <script src="js/profile-ui.js"></script>
+<script src="js/lab-ui.js"></script>
 </body>
 </html>

@@ -51,6 +51,7 @@
     'splice.challenges.v1',
     'splice.daily.v1',
     'splice.microscope.v1',
+    'splice.lab.v1',
     'splice.hat.v1',
     'splice.coins.v1',
     'splice.assistant.v1',

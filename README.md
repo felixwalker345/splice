@@ -58,6 +58,12 @@ js/assistant.js     Priya: what a hint costs, and the bench read-out. Pure
 js/shop-ui.js       the purse, the shop, the lab you decorate, and Priya, on app.js's hooks
 js/microscope.js    the microscope slide: specks, stains and scoring. Pure
 js/microscope-ui.js draws the slide and plays the rounds, on app.js's hooks
+js/contracts.js     the contracts board: jobs from clients, and judging them. Pure
+js/mutations.js     drift in a construct left in the incubator. Pure
+js/upgrades.js      lab gear bought with experience. Pure
+js/visitors.js      Pellet the cat, and Dr Vance's wagers. Pure
+js/photo.js         the caption plate on a photograph. Pure
+js/lab-ui.js        the lab panel, the gear shop and photo mode, on app.js's hooks
 test/engine.test.mjs
 test/editor.test.mjs
 test/lessons.test.mjs
@@ -77,6 +83,7 @@ test/ranks.test.mjs
 test/achievements.test.mjs
 test/coins.test.mjs
 test/microscope.test.mjs
+test/lab.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
@@ -653,6 +660,44 @@ the blocks and the streak on the clipboard, and never the answer.
 The daily is played as a custom level: `Splice.app.enterCustom(level)` puts it on the
 bench while the campaign level and its construct wait untouched, and it earns no stars
 or experience. Its record lives under `splice.daily.v1`.
+
+## The lab
+
+Five things sit around the bench, all of them built on the hook seam in `js/app.js` and
+all of them keeping their own record under `splice.lab.v1`, so the campaign save is never
+touched.
+
+**Visitors.** Pellet, the lab cat, turns up unannounced and contributes nothing but
+company. Dr Imogen Vance, from down the corridor, arrives with a wager: pass this level
+in five blocks, or on your very next run, or with the load under 1.00. Winning one pays
+experience; losing one means she tells the story at coffee. `js/visitors.js` holds the
+lines and the judging, and takes its randomness as an argument so a test can decide the
+afternoon.
+
+**The contracts board.** Clients pin jobs to the wall: a brewery that wants a sugar
+alarm, a children's ward that wants a night light that never gets too bright, a water
+board that wants an arsenic sniffer. A contract's ask is plain data, so it can be shown
+as a sentence and judged the way a level's objectives are judged, against the recent runs
+of one construct. A job that asks for a dark run and a bright one needs both. Some pay a
+rare part, which goes straight into the palette through `setExtraUnlocked`.
+
+**Mutations.** Leave one construct in the incubator run after run and the cells drift. A
+mutation lands on a block and becomes a factor on what that block does, handed to
+`engine.simulate` as its `mutations` option: `{ blockIndex: factor }`. A promoter's
+factor scales its output, a Start here block's scales how hard the ribosomes land, a
+gene's scales the protein that copy makes. Rebuilding the block clears it; that is the
+fix. Some of them are a gift, and leaving one in place to use it earns an achievement.
+
+**Lab gear.** Experience buys a faster incubator, a cold shelf that calms mutations, a
+bigger notice board, a bed for the cat, a camera tripod, a whiteboard for wagers and a
+quiet incubator room. Experience is never taken away, because ranks are measured on
+everything ever earned: the shop spends from a separate purse, and what is left to spend
+is what you have earned minus what you have spent.
+
+**Photo mode.** A print of whatever is in the dish, with the construct along the bottom
+and a caption plate: the creature's name, the level, what the reporters settled at, and
+the date. The tripod brings the printed frames. Saved as a PNG; the caption copies on
+its own for posting beside it.
 
 ## Adding a part
 
