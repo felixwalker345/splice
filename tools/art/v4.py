@@ -333,7 +333,7 @@ def build(out_dir, props_img, atlas):
     a = atlas['tree']
     tree(props_img, int(a[0] * 1.5), int(a[1] * 1.5))
     buildings(props_img, atlas)
-    for name, fn in (('parkbench', parkbench), ('lamppost', lamppost), ('signpost', signpost)):
+    for name, fn in (('bench', labbench), ('scope', labscope), ('incubator', labincubator), ('parkbench', parkbench), ('lamppost', lamppost), ('signpost', signpost)):
         a = atlas[name]; fn(props_img, int(a[0] * 1.5), int(a[1] * 1.5))
 
 # ------------------------------------------------------------------ buildings
@@ -679,4 +679,221 @@ def signpost(img, ox, oy):
     for (x, y, k) in ((11, 38, 'ffeb57'), (11, 39, '33984b'), (25, 37, 'fdd2ed'), (26, 37, 'f389f5'), (25, 38, 'f389f5'),
                       (25, 39, '33984b'), (12, 37, 'ffffff'), (10, 37, 'ffffff'), (11, 36, 'ffffff'), (27, 39, '1e6f50')):
         c.px(x, y, k)
+    put(img, c, ox, oy)
+
+# ------------------------------------------------------------------ lab furniture
+
+STONE13 = between(STONE)
+RESIN = between(['0e071b', '0c2e44', '134c4c', '1e6f50', '33984b'])  # teal lab worktop
+GLASS = ['c7cfdd', 'ffffff', '92a1b9']
+MINT = between(['134c4c', '1e6f50', '33984b', '5ac54f', '99e65f', 'd3fc7e'])
+CREAMP = between(['5d2c28', '8a4836', 'bf6f4a', 'e69c69', 'f6ca9f', 'f9e6cf'])
+
+def box(c, x, y, w, h, k):
+    for j in range(y, y + h):
+        for i in range(x, x + w): c.px(i, j, k)
+
+def oak_front(c, x0, y0, w, h, seed):
+    """A panel of oak, grain running across, lit top edge, shaded bottom."""
+    for y in range(y0, y0 + h):
+        for x in range(x0, x0 + w):
+            j = y - y0
+            i = 9 if j == 0 else 3 if j == h - 1 else 7
+            g = noise(x, y * 6, 6, seed)
+            if 0 < j < h - 1: i += 1 if g > 0.8 else -1 if g < 0.14 else 0
+            if x == x0: i = max(i, 9)
+            if x == x0 + w - 1: i = 4
+            c.px(x, y, WOOD13[i])
+
+def handle(c, x, y, w):
+    for i in range(w): c.px(x + i, y, BRASS[4] if i < w - 1 else BRASS[2]); c.px(x + i, y + 1, BRASS[1])
+    c.px(x, y, BRASS[5])
+
+def labbench(img, ox, oy):
+    """144x66: a teal resin worktop on oak drawers, covered in the bits of a working lab."""
+    c = Canvas(144, 66)
+    # worktop: the top seen from above, flecked, with a lit back edge and a rounded front lip
+    for y in range(22, 44):
+        for x in range(2, 142):
+            i = 3 if y < 25 else 4
+            if y == 22: i = 6
+            if h32(x, y, 5) % 67 == 0: i = 6
+            elif h32(x, y, 6) % 89 == 0: i = 2
+            c.px(x, y, RESIN[i])
+    for x in range(2, 142): c.px(x, 44, RESIN[7]); c.px(x, 45, RESIN[5]); c.px(x, 46, RESIN[2])
+    # drawers
+    box(c, 2, 47, 140, 17, WOOD13[2])
+    for n, x0 in enumerate((4, 51, 98)):
+        oak_front(c, x0, 48, 44, 14, 20 + n)
+        handle(c, x0 + 18, 53, 8)
+        c.px(x0 + 3, 50, 'f9e6cf'); c.px(x0 + 4, 50, 'f9e6cf'); c.px(x0 + 5, 50, 'c7cfdd')  # a paper label
+    for x in range(2, 142): c.px(x, 64, CONTACT[0]); c.px(x, 65, CONTACT[1])
+    # test-tube rack (oak) with five tubes of colour, back left
+    tubes = (('5ac54f', '33984b', '99e65f'), ('00cdf9', '0098dc', '94fdff'), ('ffa214', 'e07438', 'ffc825'),
+             ('db3ffd', '93388f', 'f389f5'), ('ea323c', 'c42430', 'f5555d'))
+    for n, (k, d, l) in enumerate(tubes):
+        x = 14 + n * 6
+        for y in range(6, 24):
+            c.px(x, y, GLASS[0]); c.px(x + 2, y, GLASS[2]); c.px(x + 1, y, 'ffffff' if y < 9 else GLASS[0])
+        for y in range(13 + n % 3 * 2, 24): c.px(x, y, l if y == 13 + n % 3 * 2 else k); c.px(x + 1, y, k); c.px(x + 2, y, d)
+        c.px(x, 5, d); c.px(x + 1, 5, k); c.px(x + 2, 5, d)  # caps
+    for y in range(20, 28):
+        for x in range(11, 45): c.px(x, y, WOOD13[9] if y == 20 else WOOD13[7] if y < 24 else WOOD13[5] if y < 27 else WOOD13[3])
+    # chunky cream monitor showing a circuit, with a sticky note
+    for y in range(2, 30):
+        for x in range(50, 88):
+            c.px(x, y, CREAMP[10] if y == 2 or x == 50 else CREAMP[6] if x == 87 or y == 29 else CREAMP[8])
+    for y in range(5, 26):
+        for x in range(54, 84): c.px(x, y, '0c2e44' if (y // 2) % 2 else '134c4c')
+    for x in range(57, 81): c.px(x, 16, '0098dc')
+    for (x, y, k) in ((59, 13, '5ac54f'), (59, 14, '5ac54f'), (59, 15, '5ac54f'), (60, 13, '5ac54f'), (61, 13, '5ac54f'),
+                      (64, 14, 'ffc825'), (65, 14, 'ffc825'), (64, 15, 'ffc825'), (65, 15, 'ffc825')):
+        c.px(x, y, k)
+    box(c, 68, 13, 7, 5, '00cdf9'); box(c, 69, 14, 5, 1, '94fdff')
+    for (x, y) in ((77, 12), (78, 12), (79, 12), (78, 13), (78, 14), (78, 15)): c.px(x, y, 'ea323c')
+    for x in range(56, 70): c.px(x, 8, '5ac54f' if x < 64 else '33984b')
+    for x in range(56, 64): c.px(x, 10, '33984b')
+    box(c, 80, 4, 6, 6, 'ffeb57'); box(c, 80, 9, 6, 1, 'ffc825'); c.px(81, 6, 'ffa214'); c.px(82, 6, 'ffa214'); c.px(83, 6, 'ffa214')
+    c.px(84, 27, '5ac54f'); c.px(85, 27, '99e65f')  # power light
+    box(c, 64, 30, 10, 3, CREAMP[6]); box(c, 60, 33, 18, 2, CREAMP[5])
+    # keyboard
+    for y in range(36, 42):
+        for x in range(56, 84):
+            k = CREAMP[9] if y == 36 else CREAMP[5] if y == 41 else CREAMP[8] if (x + (y % 2)) % 3 else CREAMP[6]
+            c.px(x, y, k)
+    # red mug with steam and a tea tag
+    for y in range(28, 37):
+        for x in range(92, 99): c.px(x, y, 'f5555d' if x == 92 else 'ea323c' if x < 96 else 'c42430' if x < 98 else '891e2b')
+    for x in range(93, 98): c.px(x, 28, '571c27')
+    for (x, y) in ((99, 30), (100, 31), (100, 32), (99, 33)): c.px(x, y, 'c42430')
+    c.px(97, 29, 'f6ca9f'); c.px(97, 30, 'ffffff'); c.px(98, 31, 'ffffff')
+    for (x, y) in ((94, 26), (95, 25), (94, 24), (96, 22), (95, 23)): c.px(x, y, 'c7cfdd' if y > 23 else 'ffffff')
+    # conical flask, green and bubbling
+    for y in range(8, 34):
+        if y < 18:
+            for x in (110, 113): c.px(x, y, GLASS[2] if x == 113 else GLASS[0])
+            c.px(111, y, 'ffffff' if y < 12 else GLASS[0]); c.px(112, y, GLASS[0])
+        else:
+            w = (y - 18) // 2 + 2
+            for x in range(111 - w, 113 + w):
+                liquid = y > 23
+                k = ('99e65f' if x < 110 else '5ac54f' if x < 115 else '33984b') if liquid else GLASS[0]
+                if x == 111 - w: k = 'ffffff' if not liquid else 'd3fc7e'
+                if x == 112 + w: k = GLASS[2] if not liquid else '1e6f50'
+                c.px(x, y, k)
+    for (x, y) in ((110, 26), (113, 28), (111, 21), (112, 15), (111, 6)): c.px(x, y, 'd3fc7e')
+    for x in range(102, 122): c.px(x, 34, RESIN[2])
+    # open lab notebook with handwriting and a pencil
+    for y in range(26, 41):
+        for x in range(118, 140):
+            k = 'f9e6cf' if x < 128 else 'ffffff' if x > 129 else CREAMP[6]
+            if y == 40: k = CREAMP[5]
+            c.px(x, y, k)
+    for y in range(29, 39, 2):
+        for x in range(120, 127):
+            if h32(x, y, 3) % 4: c.px(x, y, '424c6e')
+        for x in range(131, 138):
+            if h32(x, y, 4) % 3: c.px(x, y, '424c6e')
+    box(c, 131, 29, 3, 3, '5ac54f')
+    for i in range(12): c.px(122 + i, 41 - i // 4, 'ffc825' if i > 1 else 'f9e6cf'); c.px(122 + i, 42 - i // 4, 'e07438')
+    c.px(121, 42, '3d3d3d')
+    # petri dish with colonies, and a pipette lying by it
+    for y in range(36, 42):
+        for x in range(10, 24):
+            d = ((x - 16.5) / 7) ** 2 + ((y - 38.5) / 3) ** 2
+            if d <= 1: c.px(x, y, GLASS[2] if d > 0.7 else 'fdd2ed')
+    for (x, y, k) in ((14, 38, 'ffc825'), (17, 37, 'ea323c'), (19, 39, '5ac54f'), (15, 40, 'f389f5'), (18, 39, 'ffc825')): c.px(x, y, k)
+    for i in range(16): c.px(28 + i, 38, GLASS[0] if i < 12 else '0098dc'); c.px(28 + i, 39, GLASS[2] if i < 12 else '00396d')
+    c.px(28, 38, 'ffffff')
+    put(img, c, ox, oy)
+
+def labscope(img, ox, oy):
+    """48x66: a cream and teal microscope with brass-ringed lenses, its sample glowing, on an oak cabinet."""
+    c = Canvas(48, 66)
+    # cabinet: oak top, one drawer, plinth
+    for x in range(4, 44): c.px(x, 36, WOOD13[10]); c.px(x, 37, WOOD13[8]); c.px(x, 38, WOOD13[6])
+    box(c, 4, 39, 40, 24, WOOD13[2])
+    oak_front(c, 6, 40, 36, 10, 31); handle(c, 20, 44, 8)
+    oak_front(c, 6, 52, 36, 9, 32)
+    for x in range(4, 44): c.px(x, 63, CONTACT[0]); c.px(x, 64, CONTACT[1]); c.px(x, 62, WOOD13[3])
+    # foot of the scope
+    for y in range(30, 36):
+        for x in range(10, 38): c.px(x, y, CREAMP[10] if y == 30 else CREAMP[8] if x < 30 else CREAMP[6])
+    for x in range(10, 38): c.px(x, 35, CREAMP[4]); c.px(x, 31, MINT[6])
+    # arm: a curved cream pillar up the back
+    for y in range(8, 31):
+        bend = 0 if y > 14 else (14 - y) // 3
+        for i, k in enumerate((CREAMP[10], CREAMP[9], CREAMP[8], CREAMP[6], CREAMP[4])): c.px(28 - bend + i, y, k)
+    # focus knobs
+    for (x, y) in ((33, 20), (33, 24)):
+        box(c, x, y, 4, 3, STONE13[6]); c.px(x, y, 'ffffff'); c.px(x + 3, y + 2, STONE13[3])
+    # stage with its light and slide; the sample glows blue
+    for x in range(6, 32): c.px(x, 22, STONE13[10]); c.px(x, 23, STONE13[7]); c.px(x, 24, STONE13[4])
+    box(c, 11, 21, 14, 1, 'c7cfdd'); box(c, 15, 20, 6, 2, '00cdf9'); c.px(16, 20, '94fdff'); c.px(19, 21, '0098dc')
+    for y in range(25, 30):
+        for x in range(15, 21): c.px(x, y, 'ffeb57' if y < 26 else CREAMP[8] if x < 18 else CREAMP[6])
+    # head and tube, eyepiece in black with a glint
+    for y in range(4, 12):
+        for x in range(14, 31): c.px(x, y, CREAMP[10] if y == 4 else CREAMP[8] if x < 24 else CREAMP[6])
+    for x in range(14, 31): c.px(x, 10, MINT[7]); c.px(x, 11, MINT[4])
+    for y in range(0, 5):
+        for x in range(16, 22): c.px(x, y, '1b1b1b' if x > 19 else '3d3d3d')
+    c.px(17, 1, 'ffffff'); box(c, 15, 4, 8, 1, BRASS[3])
+    # turret with two objectives, brass rings, a glint on each lens
+    for y in range(12, 15):
+        for x in range(13, 26): c.px(x, y, STONE13[8] if y == 12 else STONE13[5])
+    for (x0, ln) in ((15, 5), (21, 4)):
+        for y in range(15, 15 + ln):
+            c.px(x0, y, STONE13[9]); c.px(x0 + 1, y, STONE13[6]); c.px(x0 + 2, y, STONE13[3])
+        c.px(x0, 15 + ln // 2, BRASS[4]); c.px(x0 + 1, 15 + ln // 2, BRASS[3]); c.px(x0 + 2, 15 + ln // 2, BRASS[2])
+        c.px(x0 + 1, 14 + ln, '94fdff')
+    # a teal badge on the arm and a slide box on the cabinet
+    box(c, 29, 15, 2, 3, MINT[9]); c.px(29, 15, 'ffffff')
+    for y in range(31, 36):
+        for x in range(38, 45): c.px(x, y, 'ea323c' if y == 31 else 'c42430' if x < 43 else '891e2b')
+    put(img, c, ox, oy)
+
+def labincubator(img, ox, oy):
+    """48x66: a mint enamel incubator, warm inside, shelves of glowing dishes, a dial reading 37."""
+    c = Canvas(48, 66)
+    for y in range(2, 62):
+        for x in range(4, 44):
+            k = MINT[9] if x == 4 or y == 2 else MINT[7] if x < 40 else MINT[5] if x < 43 else MINT[3]
+            c.px(x, y, k)
+    for x in range(4, 44): c.px(x, 1, MINT[10]); c.px(x, 0, MINT[8])
+    # rounded corners
+    for (x, y) in ((4, 0), (43, 0), (4, 61), (43, 61)): c.px(x, y, (0, 0, 0, 0)) if False else None
+    # window with a chrome frame, warm light inside, three shelves of dishes
+    for y in range(6, 40):
+        for x in range(8, 36):
+            edge = x in (8, 35) or y in (6, 39)
+            c.px(x, y, STONE13[10] if edge and (x == 8 or y == 6) else STONE13[5] if edge else
+                 ('ffc825' if y < 9 else 'edab50' if y < 20 else 'e07438' if y < 30 else 'c64524'))
+    for y0 in (16, 26, 36):
+        for x in range(9, 35): c.px(x, y0, STONE13[8]); c.px(x, y0 + 1, STONE13[4])
+        for n, col in enumerate((('5ac54f', '99e65f'), ('00cdf9', '94fdff'), ('f389f5', 'fdd2ed'), ('ffeb57', 'ffffff'))):
+            x = 11 + n * 6 + (y0 // 13) % 2
+            for i in range(5): c.px(x + i, y0 - 1, GLASS[0])
+            c.px(x + 1, y0 - 2, col[0]); c.px(x + 2, y0 - 2, col[1]); c.px(x + 3, y0 - 2, col[0])
+    for (x, y) in ((10, 8), (11, 8), (10, 9)): c.px(x, y, 'ffffff')  # glass glint
+    for i in range(6): c.px(30 - i, 8 + i, 'f9e6cf')
+    # chrome handle
+    for y in range(14, 32): c.px(38, y, 'ffffff' if y < 16 else STONE13[9]); c.px(39, y, STONE13[5])
+    c.px(38, 13, STONE13[6]); c.px(38, 32, STONE13[3])
+    # control panel: LED readout "37", a red dial, two lights
+    box(c, 8, 43, 28, 12, MINT[3]); box(c, 9, 44, 26, 10, '0e071b')
+    for (x, y) in ((11, 46), (12, 46), (13, 46), (13, 47), (12, 48), (13, 49), (13, 50), (11, 51), (12, 51), (13, 51),
+                   (15, 46), (16, 46), (17, 46), (17, 47), (17, 48), (16, 49), (16, 50), (16, 51)):
+        c.px(x, y, '5ac54f')
+    c.px(19, 46, '5ac54f')
+    for y in range(45, 53):
+        for x in range(23, 31):
+            d = (x - 26.5) ** 2 + (y - 48.5) ** 2
+            if d < 13: c.px(x, y, 'f5555d' if d < 4 and x < 27 else 'ea323c' if d < 9 else 'c42430')
+    c.px(27, 46, 'ffffff'); c.px(32, 46, 'ea323c'); c.px(32, 49, '5ac54f')
+    # a sticky note with a doodle, feet
+    box(c, 30, 4, 7, 7, 'f389f5'); box(c, 30, 10, 7, 1, 'db3ffd'); c.px(32, 6, '93388f'); c.px(34, 7, '93388f'); c.px(33, 8, '93388f')
+    for x0 in (6, 38):
+        box(c, x0, 62, 4, 2, STONE13[4]); c.px(x0, 62, STONE13[8])
+    for x in range(4, 44): c.px(x, 64, CONTACT[0]); c.px(x, 65, CONTACT[1])
     put(img, c, ox, oy)
