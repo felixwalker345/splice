@@ -459,7 +459,40 @@
       pmax: 0.01, regulation: { kind: 'constitutive' },
       unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
     },
+
+    /*
+     * The secret parts. Nobody sells these and no lesson grants them: each one is
+     * handed over by js/secrets.js when a player builds the thing that finds it. Like
+     * the album's collectables they are hidden until owned, so `secret` and
+     * `collectable` are read together by parts.isHidden.
+     */
+    {
+      id: 'J23100', type: 'promoter', plain: 'Always-on, flat out', lab: 'J23100',
+      desc: 'The one the whole family is measured against. Faster than anything on the bench, and the cell feels it.',
+      pmax: 1.15, regulation: { kind: 'constitutive' },
+      unlockedIn: null, shown: true, secret: true, rarity: 'secret',
+    },
+    {
+      id: 'eforRed', type: 'cds', plain: 'Red stain', lab: 'eforRed',
+      desc: 'The recipe for a red pigment, out of a coral. Like the blue one it needs no lamp: the colony simply goes red.',
+      protein: 'EforRed', colour: 'pigment', reporter: false,
+      effect: { kind: 'pigment', colour: 'red', full: 500 },
+      unlockedIn: null, shown: true, secret: true, rarity: 'secret',
+    },
+    {
+      id: 'DAS', type: 'tag', plain: 'Spoils at once', lab: 'ssrA-DAS',
+      desc: 'Marks the protein for destruction, and hardly any of it survives the minute it is made.',
+      halfLife: 1, unlockedIn: null, shown: true, secret: true, rarity: 'secret',
+    },
   ]);
+
+  /*
+   * A part the bench does not show until the player has it: an album collectable, or
+   * one of the secret parts. Everything that lists the ordinary stock asks this.
+   */
+  function isHidden(part) {
+    return !!(part && (part.collectable || part.secret));
+  }
 
   /* Type order, used for the palette and for the Fix order button. */
   const TYPE_ORDER = Object.freeze(['promoter', 'rbs', 'cds', 'tag', 'terminator']);
@@ -483,5 +516,5 @@
     return byId[id] || null;
   }
 
-  return { CONSTANTS, HOST, INDUCERS, PARTS, TYPE_ORDER, TYPE_LABELS, getPart };
+  return { CONSTANTS, HOST, INDUCERS, PARTS, TYPE_ORDER, TYPE_LABELS, getPart, isHidden };
 });

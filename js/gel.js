@@ -42,16 +42,16 @@
   const LENGTHS = Object.freeze({
     /* Promoters. The constitutive family is tiny; the regulated ones carry more. */
     J23119: 35, J23106: 35, J23117: 35, J23104: 35, J23105: 35,
-    J23111: 35, J23110: 35, J23116: 35, J23114: 35, J23113: 35,
+    J23111: 35, J23110: 35, J23116: 35, J23114: 35, J23113: 35, J23100: 35,
     pLac: 200, pTet: 54, pBAD: 1210, pLam: 55, pPhlF: 50, pLux: 55,
     /* Entry sites, all of them a dozen bases or so. */
     B0034: 12, B0032: 12, B0031: 12, B0030: 15, B0033: 12,
     /* Genes. These are the lengths that do the work on a gel. */
     GFP: 720, RFP: 675, sfGFP: 717, BFP: 705, mCherry: 711, YFP: 717, CFP: 717,
     LacI: 1083, TetR: 621, cI: 714, PhlF: 582, LuxR: 753,
-    motA: 888, amilCP: 681, luxI: 603, ccdB: 306, ccdA: 216,
+    motA: 888, amilCP: 681, luxI: 603, ccdB: 306, ccdA: 216, eforRed: 678,
     /* Degradation tags: a few codons on the end of a gene. */
-    LVA: 36, AAV: 36, ASV: 36,
+    LVA: 36, AAV: 36, ASV: 36, DAS: 36,
     /* Stoppers. */
     B0015: 129, B0010: 80, B0011: 46, B0012: 41,
   });
@@ -175,7 +175,7 @@
    */
   function pool(type, allowed) {
     return PARTS.filter(function (p) {
-      return p.type === type && p.shown && !p.collectable && LENGTHS[p.id] !== undefined &&
+      return p.type === type && p.shown && !parts.isHidden(p) && LENGTHS[p.id] !== undefined &&
         (!allowed || allowed.indexOf(p.id) >= 0);
     }).map(function (p) { return p.id; });
   }

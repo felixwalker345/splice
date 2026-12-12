@@ -359,6 +359,32 @@
    * The glow-off dish: two creatures in one plate, one green and one red, leaning in.
    * It is the only prop with two things in it, which is the point of the thing.
    */
+  /*
+   * The bottom drawer of the old filing cabinet, stuck shut for years and open now.
+   * It only hangs on the wall once the first secret has been found.
+   */
+  function drawDrawer() {
+    const s = Sprite(32, 20);
+    s.rect(3, 2, 26, 17, 'ink');
+    s.rect(4, 3, 24, 15, 'umber');
+    s.rect(4, 3, 24, 1, 'tan');
+    /* Two shut drawers above, and the open one at the bottom. */
+    s.rect(6, 5, 20, 4, 'plum');
+    s.rect(6, 5, 20, 1, 'umber');
+    s.rect(13, 7, 6, 1, 'tan');
+    s.rect(6, 10, 20, 3, 'plum');
+    s.rect(6, 10, 20, 1, 'umber');
+    s.rect(13, 11, 6, 1, 'tan');
+    /* The open one, pulled out, with something gold in it. */
+    s.rect(5, 14, 22, 5, 'slate');
+    s.rect(5, 14, 22, 1, 'steel');
+    s.rect(6, 15, 20, 3, 'abyss');
+    s.rect(9, 16, 5, 2, 'gold');
+    s.rect(16, 16, 4, 2, 'lemon');
+    s.px(22, 17, 'cyan');
+    return s.p;
+  }
+
   function drawDish() {
     const s = Sprite(32, 20);
     /* The plate, seen at an angle: a ring of glass with a shallow shadow under it. */
@@ -594,6 +620,7 @@
     'room-office': drawRoomOffice,
     till: drawTill,
     dish: drawDish,
+    drawer: drawDrawer,
     tank: drawTank,
     board: drawBoard,
     coat: drawCoat,

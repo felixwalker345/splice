@@ -61,6 +61,8 @@ js/shop-ui.js       the purse, the shop, the lab you decorate, and Priya, on app
 js/evolution.js     creature stages: what growing the same kind again earns. Pure
 js/battle.js        the glow-off: stats from a run, the moves, the bout, the rivals. Pure
 js/battle-ui.js     the glow-off panel, on app.js's hooks
+js/secrets.js       the secrets, the parts nobody sells, and what opens the drawer. Pure
+js/secrets-ui.js    watches each run for them, keeps the two eggs, draws the drawer
 js/gel.js           the gel: part lengths, the digest, migration, puzzles. Pure
 js/gel-ui.js        the gel tank, the plasmids on the bench and the card
 js/microscope.js    the microscope slide: specks, stains and scoring. Pure
@@ -237,6 +239,33 @@ through to prove each one sees off the one before it.
 `js/evolution.js` counts how often each kind of creature has been grown and gives it a
 stage: Fresh, Settled, Seasoned, Veteran, Elder. A stage adds vigour and a title, never
 damage, so loyalty can carry a close bout but never beats a better circuit.
+
+## Secrets, and the bottom drawer
+
+Nothing in `js/secrets.js` is on a list of things to do. Eight secrets are found by
+building something no level ever asks for, or by poking at the lab until it pokes back,
+and each one pays: coins, a hat, or one of three parts no shop sells and no lesson
+grants. `J23100` reads faster than anything on the bench, `eforRed` stains a colony red
+rather than blue, and `ssrA-DAS` loses a protein almost as fast as it is made.
+
+Hold all three and chapter five, **The bottom drawer**, appears on the map: three levels
+in somebody else's handwriting, each one impossible with the ordinary bench and
+straightforward with the part it is about. A test plays all three both ways round to
+prove it.
+
+The two that are not builds at all are the sign over the door, which comes loose if you
+straighten it often enough, and the professor's name typed at the map. The drawer itself
+stays off the wall until the first secret is found, so a player who has found nothing is
+never told there is anything to find; until then each one shows only a rumour, and a
+test holds those rumours to naming no part.
+
+A chapter marked `secret` is left off the map entirely until an add-on says otherwise,
+through a new hook:
+
+```js
+Splice.app.setChapterGate(function (chapter) { return iSayItIsOpen(chapter); });
+Splice.app.refreshMap();   // redraw the map after something opens
+```
 
 ## The model
 

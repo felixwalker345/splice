@@ -13,6 +13,7 @@ import lessons from '../js/lessons.js';
 import labbook from '../js/labbook.js';
 import creature from '../js/creature.js';
 import challenges from '../js/challenges.js';
+import secrets from '../js/secrets.js';
 
 const final = (ids, chemicals) => engine.simulate(ids, { chemicals: chemicals || {} }).final;
 const codes = (ids) => engine.validate(ids).warnings.map((w) => w.code);
@@ -23,7 +24,10 @@ test('every part the player can see has a way of reaching their hand', () => {
   const granted = lessons.unlockedThrough(99);
   for (const part of parts.PARTS) {
     if (part.shown === false) continue;
-    if (part.collectable) {
+    if (part.secret) {
+      assert.equal(part.unlockedIn, null, part.id + ' is secret, so no lesson owns it');
+      assert.ok(secrets.HIDDEN_PARTS.includes(part.id), part.id + ' should be a secret prize');
+    } else if (part.collectable) {
       assert.equal(part.unlockedIn, null, part.id + ' is collectable, so no lesson owns it');
       assert.ok(challenges.COLLECTABLES.includes(part.id), part.id + ' should be in the album');
     } else {

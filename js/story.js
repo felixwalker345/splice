@@ -49,6 +49,9 @@
     4: 'Light was only ever how you checked your work. Now somebody wants the cell to ' +
       'do the work: move, show itself, talk to its neighbours, and be safe to take ' +
       'out of the building.',
+    5: 'The bottom drawer of the old cabinet has been stuck shut since before you ' +
+      'arrived. Inside are three things with no paperwork, and three problems in ' +
+      'somebody else\u2019s handwriting, each one asking for exactly one of them.',
   });
 
   /* Who asked, and why. One or two lines a level, and never a hint. */
@@ -98,6 +101,15 @@
       'all; a flask of them should act together. That is the whole of what they want.',
     20: 'The safety office has read about the work going outside, and has one ' +
       'condition. Whatever leaves this building does not survive leaving it.',
+    21: 'The first card in the drawer is a boast, in pencil, about a plate so bright ' +
+      'the bench next door complained. Underneath, in another hand: prove it, and do ' +
+      'not make the cell carry twice the work to get there.',
+    22: 'The second card is a complaint about two strains that look identical on a ' +
+      'plate, and somebody\u2019s answer to it: make one of them tell you which it is ' +
+      'across the room, and again under the lamp, and never the same way twice.',
+    23: 'The third card is one line long and nobody signed it. Work the cell as hard ' +
+      'as it will go, and have almost nothing to show for it. Whoever wrote it ' +
+      'thought that was funny.',
     101: 'Everyone else has gone home and three jobs are still on the bench, with the ' +
       'incubator playing up. Nothing new to learn here, only everything at once.',
     102: 'The first job that comes with money attached, from a lab that has read the ' +
@@ -312,6 +324,30 @@
         'hold, is how work is made safe to take out of the lab.',
       lab: 'killswitch',
     }),
+    Object.freeze({
+      id: 'headroom',
+      title: 'What the cell can bear',
+      line:
+        'The load is what the reading costs the cell, so the same brightness on one ' +
+        'stretch rather than two is the cheaper answer as well as the tidier one.',
+      lab: 'burden',
+    }),
+    Object.freeze({
+      id: 'labelling',
+      title: 'Two readings from one colony',
+      line:
+        'A colony can carry a pigment and a glow at once, so it says one thing to the ' +
+        'eye and another under the lamp, and only one pigment ever shows.',
+      lab: 'output',
+    }),
+    Object.freeze({
+      id: 'turnover',
+      title: 'Made and lost at once',
+      line:
+        'What sits in the cell is the balance of how fast it is made against how fast ' +
+        'it goes, so a gene read flat out can still leave almost nothing behind.',
+      lab: 'degradation',
+    }),
   ]);
 
   /* The ideas each level introduces, in the order they should be read. */
@@ -336,6 +372,9 @@
     18: Object.freeze(['calling']),
     19: Object.freeze(['crowding']),
     20: Object.freeze(['containment']),
+    21: Object.freeze(['headroom']),
+    22: Object.freeze(['labelling']),
+    23: Object.freeze(['turnover']),
   });
 
   function briefingById(id) {
