@@ -1744,9 +1744,11 @@
     const rank = ranks.rankFor(state.xp);
     el['level-name'].textContent = rank.name;
     el['xp-fill'].style.width = Math.round(rank.fraction * 100) + '%';
+    /* Short on the door plate; the whole sentence is on the bar's label and tooltip. */
     el['xp-text'].textContent =
-      rank.next ? state.xp + ' XP, ' + rank.toNext + ' to ' + rank.next.name
-                : state.xp + ' XP';
+      rank.next ? state.xp + ' / ' + (state.xp + rank.toNext) + ' XP' : state.xp + ' XP';
+    el['xp-text'].title =
+      rank.next ? rank.toNext + ' XP to ' + rank.next.name : 'Top rank';
     document.getElementById('xp-bar').setAttribute(
       'aria-label',
       'Rank ' + rank.name + ', ' + state.xp + ' experience points' +
