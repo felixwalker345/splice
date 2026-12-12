@@ -131,12 +131,14 @@
     26: 'The same question from the collection, asked twice as hard: the strain is ' +
       'going to be handled, and a single splash of anything should not retire it. It ' +
       'should take two.',
-    27: 'The imaging course wants one slide with four colours on it, and the ' +
-      'photographer is not interested in your explanation of why three would do.',
+    27: 'The open day wants one cell doing four things at once, and nobody running it ' +
+      'is interested in your explanation of why three would do.',
     28: 'The standards lab has sent down two numbers and no explanation of why those ' +
       'two. A reference strain is a reference strain.',
     29: 'The flask on the end of the bench has two strains in it and only one of them ' +
       'is yours. The other one is nobody\u2019s to open, and it is the one being watched.',
+    105: 'The collection is taking the strain off your hands, and there is a form. ' +
+      'Three boxes on it, and the last one is about how it ends.',
     104: 'A field trial, which means a clipboard. Three things have to be shown before ' +
       'anything of yours is allowed past the door, and the third one is the one they ' +
       'actually care about.',
