@@ -1035,6 +1035,14 @@
   function renderPalette() {
     const host = el.palette;
     host.textContent = '';
+    /*
+     * Locked parts wait in one folded drawer at the bottom, rather than between the
+     * parts in hand: on level one there are three dozen of them, and a new player had
+     * to scroll past a wall of padlocks to find the three parts the level asks for.
+     */
+    const later = document.createElement('div');
+    later.className = 'part-later-list';
+    let laterCount = 0;
 
     for (const type of TYPE_ORDER) {
       const group = PARTS.filter(function (p) {
@@ -1053,9 +1061,12 @@
       heading.textContent =
         state.naming === 'lab' ? TYPE_LABELS[type].lab : TYPE_LABELS[type].plain;
       section.appendChild(heading);
+      let inHand = 0;
 
       for (const part of group) {
         const unlocked = UNLOCKED.has(part.id);
+        if (unlocked) inHand += 1;
+        else laterCount += 1;
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'part part-' + part.type;
@@ -1107,12 +1118,22 @@
         button.addEventListener('mouseenter', function () {
           showPartNote(unlocked ? part.desc : button.title);
         });
-        section.appendChild(button);
+        (unlocked ? section : later).appendChild(button);
       }
-      host.appendChild(section);
+      if (inHand) host.appendChild(section);
     }
 
     renderCassetteGroup(host);
+
+    if (laterCount) {
+      const box = document.createElement('details');
+      box.className = 'part-group part-later';
+      const summary = document.createElement('summary');
+      summary.textContent = 'Still to come: ' + laterCount + (laterCount === 1 ? ' part' : ' parts');
+      box.appendChild(summary);
+      box.appendChild(later);
+      host.appendChild(box);
+    }
   }
 
   /*
@@ -1776,6 +1797,9 @@
   }
 
   function renderProgress() {
+    /* Until the first level is passed, the room says how to walk and where to go. */
+    const intro = document.getElementById('world-intro');
+    if (intro) intro.hidden = state.xp > 0;
     const rank = ranks.rankFor(state.xp);
     el['level-name'].textContent = rank.name;
     el['xp-fill'].style.width = Math.round(rank.fraction * 100) + '%';
@@ -3694,14 +3718,24 @@
     globalThis.addEventListener('keydown', go, { once: true });
   }
 
+  /* The switch each of HOST's notes is about, in the same order. */
+  const CHASSIS_SWITCHES = ['pLac', 'pBAD', 'pTet', 'pLam', 'pPhlF', 'pLux'];
+
   function renderChassis() {
     const lab = state.naming === 'lab';
     const name = lab ? HOST.name : HOST.plainName;
-    const notes = lab ? HOST.notes : HOST.plainNotes;
-    el.chassis.textContent = name + '. ' + notes.join(' ');
+    /*
+     * Each note is about one switch. Only the switches already in the drawer get a
+     * note: on level one, a line about the IPTG switch's blocker was the first thing
+     * a new player read, about a part they could not have and had never heard of.
+     */
+    const keep = function (note, i) { return UNLOCKED.has(CHASSIS_SWITCHES[i]); };
+    const notes = (lab ? HOST.notes : HOST.plainNotes).filter(keep);
+    const other = (lab ? HOST.plainNotes : HOST.notes).filter(keep);
+    const empty = 'Healthy, and doing nothing special until you give it a circuit.';
+    el.chassis.textContent = name + '. ' + (notes.length ? notes.join(' ') : empty);
     /* The other wording on hover, so a reader can always reach the precise version. */
-    el.chassis.title = (lab ? HOST.plainName + '. ' + HOST.plainNotes.join(' ')
-                            : HOST.name + '. ' + HOST.notes.join(' '));
+    el.chassis.title = (lab ? HOST.plainName : HOST.name) + '. ' + (other.length ? other.join(' ') : empty);
   }
 
   /* The mission panel's heading, goal, and intro for the lesson in play. */
