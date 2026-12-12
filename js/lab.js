@@ -354,6 +354,39 @@
   }
 
   /*
+   * The glow-off dish: two creatures in one plate, one green and one red, leaning in.
+   * It is the only prop with two things in it, which is the point of the thing.
+   */
+  function drawDish() {
+    const s = Sprite(32, 20);
+    /* The plate, seen at an angle: a ring of glass with a shallow shadow under it. */
+    s.rect(4, 16, 24, 2, 'ink');
+    s.rect(3, 6, 26, 11, 'panel');
+    s.rect(3, 6, 26, 1, 'steel');
+    s.rect(3, 16, 26, 1, 'slate');
+    s.rect(4, 7, 24, 9, 'abyss');
+    s.px(3, 6, 'ink'); s.px(28, 6, 'ink'); s.px(3, 16, 'ink'); s.px(28, 16, 'ink');
+    /* The broth, and the rim light along the near edge. */
+    s.rect(5, 8, 22, 7, 'navy');
+    s.rect(5, 14, 22, 1, 'slate');
+
+    /* Two creatures, nose to nose. */
+    s.rect(8, 10, 6, 3, 'green');
+    s.rect(8, 10, 6, 1, 'lemon');
+    s.px(13, 11, 'white');
+    s.px(7, 10, 'moss'); s.px(6, 11, 'moss'); s.px(7, 12, 'moss');
+    s.rect(18, 10, 6, 3, 'red');
+    s.rect(18, 10, 6, 1, 'coral');
+    s.px(18, 11, 'white');
+    s.px(24, 10, 'wine'); s.px(25, 11, 'wine'); s.px(24, 12, 'wine');
+    /* The spark between them, and the light each throws on the broth. */
+    s.px(15, 10, 'lemon'); s.px(16, 11, 'white'); s.px(15, 12, 'coral');
+    s.halo(8, 10, 6, 3, 'moss', 2);
+    s.halo(18, 10, 6, 3, 'wine', 2);
+    return s.p;
+  }
+
+  /*
    * The gel tank: a blue-lit box of buffer with four lanes of bands glowing in it.
    * The puzzle bench lives behind it.
    */
@@ -386,6 +419,7 @@
 
   const PROPS = {
     till: drawTill,
+    dish: drawDish,
     tank: drawTank,
     board: drawBoard,
     coat: drawCoat,

@@ -76,6 +76,11 @@
         <canvas class="prop-art" data-prop="till" width="32" height="20" aria-hidden="true"></canvas>
         <span class="prop-label">Shop</span>
       </button>
+      <button type="button" class="prop" id="battle-open" aria-haspopup="dialog"
+              title="The glow-off dish: put your creature up against the benches down the corridor">
+        <canvas class="prop-art" data-prop="dish" width="32" height="20" aria-hidden="true"></canvas>
+        <span class="prop-label">Glow-off</span>
+      </button>
       <button type="button" class="prop" id="board-open" aria-haspopup="dialog"
               title="The noticeboard: visitors, contracts, the incubator, gear and photos">
         <canvas class="prop-art" data-prop="board" width="32" height="20" aria-hidden="true"></canvas>
@@ -382,6 +387,21 @@
     </div>
   </dialog>
 
+  <!-- -------------------------------------------------------- the glow-off
+
+   A friendly bout. Your creature, grown by the last run, against one of the benches
+   down the corridor. Every move either side has comes from what its circuit actually
+   does, so this is also the clearest place to see that a gene can do more than glow.
+   Filled in by js/battle-ui.js.
+  -->
+  <dialog class="prop-dialog panel battle-dialog" id="battle-dialog" aria-labelledby="battle-h">
+    <header class="prop-dialog-head">
+      <h2 id="battle-h">The glow-off</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="battle-body" id="battle-body"></div>
+  </dialog>
+
   <!-- The noticeboard: your corner of the lab, and who and what has come by. -->
   <dialog class="prop-dialog panel lab-dialog" id="board-dialog" aria-labelledby="board-h">
     <header class="prop-dialog-head">
@@ -623,6 +643,8 @@
 <script src="js/achievements.js"></script>
 <script src="js/labbook.js"></script>
 <script src="js/coins.js"></script>
+<script src="js/evolution.js"></script>
+<script src="js/battle.js"></script>
 <script src="js/assistant.js"></script>
 <script src="js/chaos.js"></script>
 <script src="js/challenges.js"></script>
@@ -643,6 +665,7 @@
 <script src="js/photo.js"></script>
 <script src="js/challenge-ui.js"></script>
 <script src="js/shop-ui.js"></script>
+<script src="js/battle-ui.js"></script>
 <script src="js/microscope-ui.js"></script>
 <script src="js/gel-ui.js"></script>
 <script src="js/profile-ui.js"></script>
