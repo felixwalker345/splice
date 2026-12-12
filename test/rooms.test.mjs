@@ -21,7 +21,7 @@ import lab from '../js/lab.js';
 /* ------------------------------------------------------------- the rooms */
 
 test('every rank above the first opens one room, in the order of the ladder', () => {
-  const opened = ranks.RANKS.slice(1).map((rank) => rank.id);
+  const opened = ranks.RANKS.filter((rank) => rank.unlocks.some((item) => item.kind === 'room')).map((rank) => rank.id);
   assert.deepEqual(rooms.ROOMS.map((room) => room.rank), opened);
   for (let i = 1; i < rooms.ROOMS.length; i++) {
     assert.ok(rooms.ROOMS[i].at > rooms.ROOMS[i - 1].at, rooms.ROOMS[i].id + ' comes later');

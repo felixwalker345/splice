@@ -51,6 +51,9 @@
       'out of the building.',
     6: 'The drawer has a second shelf, and the tools on it do not care what a part was ' +
       'built for. Point them at anything and they work.',
+    7: 'Nothing on this bench works alone any more. The flask at the end of it has ' +
+      'somebody else\u2019s strain in it, and the first job is to not answer their post ' +
+      'by accident.',
     5: 'The bottom drawer of the old cabinet has been stuck shut since before you ' +
       'arrived. Inside are three things with no paperwork, and three problems in ' +
       'somebody else\u2019s handwriting, each one asking for exactly one of them.',
@@ -137,6 +140,19 @@
       'two. A reference strain is a reference strain.',
     29: 'The flask on the end of the bench has two strains in it and only one of them ' +
       'is yours. The other one is nobody\u2019s to open, and it is the one being watched.',
+    30: 'Every bottle on the rack is spoken for somewhere in this building, except ' +
+      'one, and the technician says it is yours if you can prove it is not listening ' +
+      'to the others.',
+    31: 'The microscope room would like to light the listener strain from the rack, ' +
+      'and the listener has never heard of a rack.',
+    32: 'A strain that lights up on its own was never waiting for anybody. The test ' +
+      'is what it does in an empty flask, not a full one.',
+    33: 'The relay strain in the back fridge answers on a channel nobody else in the '
+      + 'building uses, and it has been answering nobody for two years.',
+    34: 'Five things on one order form, and the person who wrote it has never had to '
+      + 'build any of it. There is a second strain in the flask, which helps.',
+    106: 'The reference strain has been in that flask for years, glowing red at '
+      + 'anything that knew how to ask, and most years nothing does.',
     105: 'The collection is taking the strain off your hands, and there is a form. ' +
       'Three boxes on it, and the last one is about how it ends.',
     104: 'A field trial, which means a clipboard. Three things have to be shown before ' +
@@ -290,6 +306,46 @@
       line:
         'Nothing crosses between two cells but the small molecules, so a job too big ' +
         'for one cell can be split between two that talk to each other.',
+      lab: 'coculture',
+    }),
+    Object.freeze({
+      id: 'channels',
+      title: 'Somebody else\u2019s post',
+      line:
+        'Two circuits in one flask need switches that answer different things, or ' +
+        'each one keeps picking up what the other was sent.',
+      lab: 'channels',
+    }),
+    Object.freeze({
+      id: 'relay',
+      title: 'Passing it on',
+      line:
+        'A cell that hears one thing and says another is a translator: it is how a ' +
+        'bottle on the rack reaches a strain that never heard of bottles.',
+      lab: 'coculture',
+    }),
+    Object.freeze({
+      id: 'company',
+      title: 'Alone and in company',
+      line:
+        'A circuit meant to work with neighbours is tested twice: once in the flask, ' +
+        'and once on its own, where it had better do nothing.',
+      lab: 'quorum',
+    }),
+    Object.freeze({
+      id: 'roundtrip',
+      title: 'There and back',
+      line:
+        'A round trip needs both halves in one cell: something that calls out on one ' +
+        'channel, and something that hears the answer come back on another.',
+      lab: 'roundtrip',
+    }),
+    Object.freeze({
+      id: 'division',
+      title: 'Share out the work',
+      line:
+        'When an order asks for more than one cell\u2019s ribosomes will carry, the way ' +
+        'through is two strains each doing part of it rather than one doing all of it badly.',
       lab: 'coculture',
     }),
     Object.freeze({
@@ -482,6 +538,11 @@
     27: Object.freeze(['sharing']),
     28: Object.freeze(['dials']),
     29: Object.freeze(['coculture']),
+    30: Object.freeze(['channels']),
+    31: Object.freeze(['relay']),
+    32: Object.freeze(['company']),
+    33: Object.freeze(['roundtrip']),
+    34: Object.freeze(['division']),
     21: Object.freeze(['headroom']),
     22: Object.freeze(['labelling']),
     23: Object.freeze(['turnover']),

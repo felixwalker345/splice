@@ -155,6 +155,39 @@
         }),
       ]),
     }),
+    /*
+     * Past Professor. The main campaign ends at Professor, but chapters six and seven
+     * kept paying XP into a full bar, so two more ranks give the late game something
+     * to climb. They open no room: the honour is the hat and the scene.
+     */
+    Object.freeze({
+      id: 'head-of-department',
+      name: 'Head of Department',
+      at: 6400,
+      blurb: 'The whole corridor is yours to argue for, and so is its budget.',
+      unlocks: Object.freeze([
+        Object.freeze({
+          kind: 'hat',
+          id: 'hard-hat',
+          name: 'A hard hat',
+          desc: 'From the site meeting about the new wing. Nobody asked for it back.',
+        }),
+      ]),
+    }),
+    Object.freeze({
+      id: 'dean',
+      name: 'Dean',
+      at: 7200,
+      blurb: 'Every lab in the building, and a gown for the days that need one.',
+      unlocks: Object.freeze([
+        Object.freeze({
+          kind: 'hat',
+          id: 'tam',
+          name: 'A velvet tam',
+          desc: 'Soft, round and gold-tasselled, the kind worn to hand out degrees.',
+        }),
+      ]),
+    }),
   ]);
 
   /* Every cosmetic, by id, whichever rank hands it over. */

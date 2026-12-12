@@ -43,15 +43,15 @@
     /* Promoters. The constitutive family is tiny; the regulated ones carry more. */
     J23119: 35, J23106: 35, J23117: 35, J23104: 35, J23105: 35,
     J23111: 35, J23110: 35, J23116: 35, J23114: 35, J23113: 35, J23100: 35,
-    pLac: 200, pTet: 54, pBAD: 1210, pLam: 55, pPhlF: 50, pLux: 55,
+    pLac: 200, pTet: 54, pBAD: 1210, pLam: 55, pPhlF: 50, pLux: 55, pRhl: 56,
     /* The sensing promoters, which carry the regulatory region they read with. */
     pHeat: 130, pCold: 165, pDawn: 240, pAsr: 190, pVgb: 215, pZntA: 175,
     /* Entry sites, all of them a dozen bases or so. */
     B0034: 12, B0032: 12, B0031: 12, B0030: 15, B0033: 12,
     /* Genes. These are the lengths that do the work on a gel. */
     GFP: 720, RFP: 675, sfGFP: 717, BFP: 705, mCherry: 711, YFP: 717, CFP: 717,
-    LacI: 1083, TetR: 621, cI: 714, PhlF: 582, LuxR: 753,
-    motA: 888, amilCP: 681, luxI: 603, ccdB: 306, ccdA: 216, eforRed: 678,
+    LacI: 1083, TetR: 621, cI: 714, PhlF: 582, LuxR: 753, RhlR: 726,
+    motA: 888, amilCP: 681, luxI: 603, rhlI: 603, ccdB: 306, ccdA: 216, eforRed: 678,
     /* dCas9 is an enormous gene, and a guide is barely a smear. */
     dCas9: 4104, gAnderson: 102, gLac: 102, gTet: 102,
     /* An integrase is a middling gene; a landing site is a scrap of punctuation. */

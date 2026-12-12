@@ -17,10 +17,13 @@ import partsModule from '../js/parts.js';
 const { CONSTANTS } = partsModule;
 
 /* Run a construct, and build the context the objectives are checked against. */
-function ctxFor(construct, chemicals, runs, event, crowd) {
+function ctxFor(construct, chemicals, runs, event, crowd, boss) {
   const options = { chemicals: chemicals || {}, crowd: crowd === undefined ? 1 : crowd };
   if (event) options.events = chaos.simEvents(event);
+  if (boss && boss.tEnd) options.tEnd = boss.tEnd;
   const result = engine.simulate(construct, options);
+  /* A finale with a strain beside it is judged on the flask as well as on the page. */
+  if (boss && boss.partner) result.flask = engine.coculture(construct, boss.partner, options);
   const validation = engine.validate(construct, {});
   return {
     result: result,
@@ -43,6 +46,8 @@ function asRun(ctx) {
     crowd: ctx.result.crowd,
     signals: Object.assign({}, ctx.result.signals || {}),
     final: Object.assign({}, ctx.result.final),
+    partner: ctx.result.flask ? Object.assign({}, ctx.result.flask.cells[1].final) : null,
+    flaskSelf: ctx.result.flask ? Object.assign({}, ctx.result.flask.cells[0].final) : null,
   };
 }
 
@@ -58,7 +63,7 @@ function clearStage(boss, stage, construct, chemicalRuns, event, crowds) {
   const runs = [];
   const met = Object.create(null);
   chemicalRuns.forEach(function (chemicals, k) {
-    const ctx = ctxFor(construct, chemicals, runs.slice(), event, crowds ? crowds[k] : 1);
+    const ctx = ctxFor(construct, chemicals, runs.slice(), event, crowds ? crowds[k] : 1, boss);
     for (const id of stage.objectives) {
       if (objectiveOf(boss, id).check(ctx)) met[id] = true;
     }
@@ -164,6 +169,30 @@ const ANSWERS = {
         'pLac', 'B0032', 'Bxb1', 'B0015',
       ],
       chemicals: [{}, { IPTG: 1 }],
+    },
+  ],
+  /*
+   * Chapter seven is judged in the flask. The reference strain hears the crowd signal,
+   * glows red at it and answers on the second channel, so one partner serves all three
+   * stages: the first ignores it, the second makes it glow, the third hears it back.
+   * The tight blocker sits on the weak starter and the weak landing pad throughout,
+   * because anything stronger leaves its own switch shut for good.
+   */
+  106: [
+    {
+      construct: ['J23117', 'B0031', 'PhlF', 'B0015', 'pPhlF', 'B0034', 'GFP', 'B0015'],
+      chemicals: [{}, { DAPG: 1 }, { IPTG: 1, aTc: 1, arabinose: 1 }],
+    },
+    {
+      construct: ['J23117', 'B0031', 'PhlF', 'B0015', 'pPhlF', 'B0034', 'luxI', 'B0015'],
+      chemicals: [{ DAPG: 1 }, {}],
+    },
+    {
+      construct: [
+        'J23117', 'B0031', 'PhlF', 'B0015', 'pPhlF', 'B0034', 'luxI', 'B0015',
+        'J23119', 'B0034', 'RhlR', 'B0015', 'pRhl', 'B0034', 'GFP', 'B0015',
+      ],
+      chemicals: [{ DAPG: 1 }, {}],
     },
   ],
 };

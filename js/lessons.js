@@ -70,6 +70,12 @@
     103: 'The inspection',
     104: 'The field trial',
     105: 'The hand-over',
+    106: 'Nobody works alone',
+    30: 'A channel of your own',
+    31: 'Pass it on',
+    32: 'It takes two',
+    33: 'Back and forth',
+    34: 'Two jobs, two cells',
   });
 
   /*
@@ -135,6 +141,14 @@
       levels: Object.freeze([24, 25, 26, 27, 28, 29]),
       starsNeeded: 36,
       boss: 105,
+    }),
+    Object.freeze({
+      id: 7,
+      title: 'A flask full of neighbours',
+      blurb: 'Channels nobody else is using, and jobs too big for one cell to carry alone.',
+      levels: Object.freeze([30, 31, 32, 33, 34]),
+      boss: 106,
+      starsNeeded: 48,
     }),
   ]);
 
@@ -1833,6 +1847,491 @@
       },
     }),
 
+    /* ------------------------------------------- chapter seven: neighbours
+
+     One cell has a ceiling, and chapter six put the player against it. The way past
+     it is to stop asking one cell to do everything. That takes two things: a channel
+     nothing else in the drawer is using, and the habit of judging a flask rather than
+     a cell.
+    */
+
+    Object.freeze({
+      id: 30,
+      chapter: 7,
+      title: LESSON_TITLES[30],
+      goal: 'A switch that answers DAPG and nothing else on the rack.',
+      intro:
+        'Everything you build from here on shares a flask with somebody else\u2019s work, ' +
+        'and the first rule of that is not to answer their post. IPTG, aTc and sugar ' +
+        'are all in use somewhere in this building. DAPG is not. Build a lamp that ' +
+        'comes on for DAPG and sits there when every other bottle on the rack goes in ' +
+        'at once.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 8, burden: 1.2 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'The DAPG switch is held shut by its own blocker, PhlF, which the host does not make.',
+        'That blocker is a tight one. On the strong starter and landing pad it shuts the switch so hard that DAPG cannot open it again.',
+        'Weak starter, weak landing pad: you want just enough blocker to hold it, and no more.',
+        'Then run it three ways: nothing in, DAPG in, and the rest of the rack in.',
+      ]),
+      objectives: Object.freeze([
+        conditionObjective({
+          id: 'quiet',
+          name: 'GFP',
+          chemicals: { DAPG: 'off', IPTG: 'off', aTc: 'off', arabinose: 'off' },
+          want: 'off',
+          text: 'Nothing in the dish: green below 100 AU',
+        }),
+        conditionObjective({
+          id: 'answers',
+          name: 'GFP',
+          chemicals: { DAPG: 'on' },
+          want: 'on',
+          above: 600,
+          text: 'DAPG in: green above 600 AU',
+        }),
+        conditionObjective({
+          id: 'ignores',
+          name: 'GFP',
+          chemicals: { DAPG: 'off', IPTG: 'on', aTc: 'on', arabinose: 'on' },
+          want: 'off',
+          text: 'IPTG, aTc and sugar all in at once: green still below 100 AU',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const v = reporterLevel(r, 'GFP');
+        if (v === undefined) return 'Nothing here makes green yet.';
+        const dapg = chemLevel(r, 'DAPG') > 0;
+        if (dapg && v <= 600) {
+          return 'DAPG is in and the lamp is still down. There is too much blocker for ' +
+            'it to pull off: a weaker starter or a weaker landing pad in front of PhlF.';
+        }
+        if (!dapg && v >= ctx.offBelow) {
+          return 'It is lit with no DAPG in. Something has to hold the switch shut: ' +
+            'PhlF is the blocker it answers to, and the host makes none of it.';
+        }
+        if (!dapg) return 'Dark as it should be. Now press DAPG and run the same construct again.';
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 31,
+      chapter: 7,
+      title: LESSON_TITLES[31],
+      goal: 'Turn a bottle on the rack into a message the strain next door can hear.',
+      intro:
+        'The listener strain is back in the flask with you, still not yours to open: ' +
+        'it glows when it hears the crowd signal and ignores everything else. The ' +
+        'microscope room would like to light it from the rack. They have DAPG. It ' +
+        'hears nothing but the call, so something has to stand in the middle and pass ' +
+        'the message on.',
+      partner: Object.freeze(['J23119', 'B0034', 'LuxR', 'B0015', 'pLux', 'B0034', 'GFP', 'B0015']),
+      partnerName: 'the listener',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 8, burden: 1.2 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Your cell hears DAPG; the listener hears the call. You are the translator.',
+        'The DAPG switch from the last level, with luxI behind it instead of the lamp.',
+        'Your own cell has nothing to show for it. Watch the line about the other strain.',
+        'If the listener glows with nothing added, the switch is leaking: less blocker, or a weaker landing pad on the caller.',
+      ]),
+      objectives: Object.freeze([
+        flaskObjective({
+          id: 'silent',
+          name: 'GFP',
+          chemicals: { DAPG: 'off' },
+          want: 'off',
+          text: 'No DAPG: the listener stays below 100 AU',
+        }),
+        flaskObjective({
+          id: 'passed-on',
+          name: 'GFP',
+          chemicals: { DAPG: 'on' },
+          want: 'on',
+          text: 'DAPG in: the listener above 300 AU',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const theirs = partnerLevel(r, 'GFP');
+        const signal = r.flask && r.flask.signals ? r.flask.signals.AHL || 0 : 0;
+        const dapg = chemLevel(r, 'DAPG') > 0;
+        if (!signal) return 'Nothing in the flask is making the crowd signal. luxI is the recipe for it.';
+        if (!dapg && theirs >= ctx.offBelow) {
+          return 'The message is going out with nothing in the dish. Put the caller behind the DAPG switch.';
+        }
+        if (dapg && theirs <= ctx.onAbove) {
+          return 'DAPG is in and the listener has not heard enough. More caller: a stronger landing pad in front of luxI.';
+        }
+        if (!dapg) return 'Quiet, as it should be. Now press DAPG and run the same construct again.';
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 32,
+      chapter: 7,
+      title: LESSON_TITLES[32],
+      goal: 'A cell that only lights up when it has company, and knows the difference.',
+      intro:
+        'The strain sharing the flask this time is a caller: feed it sugar and it ' +
+        'calls, and that is all it does. The brief is a cell that answers it. The test ' +
+        'is the one that matters for anything meant to work in company: it has to go ' +
+        'dark when it is on its own in the same dish, with the same sugar in it. On ' +
+        'its own there is nobody calling, and that has to be the end of it.',
+      partner: Object.freeze(['pBAD', 'B0034', 'luxI', 'B0015']),
+      partnerName: 'the caller',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 8, burden: 1.3 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'The quorum switch needs the receiver protein and the call together: one without the other does nothing.',
+        'Make the receiver all the time, and put the lamp behind the quorum switch.',
+        'Do not make the call yourself. If your cell can call itself, it will light up alone and the brief fails.',
+        'The page shows your cell on its own; the line underneath is the same cell in the flask.',
+      ]),
+      objectives: Object.freeze([
+        inCompanyObjective({
+          id: 'in-company',
+          name: 'GFP',
+          chemicals: { arabinose: 'on' },
+          want: 'on',
+          text: 'Sugar in, sharing the flask: your cell above 300 AU',
+        }),
+        inCompanyObjective({
+          id: 'on-its-own',
+          name: 'GFP',
+          chemicals: { arabinose: 'on' },
+          want: 'off',
+          alone: true,
+          text: 'The same cell on its own, same sugar: below 100 AU',
+        }),
+        inCompanyObjective({
+          id: 'nothing-said',
+          name: 'GFP',
+          chemicals: { arabinose: 'off' },
+          want: 'off',
+          text: 'No sugar, so nobody calling: below 100 AU in the flask too',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const alone = reporterLevel(r, 'GFP');
+        const company = flaskLevel(r, 'GFP');
+        const sugar = chemLevel(r, 'arabinose') > 0;
+        if (company === undefined) return 'Nothing here makes green yet.';
+        if (alone > ctx.offBelow) {
+          return 'It lights up on its own, so it is not waiting for anybody. Take out ' +
+            'whatever is making the call inside your own cell.';
+        }
+        if (sugar && company <= ctx.onAbove) {
+          return 'The caller is calling and your cell has not answered. It needs the ' +
+            'receiver protein as well as the switch: one without the other does nothing.';
+        }
+        if (!sugar) return 'Nobody is calling yet. Press Sugar and run the same construct again.';
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 33,
+      chapter: 7,
+      title: LESSON_TITLES[33],
+      goal: 'A cell that calls across the flask, waits for the answer, and lights up on it.',
+      intro:
+        'One channel carries one conversation. The strain in the flask with you is a ' +
+        'relay: it hears the crowd signal and answers on a second one, which only its ' +
+        'own kind of receiver can hear. So the brief is a round trip. Call when there ' +
+        'is sugar in the dish, listen on the second channel, and glow when the answer ' +
+        'comes back. On its own there is nobody to answer, and nothing should happen.',
+      partner: Object.freeze(['J23119', 'B0034', 'LuxR', 'B0015', 'pLux', 'B0034', 'rhlI', 'B0015']),
+      partnerName: 'the relay',
+      unlocks: Object.freeze(['pRhl', 'RhlR', 'rhlI']),
+      chemicals: Object.freeze(['C4']),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 12, burden: 2.1 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Two halves: something that makes the call, and something that hears the answer.',
+        'The call goes out on the crowd signal, because that is the channel the relay listens to.',
+        'The answer comes back on the second signal, so your cell needs that receiver and that switch.',
+        'Make the receiver all the time. It is the switch behind it that waits.',
+      ]),
+      objectives: Object.freeze([
+        inCompanyObjective({
+          id: 'round-trip',
+          name: 'GFP',
+          chemicals: { arabinose: 'on' },
+          want: 'on',
+          text: 'Sugar in, sharing the flask: your cell above 300 AU',
+        }),
+        inCompanyObjective({
+          id: 'nobody-home',
+          name: 'GFP',
+          chemicals: { arabinose: 'on' },
+          want: 'off',
+          alone: true,
+          text: 'The same cell on its own, same sugar: below 100 AU',
+        }),
+        inCompanyObjective({
+          id: 'never-asked',
+          name: 'GFP',
+          chemicals: { arabinose: 'off' },
+          want: 'off',
+          text: 'No sugar, so no call and no answer: below 100 AU in the flask too',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const company = flaskLevel(r, 'GFP');
+        const alone = reporterLevel(r, 'GFP');
+        const sugar = chemLevel(r, 'arabinose') > 0;
+        if (company === undefined) return 'Nothing here makes green yet.';
+        if (alone > ctx.offBelow) {
+          return 'It glows on its own, so it is not waiting for an answer. Something ' +
+            'in there is opening the switch without the relay.';
+        }
+        if (sugar && company <= ctx.onAbove) {
+          const made = (r.flask && r.flask.signals) || r.signals || {};
+          if (!(made.AHL > 0.05)) {
+            return 'Nothing has gone out yet. The relay only answers a call on the ' +
+              'crowd signal, so your cell has to make that call first.';
+          }
+          return 'The call went out and the answer came back, and your cell did not ' +
+            'hear it. The second channel needs its own receiver as well as its own switch.';
+        }
+        if (!sugar) return 'Nobody has called yet. Press Sugar and run the same construct again.';
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 34,
+      chapter: 7,
+      title: LESSON_TITLES[34],
+      goal: 'Four colours and a smell out of one flask, when one cell cannot carry all five.',
+      intro:
+        'The order is four colours, all bright, and the dish smelling of bananas. You ' +
+        'have seen what five strong genes in one cell comes to: the ribosomes run out ' +
+        'and everything comes out dim. The flask has a second strain in it, and that ' +
+        'strain already makes green and red as brightly as anything you could build. ' +
+        'Work out what is left for you, and do only that.',
+      partner: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015', 'J23119', 'B0034', 'RFP', 'B0015']),
+      partnerName: 'the colour strain',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 12, burden: 2.4 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Green and red are already covered. Anything you spend on them is wasted twice over.',
+        'That leaves blue, yellow and the smell: three strong stretches, which one cell manages.',
+        'Try five in one cell if you like. Watch what happens to all five at once.',
+      ]),
+      objectives: Object.freeze([
+        inCompanyObjective({
+          id: 'blue',
+          name: 'BFP',
+          want: 'on',
+          above: 650,
+          text: 'Blue above 650 AU in your cell',
+        }),
+        inCompanyObjective({
+          id: 'yellow',
+          name: 'YFP',
+          want: 'on',
+          above: 650,
+          text: 'Yellow above 650 AU in your cell',
+        }),
+        acrossRuns({
+          id: 'bananas',
+          text: 'And the flask smells of bananas',
+          when: function () { return true; },
+          met: function (run, what) { return !!what.scent && what.scent.strength >= 1; },
+          says: function (run, what) {
+            return what.scent
+              ? Math.round(what.scent.strength * 100) + '% of a full smell'
+              : 'nothing made';
+          },
+        }),
+        flaskObjective({
+          id: 'their-half',
+          name: 'GFP',
+          want: 'on',
+          above: 650,
+          text: 'And the other strain still brings the green',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        if (r.squeeze !== undefined && r.squeeze < 0.95) {
+          return 'Your cell is squeezed: every gene in it is coming out dimmer than it ' +
+            'should. Take out whatever the other strain is already making.';
+        }
+        const mine = ['BFP', 'YFP', 'BSMT1'].filter(function (name) {
+          return flaskLevel(r, name) === undefined && reporterLevel(r, name) === undefined;
+        });
+        if (mine.length) return 'Still missing your half of the order: ' + mine.length + ' of the three.';
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 106,
+      chapter: 7,
+      boss: true,
+      grantsThrough: 34,
+      chaos: true,
+      /*
+       * Six hours rather than four. A round trip across two cells is three steps of
+       * protein, and a heat shock knocks all three down at once: at four hours the
+       * last stage is still climbing back when the run ends. The longer dish is the
+       * honest fix, and it changes nothing about what has to be built.
+       */
+      tEnd: 360,
+      eyebrow: 'Chapter seven finale',
+      title: LESSON_TITLES[106],
+      goal: 'A strain that keeps to its own channel, makes itself heard, and hears the answer come back.',
+      intro:
+        'The flask on the end of the bench has the reference strain in it: it hears ' +
+        'the crowd signal, glows red when it does, and answers on the second channel. ' +
+        'Three things have to be shown with it. That your circuit answers its own ' +
+        'bottle and nothing else on the rack. That it can make the reference strain ' +
+        'light up. And that it can hear what comes back, with nothing happening at ' +
+        'all when the flask is empty.',
+      partner: Object.freeze([
+        'J23119', 'B0034', 'LuxR', 'B0015',
+        'pLux', 'B0034', 'RFP', 'B0015',
+        'pLux', 'B0034', 'rhlI', 'B0015',
+      ]),
+      partnerName: 'the reference strain',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 16, burden: 3.0 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Each stage wants its own construct, and an objective met is kept while you build the next.',
+        'The first stage is level thirty: the tight blocker on the weak starter and the weak landing pad.',
+        'The middle stage is the same switch with the call behind it instead of the lamp.',
+        'The last stage is both halves in one cell: the call on your own bottle, and the second channel’s receiver and switch behind the lamp.',
+      ]),
+      stages: Object.freeze([
+        Object.freeze({
+          title: 'Your own channel',
+          brief:
+            'A marker that answers one bottle on the rack and stays dark for every ' +
+            'other bottle in the drawer.',
+          objectives: Object.freeze(['quiet', 'answers', 'ignores']),
+        }),
+        Object.freeze({
+          title: 'Make yourself heard',
+          brief:
+            'The same switch, with the call behind it instead of the lamp, until the ' +
+            'reference strain in the flask glows red.',
+          objectives: Object.freeze(['they-answer', 'they-stay-quiet']),
+        }),
+        Object.freeze({
+          title: 'And hear the answer',
+          brief:
+            'Both halves in one cell: call on your own bottle, and glow on what the ' +
+            'reference strain sends back. Nothing at all on your own.',
+          objectives: Object.freeze(['round-trip', 'empty-flask', 'nothing-asked']),
+        }),
+      ]),
+      objectives: Object.freeze([
+        conditionObjective({
+          id: 'quiet',
+          name: 'GFP',
+          chemicals: { DAPG: 'off' },
+          want: 'off',
+          text: 'Nothing in the dish: green below 100 AU',
+        }),
+        conditionObjective({
+          id: 'answers',
+          name: 'GFP',
+          chemicals: { DAPG: 'on' },
+          want: 'on',
+          above: 600,
+          text: 'Its own bottle in: green above 600 AU',
+        }),
+        conditionObjective({
+          id: 'ignores',
+          name: 'GFP',
+          chemicals: { IPTG: 'on', aTc: 'on', arabinose: 'on', DAPG: 'off' },
+          want: 'off',
+          text: 'The rest of the rack in at once: green below 100 AU',
+        }),
+        flaskObjective({
+          id: 'they-answer',
+          name: 'RFP',
+          chemicals: { DAPG: 'on' },
+          want: 'on',
+          text: 'Your bottle in: the reference strain above 300 AU of red',
+        }),
+        flaskObjective({
+          id: 'they-stay-quiet',
+          name: 'RFP',
+          chemicals: { DAPG: 'off' },
+          want: 'off',
+          text: 'Nothing in: the reference strain below 100 AU',
+        }),
+        inCompanyObjective({
+          id: 'round-trip',
+          name: 'GFP',
+          chemicals: { DAPG: 'on' },
+          want: 'on',
+          text: 'Your bottle in, sharing the flask: your cell above 300 AU',
+        }),
+        inCompanyObjective({
+          id: 'empty-flask',
+          name: 'GFP',
+          chemicals: { DAPG: 'on' },
+          want: 'off',
+          alone: true,
+          text: 'The same cell on its own, same bottle: below 100 AU',
+        }),
+        inCompanyObjective({
+          id: 'nothing-asked',
+          name: 'GFP',
+          chemicals: { DAPG: 'off' },
+          want: 'off',
+          text: 'Nothing in the dish: below 100 AU in the flask too',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const stage = stageOf(LESSONS.find(function (l) { return l.id === 106; }), ctx);
+        if (!stage) return null;
+        if (stage.objectives.indexOf('they-answer') !== -1) {
+          if (partnerLevel(r, 'RFP') === undefined) {
+            return 'The reference strain glows red when it hears the crowd signal. ' +
+              'Nothing has been said to it yet.';
+          }
+        }
+        if (stage.objectives.indexOf('round-trip') !== -1 && reporterLevel(r, 'GFP') > ctx.offBelow) {
+          return 'It glows on its own, so it never waited for an answer.';
+        }
+        return null;
+      },
+    }),
+
     Object.freeze({
       id: 101,
       chapter: 1,
@@ -2958,6 +3457,14 @@
     return undefined;
   }
 
+  /* What your own cell did in the flask, as against on its own on the page. */
+  function flaskLevel(run, name) {
+    if (!run) return undefined;
+    if (run.flaskSelf) return run.flaskSelf[name];
+    if (run.flask && run.flask.cells && run.flask.cells[0]) return run.flask.cells[0].final[name];
+    return undefined;
+  }
+
   function flaskObjective(opts) {
     const wantsOn = opts.want === 'on';
 
@@ -2988,6 +3495,44 @@
       progress: function (ctx) {
         if (!ctx.result || !matches(ctx.result)) return null;
         const v = partnerLevel(ctx.result, opts.name);
+        return v === undefined ? 'not made' : Math.round(v) + ' AU';
+      },
+    });
+  }
+
+  /*
+   * The same shape again, about your own cell but in the flask rather than on its
+   * own. The two together are how a level asks whether a cell needs its neighbour:
+   * lit in company, dark by itself, same construct and same dish.
+   */
+  function inCompanyObjective(opts) {
+    const wantsOn = opts.want === 'on';
+    const reading = opts.alone ? reporterLevel : flaskLevel;
+
+    function matches(run) {
+      if (!inWorld(run, opts.where)) return false;
+      for (const id of Object.keys(opts.chemicals || {})) {
+        const inThere = chemLevel(run, id) > 0;
+        if (opts.chemicals[id] === 'on' && !inThere) return false;
+        if (opts.chemicals[id] === 'off' && inThere) return false;
+      }
+      return true;
+    }
+
+    return Object.freeze({
+      id: opts.id,
+      text: opts.text,
+      check: function (ctx) {
+        return sameConstructRuns(ctx).some(function (run) {
+          if (!matches(run)) return false;
+          const v = reading(run, opts.name);
+          if (wantsOn) return v !== undefined && v > (opts.above === undefined ? ctx.onAbove : opts.above);
+          return v === undefined || v < (opts.below === undefined ? ctx.offBelow : opts.below);
+        });
+      },
+      progress: function (ctx) {
+        if (!ctx.result || !matches(ctx.result)) return null;
+        const v = reading(ctx.result, opts.name);
         return v === undefined ? 'not made' : Math.round(v) + ' AU';
       },
     });
@@ -3149,7 +3694,7 @@
   function unlockedThrough(lessonId) {
     const out = [];
     for (const lesson of LESSONS) {
-      if (lesson.id > lessonId) continue;
+      if (!grantsInto(lesson, lessonId)) continue;
       for (const id of lesson.unlocks || []) {
         if (out.indexOf(id) === -1) out.push(id);
       }
@@ -3157,11 +3702,23 @@
     return out;
   }
 
+  /*
+   * Whether a lesson's grants reach the bench at `lessonId`. Ids mostly follow play
+   * order, but the hidden chapter (21-23) sits below chapter six, and its parts are
+   * secrets to be found, so they only count from inside that chapter.
+   */
+  function grantsInto(lesson, lessonId) {
+    if (lesson.id > lessonId) return false;
+    const home = chapterOf(lesson.id);
+    if (!home || !home.secret) return true;
+    return home.levels.indexOf(lessonId) !== -1;
+  }
+
   /* Every chemical granted by the lessons up to and including the given one. */
   function chemicalsThrough(lessonId) {
     const out = [];
     for (const lesson of LESSONS) {
-      if (lesson.id > lessonId) continue;
+      if (!grantsInto(lesson, lessonId)) continue;
       for (const id of lesson.chemicals || []) {
         if (out.indexOf(id) === -1) out.push(id);
       }
@@ -3198,5 +3755,6 @@
     chemicalsThrough: chemicalsThrough,
     chemicalLesson: chemicalLesson,
     partnerLevel: partnerLevel,
+    flaskLevel: flaskLevel,
   };
 });

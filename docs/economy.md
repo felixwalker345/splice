@@ -56,9 +56,14 @@ A typical level is worth roughly 230 XP and 110 coins, all told.
 | Lecturer | 2,500 | chapter two's finale | late chapter two |
 | Reader | 3,900 | chapter three's finale | mid chapter three |
 | Professor | 5,200 | chapter four's finale | end of chapter three |
+| Head of Department | 6,400 | chapter six's finale | chapter four |
+| Dean | 7,200 | chapter seven's finale | chapter four |
 
 The rule: a quick first promotion to show the ladder exists, then one promotion per chapter,
 landing with the finale. Playing everything brings each rank up to a chapter sooner, never more.
+The two ranks past Professor (added December 2026, once chapters six and seven existed) are
+set for the typical player; a completionist has banked far more by then and reaches both
+during chapter four, which the test allows but never earlier.
 Anything that adds XP should keep a typical player inside the windows in the test.
 
 ## Lab gear (spent from XP, never lowers your rank)

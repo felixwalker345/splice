@@ -2487,3 +2487,18 @@ html.calm .wordmark.is-crooked { animation: none; }
 .term-pop-title { display: block; font-size: 15px; margin-bottom: 4px; }
 .term-pop-line { margin: 0 0 8px; }
 .term-pop-more { font-size: 13px; padding: 3px 8px; }
+
+/* ------------------------------------------ the notebook: kept builds, by level */
+.notebook { position: relative; flex: 0 0 auto; font-size: 15px; }
+.notebook > summary { cursor: pointer; color: var(--muted); white-space: nowrap; }
+.notebook-list {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 60; width: min(440px, 80vw);
+  list-style: none; margin: 0; padding: 6px 10px; max-height: 240px; overflow-y: auto;
+  background: var(--ink); color: var(--paper); border: 3px solid var(--muted);
+}
+.notebook-item:first-child { border-top: 0; }
+.notebook-item { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: center; padding: 4px 0; border-top: 1px dashed var(--muted); }
+.notebook-item .kept-from { grid-column: 1; font-size: 14px; color: var(--muted); }
+.notebook-item .btn { grid-column: 2; grid-row: 1 / span 2; }
+.kept-group { list-style: none; font-size: 15px; color: var(--muted); margin: 10px 0 2px; text-transform: uppercase; letter-spacing: 1px; }
+.kept-group:first-child { margin-top: 0; }

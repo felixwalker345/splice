@@ -70,6 +70,7 @@
     'splice.days.v1',
     'splice.cultures.v1',
     'splice.tutorial.v1',
+    'splice.lab.seen.v1', /* which level briefings this player has read */
   ]);
 
   /* What the computer owns, listed so a test can prove the two lists never overlap. */

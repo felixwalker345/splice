@@ -187,7 +187,7 @@
   <main class="map shelf-screen" id="shelf" hidden>
     <div class="panel map-head">
       <div>
-        <h2>The shelf</h2>
+        <h2>The shelf: your notebook</h2>
         <p class="opening" id="shelf-note"></p>
       </div>
       <button type="button" class="btn" id="shelf-back">Back</button>
@@ -283,6 +283,11 @@
             <button type="button" class="btn" id="keep">Keep</button>
             <span class="keep-said" id="keep-said" role="status" aria-live="polite"></span>
           </div>
+          <!-- What was kept from this level, read off the shelf by app.js. -->
+          <details class="notebook" id="notebook" hidden>
+            <summary title="What you built on this level before">Notebook (<span id="notebook-count">0</span>)</summary>
+            <ul class="notebook-list" id="notebook-list"></ul>
+          </details>
         </div>
         <!-- What can be done to the blocks in hand. Hidden until something is. -->
         <div class="selection-bar" id="selection-bar" role="group"
@@ -735,8 +740,8 @@
 
 <section class="world" id="world" hidden aria-label="The lab: walk with WASD or the arrow keys, press E to use what you face">
   <p class="world-intro" id="world-intro" hidden>Walk with <kbd>W A S D</kbd> or the arrow keys. Press <kbd>E</kbd> at the computer on the big bench to start.</p>
-  <canvas class="world-canvas" id="world-canvas" tabindex="0"></canvas>
-  <p class="world-hint" id="world-hint" hidden><kbd id="world-hint-key">E</kbd> <span id="world-hint-text"></span></p>
+  <canvas class="world-canvas" id="world-canvas" tabindex="0" role="img" aria-label="The lab. Walk with WASD or the arrow keys; press E to use what you are next to."></canvas>
+  <p class="world-hint" id="world-hint" aria-live="polite" hidden><kbd id="world-hint-key">E</kbd> <span id="world-hint-text"></span></p>
   <p class="world-decor" id="world-decor" hidden></p>
 </section>
 <button type="button" class="btn btn-quiet world-back" id="world-back" hidden>&#9664; Back to the room <kbd>Esc</kbd></button>
@@ -747,6 +752,7 @@
 <script src="js/engine.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/lessons.js"></script>
+<script src="js/report.js"></script>
 <script src="js/story.js"></script>
 <script src="js/arc.js"></script>
 <script src="js/shelf.js"></script>
