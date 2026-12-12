@@ -1123,6 +1123,113 @@
     return byId[id] || byId[ALIASES[id]] || null;
   }
 
+  /*
+   * The glossary: the words in the game's text that are worth a tap, each pointing at
+   * the page that explains it. A tap shows that page's one-line summary, so the meaning
+   * is the lab book's own and is never written twice. Part and chemical names (pLac,
+   * GFP, IPTG) are added from the book itself, matched exactly; the words below match
+   * as written or with a capital first letter.
+   */
+  const TERMS = Object.freeze({
+    dna: ['DNA'],
+    construct: ['construct', 'constructs'],
+    expression: ['gene expression', 'transcription', 'translation', 'mRNA', 'polymerase',
+      'polymerases', 'RNA polymerase'],
+    units: ['stretch', 'stretches', 'transcription unit', 'transcription units'],
+    au: ['AU'],
+    promoter: ['promoter', 'promoters', 'starter', 'starters'],
+    rbs: ['RBS', 'ribosome', 'ribosomes', 'ribosome entry site', 'Start here block',
+      'Start here blocks'],
+    gene: ['gene', 'genes', 'coding sequence', 'CDS'],
+    noise: ['cell-to-cell variation'],
+    crispr: ['CRISPR', 'CRISPR interference', 'guide RNA'],
+    recombinase: ['recombinase', 'recombinases'],
+    dials: ['copy number'],
+    coculture: ['co-culture'],
+    quorum: ['quorum sensing', 'quorum'],
+    killswitch: ['kill switch', 'kill switches'],
+    terminator: ['terminator', 'terminators', 'stopper', 'stoppers'],
+    readthrough: ['readthrough'],
+    repressor: ['repressor', 'repressors', 'blocker', 'blockers'],
+    inducer: ['inducer', 'inducers'],
+    activator: ['activator', 'activators'],
+    dose: ['dose response'],
+    inverter: ['inverter', 'NOT gate'],
+    degradation: ['degradation tag', 'degradation tags'],
+    latch: ['toggle switch', 'latch'],
+    oscillator: ['oscillator', 'repressilator'],
+    chassis: ['chassis'],
+    burden: ['burden', 'metabolic burden'],
+    reporter: ['reporter', 'reporters'],
+  });
+
+  function escapeRe(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  /* Every matchable word, mapped to its page id, built once. */
+  const TERM_IDS = (function () {
+    const out = new Map();
+    for (const id of Object.keys(TERMS)) {
+      if (!byId[id]) continue;
+      for (const word of TERMS[id]) {
+        out.set(word, id);
+        out.set(word.charAt(0).toUpperCase() + word.slice(1), id);
+      }
+    }
+    for (const page of PAGES) {
+      /* A part's lab name is a proper name: matched exactly, never a plain word. */
+      if (page.kind !== 'concept' && page.lab && page.lab.length >= 3 && /[A-Z0-9]/.test(page.lab) &&
+          !/\s/.test(page.lab) && !out.has(page.lab)) {
+        out.set(page.lab, page.id);
+      }
+    }
+    return out;
+  })();
+
+  /* Longest first, so "transcription unit" wins over "transcription". */
+  const TERM_RE = new RegExp(
+    '(?<![\\w-])(' +
+      Array.from(TERM_IDS.keys()).sort(function (a, b) { return b.length - a.length; })
+        .map(escapeRe).join('|') +
+      ')(?![\\w-])',
+    'g'
+  );
+
+  /*
+   * Split a piece of text into plain runs and glossary words. `seen` (a Set of page
+   * ids) is shared across the pieces of one block of text, so a word is marked the
+   * first time it appears and not every time after.
+   */
+  function markTerms(text, seen) {
+    const out = [];
+    const marked = seen || new Set();
+    let last = 0;
+    TERM_RE.lastIndex = 0;
+    let m;
+    while ((m = TERM_RE.exec(text)) !== null) {
+      const id = TERM_IDS.get(m[1]);
+      if (!id || marked.has(id)) continue;
+      marked.add(id);
+      if (m.index > last) out.push({ text: text.slice(last, m.index) });
+      out.push({ text: m[1], id: id });
+      last = m.index + m[1].length;
+    }
+    if (last < text.length) out.push({ text: text.slice(last) });
+    return out;
+  }
+
+  /* The one-line meaning of a page, in the naming in use. */
+  function define(id, naming) {
+    const page = getPage(id);
+    if (!page) return null;
+    return {
+      id: page.id,
+      title: naming === 'lab' ? page.lab : page.plain,
+      summary: page.summary,
+    };
+  }
+
   /* Pages in contents order: by section, and within a section by unlock order. */
   function pagesInOrder() {
     const out = [];
@@ -1195,5 +1302,8 @@
     counts: counts,
     title: title,
     otherTitle: otherTitle,
+    TERMS: TERMS,
+    markTerms: markTerms,
+    define: define,
   };
 });

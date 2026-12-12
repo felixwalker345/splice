@@ -3670,6 +3670,151 @@
     el['labbook-open'].focus();
   }
 
+  /* =============================================================== glossary
+
+   Any lab word in the game's text can be tapped for its meaning. The words and the
+   meanings are the lab book's (labbook.markTerms and labbook.define), so a definition
+   is written once, on its page. Text is marked as it lands in the places the game
+   explains things, watched with one MutationObserver; a container with the class
+   no-glossary is left alone. A tap shows the page's one-line summary in a small box,
+   with a way into the full page.
+  */
+
+  const GLOSSARY_SEL = '#objectives, #messages, #hint-text, #inspector, #lesson-intro, ' +
+    '#lesson-goal, #cutaway-note, #briefing-list, #story, .tut-text, .glossary';
+  const GLOSSARY_SKIP = 'button, a, input, textarea, select, option, .term, .no-glossary, svg, canvas';
+  let glossaryObserver = null;
+  let termPop = null;
+
+  /* Mark the glossary words in one container, the first time each appears. */
+  function glossify(root) {
+    if (!root || !root.isConnected || root.closest('.no-glossary')) return;
+    const seen = new Set();
+    root.querySelectorAll('.term').forEach(function (t) { seen.add(t.dataset.term); });
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (node) {
+        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        const parent = node.parentElement;
+        if (parent && parent.closest(GLOSSARY_SKIP)) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+      const pieces = labbook.markTerms(node.nodeValue, seen);
+      if (!pieces.some(function (p) { return p.id; })) continue;
+      const frag = document.createDocumentFragment();
+      for (const piece of pieces) {
+        if (!piece.id) {
+          frag.appendChild(document.createTextNode(piece.text));
+          continue;
+        }
+        const term = document.createElement('span');
+        term.className = 'term';
+        term.dataset.term = piece.id;
+        term.setAttribute('role', 'button');
+        term.setAttribute('tabindex', '0');
+        term.textContent = piece.text;
+        frag.appendChild(term);
+      }
+      node.parentNode.replaceChild(frag, node);
+    }
+  }
+
+  /* Mark every container in a batch of changes, without the observer seeing its own. */
+  function glossifyAll(roots) {
+    if (glossaryObserver) glossaryObserver.disconnect();
+    for (const root of roots) glossify(root);
+    if (glossaryObserver) {
+      glossaryObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+  }
+
+  function hideTerm() {
+    if (termPop) termPop.hidden = true;
+  }
+
+  function showTerm(node) {
+    const meaning = labbook.define(node.dataset.term, state.naming);
+    if (!meaning) return;
+    if (!termPop) {
+      termPop = document.createElement('div');
+      termPop.className = 'term-pop';
+      termPop.setAttribute('role', 'dialog');
+      termPop.setAttribute('aria-label', 'Meaning');
+      document.body.appendChild(termPop);
+    }
+    termPop.textContent = '';
+    const title = document.createElement('strong');
+    title.className = 'term-pop-title';
+    title.textContent = meaning.title;
+    const line = document.createElement('p');
+    line.className = 'term-pop-line';
+    line.textContent = meaning.summary;
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'btn btn-quiet term-pop-more';
+    more.textContent = 'Open in the lab book';
+    more.addEventListener('click', function () {
+      hideTerm();
+      openLabBook(meaning.id);
+    });
+    termPop.appendChild(title);
+    termPop.appendChild(line);
+    termPop.appendChild(more);
+    termPop.hidden = false;
+    /* Under the word, kept on screen. */
+    const r = node.getBoundingClientRect();
+    const w = Math.min(320, globalThis.innerWidth - 16);
+    termPop.style.width = w + 'px';
+    termPop.style.left = Math.max(8, Math.min(globalThis.innerWidth - w - 8, r.left)) + 'px';
+    const below = r.bottom + 6;
+    const h = termPop.offsetHeight;
+    termPop.style.top = (below + h > globalThis.innerHeight ? Math.max(8, r.top - h - 6) : below) + 'px';
+    more.focus({ preventScroll: true });
+  }
+
+  function wireGlossary() {
+    if (typeof globalThis.MutationObserver !== 'function') return;
+    glossaryObserver = new globalThis.MutationObserver(function (mutations) {
+      const roots = new Set();
+      for (const m of mutations) {
+        const at = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+        const root = at && at.closest(GLOSSARY_SEL);
+        if (root) roots.add(root);
+        /* A container added whole, such as a new coach bubble, carries its own text. */
+        for (const added of m.addedNodes || []) {
+          if (added.nodeType !== 1) continue;
+          if (added.matches(GLOSSARY_SEL)) roots.add(added);
+          added.querySelectorAll(GLOSSARY_SEL).forEach(function (n) { roots.add(n); });
+        }
+      }
+      if (roots.size) glossifyAll(roots);
+    });
+    glossifyAll(document.querySelectorAll(GLOSSARY_SEL));
+    document.addEventListener('click', function (event) {
+      const term = event.target.closest && event.target.closest('.term');
+      if (term) {
+        event.stopPropagation();
+        showTerm(term);
+        return;
+      }
+      if (termPop && !termPop.hidden && !termPop.contains(event.target)) hideTerm();
+    }, true);
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && termPop && !termPop.hidden) {
+        hideTerm();
+        return;
+      }
+      const term = event.target.closest && event.target.closest('.term');
+      if (term && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        showTerm(term);
+      }
+    });
+  }
+
   function wireLabBook() {
     el['labbook-open'].addEventListener('click', function () {
       if (state.labbookOpen) closeLabBook();
@@ -3946,6 +4091,7 @@
 
     el.advance.addEventListener('click', advance);
     wireLabBook();
+    wireGlossary();
 
     el.music.addEventListener('click', function () {
       audio.toggleMusic();
