@@ -505,7 +505,7 @@
     if (!owned) {
       const buy = document.createElement('button');
       buy.type = 'button';
-      buy.className = 'btn btn-run';
+      buy.className = 'btn';
       buy.textContent = 'Buy';
       buy.disabled = !coins.canAfford(purse, item.id);
       buy.addEventListener('click', function () { buyItem(item.id); });
@@ -557,7 +557,7 @@
       const b = document.createElement('button');
       b.type = 'button';
       const on = view && typeof view.hat === 'function' && view.hat() === hat.id;
-      b.className = 'btn' + (on ? ' btn-run' : '');
+      b.className = 'btn' + (on ? ' is-on' : '');
       b.textContent = on ? hat.name + ', on' : hat.name;
       b.addEventListener('click', function () {
         if (view && typeof view.setHat === 'function') view.setHat(on ? null : hat.id);
