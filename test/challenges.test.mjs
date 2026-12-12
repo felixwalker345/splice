@@ -112,8 +112,9 @@ test('times read as minutes, seconds and tenths', () => {
 
 /* ----------------------------------------------------------------- album */
 
-test('the album holds six collectable parts, none of them granted by a lesson', () => {
-  assert.deepEqual(challenges.COLLECTABLES, ['YFP', 'CFP', 'J23104', 'J23105', 'B0030', 'B0012']);
+test('the album holds eight collectable parts, none of them granted by a lesson', () => {
+  assert.deepEqual(challenges.COLLECTABLES,
+    ['YFP', 'CFP', 'J23104', 'J23105', 'B0030', 'B0012', 'mCherry', 'J23113']);
   const granted = lessons.unlockedThrough(99);
   for (const id of challenges.COLLECTABLES) {
     const part = parts.getPart(id);
