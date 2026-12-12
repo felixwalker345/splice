@@ -430,6 +430,31 @@
   });
 
   page({
+    id: 'channels', section: 'control', plain: 'Somebody else\u2019s post',
+    lab: 'Orthogonality', unlockedIn: 30,
+    summary: 'Switches that answer different things, so two circuits can share one flask.',
+    body: [
+      'Two switches are orthogonal when neither one answers what the other was built ' +
+      'for. It sounds obvious and it is the thing that goes wrong most: a blocker that ' +
+      'also sits on a neighbouring starter, a chemical that happens to feed the cell, ' +
+      'two circuits that were fine apart and useless together.',
+      'There are four channels in the drawer that genuinely keep to themselves: IPTG ' +
+      'with its own blocker, aTc with its, sugar on its opener, and DAPG on PhlF. ' +
+      'Nothing one of them does reaches another, so four things can be asked of one ' +
+      'flask without them arguing.',
+      'The way to prove it is not to reason about it. Run the circuit with every other ' +
+      'bottle on the rack in the dish at once and see whether it moves.',
+    ],
+    inSplice: [
+      'PhlF is a tight blocker. On the strong starter and landing pad it shuts its ' +
+      'switch so hard that DAPG cannot pull it off again: the switch needs just enough ' +
+      'blocker to hold it shut and no more, which is the weak starter and the weak ' +
+      'landing pad.',
+    ],
+    related: ['repressor', 'inducer', 'coculture'],
+  });
+
+  page({
     id: 'sensing', section: 'control', plain: 'Reading the world', lab: 'Environmental sensing',
     unlockedIn: 3,
     summary: 'Promoters that answer where the cell is, with nothing poured in at all.',
