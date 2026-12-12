@@ -1719,6 +1719,7 @@
     if (name === 'creatures') return !!ns.creature;
     if (name === 'lab') return !!ns.contracts;
     if (name === 'microscope') return !!ns.microscope;
+    if (name === 'gel') return !!ns.gel;
     return false;
   }
 

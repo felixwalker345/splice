@@ -42,15 +42,18 @@
   const LENGTHS = Object.freeze({
     /* Promoters. The constitutive family is tiny; the regulated ones carry more. */
     J23119: 35, J23106: 35, J23117: 35, J23104: 35, J23105: 35,
-    pLac: 200, pTet: 54, pBAD: 1210, pLam: 55,
+    J23111: 35, J23110: 35, J23116: 35, J23114: 35, J23113: 35,
+    pLac: 200, pTet: 54, pBAD: 1210, pLam: 55, pPhlF: 50, pLux: 55,
     /* Entry sites, all of them a dozen bases or so. */
-    B0034: 12, B0032: 12, B0031: 12, B0030: 15,
+    B0034: 12, B0032: 12, B0031: 12, B0030: 15, B0033: 12,
     /* Genes. These are the lengths that do the work on a gel. */
-    GFP: 720, RFP: 675, YFP: 717, CFP: 717, LacI: 1083, TetR: 621, cI: 714,
+    GFP: 720, RFP: 675, sfGFP: 717, BFP: 705, mCherry: 711, YFP: 717, CFP: 717,
+    LacI: 1083, TetR: 621, cI: 714, PhlF: 582, LuxR: 753,
+    motA: 888, amilCP: 681, luxI: 603, ccdB: 306, ccdA: 216,
     /* Degradation tags: a few codons on the end of a gene. */
     LVA: 36, AAV: 36, ASV: 36,
     /* Stoppers. */
-    B0015: 129, B0010: 80, B0012: 41,
+    B0015: 129, B0010: 80, B0011: 46, B0012: 41,
   });
 
   /* Where a band of a given length lands, and what the ladder shows. */
@@ -166,10 +169,13 @@
 
   /* ----------------------------------------------------------- the puzzles */
 
-  /* The parts a puzzle may use: everything the gel knows a length for. */
+  /*
+   * The parts a puzzle may use: what the gel knows a length for, leaving out the
+   * collectables, which not every player owns. Hand in `allowed` to narrow it further.
+   */
   function pool(type, allowed) {
     return PARTS.filter(function (p) {
-      return p.type === type && LENGTHS[p.id] !== undefined &&
+      return p.type === type && p.shown && !p.collectable && LENGTHS[p.id] !== undefined &&
         (!allowed || allowed.indexOf(p.id) >= 0);
     }).map(function (p) { return p.id; });
   }
@@ -259,6 +265,40 @@
     };
   }
 
+  /*
+   * The run of puzzles at the gel bench, getting harder as they are solved: first one
+   * stretch and three constructs to choose between, then two stretches, then four
+   * choices, then tags in the mix. Puzzle number n is always the same puzzle.
+   */
+  const DIFFICULTIES = Object.freeze([
+    Object.freeze({ at: 0, units: 1, choices: 3, tags: false, name: 'One stretch' }),
+    Object.freeze({ at: 3, units: 2, choices: 3, tags: false, name: 'Two stretches' }),
+    Object.freeze({ at: 7, units: 2, choices: 4, tags: false, name: 'Two stretches, four plasmids' }),
+    Object.freeze({ at: 12, units: 3, choices: 4, tags: true, name: 'Three stretches, tags and all' }),
+  ]);
+
+  function difficultyAt(solved) {
+    let out = DIFFICULTIES[0];
+    for (const step of DIFFICULTIES) {
+      if ((solved || 0) >= step.at) out = step;
+    }
+    return out;
+  }
+
+  /* Puzzle number n, for a player who has solved `solved` of them. */
+  function puzzleFor(n, solved, allowed) {
+    const step = difficultyAt(solved === undefined ? n : solved);
+    const made = puzzle((n >>> 0) * 2654435761 % 4294967291, {
+      units: step.units,
+      choices: step.choices,
+      tags: step.tags,
+      allowed: allowed,
+    });
+    made.number = n >>> 0;
+    made.difficulty = step;
+    return made;
+  }
+
   /* Was that the right lane? */
   function check(puz, index) {
     return !!puz && index === puz.answerAt;
@@ -299,6 +339,9 @@
     readable: readable,
     rng: rng,
     puzzle: puzzle,
+    DIFFICULTIES: DIFFICULTIES,
+    difficultyAt: difficultyAt,
+    puzzleFor: puzzleFor,
     check: check,
     describe: describe,
     nearestRung: nearestRung,

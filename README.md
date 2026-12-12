@@ -56,6 +56,8 @@ js/achievements.js  the achievements, their counters and their notes. Pure
 js/coins.js         coins, what work pays, and the shop's stock. Pure
 js/assistant.js     Priya: what a hint costs, and the bench read-out. Pure
 js/shop-ui.js       the purse, the shop, the lab you decorate, and Priya, on app.js's hooks
+js/gel.js           the gel: part lengths, the digest, migration, puzzles. Pure
+js/gel-ui.js        the gel tank, the plasmids on the bench and the card
 js/microscope.js    the microscope slide: specks, stains and scoring. Pure
 js/microscope-ui.js draws the slide and plays the rounds, on app.js's hooks
 js/contracts.js     the contracts board: jobs from clients, and judging them. Pure
@@ -84,6 +86,7 @@ test/ranks.test.mjs
 test/achievements.test.mjs
 test/coins.test.mjs
 test/microscope.test.mjs
+test/gel.test.mjs
 test/lab.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
@@ -562,6 +565,31 @@ many are lit, and the minutes gone.
 validation, the construct, and the chemicals in `detail`. The creature panel listens for
 it, and anything else can too.
 
+## The gel tank
+
+Somebody leaves a plasmid on the bench with no label. Cut it, run the pieces down the
+gel, and work out from where the bands land which of the plasmids on the bench it was.
+It is the one piece of lab work in the game that needs no simulation: it is addition on
+lengths of DNA, and every length is on the card beside the tank.
+
+| What the gel does | How |
+|---|---|
+| The cut | a double digest at the scar in front of every promoter, so a piece is one transcription unit, from its promoter to just before the next |
+| The backbone | the plasmid the construct is carried in adds a band of 2686 bp to every lane, and anything sitting before the first promoter travels with it |
+| How far a band runs | with the logarithm of its length, between 4000 bp at the well and 80 bp at the far end, so every halving moves a band the same distance |
+| What counts as two bands | lengths six per cent apart. Closer than that and they run as one, on the gel and in the puzzle |
+| The plasmids on the bench | the answer, plus mutations of it, each one checked against every other to be readable before the puzzle is handed over. No puzzle is a coin toss |
+| Getting harder | one stretch and three plasmids, then two stretches, then four plasmids, then three stretches with degradation tags in the mix |
+
+Part lengths are the real ones, rounded, and they live in `js/gel.js` rather than in
+`js/parts.js` because nothing else in the game asks how long a part is. **Adding a part
+means adding its length there**, and `test/gel.test.mjs` fails by name if you forget.
+
+Reading a plasmid right pays coins, more for a run of them, and a wrong call shows
+whose bands they were and what every plasmid on the bench would have given. Two
+achievements come from it: Gel Reader and Steady Hand. The record lives under
+`splice.gel.v1`.
+
 ## The microscope
 
 A run that makes something can be put under the microscope, from the button under the
@@ -740,7 +768,9 @@ its own for posting beside it.
 
 ## Adding a part
 
-`js/parts.js` is the extension point. It is plain data, and nothing else needs editing.
+`js/parts.js` is the extension point. It is plain data, and the only other file a new
+part needs is `js/gel.js`, which must learn how long it is in base pairs, or the gel
+would show it as nothing. A test names the part you forgot.
 
 Add one object to `PARTS`:
 

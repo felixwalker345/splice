@@ -2164,3 +2164,64 @@ html.calm .purse.is-paid { animation: none; }
 /* What the gear changes about the bench itself. */
 .has-tripod .creature-panel { box-shadow: inset 0 0 0 2px var(--steel); }
 .has-catbed .lab-panel { border-color: var(--tan); }
+
+/* ------------------------------------------------------------- the gel tank
+
+   The tank is a small canvas blown up with pixelated scaling, and the ladder's
+   numbers are placed down its side by the same migration the canvas draws with,
+   so a label always sits level with its rung.
+*/
+.gel {
+  max-width: 820px;
+  color: var(--paper);
+}
+.gel::backdrop { background: color-mix(in srgb, var(--ink) 85%, transparent); }
+.gel-top { display: flex; align-items: baseline; gap: 12px; }
+.gel-top h2 { margin-right: auto; }
+.gel-record { font-size: 13px; color: var(--muted); margin: 0; }
+.gel-head {
+  font-family: var(--font-label);
+  font-size: 16px;
+  color: var(--heading);
+  margin: 8px 0 10px;
+}
+.gel-stage { display: grid; grid-template-columns: 300px 1fr; gap: 18px; align-items: start; }
+.gel-tank-wrap { position: relative; }
+.gel-canvas {
+  display: block;
+  width: 225px;
+  height: 315px;
+  image-rendering: pixelated;
+  background: var(--sunk);
+  border: 2px solid var(--slate);
+}
+.gel-labels { position: absolute; inset: 0 0 0 233px; pointer-events: none; }
+.gel-rung {
+  position: absolute;
+  transform: translateY(-50%);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.gel-said { font-size: 14px; color: var(--paper); margin: 0 0 10px; min-height: 20px; }
+.gel-choices { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.gel-choice {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+}
+.gel-choice-name { font-size: 15px; }
+.gel-choice-blocks { font-size: 13px; color: var(--muted); font-family: var(--font-read); }
+.gel-choice-bands { font-size: 12px; color: var(--faint); }
+.gel-choice.is-right { box-shadow: inset 0 0 0 2px var(--green); color: var(--white); }
+.gel-choice.is-right .gel-choice-bands { color: var(--green); }
+.gel-choice.is-wrong { box-shadow: inset 0 0 0 2px var(--coral); }
+.gel-card { font-size: 13px; }
+.gel-card summary { cursor: pointer; color: var(--muted); }
+.gel-lengths { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+.gel-lengths li { display: flex; justify-content: space-between; gap: 12px; padding: 1px 4px; }
+.gel-lengths li.is-backbone { border-top: 1px solid var(--slate); margin-top: 4px; padding-top: 4px; }
+.gel-bp { color: var(--gold); font-family: var(--font-label); font-size: 11px; }
+#gel-next { margin-top: 12px; }

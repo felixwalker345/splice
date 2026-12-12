@@ -66,6 +66,11 @@
         <canvas class="prop-art" data-prop="clock" width="32" height="20" aria-hidden="true"></canvas>
         <span class="prop-label" id="chal-prop-label">Challenges</span>
       </button>
+      <button type="button" class="prop" id="gel-open" aria-haspopup="dialog"
+              title="The gel tank: work out which plasmid you were handed">
+        <canvas class="prop-art" data-prop="tank" width="32" height="20" aria-hidden="true"></canvas>
+        <span class="prop-label">Gel tank</span>
+      </button>
       <button type="button" class="prop" id="shop-open" aria-expanded="false" aria-controls="shop"
               title="The till: spend what the work paid">
         <canvas class="prop-art" data-prop="till" width="32" height="20" aria-hidden="true"></canvas>
@@ -417,6 +422,32 @@
   <!-- Pop-up boxes for what matters: a new idea, a level passed, a promotion. -->
   <div class="notices" id="notices" aria-live="polite"></div>
 
+  <!-- Filled in by js/gel-ui.js: the tank, the plasmids on the bench and the card. -->
+  <dialog class="gel panel" id="gel" aria-labelledby="gel-h">
+    <div class="gel-top">
+      <h2 id="gel-h">The gel tank</h2>
+      <p class="gel-record" id="gel-record"></p>
+      <button type="button" class="btn btn-quiet" id="gel-close">Close</button>
+    </div>
+    <p class="gel-head" id="gel-head"></p>
+    <div class="gel-stage">
+      <div class="gel-tank-wrap">
+        <canvas class="gel-canvas" id="gel-canvas" width="150" height="210"
+                role="img" aria-label="A gel with two lanes: the ladder, and the plasmid you were handed."></canvas>
+        <div class="gel-labels" id="gel-labels" aria-hidden="true"></div>
+      </div>
+      <div class="gel-side">
+        <p class="gel-said" id="gel-said" role="status" aria-live="polite"></p>
+        <ul class="gel-choices" id="gel-choices"></ul>
+        <details class="gel-card">
+          <summary>How long is each part?</summary>
+          <ul class="gel-lengths" id="gel-lengths"></ul>
+        </details>
+        <button type="button" class="btn" id="gel-next" hidden>Next plasmid</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Filled in by js/microscope-ui.js: the slide, the stain key and the score. -->
   <dialog class="microscope panel" id="microscope" aria-labelledby="microscope-h">
     <h2 id="microscope-h">Under the microscope</h2>
@@ -604,6 +635,7 @@
 <script src="js/creature.js"></script>
 <script src="js/creature-view.js"></script>
 <script src="js/microscope.js"></script>
+<script src="js/gel.js"></script>
 <script src="js/contracts.js"></script>
 <script src="js/mutations.js"></script>
 <script src="js/upgrades.js"></script>
@@ -612,6 +644,7 @@
 <script src="js/challenge-ui.js"></script>
 <script src="js/shop-ui.js"></script>
 <script src="js/microscope-ui.js"></script>
+<script src="js/gel-ui.js"></script>
 <script src="js/profile-ui.js"></script>
 <script src="js/lab-ui.js"></script>
 <script src="js/lab.js"></script>
