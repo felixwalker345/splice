@@ -48,7 +48,8 @@ numbers in the model.
 
 ```
 index.html          markup and layout
-css/splice.css      all styling
+css/splice.css      the base styling; lab.css (the bench room), world.css, entry.css,
+                    onboarding.css and tutorial.css add to it
 js/parts.js         the parts library, as plain data
 js/engine.js        parse, validate, simulate. Pure functions
 js/editor.js        selections, stretch edits, undo and redo, cassettes. Pure
@@ -61,8 +62,8 @@ js/audio.js         sound effects, the generated music, its scenes and cues, and
 js/pixelart.js      the pixel art: backdrop, title card, cell view, chrome, effects
 js/settings.js      settings: colour-safe glows, calmer effects, keyboard shortcuts
 js/chaos.js         chaos events and how a run survives them. Pure
-js/challenges.js    speedruns, personal bests, and the parts album. Pure
-js/challenge-ui.js  the challenge panel, the album and the daily puzzle, on app.js's hooks
+js/challenges.js    speedruns, personal bests, and the collectable parts. Pure
+js/challenge-ui.js  the challenge panel and the daily puzzle; feeds the Collection tab
 js/daily.js         the daily puzzle: made from the date, streaks, share text. Pure
 js/story.js         the storyline and the one-sentence briefings. Plain data
 js/shelf.js         kept constructs. Plain data and pure helpers
@@ -89,31 +90,34 @@ js/mutations.js     drift in a construct left in the incubator. Pure
 js/upgrades.js      lab gear bought with experience. Pure
 js/visitors.js      Pellet the cat, and Dr Vance's wagers. Pure
 js/lab-ui.js        the lab panel and the gear shop, on app.js's hooks
-test/engine.test.mjs
-test/editor.test.mjs
-test/outputs.test.mjs
-test/chapter-four.test.mjs
-test/lessons.test.mjs
-test/labbook.test.mjs
-test/music.test.mjs
-test/pixelart.test.mjs
-test/settings.test.mjs
-test/creature.test.mjs
-test/chaos.test.mjs
-test/challenges.test.mjs
-test/daily.test.mjs
-test/stars.test.mjs
-test/chapter-two.test.mjs
-test/story.test.mjs
-test/shelf.test.mjs
-test/ranks.test.mjs
-test/rooms.test.mjs
-test/achievements.test.mjs
-test/coins.test.mjs
-test/battle.test.mjs
-test/microscope.test.mjs
-test/gel.test.mjs
-test/lab.test.mjs
+js/world.js         the walkable rooms: tile maps, props, doors, walking. Pure
+js/world-view.js    draws the walkable lab and drives it from the keyboard
+js/world-art.js     the sprite sheets as data URLs. Generated: node tools/build-world-art.mjs
+js/look.js          how your scientist looks. Pure
+js/look-view.js     recolours the player sheet into one look
+js/creator-ui.js    making your scientist: name, skin, hair, coat and pet
+js/decor.js         free decorating of the rooms. Pure
+js/explore.js       the folded notes hidden around the campus. Pure
+js/days.js          in-game days and energy. Pure; the date is passed in
+js/cultures.js      cultures grown in tanks, and their rarer variants. Pure
+js/farm-ui.js       the culture tanks and the day, on screen
+js/events.js        the year's events (science fair, conference, open day). Pure
+js/events-ui.js     the event stands on screen
+js/friends.js       friendships, gifts and shared stories. Pure
+js/friends-ui.js    the friends panel, and the Splice.friendship seam
+js/voices.js        how each character talks. Pure, no randomness
+js/clients.js       the named people who send the contracts. Pure
+js/rivalry.js       Dr Vance's escalating acts and the glow-off finale. Pure
+js/quests.js        noticeboard quests with several steps. Pure
+js/quests-ui.js     the noticeboard panel
+js/grants.js        grant season: term reviews, funding, campus upgrades. Pure
+js/grants-ui.js     the grants office and the review scene
+js/arc.js           the storyline's beats. Pure
+js/arc-ui.js        plays a beat when the moment it belongs to happens
+js/onboarding.js    opens the lab a piece at a time for a new player
+js/tutorial.js      the coach bubble through the first two levels
+test/               one or more test files per module; node --test runs them all
+tools/             the art build, the world-art packer, the economy model, the music render
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md

@@ -336,3 +336,27 @@ test('lesson five: the construct as handed over cannot be rescued by aTc', () =>
   const lit = runChem(mended, { aTc: 0.5 }, [asRun(off)]);
   assert.equal(objective(5, 'switch').check(lit), true);
 });
+
+/*
+ * Lesson ids are not play order: the hidden chapter five (21-23) sits below chapter
+ * six (24 on), so "every lesson up to this id" used to hand the three secret parts to
+ * anyone who reached chapter six. Secrets are found, never given by the campaign.
+ */
+test('the campaign past the hidden chapter never grants its secret parts', () => {
+  const hidden = lessonsModule.CHAPTERS.find((c) => c.secret);
+  const secretGrants = hidden.levels.flatMap((id) => lessonsModule.lessonById(id).unlocks || []);
+  assert.ok(secretGrants.length > 0);
+  for (const chapter of lessonsModule.CHAPTERS) {
+    if (chapter.secret) continue;
+    for (const id of chapter.levels.concat(chapter.boss ? [chapter.boss] : [])) {
+      const lesson = lessonsModule.lessonById(id);
+      const got = lessonsModule.unlockedThrough(lesson.grantsThrough || id);
+      for (const part of secretGrants) assert.ok(!got.includes(part), 'level ' + id + ' grants secret part ' + part);
+    }
+  }
+  /* Inside the hidden chapter itself, its own parts are on the bench. */
+  for (const id of hidden.levels) {
+    const own = lessonsModule.lessonById(id).unlocks || [];
+    for (const part of own) assert.ok(lessonsModule.unlockedThrough(id).includes(part));
+  }
+});
