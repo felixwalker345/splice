@@ -92,8 +92,6 @@ test('chapter three grants the tags, the lambda pair, and the rest of the librar
   assert.deepEqual(added, [
     'LVA', 'AAV', 'ASV', 'J23110', 'J23116', 'B0033', 'J23111', 'J23114', 'sfGFP', 'BFP',
     'cI', 'pLam', 'B0011', 'PhlF', 'pPhlF', 'LuxR', 'pLux',
-    /* The genes that do a job rather than glow, until chapter four teaches them. */
-    'motA', 'amilCP', 'luxI', 'ccdB', 'ccdA',
   ]);
   /* Nothing chapter three adds changes what its own levels ask for: they are all extra. */
   for (const id of ['LVA', 'AAV', 'ASV', 'cI', 'pLam']) assert.ok(added.includes(id), id);

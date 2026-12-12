@@ -7,15 +7,29 @@
  */
 (function (factory) {
   'use strict';
-  const api = factory();
-  if (typeof module === 'object' && module.exports) {
+  const inNode = typeof module === 'object' && module.exports;
+  /*
+   * The only dependency, and only for the levels that ask what a circuit does rather
+   * than how brightly it glows: engine.outcomes turns a run into swim, stain, call and
+   * poison, so an objective never has to work any of that out for itself.
+   */
+  const engine = inNode ? require('./engine.js') : globalThis.Splice.engine;
+  const parts = inNode ? require('./parts.js') : globalThis.Splice.parts;
+  const api = factory(engine, parts);
+  if (inNode) {
     module.exports = api;
   } else {
     const ns = (globalThis.Splice = globalThis.Splice || {});
     ns.lessons = api;
   }
-})(function () {
+})(function (engine, parts) {
   'use strict';
+
+  /* Every protein that glows, read from the library so a new reporter joins the
+     list by being added there and nowhere else. */
+  const REPORTERS = parts.PARTS
+    .filter(function (p) { return p.type === 'cds' && p.reporter; })
+    .map(function (p) { return p.protein; });
 
   /*
    * Lesson titles are listed for every lesson, including the ones not built yet,
@@ -37,9 +51,15 @@
     13: 'One at a time',
     14: 'Make it blink',
     15: 'Stop means stop',
+    16: 'Get it moving',
+    17: 'Blue without a lamp',
+    18: 'Call and answer',
+    19: 'Wait for a crowd',
+    20: 'Nothing leaves the lab',
     101: 'The night shift',
     102: 'The commission',
     103: 'The inspection',
+    104: 'The field trial',
   });
 
   /*
@@ -72,6 +92,14 @@
       levels: Object.freeze([11, 12, 13, 14, 15]),
       boss: 103,
       starsNeeded: 20,
+    }),
+    Object.freeze({
+      id: 4,
+      title: 'Out in the world',
+      blurb: 'Light was only ever the readout. Now the cell does the work.',
+      levels: Object.freeze([16, 17, 18, 19, 20]),
+      boss: 104,
+      starsNeeded: 30,
     }),
   ]);
 
@@ -715,13 +743,7 @@
         'This one is a repair job. Both stretches look right, the parts are the ones ' +
         'you know, and the red still comes out far too bright. Nothing is reading the ' +
         'red stretch harder than it should: something is reading it as well.',
-      /*
-       * The genes that do a job rather than glow come in here as well, because every
-       * part has to be reachable and chapter four, which will teach them one at a
-       * time, is not written yet. Nothing in this level needs them.
-       */
-      unlocks: Object.freeze(['B0011', 'PhlF', 'pPhlF', 'LuxR', 'pLux',
-        'motA', 'amilCP', 'luxI', 'ccdB', 'ccdA']),
+      unlocks: Object.freeze(['B0011', 'PhlF', 'pPhlF', 'LuxR', 'pLux']),
       chemicals: Object.freeze(['DAPG', 'AHL']),
       seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0010', 'J23117', 'B0034', 'RFP', 'B0015']),
       par: Object.freeze({ parts: 8, burden: 1.1 }),
@@ -755,6 +777,293 @@
         return null;
       },
     }),
+    /* ------------------------------------------------- chapter four, outputs
+
+     Five levels in which light stops being the point. The cell swims, stains itself,
+     calls to its neighbours, waits for a crowd, and finally agrees to die outside the
+     lab. Every reference answer is played by test/chapter-four.test.mjs against the
+     real simulator, so none of these can ask for something that cannot be built.
+    */
+
+    Object.freeze({
+      id: 16,
+      chapter: 4,
+      title: LESSON_TITLES[16],
+      goal: 'Build a cell that drives itself along: a full set of motors.',
+      intro:
+        'Every circuit so far ended in light, which is a reading rather than a job. ' +
+        'This gene builds the motor that turns the cell\u2019s tail. Make enough of it ' +
+        'and the cell stops drifting and starts swimming.',
+      unlocks: Object.freeze(['motA']),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['J23119']),
+      par: Object.freeze({ parts: 4, burden: 1.0 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'A motor gene is built like any other: a starter, a Start here block, the gene, a stopper.',
+        'A full set is 500 AU of motor. The strong pair gets there with room to spare.',
+        'There is nothing to see in the glow here. Look at the line under the run, and at your creature.',
+      ]),
+      objectives: Object.freeze([
+        outcomeObjective({
+          id: 'swim',
+          text: 'A full set of motors, so the cell swims flat out',
+          met: function (what) { return what.swim >= 0.95; },
+          says: function (what) { return Math.round(what.motor) + ' AU of motor'; },
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const what = outcomeOf(ctx.result, ctx);
+        if (!what) return null;
+        if (!what.effects.length) return 'Nothing here builds a motor yet. Swim harder is the gene.';
+        if (what.swim < 0.95) {
+          return 'That is ' + Math.round(what.motor) + ' AU of motor, and a full set is 500. Stronger parts in front of it.';
+        }
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 17,
+      chapter: 4,
+      title: LESSON_TITLES[17],
+      goal: 'Stain the colony blue, with nothing glowing at all.',
+      intro:
+        'A pigment is a colour you can see with the lamp off, which is how a colony is ' +
+        'picked out on a plate across the room. This one asks for the stain and nothing ' +
+        'else: no reporter, no glow, just a blue colony.',
+      unlocks: Object.freeze(['amilCP']),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015']),
+      par: Object.freeze({ parts: 4, burden: 1.0 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'The glow gene that came with the bench has to come out. The stain is a gene of its own.',
+        'A full stain is 500 AU of pigment, so keep the strong Start here block in front of it.',
+        'Anything that glows at all fails the second half: take the reporter out rather than dimming it.',
+      ]),
+      objectives: Object.freeze([
+        outcomeObjective({
+          id: 'stain',
+          text: 'Stained blue, at full strength',
+          met: function (what) { return !!what.stain && what.stain.strength >= 0.95; },
+          says: function (what) {
+            return what.stain ? Math.round(what.stain.level) + ' AU of pigment' : 'no pigment';
+          },
+        }),
+        Object.freeze({
+          id: 'nolight',
+          text: 'Nothing glowing: every reporter under 100 AU',
+          check: function (ctx) {
+            const final = ctx.result && ctx.result.final;
+            if (!final) return false;
+            return REPORTERS.every(function (name) {
+              return (final[name] || 0) < ctx.offBelow;
+            });
+          },
+          progress: function (ctx) {
+            const final = ctx.result && ctx.result.final;
+            if (!final) return null;
+            let most = 0;
+            for (const name of REPORTERS) most = Math.max(most, final[name] || 0);
+            return Math.round(most) + ' AU of light';
+          },
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const what = outcomeOf(ctx.result, ctx);
+        if (!what) return null;
+        if (!what.stain) return 'Nothing here makes the pigment yet. Blue stain is the gene.';
+        if (what.stain.strength < 0.95) {
+          return 'The stain is at ' + Math.round(what.stain.level) + ' AU, and a full one is 500.';
+        }
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 18,
+      chapter: 4,
+      title: LESSON_TITLES[18],
+      goal: 'Make the cell switch itself on, with nothing added to the dish.',
+      intro:
+        'A quorum switch needs two things: the helper, LuxR, and the crowd signal. ' +
+        'Until now you poured the signal in. This gene makes it, so the cell can call ' +
+        'out and answer its own call.',
+      unlocks: Object.freeze(['luxI']),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['pLux', 'B0034', 'GFP', 'B0015']),
+      par: Object.freeze({ parts: 12, burden: 3.0 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Three stretches: one that calls out, one that makes the helper, and the switch itself driving the glow.',
+        'The switch opens only when the helper and the signal are both there. Neither alone is enough.',
+        'Leave the crowd signal slider off. The whole point is that the cell makes its own.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'lit',
+          text: 'Green above 300 AU with nothing added',
+          check: function (ctx) {
+            return chemLevel(ctx.result, 'AHL') <= 0 &&
+              (reporterLevel(ctx.result, 'GFP') || 0) > ctx.onAbove;
+          },
+          progress: function (ctx) {
+            const v = reporterLevel(ctx.result, 'GFP');
+            if (v === undefined) return null;
+            return chemLevel(ctx.result, 'AHL') > 0 ? 'signal added' : Math.round(v) + ' AU';
+          },
+        }),
+        outcomeObjective({
+          id: 'own-call',
+          text: 'The call is the cell\u2019s own, at 0.30 or more',
+          met: function (what) { return (what.signals.AHL || 0) >= 0.3; },
+          says: function (what) { return (what.signals.AHL || 0).toFixed(2) + ' of signal made'; },
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const what = outcomeOf(ctx.result, ctx);
+        if (!what) return null;
+        if (chemLevel(ctx.result, 'AHL') > 0) {
+          return 'The signal slider is on. Turn it off: the cell has to make its own call.';
+        }
+        if (!(what.signals.AHL > 0)) return 'Nothing here calls out yet. Call out is the gene that makes the signal.';
+        if ((reporterLevel(ctx.result, 'GFP') || 0) <= ctx.onAbove) {
+          return 'It is calling at ' + (what.signals.AHL || 0).toFixed(2) +
+            ', but the light is not on. The switch needs the helper, LuxR, as well.';
+        }
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 19,
+      chapter: 4,
+      title: LESSON_TITLES[19],
+      goal: 'Dark when the cell is nearly on its own, lit in a full flask. One construct, two runs.',
+      intro:
+        'This is what a quorum switch is for: counting. Every cell leaks the signal, so ' +
+        'how much is about depends on how many of them there are. Build one that waits ' +
+        'until there is a crowd, and use the crowding slider to try it both ways.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 12, burden: 2.2 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Build it once, run it with the dish nearly empty, then slide the crowding up and run the same construct again.',
+        'A strong helper opens the switch on almost nothing. A weaker one makes the cell wait for a bigger crowd.',
+        'The weak Start here block in front of LuxR is the setting that holds until the flask is full.',
+      ]),
+      objectives: Object.freeze([
+        acrossRuns({
+          id: 'alone',
+          text: 'Nearly alone, at 0.10 crowding or less: green under 100 AU',
+          when: function (run) { return crowdOf(run) <= 0.1; },
+          met: function (run, what, ctx) {
+            const v = reporterLevel(run, 'GFP');
+            return v === undefined || v < ctx.offBelow;
+          },
+          says: function (run) {
+            const v = reporterLevel(run, 'GFP');
+            return v === undefined ? 'not made' : Math.round(v) + ' AU';
+          },
+        }),
+        acrossRuns({
+          id: 'crowded',
+          text: 'In a full flask, at 0.90 crowding or more: green above 300 AU',
+          when: function (run) { return crowdOf(run) >= 0.9; },
+          met: function (run, what, ctx) {
+            return (reporterLevel(run, 'GFP') || 0) > ctx.onAbove;
+          },
+          says: function (run) {
+            const v = reporterLevel(run, 'GFP');
+            return v === undefined ? 'not made' : Math.round(v) + ' AU';
+          },
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const what = outcomeOf(ctx.result, ctx);
+        if (!what) return null;
+        if (!(what.signals.AHL > 0)) return 'Nothing here calls out, so crowding changes nothing.';
+        const crowd = crowdOf(ctx.result);
+        const v = reporterLevel(ctx.result, 'GFP') || 0;
+        if (crowd <= 0.1 && v >= ctx.offBelow) {
+          return 'Nearly alone it still reaches ' + Math.round(v) +
+            ' AU. The helper is strong enough to open the switch on almost no signal: use a weaker one.';
+        }
+        if (crowd >= 0.9 && v <= ctx.onAbove) {
+          return 'In a full flask it only reaches ' + Math.round(v) +
+            ' AU. Either the call or the helper is too quiet.';
+        }
+        return 'Run the same construct twice: once with the dish nearly empty, once with it full.';
+      },
+    }),
+
+    Object.freeze({
+      id: 20,
+      chapter: 4,
+      title: LESSON_TITLES[20],
+      goal: 'A cell that glows while it is fed IPTG and dies without it. One construct, two runs.',
+      intro:
+        'Nothing built here leaves the lab alive by accident. The cell carries a poison ' +
+        'it makes for itself, and the only thing holding it back is the IPTG you feed ' +
+        'it. Out of the incubator, the feeding stops and so does the cell.',
+      unlocks: Object.freeze(['ccdB', 'ccdA']),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015']),
+      par: Object.freeze({ parts: 13, burden: 3.3 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'IPTG has to stop the poison, not make it, which is the no gate from chapter three turned on a toxin.',
+        'IPTG opens the IPTG switch, which makes the aTc blocker, which shuts the aTc switch in front of the poison.',
+        'A strong Start here block in front of the blocker leaks enough to shut the poison off even with no IPTG. Use the weak one, with a Spoils fast tag.',
+      ]),
+      objectives: Object.freeze([
+        acrossRuns({
+          id: 'fed',
+          text: 'Fed IPTG: alive, and green above 300 AU',
+          when: function (run) { return chemLevel(run, 'IPTG') > 0; },
+          met: function (run, what, ctx) {
+            return !!what && what.alive && (reporterLevel(run, 'GFP') || 0) > ctx.onAbove;
+          },
+          says: function (run, what) {
+            if (!what) return null;
+            return what.alive
+              ? Math.round(reporterLevel(run, 'GFP') || 0) + ' AU, alive'
+              : 'dead, which is the wrong way round';
+          },
+        }),
+        acrossRuns({
+          id: 'loose',
+          text: 'No IPTG: the cell kills itself',
+          when: function (run) { return chemLevel(run, 'IPTG') <= 0; },
+          met: function (run, what) { return !!what && !!what.poison && what.poison.dead; },
+          says: function (run, what) {
+            if (!what || !what.poison) return 'no poison yet';
+            return Math.round(what.poison.net) + ' of ' + what.poison.lethal + ' AU';
+          },
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const what = outcomeOf(ctx.result, ctx);
+        if (!what) return null;
+        if (!what.poison) return 'Nothing here makes the poison yet. Self-destruct is the gene.';
+        const fed = chemLevel(ctx.result, 'IPTG') > 0;
+        if (fed && !what.alive) return 'It dies while it is being fed, which is the wrong way round: IPTG has to hold the poison off.';
+        if (!fed && !what.poison.dead) {
+          return 'With no IPTG the poison only reaches ' + Math.round(what.poison.net) +
+            ' AU, under the ' + what.poison.lethal + ' it takes. Something is still holding it back.';
+        }
+        return 'Run the same construct both ways: once fed, once not.';
+      },
+    }),
+
     /* ------------------------------------------------------------ the bosses
 
      One per chapter, three stages each, and chaos on when you walk in. Every answer
@@ -1014,6 +1323,122 @@
       ]),
       nudge: function (ctx) {
         if (!ctx.result) return null;
+        return 'Clear the stages in order. The one you are on is the first still open above.';
+      },
+    }),
+
+    Object.freeze({
+      id: 104,
+      chapter: 4,
+      boss: true,
+      grantsThrough: 20,
+      /*
+       * Chaos on, as every finale has it. The kill switch stage holds under all three
+       * events: an event can slow the cell down, but it cannot make a cell with no
+       * poison in it die, which is what that stage is really asking.
+       */
+      chaos: true,
+      eyebrow: 'Chapter four finale',
+      title: LESSON_TITLES[104],
+      goal: 'A field trial: something that works, something that waits for company, and a licence to take it outside.',
+      intro:
+        'The work is leaving the building. Before it does, three things have to be ' +
+        'shown to somebody with a clipboard: that the cell does a job, that it only ' +
+        'does it in company, and that it cannot survive out there.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 13, burden: 2.4 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Each stage wants its own construct, and an objective met is kept while you build the next.',
+        'The middle stage is level nineteen again: build it once, run it with the dish nearly empty, then full.',
+        'The last stage is level twenty: IPTG has to hold the poison off, so the blocker in front of it needs the weak Start here block and a fast tag.',
+      ]),
+      stages: Object.freeze([
+        Object.freeze({
+          title: 'Something that works',
+          brief: 'One cell that drives itself along and can be picked out by eye, with no lamp on it.',
+          objectives: Object.freeze(['trial-swim', 'trial-stain']),
+        }),
+        Object.freeze({
+          title: 'Only in company',
+          brief: 'A cell that does nothing on its own and lights up in a full flask.',
+          objectives: Object.freeze(['trial-alone', 'trial-crowd']),
+        }),
+        Object.freeze({
+          title: 'The licence',
+          brief: 'Alive and lit while the lab feeds it IPTG. Dead without.',
+          objectives: Object.freeze(['trial-fed', 'trial-loose']),
+        }),
+      ]),
+      objectives: Object.freeze([
+        outcomeObjective({
+          id: 'trial-swim',
+          text: 'A full set of motors',
+          met: function (what) { return what.swim >= 0.95; },
+          says: function (what) { return Math.round(what.motor) + ' AU of motor'; },
+        }),
+        outcomeObjective({
+          id: 'trial-stain',
+          text: 'Stained, at full strength',
+          met: function (what) { return !!what.stain && what.stain.strength >= 0.95; },
+          says: function (what) {
+            return what.stain ? Math.round(what.stain.level) + ' AU of pigment' : 'no pigment';
+          },
+        }),
+        acrossRuns({
+          id: 'trial-alone',
+          text: 'Nearly alone, at 0.10 crowding or less: green under 100 AU',
+          when: function (run) { return crowdOf(run) <= 0.1; },
+          met: function (run, what, ctx) {
+            const v = reporterLevel(run, 'GFP');
+            return v === undefined || v < ctx.offBelow;
+          },
+          says: function (run) {
+            const v = reporterLevel(run, 'GFP');
+            return v === undefined ? 'not made' : Math.round(v) + ' AU';
+          },
+        }),
+        acrossRuns({
+          id: 'trial-crowd',
+          text: 'In a full flask, at 0.90 crowding or more: green above 300 AU',
+          when: function (run) { return crowdOf(run) >= 0.9; },
+          met: function (run, what, ctx) { return (reporterLevel(run, 'GFP') || 0) > ctx.onAbove; },
+          says: function (run) {
+            const v = reporterLevel(run, 'GFP');
+            return v === undefined ? 'not made' : Math.round(v) + ' AU';
+          },
+        }),
+        acrossRuns({
+          id: 'trial-fed',
+          text: 'Fed IPTG: alive, and green above 300 AU',
+          when: function (run) { return chemLevel(run, 'IPTG') > 0; },
+          met: function (run, what, ctx) {
+            return !!what && what.alive && (reporterLevel(run, 'GFP') || 0) > ctx.onAbove;
+          },
+          says: function (run, what) {
+            if (!what) return null;
+            return what.alive ? Math.round(reporterLevel(run, 'GFP') || 0) + ' AU, alive' : 'dead, the wrong way round';
+          },
+        }),
+        acrossRuns({
+          id: 'trial-loose',
+          text: 'No IPTG: the cell kills itself',
+          when: function (run) { return chemLevel(run, 'IPTG') <= 0; },
+          met: function (run, what) { return !!what && !!what.poison && what.poison.dead; },
+          says: function (run, what) {
+            if (!what || !what.poison) return 'no poison yet';
+            return Math.round(what.poison.net) + ' of ' + what.poison.lethal + ' AU';
+          },
+        }),
+      ]),
+      nudge: function (ctx) {
+        const what = outcomeOf(ctx.result, ctx);
+        if (!what) return null;
+        if (!what.effects.length) {
+          return 'Nothing here does a job yet. The motor, the stain, the call and the poison are all on the bench.';
+        }
         return 'Clear the stages in order. The one you are on is the first still open above.';
       },
     }),
@@ -1292,6 +1717,65 @@
   }
 
   /* A reporter asked to land inside a band rather than simply over a line. */
+  /* --------------------------------------------- what the circuit does
+
+   Chapter four asks what the cell does, not how brightly it glows, so these read
+   engine.outcomes rather than a protein level. A stored run carries its construct,
+   its chemicals, how crowded the dish was and the levels it ended on, which is all
+   outcomes needs for everything but the minute a poisoned cell died.
+  */
+
+  /*
+   * A stored run carries its own construct; the run on screen is described by the
+   * context around it, so the construct comes from there instead.
+   */
+  function outcomeOf(run, ctx) {
+    if (!run || !run.final) return null;
+    const ids = run.construct || (ctx && ctx.construct) || [];
+    return engine.outcomes({ final: run.final, series: run.series, time: run.time,
+      signals: run.signals || {} }, ids);
+  }
+
+  function crowdOf(run) {
+    return run && typeof run.crowd === 'number' ? run.crowd : 1;
+  }
+
+  /* An objective measured on this run's outcome, with its own words for progress. */
+  function outcomeObjective(opts) {
+    return Object.freeze({
+      id: opts.id,
+      text: opts.text,
+      check: function (ctx) {
+        const what = outcomeOf(ctx.result, ctx);
+        return !!what && opts.met(what, ctx);
+      },
+      progress: function (ctx) {
+        const what = outcomeOf(ctx.result, ctx);
+        return what ? opts.says(what, ctx) : null;
+      },
+    });
+  }
+
+  /*
+   * An objective judged across every run of the construct on screen, so a level can
+   * ask for two answers from one circuit: alive and dead, sparse and crowded.
+   */
+  function acrossRuns(opts) {
+    return Object.freeze({
+      id: opts.id,
+      text: opts.text,
+      check: function (ctx) {
+        return sameConstructRuns(ctx).some(function (run) {
+          return opts.when(run, ctx) && opts.met(run, outcomeOf(run, ctx), ctx);
+        });
+      },
+      progress: function (ctx) {
+        if (!ctx.result || !opts.when(ctx.result, ctx)) return null;
+        return opts.says(ctx.result, outcomeOf(ctx.result, ctx), ctx);
+      },
+    });
+  }
+
   function bandObjective(id, name, lo, hi, text) {
     return Object.freeze({
       id: id,

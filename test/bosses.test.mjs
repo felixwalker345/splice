@@ -17,8 +17,8 @@ import partsModule from '../js/parts.js';
 const { CONSTANTS } = partsModule;
 
 /* Run a construct, and build the context the objectives are checked against. */
-function ctxFor(construct, chemicals, runs, event) {
-  const options = { chemicals: chemicals || {} };
+function ctxFor(construct, chemicals, runs, event, crowd) {
+  const options = { chemicals: chemicals || {}, crowd: crowd === undefined ? 1 : crowd };
   if (event) options.events = chaos.simEvents(event);
   const result = engine.simulate(construct, options);
   const validation = engine.validate(construct, {});
@@ -39,6 +39,9 @@ function asRun(ctx) {
   return {
     construct: ctx.construct.slice(),
     chemicals: Object.assign({}, ctx.result.chemicals),
+    /* How crowded the dish was, which chapter four's quorum stage is judged on. */
+    crowd: ctx.result.crowd,
+    signals: Object.assign({}, ctx.result.signals || {}),
     final: Object.assign({}, ctx.result.final),
   };
 }
@@ -51,16 +54,16 @@ function objectiveOf(boss, id) {
  * Clear one stage with the answer given: a list of runs of one construct. Returns the
  * ids met. Every run uses the same event, which is the worst a player can meet.
  */
-function clearStage(boss, stage, construct, chemicalRuns, event) {
+function clearStage(boss, stage, construct, chemicalRuns, event, crowds) {
   const runs = [];
   const met = Object.create(null);
-  for (const chemicals of chemicalRuns) {
-    const ctx = ctxFor(construct, chemicals, runs.slice(), event);
+  chemicalRuns.forEach(function (chemicals, k) {
+    const ctx = ctxFor(construct, chemicals, runs.slice(), event, crowds ? crowds[k] : 1);
     for (const id of stage.objectives) {
       if (objectiveOf(boss, id).check(ctx)) met[id] = true;
     }
     runs.push(asRun(ctx));
-  }
+  });
   return met;
 }
 
@@ -103,6 +106,33 @@ const ANSWERS = {
     {
       construct: ['J23119', 'B0034', 'GFP', 'B0015', 'J23117', 'B0034', 'RFP', 'B0015'],
       chemicals: [{}],
+    },
+  ],
+  /*
+   * Chapter four is judged on what the cell does, so two of its stages need the same
+   * construct run under different conditions: nearly alone and packed for the quorum
+   * stage, fed and starved for the licence. Two copies of the reporter on the quorum
+   * switch are what carries it through a heat shock and still leaves it dark alone.
+   */
+  104: [
+    {
+      construct: ['J23119', 'B0034', 'motA', 'B0015', 'J23119', 'B0034', 'amilCP', 'B0015'],
+      chemicals: [{}],
+    },
+    {
+      construct: [
+        'J23119', 'B0034', 'luxI', 'B0015', 'J23119', 'B0031', 'LuxR', 'B0015',
+        'pLux', 'B0034', 'GFP', 'B0034', 'GFP', 'B0015',
+      ],
+      chemicals: [{}, {}],
+      crowds: [0.05, 2],
+    },
+    {
+      construct: [
+        'pLac', 'B0031', 'TetR', 'LVA', 'B0015', 'pTet', 'B0034', 'ccdB', 'B0015',
+        'J23119', 'B0034', 'GFP', 'B0015',
+      ],
+      chemicals: [{ IPTG: 0.5 }, {}],
     },
   ],
 };
@@ -177,7 +207,7 @@ for (const chapter of lessons.CHAPTERS) {
   test('the chapter ' + chapter.id + ' finale can be cleared on a calm day', () => {
     boss.stages.forEach(function (stage, i) {
       const answer = answers[i];
-      const met = clearStage(boss, stage, answer.construct, answer.chemicals, null);
+      const met = clearStage(boss, stage, answer.construct, answer.chemicals, null, answer.crowds);
       for (const id of stage.objectives) {
         assert.ok(met[id], 'stage ' + (i + 1) + ' of ' + boss.id + ' meets ' + id);
       }
@@ -188,7 +218,7 @@ for (const chapter of lessons.CHAPTERS) {
     test('the chapter ' + chapter.id + ' finale survives the ' + event.name.toLowerCase(), () => {
       boss.stages.forEach(function (stage, i) {
         const answer = answers[i];
-        const met = clearStage(boss, stage, answer.construct, answer.chemicals, event);
+        const met = clearStage(boss, stage, answer.construct, answer.chemicals, event, answer.crowds);
         for (const id of stage.objectives) {
           assert.ok(
             met[id],

@@ -577,6 +577,20 @@ ul { margin: 0; padding: 0; list-style: none; }
   width: 10px;
 }
 
+/* ------------------------------------------------------ how crowded it is */
+
+.crowd {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+  padding: 6px;
+  background: color-mix(in srgb, var(--cyan) 8%, var(--panel));
+  border: 2px solid var(--ink);
+}
+.crowd-label { color: var(--paper); font-size: 13px; }
+.crowd-range { width: 100%; accent-color: var(--cyan); }
+.crowd-text { color: var(--muted); font-size: 12px; }
+
 /* ----------------------------------------------------- the blocks in hand */
 
 .selection-bar {

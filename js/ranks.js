@@ -91,7 +91,7 @@
     Object.freeze({
       id: 'reader',
       name: 'Reader',
-      at: 1900,
+      at: 2400,
       blurb: 'Your circuits turn up in other people’s write-ups.',
       unlocks: Object.freeze([
         Object.freeze({
@@ -105,7 +105,7 @@
     Object.freeze({
       id: 'professor',
       name: 'Professor',
-      at: 3000,
+      at: 4200,
       blurb: 'The lab is named after what you did at that borrowed bench.',
       unlocks: Object.freeze([
         Object.freeze({

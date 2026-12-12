@@ -64,6 +64,7 @@ js/lab-ui.js        the lab panel, the gear shop and photo mode, on app.js's hoo
 test/engine.test.mjs
 test/editor.test.mjs
 test/outputs.test.mjs
+test/chapter-four.test.mjs
 test/lessons.test.mjs
 test/labbook.test.mjs
 test/music.test.mjs
@@ -360,6 +361,17 @@ LuxI and holds the signal at about 0.81, past the Ks of 0.20, while the weak sta
 J23117 leaves it near 0.05 and the switch shut. pLux still needs LuxR as well, so a
 cell that calls to itself takes three genes: the caller, the helper, and whatever the
 switch is driving.
+
+### Crowding
+
+A signal is leaked by every cell in the dish, not only by the one being modelled, so
+`simulate` takes a `crowd`: a multiple of ordinary density, 1 by default, which scales
+how fast a signal is made. 0.05 is a cell nearly on its own, 2 is packed wall to wall.
+That is what makes a quorum circuit count the crowd rather than its own output, and it
+is the whole of level nineteen. The interface shows it as a slider in the chemicals
+panel, and only once the bench holds a part that cares about it. Each run records the
+crowding it was made at, so an objective can ask for one answer sparse and another
+packed.
 
 Death is reported, not simulated: the run carries on after the toxin crosses, and the
 outcome says at which minute it did. `analyticSteadyState` ignores signals on purpose,
@@ -838,6 +850,39 @@ reading, and all of them lean on degradation tags.
     B0010 in front of it is letting 15 percent of the reading through. Swapping it for a
     strong one is the fix.
 
+### Chapter four, Out in the world
+
+Opens on 30 stars. Light stops being the point here: every level is judged on what the
+cell does, through `engine.outcomes`, and the reference answers are played against the
+real simulator in `test/chapter-four.test.mjs`.
+
+16. **Get it moving.** Unlocks motA. A full set of motors is 500 AU, and the strong
+    pair lands at 937, so the teaching answer takes all three stars. Nothing in this
+    level glows at all, which is the point being made.
+17. **Blue without a lamp.** Unlocks amilCP. The bench opens on last chapter's glowing
+    construct, and the second objective asks for every reporter under 100 AU, so the
+    glow has to come out rather than be dimmed.
+18. **Call and answer.** Unlocks luxI. The quorum switch and its helper came with
+    chapter three, and pouring the signal in is what the player already knows how to
+    do; here the cell makes its own. Caller, helper and switch is 12 blocks at a load
+    of 2.25, and the objective refuses any run with the slider on.
+19. **Wait for a crowd.** No new parts: the puzzle is the setting. The same construct
+    has to be dark at 0.10 crowding and lit at 0.90 or more, so it takes two runs. A
+    strong helper opens the switch on almost no signal and fails the first half; the
+    weak entry site B0031 in front of LuxR is the answer, at 24 AU alone and 730 in a
+    full flask.
+20. **Nothing leaves the lab.** Unlocks ccdB and ccdA. The containment circuit is
+    chapter three's NOT gate pointed at a poison: pLac makes tagged TetR, TetR shuts
+    pTet, and pTet drives the toxin. Fed IPTG it lives and glows; starved it passes
+    250 AU of poison and dies at minute 20. The strong entry site in front of the
+    blocker leaks enough to hold the poison off even with no IPTG, which is the trap.
+
+The finale, **The field trial**, is three stages in order: something that works (motor
+and stain in one cell), only in company (the quorum circuit, run sparse and packed),
+and the licence (fed and starved). Chaos is on, as in every finale. Two copies of the
+reporter on the quorum switch are what carry that stage through a heat shock while
+still leaving it dark alone.
+
 Objectives are awarded one at a time and kept, because a switch cannot be dark and
 lit in the same run. Lessons two, four, and five share one set of switch checks, each
 naming only its reporter and its chemical. A lesson can also declare a `nudge`, one
@@ -1012,10 +1057,9 @@ anything with a `data-open-profile` attribute opens it.
 ## What this pass does not do
 
 Deliberately not built yet: logic across more than two inputs, nested custom blocks,
-cell division, the chart toggle, and SBML or GenBank export. Nor do the new outputs
-have levels of their own yet: motA, amilCP, luxI, ccdB and ccdA are granted by lesson
-15 only because every part has to be reachable, and chapter four should teach them one
-at a time. Until then they are the sandbox's to play with. The
-signal does not yet grow with the number of cells on the dish, which is what would
-make quorum sensing count a crowd rather than one cell's own output. Where it cost nothing, the
+cell division, the chart toggle, and SBML or GenBank export. What the dish
+itself does with crowding is still only a number: the colony drawn in the petri dish
+does not yet feed its own cell count back into the crowding slider, and co-culture, two
+cell types in one dish signalling to each other, would need a second cell in the model
+rather than a second stretch of DNA. Where it cost nothing, the
 data model makes room for them.

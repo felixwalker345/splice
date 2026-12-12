@@ -315,14 +315,14 @@
       desc: 'The recipe for the motor that drives the cell\u2019s tail.',
       protein: 'MotA', colour: 'motor', reporter: false,
       effect: { kind: 'motility', full: 500 },
-      unlockedIn: 15, shown: true,
+      unlockedIn: 16, shown: true,
     },
     {
       id: 'amilCP', type: 'cds', plain: 'Blue stain', lab: 'amilCP',
       desc: 'The recipe for a blue pigment. It needs no lamp: the colony simply goes blue.',
       protein: 'AmilCP', colour: 'pigment', reporter: false,
       effect: { kind: 'pigment', colour: 'blue', full: 500 },
-      unlockedIn: 15, shown: true,
+      unlockedIn: 17, shown: true,
     },
     {
       id: 'luxI', type: 'cds', plain: 'Call out', lab: 'luxI',
@@ -335,21 +335,21 @@
        * weak starter leaves it well under: see README.
        */
       effect: { kind: 'signal', signal: 'AHL', rate: 0.00002 },
-      unlockedIn: 15, shown: true,
+      unlockedIn: 18, shown: true,
     },
     {
       id: 'ccdB', type: 'cds', plain: 'Self-destruct', lab: 'ccdB',
       desc: 'The recipe for a poison the cell makes for itself. Enough of it kills the cell.',
       protein: 'CcdB', colour: 'toxin', reporter: false,
       effect: { kind: 'toxin', lethal: 250 },
-      unlockedIn: 15, shown: true,
+      unlockedIn: 20, shown: true,
     },
     {
       id: 'ccdA', type: 'cds', plain: 'Antidote', lab: 'ccdA',
       desc: 'The recipe for the antidote to the self-destruct poison. It holds the poison off.',
       protein: 'CcdA', colour: 'antidote', reporter: false,
       effect: { kind: 'antidote', against: 'CcdB' },
-      unlockedIn: 15, shown: true,
+      unlockedIn: 20, shown: true,
     },
     {
       id: 'B0015', type: 'terminator', plain: 'Stop here, strong', lab: 'B0015',

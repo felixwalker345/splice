@@ -265,6 +265,14 @@
         <h3>Chemicals</h3>
         <p class="hint-line">Add a chemical before you run.</p>
         <div id="chemicals"></div>
+
+        <!-- How crowded the dish is. Only shown once a part cares about it. -->
+        <div class="crowd" id="crowd-row" hidden>
+          <label class="crowd-label" for="crowd">How crowded the dish is</label>
+          <input class="crowd-range" id="crowd" type="range" min="0.05" max="2" step="0.05" value="1">
+          <output class="crowd-text" id="crowd-text" for="crowd">a flask, as usual</output>
+        </div>
+
         <details class="fine" id="fine">
           <summary>Fine control</summary>
           <div id="sliders"></div>
