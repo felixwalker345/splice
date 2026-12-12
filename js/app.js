@@ -3022,6 +3022,19 @@
           '. On is above ' + CONSTANTS.onAbove + ' AU, off is below ' + CONSTANTS.offBelow + ' AU.',
       });
     }
+    /* A cell that has run out of ribosomes says so, because it explains every number. */
+    if (result && result.squeeze < 0.995) {
+      extra.push({
+        kind: 'warning',
+        mark: '!',
+        text:
+          'The ribosomes have run out. The load is ' + result.load.toFixed(1) +
+          ' against a limit of ' + CONSTANTS.loadLimit + ', so everything here is being ' +
+          'made at ' + Math.round(result.squeeze * 100) + '% speed, this reporter included. ' +
+          'Taking a gene out leaves more for the rest.',
+      });
+    }
+
     /* A level that washes the dish part way through says so, every run. */
     if (result && Array.isArray(LESSON.events)) {
       for (const ev of LESSON.events) {

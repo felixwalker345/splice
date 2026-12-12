@@ -28,7 +28,8 @@
     tEnd: 240, //      minutes simulated
     onAbove: 300, //   AU, a protein reads as ON above this
     offBelow: 100, //  AU, a protein reads as OFF below this
-    burdenLimit: 2.0, // sum over genes of pmax times RBS strength
+    burdenLimit: 2.0, // sum over genes of pmax times RBS strength: a warning past here
+    loadLimit: 3.0, //  and past here the ribosomes run out and everything slows down
     inducerHill: 2, // the exponent on I/Ki in the free repressor calculation
     leakyAbove: 0.05, // readthrough past which a stopper is worth warning about
     /*

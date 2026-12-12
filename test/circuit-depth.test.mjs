@@ -175,3 +175,55 @@ test('level 26 counts to two, and a quicker first cutter counts to one', () => {
     'pBAD', 'B0034', 'phiC31', 'B0015']);
   assert.ok(!level.objectives[0].check(single), 'one cutter cannot tell one splash from two');
 });
+
+/* ------------------------------------------------- the load that bites */
+
+const LAMP = (promoter, rbs, gene) => [promoter, rbs, gene, 'B0015'];
+const FOUR = [
+  ...LAMP('J23119', 'B0034', 'GFP'), ...LAMP('J23119', 'B0034', 'RFP'),
+  ...LAMP('J23119', 'B0034', 'YFP'), ...LAMP('J23119', 'B0034', 'CFP'),
+];
+
+test('under the limit nothing is slowed, and the run says so', () => {
+  const run = engine.simulate(['J23119', 'B0034', 'GFP', 'B0015'], {});
+  assert.equal(run.squeeze, 1);
+  assert.ok(run.load < parts.CONSTANTS.loadLimit);
+});
+
+test('past the limit the ribosomes are shared out', () => {
+  const run = engine.simulate(FOUR, {});
+  assert.ok(run.load > parts.CONSTANTS.loadLimit);
+  assert.ok(run.squeeze < 0.8 && run.squeeze > 0.7);
+  for (const name of ['GFP', 'RFP', 'YFP', 'CFP']) assert.ok(run.final[name] > 650);
+});
+
+test('a gene that is held shut costs the others nothing', () => {
+  /* The blocker's own gene is on, but what it holds shut is not being made. */
+  const shut = engine.simulate([...FOUR, 'pLac', 'B0034', 'TetR', 'B0015'], {});
+  const open = engine.simulate([...FOUR, 'pLac', 'B0034', 'TetR', 'B0015'],
+    { chemicals: { IPTG: 1 } });
+  assert.ok(open.load > shut.load + 0.5, 'opening the switch adds to the load');
+  assert.ok(shut.final.GFP > open.final.GFP, 'and takes light from the colours');
+});
+
+test('one more gene takes its share from every colour', () => {
+  const four = engine.simulate(FOUR, {});
+  const five = engine.simulate([...FOUR, 'J23119', 'B0034', 'TetR', 'B0015'], {});
+  for (const name of ['GFP', 'RFP', 'YFP', 'CFP']) {
+    assert.ok(five.final[name] < four.final[name] * 0.85, name + ' loses its share');
+  }
+});
+
+test('level 27 wants all four, and a spare gene costs it', () => {
+  const level = lessons.lessonById(27);
+  const ctxFor = (ids) => ({
+    construct: ids, result: engine.simulate(ids, {}), validation: engine.validate(ids),
+    onAbove: parts.CONSTANTS.onAbove, offBelow: parts.CONSTANTS.offBelow,
+  });
+  const good = ctxFor(FOUR);
+  for (const objective of level.objectives) assert.ok(objective.check(good), objective.id);
+  assert.equal(level.nudge(good), null);
+  const spare = ctxFor([...FOUR, 'J23119', 'B0034', 'TetR', 'B0015']);
+  assert.ok(level.objectives.every((o) => !o.check(spare)));
+  assert.ok(level.nudge(spare).includes('share'));
+});
