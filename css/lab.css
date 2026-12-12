@@ -644,7 +644,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   flex: 0 1 auto;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 14px;
+  gap: 12px;
   min-height: 0;
   overflow-y: auto;
   align-content: start;
@@ -961,3 +961,61 @@ html.room-lit .scope .counter {
   text-shadow: 0 0 8px color-mix(in srgb, var(--room-glow) 80%, transparent), 2px 2px 0 var(--ink);
 }
 html.calm .columns.lab::after, html.calm .scope { transition: none; }
+
+/* --------------------------------------------- the corkboard: paper index cards */
+
+/*
+ * Everything pinned to the cork is a ruled paper card, in the clipboard's ink colours. The level rows are lines written on the card.
+ */
+.corkboard .panel {
+  color: var(--ink);
+  background: var(--sand) var(--tex-paper, none) 0 0 / 96px repeat;
+  border-color: var(--umber);
+  box-shadow: 0 0 0 2px var(--ink), 4px 5px 0 color-mix(in srgb, var(--plum) 60%, transparent);
+  --text: var(--ink);
+  --muted: var(--umber);
+  --faint: var(--fawn);
+  --heading: var(--plum);
+}
+.corkboard .panel h2, .corkboard .panel h3 { color: var(--plum); text-shadow: none; }
+.corkboard .opening, .corkboard .rank-blurb, .corkboard .chapter-story,
+.corkboard .chapter-blurb, .corkboard .sandbox-card p, .corkboard .daily-card p { color: var(--ink); }
+.corkboard .map-total, .corkboard .rank-next { color: var(--wine); }
+
+.corkboard .node {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 45%, var(--sand));
+  border: 2px solid var(--fawn);
+  box-shadow: inset 0 -2px 0 var(--fawn);
+}
+.corkboard .node:hover:not(:disabled) { background: var(--paper); }
+.corkboard .node:disabled { color: var(--umber); background: transparent; border-style: dashed; box-shadow: none; }
+.corkboard .node.is-here { border-color: var(--cyan); box-shadow: inset 0 -2px 0 var(--fawn), 0 0 0 2px var(--cyan); }
+.corkboard .node.is-full { border-color: var(--orange); }
+.corkboard .node-stars { color: var(--fawn); }
+.corkboard .node-star.is-earned { color: var(--orange); text-shadow: 1px 1px 0 var(--wine); }
+
+.corkboard .cosmetic { color: var(--ink); background: transparent; border-color: var(--fawn); }
+.corkboard .cosmetic.is-held { border-color: var(--orange); color: var(--wine); }
+
+/* A locked chapter is a card taped shut: its writing faded under a band of tape. */
+.corkboard .chapter.is-locked { opacity: 1; }
+.corkboard .chapter.is-locked > * { opacity: 0.5; }
+.corkboard .chapter.is-locked::after {
+  content: "Locked";
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: 38%;
+  z-index: 1;
+  padding: 6px 0 4px;
+  text-align: center;
+  font-family: var(--font-label);
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  color: var(--wine);
+  background: color-mix(in srgb, var(--lemon) 45%, var(--sand));
+  border-block: 2px solid var(--fawn);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--plum) 40%, transparent);
+}
