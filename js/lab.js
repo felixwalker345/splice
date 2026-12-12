@@ -353,8 +353,40 @@
     return s.p;
   }
 
+  /*
+   * The gel tank: a blue-lit box of buffer with four lanes of bands glowing in it.
+   * The puzzle bench lives behind it.
+   */
+  function drawTank() {
+    const s = Sprite(32, 20);
+    /* the lid, tilted back, and the tank itself */
+    s.rect(3, 2, 26, 2, 'ink'); s.rect(4, 2, 24, 1, 'steel');
+    s.rect(2, 4, 28, 15, 'ink');
+    s.rect(3, 5, 26, 13, 'navy');
+    s.rect(3, 5, 26, 1, 'sky');
+    /* the buffer, a touch lighter near the surface */
+    s.rect(4, 7, 24, 10, 'abyss');
+    for (let x = 4; x < 28; x++) if (pixel.hash(x, 7, 17) > 0.6) s.px(x, 7, 'pine');
+    /* four lanes of bands, the ladder on the left */
+    const lanes = [6, 12, 18, 24];
+    const rows = [[9, 11, 14], [9, 13], [9, 12, 15], [9, 14]];
+    lanes.forEach(function (x, i) {
+      s.rect(x, 8, 4, 1, 'slate'); /* the well */
+      for (const y of rows[i]) {
+        s.rect(x, y, 4, 1, i === 0 ? 'lemon' : 'green');
+        s.rect(x, y + 1, 4, 1, i === 0 ? 'gold' : 'moss');
+        s.halo(x, y, 4, 1, i === 0 ? 'orange' : 'pine', 1);
+      }
+    });
+    /* the electrodes: red one end, black the other */
+    s.rect(1, 6, 2, 2, 'red'); s.px(1, 6, 'coral');
+    s.rect(29, 6, 2, 2, 'ink'); s.px(30, 6, 'steel');
+    return s.p;
+  }
+
   const PROPS = {
     till: drawTill,
+    tank: drawTank,
     board: drawBoard,
     coat: drawCoat,
     map: drawMap, shelf: drawShelf, frames: drawFrames, clock: drawClock,

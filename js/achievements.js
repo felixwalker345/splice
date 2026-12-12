@@ -418,6 +418,24 @@
       needs: 'microscope',
       check: function (v) { return noteValue(v.stats, 'proteins-tagged') >= 100; },
     }),
+    Object.freeze({
+      id: 'gel-reader',
+      name: 'Gel Reader',
+      xp: 50,
+      desc: 'An unlabelled plasmid named from its bands alone.',
+      wants: 'Read the gel at the tank and pick the plasmid the bands came from.',
+      needs: 'gel',
+      check: function (v) { return noteValue(v.stats, 'gels-read') >= 1; },
+    }),
+    Object.freeze({
+      id: 'steady-hand',
+      name: 'Steady Hand',
+      xp: 75,
+      desc: 'Five plasmids read off the gel in a row, without a wrong call.',
+      wants: 'Keep a run going at the gel tank: five right, one after another.',
+      needs: 'gel',
+      check: function (v) { return noted(v.stats, 'gel-streak'); },
+    }),
   ]);
 
   function byId(id) {
