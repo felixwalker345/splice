@@ -395,6 +395,11 @@
       render();
     },
     restartLevel: resetBench,
+    /* Chaos switched on or off, so the music can turn to a fight or back. */
+    setChaos: function (on) {
+      chaosOn = !!on;
+      syncMusic();
+    },
     enterCustom: enterCustom,
     inCustom: inCustom,
     level: function () { return LESSON; },
@@ -2064,8 +2069,10 @@
      * why an empty or broken construct cannot score.
      */
     let outcome;
+    const rankBefore = ranks.rankFor(state.xp).name;
     if (result) {
       outcome = award(validation, result);
+      outcome.promoted = ranks.rankFor(state.xp).name !== rankBefore;
     } else {
       state.failedRuns += 1;
       save();
@@ -2168,7 +2175,8 @@
     /* With the music on, good news is answered in the music's own key; otherwise by
        the plain effect. */
     if (validation.errors.length) audio.play('error');
-    else if (outcome.passed && outcome.gained) cueOr('unlock');
+    else if (outcome.promoted) cueOr('levelup');
+    else if (outcome.passed && outcome.gained) cueOr(lessons.isBoss(LESSON) ? 'victory' : 'unlock');
     else if (outcome.starsGained || outcome.badges.length) cueOr('star');
     else if (outcome.gained) cueOr('success');
     else audio.play('press');
@@ -2659,11 +2667,16 @@
    * level's number is what it is given as its chapter; the sandbox, open to everything,
    * gets the fullest music.
    */
+  let chaosOn = false; /* told by the challenges screen, through Splice.app.setChaos */
+
   function syncMusic() {
     if (titleUp) audio.setScene('title');
     else if (state.labbookOpen) audio.setScene('study');
     else if (state.screen === 'map' || state.screen === 'shelf') audio.setScene('map');
-    else audio.setScene('level', { chapter: LESSON.id || lessons.LESSONS.length });
+    else if (lessons.isBoss(LESSON) || (chaosOn && !inSandbox())) {
+      /* A boss, or chaos switched on, is a fight: the battle music. */
+      audio.setScene('battle', { chapter: LESSON.chapter || LESSON.id || lessons.LESSONS.length });
+    } else audio.setScene('level', { chapter: LESSON.id || lessons.LESSONS.length });
   }
 
   function cueOr(name) {
