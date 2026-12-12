@@ -59,11 +59,11 @@
         <canvas class="prop-art" data-prop="shelf" width="32" height="20" aria-hidden="true"></canvas>
         <span class="prop-label">Shelf</span>
       </button>
-      <button type="button" class="prop" id="ach-open" aria-haspopup="dialog" title="Certificates on the wall: your achievements">
+      <button type="button" class="prop" id="ach-open" aria-haspopup="dialog" title="The badge wall: every badge, earned or still to earn">
         <canvas class="prop-art" data-prop="frames" width="32" height="20" aria-hidden="true"></canvas>
         <span class="prop-label">Awards <span class="prop-count" id="ach-prop-count"></span></span>
       </button>
-      <button type="button" class="prop" id="chal-open" aria-haspopup="dialog" title="The lab clock: chaos, speedruns, the daily puzzle and the parts album">
+      <button type="button" class="prop" id="chal-open" aria-haspopup="dialog" title="The lab clock: chaos, speedruns and the daily puzzle">
         <canvas class="prop-art" data-prop="clock" width="32" height="20" aria-hidden="true"></canvas>
         <span class="prop-label" id="chal-prop-label">Challenges</span>
       </button>
@@ -97,7 +97,7 @@
         <span class="prop-label">The drawer</span>
       </button>
       <button type="button" class="prop" id="board-open" aria-haspopup="dialog"
-              title="The noticeboard: visitors, contracts, the incubator, gear and photos">
+              title="The noticeboard: visitors, contracts, quests, the incubator and gear">
         <canvas class="prop-art" data-prop="board" width="32" height="20" aria-hidden="true"></canvas>
         <span class="prop-label">The lab</span>
       </button>
@@ -372,16 +372,17 @@
 
   </div>
 
-  <!-- The certificates on the wall: every achievement, earned or still to come. -->
+  <!-- The badge wall: every achievement as a plaque, earned ones in brass. -->
   <dialog class="prop-dialog panel" id="ach-dialog" aria-labelledby="ach-h">
     <header class="prop-dialog-head">
-      <h2 id="ach-h">Achievements <span class="ach-count" id="ach-count"></span></h2>
+      <h2 id="ach-h">The badge wall <span class="ach-count" id="ach-count"></span></h2>
       <button type="button" class="btn btn-quiet" data-close>Close</button>
     </header>
-    <ul class="badges achievements" id="achievements"></ul>
+    <ul class="badge-wall" id="achievements"></ul>
+    <p class="hint-line badge-note" id="ach-note" aria-live="polite"></p>
   </dialog>
 
-  <!-- The lab clock: chaos, speedruns, the daily puzzle and the parts album. -->
+  <!-- The lab clock: chaos, speedruns and the daily puzzle. -->
   <dialog class="prop-dialog panel" id="chal-dialog" aria-labelledby="chal-h">
     <header class="prop-dialog-head">
       <h2 id="chal-h">Challenges</h2>
@@ -412,9 +413,10 @@
         <textarea class="share-text" id="daily-text" readonly hidden aria-label="Your result, to share"></textarea>
       </div>
 
-      <button type="button" class="btn btn-quiet album-open" id="album-open">
-        Parts album, <span id="album-count">0 of 6</span>
-      </button>
+      <p class="hint-line">
+        Rare parts you find are kept in the Collection tab of the creature panel,
+        beside the creatures.
+      </p>
     </div>
   </dialog>
 
@@ -485,7 +487,7 @@
         <!-- ----------------------------------------------------------- the lab
 
          Who has come by, the jobs pinned to the board, how old the cells in the
-         incubator are, and the way into the gear shop and photo mode. Filled in by
+         incubator are, and the way into the gear shop. Filled in by
          js/lab-ui.js from the pure modules beside it.
         -->
         <div class="lab-panel" id="lab-panel">
@@ -510,7 +512,6 @@
 
           <div class="challenge-row">
             <button type="button" class="btn" id="lab-gear-open">Lab gear</button>
-            <button type="button" class="btn" id="photo-open">Photo mode</button>
           </div>
         </div>
     </div>
@@ -564,13 +565,6 @@
     </div>
   </dialog>
 
-  <dialog class="album panel" id="album" aria-labelledby="album-h">
-    <h2 id="album-h">Parts album</h2>
-    <p class="hint-line" id="album-rules"></p>
-    <ul class="album-grid" id="album-grid"></ul>
-    <button type="button" class="btn" id="album-close">Close</button>
-  </dialog>
-
   <!-- ------------------------------------------------------------- the shop
 
    Coins are spent here: posters and plants for the lab, hats for your creature, a
@@ -597,20 +591,6 @@
     <button type="button" class="btn" id="lab-gear-close">Close</button>
   </dialog>
 
-  <dialog class="photo-shoot panel" id="photo" aria-labelledby="photo-h">
-    <h2 id="photo-h">Photo mode</h2>
-    <p class="hint-line">A print of whatever is in the dish, with a caption plate. Save it
-       or copy the caption to post beside it.</p>
-    <canvas class="photo-print" id="photo-canvas" width="480" height="300"
-            aria-label="A photograph of your creature on the bench"></canvas>
-    <div class="photo-frames" id="photo-frames" role="group" aria-label="Frame"></div>
-    <div class="challenge-row">
-      <button type="button" class="btn btn-run" id="photo-save">Save the picture</button>
-      <button type="button" class="btn" id="photo-copy">Copy the caption</button>
-      <button type="button" class="btn btn-quiet" id="photo-close">Close</button>
-    </div>
-    <p class="hint-line" id="photo-said" role="status" aria-live="polite"></p>
-  </dialog>
 
   <!-- -------------------------------------------------------- the lab book
 
@@ -756,7 +736,6 @@
 <script src="js/clients.js"></script>
 <script src="js/friends.js"></script>
 <script src="js/quests.js"></script>
-<script src="js/photo.js"></script>
 <script src="js/challenge-ui.js"></script>
 <script src="js/shop-ui.js"></script>
 <script src="js/battle-ui.js"></script>

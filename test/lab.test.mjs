@@ -1,6 +1,6 @@
 /*
  * Tests for the lab: the contracts board, mutations, lab gear, visitors and the
- * caption plate on a photograph. The engine's mutations option is tested here too,
+ * lab gear. The engine's mutations option is tested here too,
  * because that is what a mutation turns into.
  *
  * Run with:  node --test
@@ -17,7 +17,6 @@ import contracts from '../js/contracts.js';
 import mutations from '../js/mutations.js';
 import upgrades from '../js/upgrades.js';
 import visitors from '../js/visitors.js';
-import photo from '../js/photo.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { CONSTANTS } = parts;
@@ -44,7 +43,7 @@ function ctxOf(runs, ids) {
 /* ------------------------------------------------- the pure modules at large */
 
 test('every pure lab module stays out of the browser', () => {
-  for (const file of ['contracts.js', 'mutations.js', 'upgrades.js', 'visitors.js', 'photo.js']) {
+  for (const file of ['contracts.js', 'mutations.js', 'upgrades.js', 'visitors.js']) {
     const src = readFileSync(join(here, '..', 'js', file), 'utf8');
     const body = src.replace(/globalThis\.Splice[^;]*;/g, '');
     for (const banned of ['document.', 'window.', 'localStorage']) {
@@ -396,58 +395,4 @@ test('every wager says what it wants and how it ends', () => {
   for (const line of visitors.CAT_LINES) assert.match(line, /Pellet/);
 });
 
-/* -------------------------------------------------------------- photo mode */
 
-test('the caption plate says what it is, where it came from and when', () => {
-  const plate = photo.caption({
-    creature: { name: 'Glowing Darter', tails: 2, swim: 0.75 },
-    levelEyebrow: 'Level 3',
-    levelTitle: 'Dial it down',
-    final: { GFP: 812.4, RFP: 40 },
-    construct: GREEN,
-    rank: 'Postgrad',
-    date: new Date(Date.UTC(2026, 11, 11)),
-  });
-  assert.equal(plate.title, 'Glowing Darter');
-  assert.equal(plate.subtitle, 'Level 3, Dial it down');
-  assert.match(plate.lines[0], /GFP 812/);
-  assert.ok(plate.lines.some((l) => /2 tails/.test(l)));
-  assert.ok(plate.lines.some((l) => /4 blocks/.test(l)));
-  assert.equal(plate.lines[plate.lines.length - 1], '11 December 2026');
-});
-
-test('an empty dish still makes a photograph', () => {
-  const plate = photo.caption({});
-  assert.equal(plate.title, 'An empty dish');
-  assert.equal(plate.subtitle, 'The free bench');
-  assert.ok(plate.lines.length >= 1);
-});
-
-test('the file name is one a person can find again', () => {
-  const name = photo.filename({
-    creature: { name: 'Freckled Paddler' },
-    date: new Date(Date.UTC(2026, 0, 5)),
-  });
-  assert.equal(name, 'splice-freckled-paddler-2026-01-05.png');
-  assert.match(photo.filename({}), /^splice-[a-z-]+-\d{4}-\d{2}-\d{2}\.png$/);
-});
-
-test('the printed frames come with the tripod', () => {
-  assert.equal(photo.framesFor(false).length, 1);
-  assert.ok(photo.framesFor(true).length > 1);
-  assert.equal(photo.frameById('polaroid', false).id, 'plain');
-  assert.equal(photo.frameById('polaroid', true).id, 'polaroid');
-  assert.equal(photo.frameById('nonsense', true).id, 'plain');
-});
-
-test('the share line is one sentence about the creature', () => {
-  const text = photo.shareText({
-    creature: { name: 'Glowing Darter', tails: 1, swim: 0.9 },
-    levelEyebrow: 'Level 1',
-    levelTitle: 'Make it glow',
-    final: { GFP: 900 },
-    construct: GREEN,
-  });
-  assert.match(text, /^Glowing Darter — Level 1, Make it glow/);
-  assert.match(text, /Grown in Splice\.$/);
-});

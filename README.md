@@ -88,8 +88,7 @@ js/contracts.js     the contracts board: jobs from clients, and judging them. Pu
 js/mutations.js     drift in a construct left in the incubator. Pure
 js/upgrades.js      lab gear bought with experience. Pure
 js/visitors.js      Pellet the cat, and Dr Vance's wagers. Pure
-js/photo.js         the caption plate on a photograph. Pure
-js/lab-ui.js        the lab panel, the gear shop and photo mode, on app.js's hooks
+js/lab-ui.js        the lab panel and the gear shop, on app.js's hooks
 test/engine.test.mjs
 test/editor.test.mjs
 test/outputs.test.mjs
@@ -878,15 +877,10 @@ gene's scales the protein that copy makes. Rebuilding the block clears it; that 
 fix. Some of them are a gift, and leaving one in place to use it earns an achievement.
 
 **Lab gear.** Experience buys a faster incubator, a cold shelf that calms mutations, a
-bigger notice board, a bed for the cat, a camera tripod, a whiteboard for wagers and a
+bigger notice board, a bed for the cat, a whiteboard for wagers and a
 quiet incubator room. Experience is never taken away, because ranks are measured on
 everything ever earned: the shop spends from a separate purse, and what is left to spend
 is what you have earned minus what you have spent.
-
-**Photo mode.** A print of whatever is in the dish, with the construct along the bottom
-and a caption plate: the creature's name, the level, what the reporters settled at, and
-the date. The tripod brings the printed frames. Saved as a PNG; the caption copies on
-its own for posting beside it.
 
 ## Adding a part
 

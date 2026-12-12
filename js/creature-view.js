@@ -746,7 +746,7 @@
     const tabButtons = {
       card: segButton('Creature', true),
       dish: segButton('Petri dish', false),
-      book: segButton('Bestiary', false),
+      book: segButton('Collection', false),
     };
     tabs.append(tabButtons.card, tabButtons.dish, tabButtons.book);
     head.append(h2, tabs);
@@ -781,7 +781,17 @@
     const bookNote = document.createElement('p');
     bookNote.className = 'bestiary-note';
     bookNote.setAttribute('aria-live', 'polite');
-    bookWrap.append(bookCount, grid, bookNote);
+    /*
+     * The parts you have collected live here too, under the creatures, so there is one
+     * place for collecting rather than two. The data comes from js/challenge-ui.js.
+     */
+    const partsHead = document.createElement('p');
+    partsHead.className = 'bestiary-count collection-head';
+    const partsGrid = document.createElement('ul');
+    partsGrid.className = 'album-grid';
+    const partsNote = document.createElement('p');
+    partsNote.className = 'bestiary-note';
+    bookWrap.append(bookCount, grid, bookNote, partsHead, partsGrid, partsNote);
 
     panel.setAttribute('aria-labelledby', 'creature-h');
     panel.append(head, card, dishWrap, bookWrap);
@@ -797,6 +807,11 @@
     let bookDirty = true;
     /* The colour-safe setting changes the glow colours: pick them up straight away. */
     document.addEventListener('splice:settings', function () { pal = readPalette(); bookDirty = true; });
+    /* A rare part landing somewhere else redraws the collection the next time it shows. */
+    document.addEventListener('splice:collection', function () {
+      bookDirty = true;
+      if (tab === 'book') renderBook();
+    });
 
     function showCreature(isNew) {
       lines.textContent = '';
@@ -860,6 +875,46 @@
         item.append(art, label);
         grid.appendChild(item);
       }
+      renderParts();
+    }
+
+    /* The collectable parts, drawn as cards beside the creatures. */
+    function renderParts() {
+      const seam = globalThis.Splice && globalThis.Splice.collection;
+      partsGrid.textContent = '';
+      if (!seam || typeof seam.parts !== 'function') {
+        partsHead.hidden = true;
+        partsNote.hidden = true;
+        return;
+      }
+      partsHead.hidden = false;
+      partsNote.hidden = false;
+      const list = seam.parts();
+      const had = list.filter(function (p) { return p.owned; }).length;
+      partsHead.textContent = 'Rare parts: ' + had + ' of ' + list.length + ' found.';
+      for (const row of list) {
+        const card = document.createElement('li');
+        card.className = 'album-card album-' + row.type + (row.owned ? ' is-owned' : '');
+        if (row.owned && row.colour) card.dataset.colour = row.colour;
+        const rarity = document.createElement('span');
+        rarity.className = 'album-rarity';
+        rarity.textContent = row.rarity;
+        const name = document.createElement('span');
+        name.className = 'album-name';
+        name.textContent = row.owned ? row.name : '? ? ?';
+        const lab = document.createElement('span');
+        lab.className = 'album-lab';
+        lab.textContent = row.owned ? row.lab : 'not found yet';
+        const desc = document.createElement('span');
+        desc.className = 'album-desc';
+        desc.textContent = row.owned ? row.desc : 'A ' + row.kind + ' still out there.';
+        card.append(rarity, name, lab, desc);
+        card.setAttribute('aria-label', row.owned
+          ? row.name + ', ' + row.lab + ', ' + row.rarity + '. ' + row.desc
+          : 'Not found yet, a ' + row.rarity + ' ' + row.kind + '.');
+        partsGrid.appendChild(card);
+      }
+      partsNote.textContent = typeof seam.rules === 'function' ? seam.rules() : '';
     }
 
     function frame(now) {

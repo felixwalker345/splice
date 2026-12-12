@@ -1226,32 +1226,46 @@ ul { margin: 0; padding: 0; list-style: none; }
 .slider-row label { font-size: 18px; color: var(--muted); }
 .slider-row input[type="range"] { width: 100%; accent-color: var(--orange); }
 
-.badges li {
+.badge-wall {
+  list-style: none;
   display: grid;
-  grid-template-columns: 24px 1fr;
-  gap: 8px;
-  padding: 5px 0;
-  font-size: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 10px;
+  margin: 12px 0 8px;
+  padding: 0;
+  max-height: 380px;
+  overflow-y: auto;
 }
-.badge-mark { text-align: center; color: var(--steel); }
-.badges li.is-earned .badge-mark { color: var(--gold); text-shadow: 0 0 0 var(--gold), 2px 2px 0 var(--rust); }
-.badges li.is-earned .badge-name { color: var(--gold); }
-.badge-desc { color: var(--muted); font-size: 17px; display: block; }
-
-/* ------------------------------------------------------------ boss stages */
-
-.stage-row { display: grid; grid-template-columns: 24px 1fr; gap: 8px; padding: 10px 0 4px; }
-.stage-name { display: block; color: var(--gold); letter-spacing: 0.04em; }
-.stage-row.is-done .stage-name { color: var(--steel); }
-.stage-brief { display: block; color: var(--muted); font-size: 17px; margin-top: 2px; }
-/* The finale sits across the full width of its chapter, with a word for a number. */
-.node-boss { grid-column: 1 / -1; grid-template-columns: 90px 1fr; border-color: var(--gold); }
-.node-boss .node-number { font-size: 15px; padding: 6px 0; letter-spacing: 0.08em; }
-.node-boss:disabled .node-number { color: var(--faint); }
-
-/* The board is long, so it scrolls inside its panel rather than pushing the column. */
-.achievements { max-height: 320px; overflow-y: auto; padding-right: 4px; }
-.achievements li:not(.is-earned) .badge-desc { color: var(--steel); font-style: italic; }
+.badge-frame {
+  /* An empty frame on the wall, with a hook above it. */
+  border: 3px solid var(--steel);
+  background: color-mix(in srgb, var(--ink) 70%, var(--slate));
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.badge-frame.is-earned {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--slate) 80%, var(--rust));
+}
+.badge-plaque {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 92px;
+  padding: 8px 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  align-content: center;
+}
+.badge-plaque:hover, .badge-plaque:focus-visible { color: var(--paper); outline: none; }
+.badge-frame.is-earned .badge-plaque { color: var(--gold); }
+.badge-mark { font-size: 22px; line-height: 1; color: var(--steel); }
+.badge-frame.is-earned .badge-mark { color: var(--gold); text-shadow: 2px 2px 0 var(--rust); }
+.badge-name { font-size: 13px; }
+.badge-note { min-height: 2.4em; color: var(--sand); }
 .ach-count { color: var(--muted); font-size: 17px; font-weight: normal; }
 
 /* ------------------------------------------------------------ challenges */
@@ -1289,8 +1303,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 .bests dt { color: var(--muted); }
 .bests dd { margin: 0; color: var(--paper); }
 
-.album-open { display: block; width: 100%; margin-top: 12px; }
-.album-open.is-new { color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
 
 /* The daily puzzle, on the map and in the Challenges panel. */
 .daily-card { margin-top: 12px; }
@@ -1334,19 +1346,16 @@ ul { margin: 0; padding: 0; list-style: none; }
 @keyframes chaos-blink { 50% { opacity: 0.6; } }
 
 /* The parts album. */
-.album {
-  max-width: 640px;
-  color: var(--paper);
-}
-.album::backdrop { background: color-mix(in srgb, var(--ink) 80%, transparent); }
+/* The collectable parts, under the creatures in the Collection tab. */
 .album-grid {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin: 12px 0;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 8px 0;
   padding: 0;
 }
+.collection-head { margin-top: 14px; border-top: 1px solid var(--steel); padding-top: 10px; }
 .album-card {
   display: grid;
   gap: 2px;
@@ -2113,7 +2122,7 @@ html.calm .purse.is-paid { animation: none; }
 /* ===================================================================== the lab
 
    Visitors, the contracts board, the state of the incubator, and the two dialogues
-   behind it: the gear shop and photo mode. Filled in by js/lab-ui.js.
+   behind it: the gear shop. Filled in by js/lab-ui.js.
 */
 
 .lab-panel h4 {
@@ -2221,18 +2230,6 @@ html.calm .purse.is-paid { animation: none; }
 .gear-card .btn { grid-column: 2 / -1; justify-self: start; margin-top: 4px; }
 
 /* Photo mode. */
-.photo-shoot { max-width: 560px; color: var(--paper); }
-.photo-shoot::backdrop { background: color-mix(in srgb, var(--ink) 85%, transparent); }
-.photo-print {
-  display: block;
-  width: 480px;
-  height: 300px;
-  margin: 10px auto;
-  image-rendering: pixelated;
-  border: 2px solid var(--ink);
-  box-shadow: 4px 4px 0 var(--ink);
-}
-.photo-frames { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .frame-pick.is-on { color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
 
 /* What the gear changes about the bench itself. */

@@ -90,8 +90,7 @@
   function grab() {
     for (const id of [
       'challenges', 'chaos-toggle', 'chaos-survived', 'speedrun', 'speedrun-time',
-      'bests', 'album-open', 'album-count', 'album', 'album-grid', 'album-close',
-      'album-rules', 'cell-panel',
+      'bests', 'cell-panel',
     ]) {
       el[id] = document.getElementById(id);
     }
@@ -101,7 +100,6 @@
     renderChaos();
     renderSpeedrun();
     renderBests();
-    renderAlbumCount();
   }
 
   function renderChaos() {
@@ -173,47 +171,37 @@
     }
   }
 
-  function renderAlbumCount() {
-    const have = challenges.COLLECTABLES.filter(function (id) { return record.album[id]; }).length;
-    el['album-count'].textContent = have + ' of ' + challenges.COLLECTABLES.length;
+  /*
+   * The collectable parts, as data. They are shown in the Collection tab of the
+   * creature panel, beside the bestiary, so collecting lives in one place; this is
+   * what js/creature-view.js reads to draw them.
+   */
+  function collectables() {
+    return challenges.COLLECTABLES.map(function (id) {
+      const part = getPart(id);
+      return {
+        id: id,
+        owned: !!record.album[id],
+        name: part.plain,
+        lab: part.lab,
+        rarity: part.rarity,
+        type: part.type,
+        colour: part.colour || '',
+        desc: part.desc,
+        kind: kindOf(part),
+      };
+    });
   }
 
-  function renderAlbum() {
-    const host = el['album-grid'];
-    host.textContent = '';
-    for (const id of challenges.COLLECTABLES) {
-      const part = getPart(id);
-      const owned = !!record.album[id];
-      const card = document.createElement('li');
-      card.className = 'album-card album-' + part.type + (owned ? ' is-owned' : '');
-      if (owned && part.colour) card.dataset.colour = part.colour;
+  function dropRules() {
+    return challenges.DROP_RULES.threeStars + ' ' + challenges.DROP_RULES.chaos;
+  }
 
-      const rarity = document.createElement('span');
-      rarity.className = 'album-rarity';
-      rarity.textContent = part.rarity;
-      const name = document.createElement('span');
-      name.className = 'album-name';
-      name.textContent = owned ? part.plain : '? ? ?';
-      const lab = document.createElement('span');
-      lab.className = 'album-lab';
-      lab.textContent = owned ? part.lab : 'not found yet';
-      const desc = document.createElement('span');
-      desc.className = 'album-desc';
-      desc.textContent = owned ? part.desc : 'A ' + kindOf(part) + ' still out there.';
-
-      card.appendChild(rarity);
-      card.appendChild(name);
-      card.appendChild(lab);
-      card.appendChild(desc);
-      card.setAttribute(
-        'aria-label',
-        owned ? part.plain + ', ' + part.lab + ', ' + part.rarity + '. ' + part.desc
-              : 'Not found yet, a ' + part.rarity + ' ' + kindOf(part) + '.'
-      );
-      host.appendChild(card);
-    }
-    el['album-rules'].textContent =
-      challenges.DROP_RULES.threeStars + ' ' + challenges.DROP_RULES.chaos;
+  /* The panel redraws when a part lands, wherever it is showing. */
+  function collectionChanged() {
+    document.dispatchEvent(new CustomEvent('splice:collection', {
+      detail: { found: challenges.COLLECTABLES.filter(function (id) { return record.album[id]; }).length },
+    }));
   }
 
   function kindOf(part) {
@@ -358,14 +346,13 @@
     record.drops[source] = id;
     save();
     app.refreshUnlocked();
-    renderAlbumCount();
-    el['album-open'].classList.add('is-new');
+    collectionChanged();
     const part = getPart(id);
     return {
       kind: 'good',
       mark: '❖',
       text: 'Rare part found: ' + part.plain + ' (' + part.lab + '), ' + part.rarity +
-        '. It is in your palette now, and in your parts album.',
+        '. It is in your palette now, and in your collection.',
     };
   }
 
@@ -573,17 +560,6 @@
       startAttempt(true);
     });
 
-    el['album-open'].addEventListener('click', function () {
-      el['album-open'].classList.remove('is-new');
-      renderAlbum();
-      if (typeof el.album.showModal === 'function') el.album.showModal();
-      else el.album.setAttribute('open', '');
-    });
-    el['album-close'].addEventListener('click', function () {
-      if (typeof el.album.close === 'function') el.album.close();
-      else el.album.removeAttribute('open');
-    });
-
     app.on('run', onRun);
     app.on('level', function (payload) {
       /*
@@ -613,6 +589,9 @@
     app.refreshUnlocked();
     render();
     wireDaily();
+
+    /* The collectables are shown in the creature panel's Collection tab. */
+    ns.collection = { parts: collectables, rules: dropRules };
   }
 
   if (document.readyState === 'loading') {

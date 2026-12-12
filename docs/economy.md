@@ -63,8 +63,8 @@ Anything that adds XP should keep a typical player inside the windows in the tes
 
 ## Lab gear (spent from XP, never lowers your rank)
 
-Cat bed 200, faster incubator 300, camera tripod 350, cold shelf 500, notice board 600,
-whiteboard 800, quiet room 1,200 (3,950 in all). One piece is affordable early in chapter
+Cat bed 200, faster incubator 300, cold shelf 500, notice board 600, whiteboard 800,
+quiet room 1,200 (3,600 in all; the camera tripod went with photo mode). One piece is affordable early in chapter
 one; a typical player who buys everything finishes the set in chapter four.
 
 ## Coins and the shop
