@@ -2879,7 +2879,15 @@
         crowd: state.crowd,
       };
       const extraOptions = extraSimOptions(state.construct.slice(), Object.assign({}, state.chemicals));
-      if (extraOptions && Array.isArray(extraOptions.events)) options.events = extraOptions.events;
+      /*
+       * A level can script the run itself: a wash that takes a chemical away part way
+       * through is the only way to ask whether a circuit remembers anything. Anything
+       * chaos adds is piled on top rather than replacing it.
+       */
+      if (Array.isArray(LESSON.events)) options.events = LESSON.events.slice();
+      if (extraOptions && Array.isArray(extraOptions.events)) {
+        options.events = (options.events || []).concat(extraOptions.events);
+      }
       if (extraOptions && extraOptions.mutations) options.mutations = extraOptions.mutations;
       result = engine.simulate(state.construct, options);
       /*
@@ -2950,6 +2958,21 @@
           (says === 'on' ? 'on' : says === 'off' ? 'off' : 'neither on nor off') +
           '. On is above ' + CONSTANTS.onAbove + ' AU, off is below ' + CONSTANTS.offBelow + ' AU.',
       });
+    }
+    /* A level that washes the dish part way through says so, every run. */
+    if (result && Array.isArray(LESSON.events)) {
+      for (const ev of LESSON.events) {
+        if (!ev.set) continue;
+        for (const id of Object.keys(ev.set)) {
+          const chem = INDUCERS[id];
+          extra.push({
+            kind: 'warning',
+            mark: '~',
+            text: (chem ? nameOf(chem) : id) + ' was washed out of the dish at minute ' +
+              Math.round(ev.from) + '. Whatever happened after that, the cell did on its own.',
+          });
+        }
+      }
     }
     /* The rest of the flask, on a level that is scored across cells rather than one. */
     if (result && result.spread && scene.reporter) {
