@@ -48,6 +48,8 @@ js/challenge-ui.js  the challenge panel, the album and the daily puzzle, on app.
 js/daily.js         the daily puzzle: made from the date, streaks, share text. Pure
 js/story.js         the storyline and the one-sentence briefings. Plain data
 js/shelf.js         kept constructs. Plain data and pure helpers
+js/profiles.js      player profiles and save files. Pure; takes the store as an argument
+js/profile-ui.js    the profile panel, as a dialog or mounted in a container
 js/ranks.js         the rank ladder and what each one unlocks. Plain data
 js/achievements.js  the achievements, their counters and their notes. Pure
 test/engine.test.mjs
@@ -771,6 +773,27 @@ earned once and never lost, so a later scruffier run cannot take one back.
 
 The three badges that came before kept their ids, so a save made before this carries
 its badges straight over.
+
+## Profiles and save files
+
+The Profile button (or Y) opens who is playing: their name, rank, experience, stars,
+achievements, creatures and shelf, with their most-grown creature in its hat. Up to six
+players can share one computer, each with their own bench. The title card says who is
+playing, with a Change button.
+
+`js/profiles.js` is pure and does the bookkeeping. The player being played lives in the
+same storage keys as always (progress, shelf, bestiary, challenges, daily puzzle, hat),
+so nothing else in the game knows profiles exist, and a save from before profiles simply
+becomes Player 1. Other players are parked as a copy of those keys under
+`splice.profile.<id>`, and switching parks one, unparks the other and reloads. Sound,
+music, volume and settings belong to the computer and never move. A test fails if any
+file stores a key that profiles.js does not list as one or the other, so a new saved
+thing has to be placed on purpose.
+
+Download save writes a `.json` file (`format: 'splice-save'`); Load save reads one back as
+a new player or over the current one, after checking it hard. `js/profile-ui.js` draws
+the panel as a dialog, or inside any container passed to `Splice.profileUI.mount()`, and
+anything with a `data-open-profile` attribute opens it.
 
 ## What this pass does not do
 
