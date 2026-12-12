@@ -26,6 +26,18 @@ test('the ladder runs from Undergrad to Professor, rising all the way', () => {
   }
 });
 
+test('every rank above the first opens exactly one room', () => {
+  for (const rank of ranks.RANKS.slice(1)) {
+    const opened = rank.unlocks.filter((item) => item.kind === 'room');
+    assert.equal(opened.length, 1, rank.id + ' opens one room');
+  }
+  assert.equal(
+    ranks.RANKS[0].unlocks.filter((item) => item.kind === 'room').length,
+    0,
+    'an undergraduate works at a borrowed bench'
+  );
+});
+
 test('every rank says what it is, and every rank but the first hands something over', () => {
   for (const rank of ranks.RANKS) {
     assert.ok(rank.blurb.length > 20, rank.id + ' says what the rank is like');
@@ -34,13 +46,16 @@ test('every rank says what it is, and every rank but the first hands something o
   for (const rank of ranks.RANKS.slice(1)) {
     assert.ok(rank.unlocks.length > 0, rank.id + ' unlocks something');
     for (const item of rank.unlocks) {
-      assert.ok(['bench', 'hat'].indexOf(item.kind) !== -1, item.id + ' is bench or hat');
+      assert.ok(
+        ['bench', 'hat', 'room'].indexOf(item.kind) !== -1,
+        item.id + ' is a bench dressing, a hat or a room'
+      );
       assert.ok(item.name && item.desc.length > 10, item.id + ' explains itself');
     }
   }
 });
 
-test('both kinds of cosmetic exist, and no id is handed over twice', () => {
+test('all three kinds of unlock exist, and no id is handed over twice', () => {
   const kinds = new Set();
   const seen = new Set();
   for (const rank of ranks.RANKS) {
@@ -50,7 +65,7 @@ test('both kinds of cosmetic exist, and no id is handed over twice', () => {
       seen.add(item.id);
     }
   }
-  assert.deepEqual([...kinds].sort(), ['bench', 'hat']);
+  assert.deepEqual([...kinds].sort(), ['bench', 'hat', 'room']);
 });
 
 /* -------------------------------------------------------------- rankFor */
@@ -128,12 +143,16 @@ test('the creature wears the newest hat, and none before the first one', () => {
   assert.equal(ranks.hatFor(1e6).id, hats[hats.length - 1].id, 'the last hat wins');
 });
 
-test('bench dressing and hats can be asked for apart', () => {
+test('bench dressing, hats and rooms can be asked for apart', () => {
   const top = 1e6;
   const bench = ranks.cosmeticsOfKind(top, 'bench');
   const hats = ranks.cosmeticsOfKind(top, 'hat');
-  assert.ok(bench.length > 0 && hats.length > 0);
-  assert.equal(bench.length + hats.length, Object.keys(ranks.COSMETICS).length);
+  const rooms = ranks.cosmeticsOfKind(top, 'room');
+  assert.ok(bench.length > 0 && hats.length > 0 && rooms.length > 0);
+  assert.equal(
+    bench.length + hats.length + rooms.length,
+    Object.keys(ranks.COSMETICS).length
+  );
   assert.ok(bench.every(function (i) { return i.kind === 'bench'; }));
   assert.deepEqual(ranks.cosmeticsOfKind(top, 'nonsense'), []);
 });

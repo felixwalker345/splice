@@ -15,6 +15,7 @@
   const story = globalThis.Splice.story;
   const shelf = globalThis.Splice.shelf;
   const ranks = globalThis.Splice.ranks;
+  const rooms = globalThis.Splice.rooms;
   const labbook = globalThis.Splice.labbook;
   const achievements = globalThis.Splice.achievements;
   const audio = globalThis.Splice.audio;
@@ -432,6 +433,17 @@
       }
     }
     return merged;
+  }
+
+  /*
+   * What the rooms this rank has opened are worth: extra shelf and cassette slots, and
+   * the rooms' own fittings. Rooms are an add-on, so a missing module is no error.
+   */
+  function roomPerks() {
+    if (!rooms || typeof rooms.perksFor !== 'function') {
+      return { keepSlots: 0, cassetteSlots: 0, lectern: false, culture: false, archive: false };
+    }
+    return rooms.perksFor(state.xp);
   }
 
   /* Experience an add-on pays out, with a line for the run's messages if one is showing. */
@@ -894,7 +906,9 @@
       name: name || '',
     });
     if (!entry) return null;
-    state.cassettes = editor.addCassette(state.cassettes, entry);
+    state.cassettes = editor.addCassette(
+      state.cassettes, entry, editor.CASSETTE_LIMIT + roomPerks().cassetteSlots
+    );
     saveCassettes();
     audio.play('success');
     renderPalette();
@@ -3650,7 +3664,7 @@
         const mark = document.createElement('span');
         mark.className = 'cosmetic-mark';
         mark.setAttribute('aria-hidden', 'true');
-        mark.textContent = item.kind === 'hat' ? '\u25D4' : '\u25A3';
+        mark.textContent = item.kind === 'hat' ? '\u25D4' : item.kind === 'room' ? '\u25EB' : '\u25A3';
         const body = document.createElement('span');
         const name = document.createElement('span');
         name.className = 'cosmetic-name';
@@ -3869,7 +3883,7 @@
       stars: inSandbox() || inCustom() ? 0 : (state.stars[LESSON.id] || 0),
       burden: validation.burden,
     });
-    state.shelf = shelf.addEntry(state.shelf, entry);
+    state.shelf = shelf.addEntry(state.shelf, entry, shelf.LIMIT + roomPerks().keepSlots);
     saveShelf();
     /* A kept construct is one of the things the achievements count. */
     state.stats = achievements.recordKeep(state.stats);

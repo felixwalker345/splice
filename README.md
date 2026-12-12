@@ -52,6 +52,8 @@ js/shelf.js         kept constructs. Plain data and pure helpers
 js/profiles.js      player profiles and save files. Pure; takes the store as an argument
 js/profile-ui.js    the profile panel, as a dialog or mounted in a container
 js/ranks.js         the rank ladder and what each one unlocks. Plain data
+js/rooms.js         the rooms a rank opens, and the promotion scenes. Pure
+js/rooms-ui.js      the corridor door, the rooms behind it, and the scene on screen
 js/achievements.js  the achievements, their counters and their notes. Pure
 js/coins.js         coins, what work pays, and the shop's stock. Pure
 js/assistant.js     Priya: what a hint costs, and the bench read-out. Pure
@@ -87,6 +89,7 @@ test/chapter-two.test.mjs
 test/story.test.mjs
 test/shelf.test.mjs
 test/ranks.test.mjs
+test/rooms.test.mjs
 test/achievements.test.mjs
 test/coins.test.mjs
 test/battle.test.mjs
@@ -1050,21 +1053,49 @@ just granted is tagged in the palette with what it is for.
 ## Lab ranks
 
 Experience buys a rank, and a rank hands over something you can see: Undergrad at a
-borrowed bench, Postgrad at 150, Postdoc at 500, Lecturer at 1,100, Reader at 1,900, and
-Professor at 3,000. `js/ranks.js` holds the ladder and is plain data, like the lesson
+borrowed bench, Postgrad at 150, Postdoc at 500, Lecturer at 1,100, Reader at 2,400, and
+Professor at 4,200. `js/ranks.js` holds the ladder and is plain data, like the lesson
 layer.
 
-Two kinds of thing are unlocked, kept apart on purpose:
+Three kinds of thing are unlocked, kept apart on purpose:
 
 - **bench** dressing, drawn here: a nameplate carrying your rank, a lamp over the
   construct, a brass plaque on the frame. Each is a class on the app, so the drawing
   lives in the stylesheet.
 - **hats**, worn by the creature. `ranks.hatFor(xp)` says which one is earned and
   `js/creature-view.js` owns how it looks, so neither file reaches into the other.
+- **rooms** of the lab, one per promotion. `js/ranks.js` names them; `js/rooms.js`
+  holds what is in each one, what it is worth, and the scene that hands over the key.
 
 A rank reached is a rank held. A test checks the top rank asks for more than every star
 on every level, so Professor means something, but that taking every star and every
 achievement does reach it.
+
+### The rooms, and the promotion scene
+
+A title with a sticker on it is not a reward, so every promotion opens a room. The
+corridor door on the wall shows all five, the open ones you can walk into and the later
+ones locked with the rank that opens them:
+
+| Room | Rank | What it is worth |
+| --- | --- | --- |
+| Your own bench | Postgrad | A window bench and a shelf of your own: ten more kept constructs |
+| The cold room | Postdoc | Racks at four degrees: sixteen more cassettes than the drawer takes |
+| The teaching room | Lecturer | A lectern holding every briefing you have been given, to read again |
+| The culture room | Reader | Lit tanks down the wall, your last creature growing in one |
+| The corner office | Professor | Your name on the door, and the whole climb on the wall behind the desk |
+
+The slots a room earns are passed in rather than built in: `shelf.addEntry(list, entry,
+limit)` and `editor.addCassette(list, entry, limit)` default to the bench's own forty
+and twenty-four, and `js/app.js` passes `shelf.LIMIT + rooms.perksFor(xp).keepSlots`.
+Storage holds up to a higher ceiling either way, so a shelf is never quietly truncated
+because a save was read before the experience in it was.
+
+A promotion plays a short scene: Professor Ode, who runs the lab and tops the glow-off
+ladder, says three or four lines and hands over the key. `rooms.promotionFor(xpBefore,
+xpAfter)` decides when, so it plays on the run that crosses the line and never again,
+and the office keeps every scene to be read back. `js/rooms.js` is pure, `js/rooms-ui.js`
+draws it, and the rooms themselves are pixel art in `js/lab.js` like every other prop.
 
 ## The chapter finales
 
