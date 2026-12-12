@@ -50,7 +50,7 @@
     ['tv', 14, 10, 30, 'green'], ['floorlamp', 6, 2, 30, 'gold'],
     ['culturetank', 16, 18, 36, 'green'], ['culturetank2', 16, 18, 36, 'cyan'], ['culturetank3', 16, 18, 36, 'orchid'],
     ['lamppost', 6, 5, 40, 'gold'], ['freezer', 16, 10, 24, 'cyan'], ['bigdesk', 9, 4, 26, 'gold'],
-    ['deco-lamp-desk', 8, 5, 28, 'gold'], ['deco-lamp-lava', 6, 9, 22, 'orange'], ['deco-lamp-neon', 16, 6, 34, 'orchid'],
+    ['fountain', 24, 12, 44, 'cyan'], ['deco-lamp-desk', 8, 5, 28, 'gold'], ['deco-lamp-lava', 6, 9, 22, 'orange'], ['deco-lamp-neon', 16, 6, 34, 'orchid'],
   ];
   const HEX = { cyan: '#2ce8f5', green: '#63c74d', lemon: '#fee761', sky: '#0099db', gold: '#feae34',
     paper: '#c0cbdc', orchid: '#b55088', navy: '#124e89', ink: '#181425', sand: '#ead4aa', orange: '#f77622', white: '#ffffff', umber: '#733e39', abyss: '#193c3e' };
