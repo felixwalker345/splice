@@ -66,6 +66,7 @@ js/photo.js         the caption plate on a photograph. Pure
 js/lab-ui.js        the lab panel, the gear shop and photo mode, on app.js's hooks
 test/engine.test.mjs
 test/editor.test.mjs
+test/outputs.test.mjs
 test/lessons.test.mjs
 test/labbook.test.mjs
 test/music.test.mjs
@@ -320,7 +321,7 @@ tag is what makes the inverter, the latch and the blinker of chapter three possi
 | pBAD | 0.90 | activated by arabinose, Ks = 0.20, n = 2 |
 | pLam | 1.10 | repressed by cI, K = 0.10, n = 2 |
 | pPhlF | 1.00 | repressed by PhlF, K = 0.12, n = 2 |
-| pLux | 0.95 | coactivated by LuxR with 3OC6-HSL, Ka = 0.30, Ks = 0.20, n = 2 |
+| pLux | 0.95 | coactivated by LuxR with 3OC6-HSL, Ka = 30 AU, Ks = 0.20, n = 2 |
 
 The always-on promoters are the Anderson family, on the scale that puts J23119 at 1.00.
 Two more of them, J23104 and J23105, and the near-silent J23113, come from the parts
@@ -357,6 +358,44 @@ album rather than from a lesson.
 Readthrough is live in the model: see "Readthrough" above. The strong terminator B0015
 still lets 2 percent through, which is why two copies of the same gene in a row land at
 2.02 times one copy rather than exactly twice.
+
+### What a gene does besides glow
+
+A reporter is a measuring instrument. A gene with a job carries an `effect` in
+`js/parts.js`, which is the one field the engine reads to work out what the cell ends
+up doing:
+
+| Gene | Effect | What it means |
+|---|---|---|
+| motA | `motility`, full 500 AU | the cell drives itself along instead of drifting |
+| amilCP | `pigment`, blue, full 500 AU | the colony is stained, with no lamp on it |
+| luxI | `signal` AHL, rate 0.00002 per AU per minute | makes the crowd signal the cell leaks out |
+| ccdB | `toxin`, lethal 250 AU | past that level, over any antidote, the cell dies |
+| ccdA | `antidote` against CcdB | holds the poison off, AU for AU |
+
+`engine.outcomes(result, ids)` reads a finished run and returns all of it at once:
+`swim` from 0 to 1, `stain`, `signals`, `poison` (with the minute it crossed, read off
+the time course) and `alive`. The messages under the construct and the creature both
+come from that one function, so they can never disagree.
+
+A signal is **not** a protein. It gets a slot of its own in the state vector, is made
+at `rate` times the level of the protein that makes it, and is lost at `kdSignal`,
+0.0231 per minute, which is the same dilution a protein sees. A promoter reads it
+exactly as it reads a chemical poured into the dish, and what the circuit makes is
+added to what you poured, so a quorum switch cannot tell the two apart and a cell can
+switch itself on with its own call. `engine.simulate` returns it under `signals` and
+`signalSeries`, never under `final`, so nothing that iterates proteins trips over it.
+
+The signal `luxI` makes is the same 3OC6-HSL the crowd slider pours in, so the rate is
+set on that scale rather than in AU: a strong always-on `luxI` settles at 937 AU of
+LuxI and holds the signal at about 0.81, past the Ks of 0.20, while the weak starter
+J23117 leaves it near 0.05 and the switch shut. pLux still needs LuxR as well, so a
+cell that calls to itself takes three genes: the caller, the helper, and whatever the
+switch is driving.
+
+Death is reported, not simulated: the run carries on after the toxin crosses, and the
+outcome says at which minute it did. `analyticSteadyState` ignores signals on purpose,
+since a cell calling to itself has feedback in it.
 
 | Chemical | Parameter |
 |---|---|
@@ -1005,5 +1044,10 @@ anything with a `data-open-profile` attribute opens it.
 ## What this pass does not do
 
 Deliberately not built yet: logic across more than two inputs, nested custom blocks,
-cell division, the chart toggle, and SBML or GenBank export. Where it cost nothing, the
+cell division, the chart toggle, and SBML or GenBank export. Nor do the new outputs
+have levels of their own yet: motA, amilCP, luxI, ccdB and ccdA are granted by lesson
+15 only because every part has to be reachable, and chapter four should teach them one
+at a time. Until then they are the sandbox's to play with. The
+signal does not yet grow with the number of cells on the dish, which is what would
+make quorum sensing count a crowd rather than one cell's own output. Where it cost nothing, the
 data model makes room for them.

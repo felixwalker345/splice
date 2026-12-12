@@ -715,7 +715,13 @@
         'This one is a repair job. Both stretches look right, the parts are the ones ' +
         'you know, and the red still comes out far too bright. Nothing is reading the ' +
         'red stretch harder than it should: something is reading it as well.',
-      unlocks: Object.freeze(['B0011', 'PhlF', 'pPhlF', 'LuxR', 'pLux']),
+      /*
+       * The genes that do a job rather than glow come in here as well, because every
+       * part has to be reachable and chapter four, which will teach them one at a
+       * time, is not written yet. Nothing in this level needs them.
+       */
+      unlocks: Object.freeze(['B0011', 'PhlF', 'pPhlF', 'LuxR', 'pLux',
+        'motA', 'amilCP', 'luxI', 'ccdB', 'ccdA']),
       chemicals: Object.freeze(['DAPG', 'AHL']),
       seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0010', 'J23117', 'B0034', 'RFP', 'B0015']),
       par: Object.freeze({ parts: 8, burden: 1.1 }),

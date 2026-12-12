@@ -335,6 +335,8 @@
         } else {
           lines.push('Untagged, so it only thins out as the cell grows.');
         }
+        const job = describeEffect(part.effect);
+        if (job) lines.push(job);
       }
     }
 
@@ -368,10 +370,25 @@
     };
   }
 
+  /* What a gene does with its protein, beyond being something to measure. */
+  function describeEffect(effect) {
+    if (!effect) return '';
+    if (effect.kind === 'motility') return 'Drives the cell\u2019s motor, so it swims rather than drifts.';
+    if (effect.kind === 'pigment') return 'Stains the colony ' + effect.colour + ', with no lamp needed.';
+    if (effect.kind === 'signal') return 'Makes ' + effect.signal + ', a call the cells around it can hear.';
+    if (effect.kind === 'toxin') return 'Poisons the cell. Past ' + effect.lethal + ' AU it does not survive.';
+    if (effect.kind === 'antidote') return 'Holds ' + effect.against + ' off, AU for AU.';
+    return '';
+  }
+
   function describePromoter(part, naming) {
     const reg = part.regulation || {};
     if (reg.kind === 'repressed') return 'Held shut by ' + reg.blocker + ' until something pulls it off.';
-    if (reg.kind === 'activated') return 'Needs its signal before it reads anything.';
+    if (reg.kind === 'activated') {
+      return reg.inducer === 'AHL'
+        ? 'Shut until the call builds up around the cell, then it opens.'
+        : 'Needs its signal before it reads anything.';
+    }
     return 'Reads whatever follows all the time.';
   }
 
@@ -419,6 +436,7 @@
     suggestName: suggestName,
     missingFrom: missingFrom,
     inspect: inspect,
+    describeEffect: describeEffect,
     blocksOf: blocksOf,
   };
 });
