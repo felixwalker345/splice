@@ -757,49 +757,68 @@
       id: 13,
       chapter: 3,
       title: LESSON_TITLES[13],
-      goal: 'One cell, two colours, and only ever one of them at a time: green on its own, red with IPTG.',
+      goal: 'A cell that flips to red when you add aTc, and is still red two hours after you wash the aTc away.',
       intro:
-        'Two blockers can hold each other down. Whichever one is ahead shuts the ' +
-        'other off, so the cell picks a side and stays there. IPTG is what decides ' +
-        'which side it picks.',
-      unlocks: Object.freeze([]),
+        'Two blockers can hold each other down. Whichever one is ahead shuts the other ' +
+        'off, so the cell picks a side and stays there, and a chemical is only needed to ' +
+        'knock it over. The cell makes neither of these blockers for itself, which is ' +
+        'what leaves the choice to your circuit. The aTc is washed out of the dish after ' +
+        'two hours, every run: if the cell goes back to how it was, it was never ' +
+        'remembering, only listening.',
+      unlocks: Object.freeze(['cI', 'pLam']),
       chemicals: Object.freeze([]),
-      seed: Object.freeze(['pLac', 'B0031', 'TetR', 'LVA', 'B0015']),
-      par: Object.freeze({ parts: 14, burden: 1.6 }),
+      /* The wash, on every run. Nothing is poured back in after it. */
+      events: Object.freeze([Object.freeze({ from: 120, to: 100000, set: Object.freeze({ aTc: 0 }) })]),
+      seed: Object.freeze(['pTet', 'B0032', 'cI', 'AAV', 'B0015']),
+      par: Object.freeze({ parts: 14, burden: 3.8 }),
       hintAfter: 3,
       hints: Object.freeze([
-        'Two stretches: the IPTG switch makes the aTc blocker, and the aTc switch makes the IPTG blocker.',
-        'Hang a colour off each stretch, so you can see which side won.',
-        'Tag both blockers, or neither side ever lets go. Keep the blockers on the weak Start here block and the colours on a stronger one.',
+        'Two stretches that shut each other: the aTc switch makes the lambda blocker, and the lambda switch makes the aTc blocker.',
+        'Hang a colour off each stretch, so you can see which side has won.',
+        'Tag both blockers, or whichever side wins first can never be knocked over at all.',
+        'The side that must win with nothing added is the one to drive hardest. The other one only has to hold once aTc has knocked it over.',
       ]),
       objectives: Object.freeze([
         conditionObjective({
           id: 'green',
           name: 'GFP',
-          chemicals: { IPTG: 'off' },
+          chemicals: { aTc: 'off' },
           want: 'on',
-          text: 'Green above 300 AU with no IPTG',
+          text: 'Green above 300 AU with no aTc',
         }),
         conditionObjective({
           id: 'green-only',
           name: 'RFP',
-          chemicals: { IPTG: 'off' },
+          chemicals: { aTc: 'off' },
           want: 'off',
           text: 'Red below 100 AU at the same time',
         }),
-        conditionObjective({
-          id: 'red',
-          name: 'RFP',
-          chemicals: { IPTG: 'on' },
-          want: 'on',
-          text: 'Red above 300 AU with IPTG',
+        Object.freeze({
+          id: 'flips',
+          text: 'With aTc in: red above 300 AU before the wash',
+          check: function (ctx) {
+            if (!ctx.result || chemLevel(ctx.result, 'aTc') <= 0) return false;
+            return levelAt(ctx.result, 'RFP', 110) > ctx.onAbove;
+          },
+          progress: function (ctx) {
+            if (!ctx.result || chemLevel(ctx.result, 'aTc') <= 0) return null;
+            return Math.round(levelAt(ctx.result, 'RFP', 110)) + ' AU at minute 110';
+          },
         }),
-        conditionObjective({
-          id: 'red-only',
-          name: 'GFP',
-          chemicals: { IPTG: 'on' },
-          want: 'off',
-          text: 'Green below 100 AU at the same time',
+        Object.freeze({
+          id: 'remembers',
+          text: 'Two hours after the wash: green still under 100 AU, red still over 100',
+          check: function (ctx) {
+            if (!ctx.result || chemLevel(ctx.result, 'aTc') <= 0) return false;
+            const g = reporterLevel(ctx.result, 'GFP');
+            const red = reporterLevel(ctx.result, 'RFP');
+            return g !== undefined && red !== undefined && g < ctx.offBelow && red > ctx.offBelow;
+          },
+          progress: function (ctx) {
+            if (!ctx.result || chemLevel(ctx.result, 'aTc') <= 0) return null;
+            return 'green ' + Math.round(reporterLevel(ctx.result, 'GFP') || 0) +
+              ', red ' + Math.round(reporterLevel(ctx.result, 'RFP') || 0) + ' AU at the end';
+          },
         }),
       ]),
       nudge: function (ctx) {
@@ -808,11 +827,12 @@
         const g = reporterLevel(r, 'GFP');
         const red = reporterLevel(r, 'RFP');
         if (g === undefined || red === undefined) return 'This needs both colours in the cell at once, each on its own stretch.';
-        const iptg = (r.chemicals || {}).IPTG > 0;
+        const aTc = chemLevel(r, 'aTc') > 0;
         if (g > ctx.offBelow && red > ctx.offBelow) return 'Both colours are on together. Neither side is shutting the other: each stretch has to make the blocker for the other one.';
-        if (!iptg && g < ctx.onAbove) return 'With no IPTG the green side should win. Make sure the green stretch is the one the IPTG switch holds off.';
-        if (iptg && red < ctx.onAbove) return 'IPTG is in, so the red side should win. The IPTG switch has to be what drives the red.';
-        return iptg ? null : 'The green side has it. Now press IPTG and run this same construct again.';
+        if (!aTc && g < ctx.onAbove) return 'With nothing added the green side should win. Drive the green stretch harder than the red one, so it gets there first.';
+        if (aTc && levelAt(r, 'RFP', 110) <= ctx.onAbove) return 'aTc is in, so the red side should win while it is there. The aTc switch has to be what drives the red.';
+        if (aTc && g >= ctx.offBelow) return 'It flipped to red and then went green again once the aTc was washed out. The red side has to shut the green one while it has the chance: give the red stretch a blocker of its own, and tag it.';
+        return aTc ? null : 'The green side has it. Now press aTc and run this same construct again.';
       },
     }),
 
@@ -820,12 +840,14 @@
       id: 14,
       chapter: 3,
       title: LESSON_TITLES[14],
-      goal: 'Make the green glow rise and fall three times in one run.',
+      goal: 'Make the green glow rise and fall three times, and still be keeping time at the end of the run.',
       intro:
         'Two blockers settle into a standoff. Three in a ring never settle: each one ' +
         'shuts the next, so they chase each other round and the light blinks. It is a ' +
-        'heavy circuit, and it only keeps time if the blockers spoil quickly.',
-      unlocks: Object.freeze(['cI', 'pLam']),
+        'heavy circuit, and it only keeps time if the blockers spoil quickly. A ring ' +
+        'that rings once and then settles is not a clock: this one has to be still ' +
+        'turning when the four hours are up.',
+      unlocks: Object.freeze([]),
       chemicals: Object.freeze([]),
       seed: Object.freeze(['pLac', 'B0034', 'TetR', 'AAV', 'B0015']),
       par: Object.freeze({ parts: 19, burden: 4.5 }),
@@ -846,6 +868,19 @@
             return n === 1 ? '1 so far' : n + ' so far';
           },
         }),
+        Object.freeze({
+          id: 'keeps-time',
+          text: 'Still turning after minute 180',
+          check: function (ctx) {
+            const last = lastTurnOf(ctx.result, 'GFP');
+            return last !== null && last > 180;
+          },
+          progress: function (ctx) {
+            const last = lastTurnOf(ctx.result, 'GFP');
+            if (last === null) return 'never turns';
+            return 'last turned at minute ' + Math.round(last);
+          },
+        }),
         cleanObjective(),
       ]),
       nudge: function (ctx) {
@@ -855,6 +890,8 @@
         const n = swingsOf(r, 'GFP');
         if (n === 0) return 'The light is steady. A ring of three blockers is what makes it blink, not one or two.';
         if (n < 3) return 'It blinks ' + n + ' time' + (n === 1 ? '' : 's') + ' and then settles. Faster blockers keep time for longer.';
+        const last = lastTurnOf(r, 'GFP');
+        if (last !== null && last <= 180) return 'It blinks and then damps out: the last turn was at minute ' + Math.round(last) + '. A ring that is driven evenly all the way round keeps going instead of winding down.';
         return null;
       },
     }),
@@ -1858,6 +1895,19 @@
     return run && run.final ? run.final[name] : undefined;
   }
 
+  /*
+   * What a reporter was at a given minute of a run, read off the time course rather
+   * than the end of it. A level that asks about a moment, rather than about where
+   * things settled, needs this: the end of a run is only one of the answers.
+   */
+  function levelAt(run, name, minute) {
+    if (!run || !run.series || !run.series[name]) return 0;
+    const line = run.series[name];
+    const dt = run.dt || 1;
+    const i = Math.max(0, Math.min(line.length - 1, Math.round(minute / dt)));
+    return line[i];
+  }
+
   function chemLevel(run, id) {
     return (run && run.chemicals && run.chemicals[id]) || 0;
   }
@@ -2099,6 +2149,32 @@
       }
     }
     return count;
+  }
+
+  /*
+   * The minute the reporter last turned round, rising to falling or back. A ring that
+   * rang once and settled turned round early and then never again; one that is still
+   * keeping time turns round near the end of the run as well.
+   */
+  function lastTurnOf(run, name) {
+    if (!run || !run.series || !run.series[name]) return null;
+    const line = run.series[name];
+    const time = run.time || [];
+    const factor = 1.2;
+    let rising = true;
+    let mark = line[0];
+    let last = null;
+    for (let i = 0; i < line.length; i++) {
+      const v = line[i];
+      if (rising) {
+        if (v > mark) mark = v;
+        else if (v * factor <= mark) { rising = false; mark = v; last = time[i]; }
+      } else {
+        if (v < mark) mark = v;
+        else if (v >= mark * factor) { rising = true; mark = v; last = time[i]; }
+      }
+    }
+    return last;
   }
 
   /* A reporter asked to land inside a band rather than simply over a line. */

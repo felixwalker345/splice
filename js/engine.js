@@ -553,14 +553,14 @@
    * overlap combine: scales multiply and additions sum. Outside every event nothing
    * changes, so a run with no events is exactly the run it always was.
    */
-  const NO_CHANGE = Object.freeze({ kdm: 1, kdp: 1, ktl: 1, pmax: 1, add: null });
+  const NO_CHANGE = Object.freeze({ kdm: 1, kdp: 1, ktl: 1, pmax: 1, add: null, set: null });
 
   function conditionsAt(events, t) {
     if (!events || !events.length) return NO_CHANGE;
     let out = null;
     for (const ev of events) {
       if (!(t >= ev.from && t < ev.to)) continue;
-      if (!out) out = { kdm: 1, kdp: 1, ktl: 1, pmax: 1, add: null };
+      if (!out) out = { kdm: 1, kdp: 1, ktl: 1, pmax: 1, add: null, set: null };
       const scale = ev.scale || {};
       for (const key of ['kdm', 'kdp', 'ktl', 'pmax']) {
         if (typeof scale[key] === 'number') out[key] *= scale[key];
@@ -569,16 +569,28 @@
         out.add = out.add || Object.create(null);
         for (const id of Object.keys(ev.add)) out.add[id] = (out.add[id] || 0) + ev.add[id];
       }
+      /*
+       * A wash: whatever was in the dish, from this moment the chemical is held at
+       * the value given, and nought is the usual one. It is the only way to ask
+       * whether a circuit remembers, because anything that is still being poured in
+       * is not a memory.
+       */
+      if (ev.set) {
+        out.set = out.set || Object.create(null);
+        for (const id of Object.keys(ev.set)) out.set[id] = ev.set[id];
+      }
     }
     return out || NO_CHANGE;
   }
 
   /* The chemicals in the cell at one moment: the ones added before the run, plus any an
      event pours in. */
-  function chemicalsWith(chemicals, add) {
-    if (!add) return chemicals;
+  function chemicalsWith(chemicals, add, set) {
+    if (!add && !set) return chemicals;
     const out = Object.assign({}, chemicals);
-    for (const id of Object.keys(add)) out[id] = (out[id] || 0) + add[id];
+    if (add) for (const id of Object.keys(add)) out[id] = (out[id] || 0) + add[id];
+    /* A wash is the last word: it overrides both the dish and anything poured in. */
+    if (set) for (const id of Object.keys(set)) out[id] = set[id];
     return out;
   }
 
@@ -612,7 +624,7 @@
     const kdm = CONSTANTS.kdm * c.kdm;
     const kdp = CONSTANTS.kdp * c.kdp;
     const ktl = CONSTANTS.ktl * c.ktl;
-    const chem = chemicalsWith(chemicals, c.add);
+    const chem = chemicalsWith(chemicals, c.add, c.set);
     const { genes, species, pools } = plan;
     const signals = plan.signals || [];
     const n = genes.length;
@@ -764,7 +776,7 @@
     const levels = blockerLevels(finalProteins);
     /* Promoter output in the last moment of the run, so an event still live counts. */
     const last = conditionsAt(events, tEnd - dt / 2);
-    const lastChem = chemicalsWith(conditions, last.add);
+    const lastChem = chemicalsWith(conditions, last.add, last.set);
     const unitActivity = tree.units.map(function (unit, u) {
       return last.pmax * plan.unitScale[u] * activity(unit.promoter, lastChem, levels);
     });
