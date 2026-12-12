@@ -108,26 +108,28 @@ nothing was copied or traced from it, and no image model was used.
 
 ## Fonts
 
-**Pixelify Sans**, by Stefie Justprince. Copyright 2021 The Pixelify Sans Project
-Authors (<https://github.com/eifetx/Pixelify-Sans>). Used for reading text.
+**Jersey 10**, by Sarah Cadigan-Fried. Copyright 2023 The Soft Type Project Authors
+(<https://github.com/scfried/soft-type-jersey>). Used for reading text. Chosen because
+its digits are easy to tell apart: Pixelify Sans, used before it, drew 2, 5 and 8 too
+alike.
 
-**Silkscreen**, by Jason Kottke. Copyright 2001 The Silkscreen Project Authors
-(<https://github.com/googlefonts/silkscreen>). Used for headings, buttons and the
-wordmark.
+**Tiny5**, by Gissio. Copyright 2026 The Tiny5 Project Authors
+(<https://github.com/Gissio/font_tiny5>). Used for headings, buttons, labels and the
+wordmark, in place of Silkscreen.
 
 Both are licensed under the **SIL Open Font License, Version 1.1**, read in full; the
 licence text for each is in `assets/fonts/` beside the font files, as the licence
 requires. The files are the Latin subsets as packaged by Fontsource from Google Fonts,
-fetched from the npm registry (`@fontsource/pixelify-sans@5.3.1`,
-`@fontsource/silkscreen@5.3.1`), and are unmodified:
+fetched from the npm registry (`@fontsource/jersey-10@5.3.1`,
+`@fontsource/tiny5@5.3.2`), and are unmodified:
 
 | File | Font |
 |---|---|
-| `assets/fonts/pixelify-sans-latin-400-normal.woff2` | Pixelify Sans, regular |
-| `assets/fonts/pixelify-sans-latin-600-normal.woff2` | Pixelify Sans, semibold |
-| `assets/fonts/silkscreen-latin-400-normal.woff2` | Silkscreen, regular |
-| `assets/fonts/OFL-pixelify-sans.txt` | its licence |
-| `assets/fonts/OFL-silkscreen.txt` | its licence |
+| `assets/fonts/jersey-10-latin-400-normal.woff2` | Jersey 10, regular |
+| `assets/fonts/tiny5-latin-400-normal.woff2` | Tiny5, regular |
+| `assets/fonts/tiny5-latin-700-normal.woff2` | Tiny5, bold |
+| `assets/fonts/OFL-jersey-10.txt` | its licence |
+| `assets/fonts/OFL-tiny5.txt` | its licence |
 
 ## Asset licences that could not be read, and what was done instead
 
@@ -190,7 +192,7 @@ written for Splice.
 
 The font's page at <https://datagoblin.itch.io/monogram> states its licence as **Creative
 Commons Zero v1.0 Universal**. The TTF could not be downloaded in the environment this
-was built in. Pixelify Sans and Silkscreen, above, now give the pixel look, so monogram
+was built in. The pixel fonts above now give the pixel look, so monogram
 is no longer needed. It is not declared any more.
 
 ## Summary of licence checks
@@ -200,8 +202,8 @@ is no longer needed. It is not declared any more.
 | SBOL Visual glyphs | CC0, by explicit exception in a CC BY 4.0 repository | Yes, read in full from `LICENSE.html` | Yes |
 | Endesga 32 palette | Free to use, per Lospec | Yes, read from the palette page | Yes, all 32 hex values |
 | monogram font | CC0 | Yes, read from the font's page | No, could not download, and no longer used |
-| Pixelify Sans font | SIL OFL 1.1 | Yes, read in full, included | Yes |
-| Silkscreen font | SIL OFL 1.1 | Yes, read in full, included | Yes |
+| Jersey 10 font | SIL OFL 1.1 | Yes, read in full, included | Yes |
+| Tiny5 font | SIL OFL 1.1 | Yes, read in full, included | Yes |
 | Pixel art, title card, effects | Same terms as this repository | Drawn by code for this project | Yes |
 | Kenney Pixel UI Pack | CC0 | Not read, site returned 403 | No |
 | Kenney Interface Sounds | CC0 | Not read, site returned 403 | No |

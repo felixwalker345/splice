@@ -1,7 +1,7 @@
 # Fonts
 
-- **Pixelify Sans** (regular and semibold, Latin): reading text.
-- **Silkscreen** (regular, Latin): headings, buttons, the wordmark.
+- **Jersey 10** (regular, Latin): reading text. Its 2, 5 and 8 are easy to tell apart.
+- **Tiny5** (regular and bold, Latin): headings, buttons, labels, the wordmark.
 
 Both are under the SIL Open Font License 1.1; the licence for each is in this folder
-(`OFL-pixelify-sans.txt`, `OFL-silkscreen.txt`). Sources and details are in CREDITS.md.
+(`OFL-jersey-10.txt`, `OFL-tiny5.txt`). Sources and details are in CREDITS.md.

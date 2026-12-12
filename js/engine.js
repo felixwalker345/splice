@@ -500,7 +500,28 @@
       }
       pool.genes.push(i);
     });
-    return { genes: genes, species: species, pools: pools };
+    /*
+     * Signals. A gene whose protein makes one adds a source; each distinct signal
+     * gets a slot of its own in the state, after the protein pools. A signal is not a
+     * protein: it is a small molecule the cell leaks out, so a promoter listening for
+     * it reads it from the chemicals rather than from the blocker levels.
+     */
+    const signals = [];
+    for (const gene of genes) {
+      const effect = gene.cds.effect;
+      if (!effect || effect.kind !== 'signal') continue;
+      let signal = signals.find(function (sig) { return sig.name === effect.signal; });
+      if (!signal) {
+        signal = { name: effect.signal, sources: [] };
+        signals.push(signal);
+      }
+      const already = signal.sources.find(function (src) {
+        return src.protein === gene.protein && src.rate === effect.rate;
+      });
+      if (!already) signal.sources.push({ protein: gene.protein, rate: effect.rate });
+    }
+
+    return { genes: genes, species: species, pools: pools, signals: signals };
   }
 
   /*
@@ -558,6 +579,7 @@
     const ktl = CONSTANTS.ktl * c.ktl;
     const chem = chemicalsWith(chemicals, c.add);
     const { genes, species, pools } = plan;
+    const signals = plan.signals || [];
     const n = genes.length;
     const proteins = Object.create(null);
     for (const name of species) proteins[name] = 0;
@@ -566,8 +588,19 @@
     }
     const levels = blockerLevels(proteins);
 
-    const unitActivity = plan.units.map(function (unit) {
-      return c.pmax * activity(unit.promoter, chem, levels);
+    /*
+     * A promoter that listens for a signal reads it exactly as it reads a chemical
+     * poured into the dish, so the cell can switch itself on with its own call.
+     */
+    const withSignals = signals.length ? Object.assign({}, chem) : chem;
+    for (let g = 0; g < signals.length; g++) {
+      const name = signals[g].name;
+      /* What the circuit makes adds to whatever was poured into the dish. */
+      withSignals[name] = (chem[name] || 0) + state[n + pools.length + g];
+    }
+
+    const unitActivity = plan.units.map(function (unit, u) {
+      return c.pmax * plan.unitScale[u] * activity(unit.promoter, withSignals, levels);
     });
 
     const d = new Array(state.length).fill(0);
@@ -578,9 +611,14 @@
     for (let s = 0; s < pools.length; s++) {
       const pool = pools[s];
       let made = 0;
-      for (const i of pool.genes) made += ktl * genes[i].strength * genes[i].brightness * state[i];
+      for (const i of pool.genes) made += ktl * plan.geneStrength[i] * genes[i].brightness * state[i];
       /* kdp scaling from an event applies to whatever the pool's own loss rate is. */
       d[n + s] = made - pool.loss * (kdp / CONSTANTS.kdp) * state[n + s];
+    }
+    for (let g = 0; g < signals.length; g++) {
+      let made = 0;
+      for (const source of signals[g].sources) made += source.rate * (proteins[source.protein] || 0);
+      d[n + pools.length + g] = made - CONSTANTS.kdSignal * (kdp / CONSTANTS.kdp) * state[n + pools.length + g];
     }
     return d;
   }
@@ -602,10 +640,26 @@
     });
   }
 
+  /* Per-unit and per-gene factors from mutations; all 1 when there are none. */
+  function applyMutations(plan, mutations) {
+    const m = mutations || {};
+    const f = function (index) {
+      const v = m[index];
+      return typeof v === 'number' && isFinite(v) && v >= 0 ? v : 1;
+    };
+    plan.unitScale = plan.units.map(function (unit) { return f(unit.promoterIndex); });
+    plan.geneStrength = plan.genes.map(function (gene) {
+      return gene.strength * f(gene.rbsIndex) * f(gene.cdsIndex);
+    });
+  }
+
   /*
    * Run the construct. Returns the full time course plus the final value per protein.
-   * Options: { dt, tEnd, chemicals, events }. Starts from an empty cell. events is a
-   * list of timed changes, see conditionsAt; leave it out for a calm run.
+   * Options: { dt, tEnd, chemicals, events, mutations }. Starts from an empty cell.
+   * events is a list of timed changes, see conditionsAt; leave it out for a calm run.
+   * mutations maps a block's position in ids to a factor on what that block does: a
+   * promoter's output, a Start here block's strength, or a gene's protein made. Leave
+   * it out and every block works exactly as written.
    */
   function simulate(ids, options) {
     const opts = options || {};
@@ -617,15 +671,18 @@
     const tree = parse(ids);
     const plan = layout(tree);
     plan.units = tree.units;
+    applyMutations(plan, opts.mutations);
 
     const n = plan.genes.length;
-    let state = new Array(n + plan.pools.length).fill(0);
+    let state = new Array(n + plan.pools.length + plan.signals.length).fill(0);
 
     const steps = Math.round(tEnd / dt);
     const time = [0];
     const series = Object.create(null);
+    const signalSeries = Object.create(null);
     const mrna = plan.genes.map(function () { return [0]; });
     for (const name of plan.species) series[name] = [0];
+    for (const signal of plan.signals) signalSeries[signal.name] = [0];
 
     for (let k = 0; k < steps; k++) {
       state = step(state, plan, chemicals, dt, k * dt, events);
@@ -636,6 +693,9 @@
       for (let s = 0; s < plan.pools.length; s++) {
         const line = series[plan.pools[s].protein];
         line[line.length - 1] += state[n + s];
+      }
+      for (let g = 0; g < plan.signals.length; g++) {
+        signalSeries[plan.signals[g].name].push(state[n + plan.pools.length + g]);
       }
     }
 
@@ -654,17 +714,25 @@
     /* Promoter output in the last moment of the run, so an event still live counts. */
     const last = conditionsAt(events, tEnd - dt / 2);
     const lastChem = chemicalsWith(chemicals, last.add);
-    const unitActivity = tree.units.map(function (unit) {
-      return last.pmax * activity(unit.promoter, lastChem, levels);
+    const unitActivity = tree.units.map(function (unit, u) {
+      return last.pmax * plan.unitScale[u] * activity(unit.promoter, lastChem, levels);
     });
 
     const finalMrna = plan.genes.map(function (gene, i) {
       return mrna[i][mrna[i].length - 1];
     });
 
+    const signals = Object.create(null);
+    for (const signal of plan.signals) {
+      const line = signalSeries[signal.name];
+      signals[signal.name] = line[line.length - 1];
+    }
+
     return {
       time: time,
       series: series,
+      signalSeries: signalSeries,
+      signals: signals,
       mrna: mrna,
       finalMrna: finalMrna,
       final: final,
@@ -685,6 +753,8 @@
    * integrating. Promoter output is evaluated against the blocker levels given, so a
    * circuit with no feedback can be checked against the integrator exactly.
    */
+  /* Signals are left out here on purpose: a cell calling to itself has feedback in it,
+     and this function is only meaningful for a circuit that has none. */
   function analyticSteadyState(ids, options) {
     const opts = options || {};
     const chemicals = opts.chemicals || {};
@@ -708,6 +778,125 @@
     });
 
     return { final: final, mrna: mrna, unitActivity: unitActivity, species: plan.species };
+  }
+
+  /* ---------------------------------------------------------- what it does
+
+   A run ends with a level for every protein. Light is only one of the things those
+   levels can mean: a motor protein makes the cell swim, a pigment stains the colony,
+   a poison kills it, and a signal leaks out for the cell next door to hear. This
+   reads a finished run and says, in one object, what the cell ends up doing.
+  */
+
+  /* Every effect in play, with the level of the protein carrying it. */
+  function effectsOf(ids, final) {
+    const tree = parse(ids);
+    const levels = final || {};
+    const out = [];
+    for (const unit of tree.units) {
+      for (const gene of unit.genes) {
+        const effect = gene.cds.effect;
+        if (!effect) continue;
+        const already = out.find(function (e) { return e.part === gene.cds.id; });
+        if (already) continue;
+        out.push({
+          part: gene.cds.id,
+          protein: gene.protein,
+          kind: effect.kind,
+          effect: effect,
+          level: Math.max(0, levels[gene.protein] || 0),
+        });
+      }
+    }
+    return out;
+  }
+
+  function clamp01(v) {
+    return v < 0 ? 0 : v > 1 ? 1 : v;
+  }
+
+  /*
+   * What the cell does, from a finished run.
+   *
+   *   swim     0 to 1, from the motor protein. A cell with no motor gene drifts.
+   *   stain    the pigment colour the colony takes, and how strongly
+   *   signals  the level of each signal at the end of the run
+   *   poison   the toxin left after the antidote has held what it can off, and
+   *            whether that is enough to kill. The cell dies the moment it crosses,
+   *            which is read off the time course rather than guessed at.
+   *
+   * The run carries on either way: a dead colony is reported, not simulated. The
+   * level everything is judged on is the one the cell reached, so a kill switch that
+   * fires at minute forty counts as fired even though the glow kept being made after.
+   */
+  function outcomes(result, ids) {
+    const construct = ids || (result && result.construct) || [];
+    const final = (result && result.final) || {};
+    const effects = effectsOf(construct, final);
+    const byKind = function (kind) {
+      return effects.filter(function (e) { return e.kind === kind; });
+    };
+
+    const motors = byKind('motility');
+    const motor = motors.reduce(function (sum, e) { return sum + e.level; }, 0);
+    const full = motors.length ? motors[0].effect.full || CONSTANTS.swimFull : CONSTANTS.swimFull;
+    const swim = motors.length ? clamp01(motor / full) : 0;
+
+    const pigments = byKind('pigment');
+    const stain = pigments.length
+      ? {
+          colour: pigments[0].effect.colour,
+          level: pigments[0].level,
+          strength: clamp01(pigments[0].level / (pigments[0].effect.full || CONSTANTS.pigmentFull)),
+        }
+      : null;
+
+    const signals = Object.create(null);
+    const found = (result && result.signals) || {};
+    for (const name of Object.keys(found)) signals[name] = found[name];
+
+    const toxins = byKind('toxin');
+    const antidotes = byKind('antidote');
+    let poison = null;
+    if (toxins.length) {
+      const lethal = toxins[0].effect.lethal || CONSTANTS.lethal;
+      const held = antidotes
+        .filter(function (a) { return a.effect.against === toxins[0].protein; })
+        .reduce(function (sum, a) { return sum + a.level; }, 0);
+      const net = Math.max(0, toxins[0].level - held);
+      poison = {
+        protein: toxins[0].protein,
+        level: toxins[0].level,
+        antidote: held,
+        net: net,
+        lethal: lethal,
+        dead: net >= lethal,
+        at: deathTime(result, toxins[0].protein, antidotes, lethal),
+      };
+    }
+
+    return {
+      effects: effects,
+      swim: swim,
+      motor: motor,
+      stain: stain,
+      signals: signals,
+      poison: poison,
+      alive: !(poison && poison.dead),
+    };
+  }
+
+  /* The first moment the toxin, less whatever antidote is about, crosses the line. */
+  function deathTime(result, toxin, antidotes, lethal) {
+    if (!result || !result.series || !result.series[toxin]) return null;
+    const line = result.series[toxin];
+    const held = antidotes.map(function (a) { return (result.series || {})[a.protein] || null; });
+    for (let i = 0; i < line.length; i++) {
+      let anti = 0;
+      for (const series of held) anti += series ? series[i] || 0 : 0;
+      if (line[i] - anti >= lethal) return result.time[i];
+    }
+    return null;
   }
 
   /* ------------------------------------------------------- editing helpers */
@@ -743,6 +932,8 @@
     simulate: simulate,
     analyticSteadyState: analyticSteadyState,
     burdenOf: burdenOf,
+    effectsOf: effectsOf,
+    outcomes: outcomes,
     conditionsAt: conditionsAt,
   };
 });

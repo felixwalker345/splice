@@ -53,10 +53,20 @@ js/profiles.js      player profiles and save files. Pure; takes the store as an 
 js/profile-ui.js    the profile panel, as a dialog or mounted in a container
 js/ranks.js         the rank ladder and what each one unlocks. Plain data
 js/achievements.js  the achievements, their counters and their notes. Pure
+js/coins.js         coins, what work pays, and the shop's stock. Pure
+js/assistant.js     Priya: what a hint costs, and the bench read-out. Pure
+js/shop-ui.js       the purse, the shop, the lab you decorate, and Priya, on app.js's hooks
 js/microscope.js    the microscope slide: specks, stains and scoring. Pure
 js/microscope-ui.js draws the slide and plays the rounds, on app.js's hooks
+js/contracts.js     the contracts board: jobs from clients, and judging them. Pure
+js/mutations.js     drift in a construct left in the incubator. Pure
+js/upgrades.js      lab gear bought with experience. Pure
+js/visitors.js      Pellet the cat, and Dr Vance's wagers. Pure
+js/photo.js         the caption plate on a photograph. Pure
+js/lab-ui.js        the lab panel, the gear shop and photo mode, on app.js's hooks
 test/engine.test.mjs
 test/editor.test.mjs
+test/outputs.test.mjs
 test/lessons.test.mjs
 test/labbook.test.mjs
 test/music.test.mjs
@@ -72,11 +82,13 @@ test/story.test.mjs
 test/shelf.test.mjs
 test/ranks.test.mjs
 test/achievements.test.mjs
+test/coins.test.mjs
 test/microscope.test.mjs
+test/lab.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
-assets/fonts/       Pixelify Sans and Silkscreen, with their licences
+assets/fonts/       Jersey 10 and Tiny5, with their licences
 ```
 
 `js/engine.js` depends on `js/parts.js` and on nothing else, and it never touches
@@ -147,6 +159,34 @@ Splice.audio.setMusicVolume(0.5);                // 0 to 1; setEffectsVolume lik
 A scene change waits for the next beat, so the music never cuts off mid-note.
 Setting the scene that is already playing changes nothing. `test/music.test.mjs` holds the
 composer to all of this, from the chapter growth to the theme being played in full.
+
+## Coins, the shop and the lab
+
+Stars and experience measure how well you did. Coins are what the work paid, and they
+are spent on things nobody needs: posters, plants, a lamp, hats for your creature, a
+part or two, and Priya's retainer. The rules are in `js/coins.js` (payouts, stock,
+prices, buying) and `js/assistant.js` (what a hint costs, and the bench read-out). Both
+are pure, so `test/coins.test.mjs` can prove the two things that matter: nothing is paid
+twice, and nothing is bought for less than it costs.
+
+`js/shop-ui.js` draws the purse in the top bar, the shop over the game, the corner of
+the lab you decorate, and Priya in the mission column. A decoration sits in one of four
+slots (wall, bench, floor, ceiling); one is up per slot, and buying a second for a slot
+is a choice rather than a replacement. The trophy cabinet, once bought, reads the stars,
+achievements and creatures the rest of the game already knows about.
+
+Other modules pay out through the purse rather than keeping their own:
+
+```js
+Splice.wallet.balance();                  // coins in hand
+Splice.wallet.earn(20, 'daily');          // pays, and says so in the run's messages
+Splice.wallet.spend(15, 'hint');          // false if there is not enough
+Splice.wallet.owns('assistant-retainer'); // has this been bought
+```
+
+Every change fires `splice:coins` on `document`, with `{ balance, delta, reason }`.
+`Splice.wallet` only exists where `js/shop-ui.js` is loaded, so feature-detect it: the
+challenge panel does, which is why a build without the shop simply pays nothing.
 
 ## The model
 
@@ -281,7 +321,7 @@ tag is what makes the inverter, the latch and the blinker of chapter three possi
 | pBAD | 0.90 | activated by arabinose, Ks = 0.20, n = 2 |
 | pLam | 1.10 | repressed by cI, K = 0.10, n = 2 |
 | pPhlF | 1.00 | repressed by PhlF, K = 0.12, n = 2 |
-| pLux | 0.95 | coactivated by LuxR with 3OC6-HSL, Ka = 0.30, Ks = 0.20, n = 2 |
+| pLux | 0.95 | coactivated by LuxR with 3OC6-HSL, Ka = 30 AU, Ks = 0.20, n = 2 |
 
 The always-on promoters are the Anderson family, on the scale that puts J23119 at 1.00.
 Two more of them, J23104 and J23105, and the near-silent J23113, come from the parts
@@ -318,6 +358,44 @@ album rather than from a lesson.
 Readthrough is live in the model: see "Readthrough" above. The strong terminator B0015
 still lets 2 percent through, which is why two copies of the same gene in a row land at
 2.02 times one copy rather than exactly twice.
+
+### What a gene does besides glow
+
+A reporter is a measuring instrument. A gene with a job carries an `effect` in
+`js/parts.js`, which is the one field the engine reads to work out what the cell ends
+up doing:
+
+| Gene | Effect | What it means |
+|---|---|---|
+| motA | `motility`, full 500 AU | the cell drives itself along instead of drifting |
+| amilCP | `pigment`, blue, full 500 AU | the colony is stained, with no lamp on it |
+| luxI | `signal` AHL, rate 0.00002 per AU per minute | makes the crowd signal the cell leaks out |
+| ccdB | `toxin`, lethal 250 AU | past that level, over any antidote, the cell dies |
+| ccdA | `antidote` against CcdB | holds the poison off, AU for AU |
+
+`engine.outcomes(result, ids)` reads a finished run and returns all of it at once:
+`swim` from 0 to 1, `stain`, `signals`, `poison` (with the minute it crossed, read off
+the time course) and `alive`. The messages under the construct and the creature both
+come from that one function, so they can never disagree.
+
+A signal is **not** a protein. It gets a slot of its own in the state vector, is made
+at `rate` times the level of the protein that makes it, and is lost at `kdSignal`,
+0.0231 per minute, which is the same dilution a protein sees. A promoter reads it
+exactly as it reads a chemical poured into the dish, and what the circuit makes is
+added to what you poured, so a quorum switch cannot tell the two apart and a cell can
+switch itself on with its own call. `engine.simulate` returns it under `signals` and
+`signalSeries`, never under `final`, so nothing that iterates proteins trips over it.
+
+The signal `luxI` makes is the same 3OC6-HSL the crowd slider pours in, so the rate is
+set on that scale rather than in AU: a strong always-on `luxI` settles at 937 AU of
+LuxI and holds the signal at about 0.81, past the Ks of 0.20, while the weak starter
+J23117 leaves it near 0.05 and the switch shut. pLux still needs LuxR as well, so a
+cell that calls to itself takes three genes: the caller, the helper, and whatever the
+switch is driving.
+
+Death is reported, not simulated: the run carries on after the toxin crosses, and the
+outcome says at which minute it did. `analyticSteadyState` ignores signals on purpose,
+since a cell calling to itself has feedback in it.
 
 | Chemical | Parameter |
 |---|---|
@@ -621,6 +699,44 @@ the blocks and the streak on the clipboard, and never the answer.
 The daily is played as a custom level: `Splice.app.enterCustom(level)` puts it on the
 bench while the campaign level and its construct wait untouched, and it earns no stars
 or experience. Its record lives under `splice.daily.v1`.
+
+## The lab
+
+Five things sit around the bench, all of them built on the hook seam in `js/app.js` and
+all of them keeping their own record under `splice.lab.v1`, so the campaign save is never
+touched.
+
+**Visitors.** Pellet, the lab cat, turns up unannounced and contributes nothing but
+company. Dr Imogen Vance, from down the corridor, arrives with a wager: pass this level
+in five blocks, or on your very next run, or with the load under 1.00. Winning one pays
+experience; losing one means she tells the story at coffee. `js/visitors.js` holds the
+lines and the judging, and takes its randomness as an argument so a test can decide the
+afternoon.
+
+**The contracts board.** Clients pin jobs to the wall: a brewery that wants a sugar
+alarm, a children's ward that wants a night light that never gets too bright, a water
+board that wants an arsenic sniffer. A contract's ask is plain data, so it can be shown
+as a sentence and judged the way a level's objectives are judged, against the recent runs
+of one construct. A job that asks for a dark run and a bright one needs both. Some pay a
+rare part, which goes straight into the palette through `setExtraUnlocked`.
+
+**Mutations.** Leave one construct in the incubator run after run and the cells drift. A
+mutation lands on a block and becomes a factor on what that block does, handed to
+`engine.simulate` as its `mutations` option: `{ blockIndex: factor }`. A promoter's
+factor scales its output, a Start here block's scales how hard the ribosomes land, a
+gene's scales the protein that copy makes. Rebuilding the block clears it; that is the
+fix. Some of them are a gift, and leaving one in place to use it earns an achievement.
+
+**Lab gear.** Experience buys a faster incubator, a cold shelf that calms mutations, a
+bigger notice board, a bed for the cat, a camera tripod, a whiteboard for wagers and a
+quiet incubator room. Experience is never taken away, because ranks are measured on
+everything ever earned: the shop spends from a separate purse, and what is left to spend
+is what you have earned minus what you have spent.
+
+**Photo mode.** A print of whatever is in the dish, with the construct along the bottom
+and a caption plate: the creature's name, the level, what the reporters settled at, and
+the date. The tripod brings the printed frames. Saved as a PNG; the caption copies on
+its own for posting beside it.
 
 ## Adding a part
 
@@ -928,5 +1044,10 @@ anything with a `data-open-profile` attribute opens it.
 ## What this pass does not do
 
 Deliberately not built yet: logic across more than two inputs, nested custom blocks,
-cell division, the chart toggle, and SBML or GenBank export. Where it cost nothing, the
+cell division, the chart toggle, and SBML or GenBank export. Nor do the new outputs
+have levels of their own yet: motA, amilCP, luxI, ccdB and ccdA are granted by lesson
+15 only because every part has to be reachable, and chapter four should teach them one
+at a time. Until then they are the sandbox's to play with. The
+signal does not yet grow with the number of cells on the dish, which is what would
+make quorum sensing count a crowd rather than one cell's own output. Where it cost nothing, the
 data model makes room for them.

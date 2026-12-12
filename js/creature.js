@@ -150,6 +150,16 @@
     return clamp01(1 - load / CONSTANTS.burdenLimit);
   }
 
+  /*
+   * A motor gene gives the cell back some of what the load took: a fully built motor
+   * closes most of the gap to a free swimmer, so a heavy circuit that also builds a
+   * motor darts about rather than drifting.
+   */
+  function swimWithMotor(load, motorShare) {
+    const base = swimOf(load);
+    return clamp01(base + (1 - base) * clamp01(motorShare));
+  }
+
   const COLOUR_WORDS = Object.freeze({
     green: ['Moss', 'Fern', 'Lime', 'Clover'],
     red: ['Ember', 'Rose', 'Coral', 'Cherry'],
@@ -199,7 +209,14 @@
     const look = colourOf(levels);
     const freckles = frecklesOf(levels);
     const load = loadOf(construct);
-    const swim = swimOf(load);
+    /*
+     * What the circuit does besides glow: a motor to swim with, a pigment the
+     * creature is stained with, a call it leaks out, and a poison that can see it
+     * off. The engine works all of that out from the same run.
+     */
+    const outcome = engine.outcomes({ final: levels, series: run && run.series, time: run && run.time,
+      signals: (run && run.signals) || {} }, construct);
+    const swim = swimWithMotor(load, outcome.swim);
     const units = engine.parse(construct).units.length;
     const seed = seedOf(construct);
 
@@ -214,9 +231,30 @@
       lines.push('Wears ' + NUMBER_WORDS[freckles] + ' dark freckle' + (freckles === 1 ? '' : 's') +
         ', one for every ' + FRECKLE_AU + ' AU of blocker it makes itself.');
     }
-    if (swim > 0.66) lines.push('Swims briskly, because its load is light.');
+    if (outcome.swim > 0.2) {
+      lines.push('Has a motor of its own, at ' + Math.round(outcome.motor) +
+        ' AU, so it drives itself along rather than being carried.');
+    } else if (swim > 0.66) lines.push('Swims briskly, because its load is light.');
     else if (swim > 0.33) lines.push('Paddles along. Its load is middling.');
     else lines.push('Drifts more than it swims, because its load is heavy.');
+
+    if (outcome.stain && outcome.stain.strength > 0.1) {
+      lines.push('Stained ' + outcome.stain.colour + ' by its own pigment, which shows with no lamp on it.');
+    }
+    const calls = Object.keys(outcome.signals).filter(function (name) {
+      return outcome.signals[name] > 0.005;
+    });
+    if (calls.length) {
+      lines.push('Calls out, at ' + outcome.signals[calls[0]].toFixed(2) +
+        ' of signal it makes itself, which the cells around it can hear.');
+    }
+    if (outcome.poison && outcome.poison.dead) {
+      lines.push('Did not survive the run: its own poison passed ' + outcome.poison.lethal +
+        ' AU' + (outcome.poison.at === null ? '' : ' at minute ' + Math.round(outcome.poison.at)) + '.');
+    } else if (outcome.poison && outcome.poison.level > 1) {
+      lines.push('Carries a poison, held under the line' +
+        (outcome.poison.antidote > 1 ? ' by the antidote it also makes.' : '.'));
+    }
 
     return {
       version: 1,
@@ -234,6 +272,12 @@
       freckles: freckles,
       load: load,
       swim: swim,
+      /* What it does besides glow, for the view and for anything else that asks. */
+      motor: outcome.swim,
+      stain: outcome.stain ? outcome.stain.colour : null,
+      stainStrength: outcome.stain ? outcome.stain.strength : 0,
+      calling: calls.length ? outcome.signals[calls[0]] : 0,
+      alive: outcome.alive,
       tails: Math.max(1, Math.min(3, units)),
       seed: seed,
       lines: lines,

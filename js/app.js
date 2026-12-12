@@ -350,19 +350,34 @@
                         result, validation, outcome, ctx }); fn may return a list of
                         { kind, mark, text } lines to show with the run's messages
      setSimOptions(fn)  fn({ level, construct, chemicals }) returns extra options for
-                        engine.simulate, such as chaos events, or null
+                        engine.simulate, such as chaos events or mutations, or null.
+                        Several add-ons can each set one: their events are joined and
+                        their mutations multiplied together
      setExtraUnlocked(fn)  fn() returns part ids to add to the palette, such as
-                        collected parts; call refreshUnlocked() when it changes
+                        collected or bought parts; call refreshUnlocked() when it
+                        changes. Several add-ons can each set one, and the palette gets
+                        them all
      naming()           'plain' or 'lab', the names the player has asked for
+     xp()               the experience earned so far
+     addXp(n, why)      pay experience for something an add-on judged, such as a
+                        lab contract; why is shown with the run's messages
+     setAnimationScale(x)  play run animations x times as long (0.5 is twice as fast)
+     stars()            a copy of the stars held, by level id
+     achievementCount() { held, total }, counting only the achievements on the board
+     bench()            what is on the bench now: { construct, chemicals, validation,
+                        result }, all copies, for an add-on that reads it out
      note(id, value)    record a fact only the add-on knows, for the achievements
                         that ask for it: 'chaos-survived', 'chaos-all-survived',
                         'chaos-survived-leanest' (blocks), 'cells-lit',
-                        'creatures-found'. A number is kept at its highest; leave
+                        'creatures-found', 'contracts-done', 'upgrades-bought',
+                        'wagers-won', 'cat-visits', 'mutation-exploited'. A number is kept at its highest; leave
                         value out for a plain fact.
   */
   const listeners = Object.create(null);
-  let simOptionsHook = null;
-  let extraUnlockedHook = null;
+  /* Several add-ons can each contribute, so both of these are lists. */
+  const simOptionsHooks = [];
+  const extraUnlockedHooks = [];
+  let animationScale = 1;
 
   function emit(name, payload) {
     const out = [];
@@ -379,30 +394,85 @@
   }
 
   function extraUnlocked() {
-    if (!extraUnlockedHook) return [];
-    try {
-      return extraUnlockedHook() || [];
-    } catch (e) {
-      return [];
+    const out = [];
+    for (const hook of extraUnlockedHooks) {
+      try {
+        for (const id of hook() || []) if (out.indexOf(id) === -1) out.push(id);
+      } catch (e) {
+        /* One add-on failing leaves the others' parts in place. */
+      }
     }
+    return out;
   }
 
+  /*
+   * The extra options for a run, with every add-on's events joined, so chaos weather
+   * and anything else that bends a run can both be on at once.
+   */
   function extraSimOptions(construct, chemicals) {
-    if (!simOptionsHook) return null;
-    try {
-      return simOptionsHook({ level: LESSON, construct: construct, chemicals: chemicals });
-    } catch (e) {
-      if (globalThis.console) globalThis.console.error(e);
-      return null;
+    if (!simOptionsHooks.length) return null;
+    let merged = null;
+    for (const hook of simOptionsHooks) {
+      let got = null;
+      try {
+        got = hook({ level: LESSON, construct: construct, chemicals: chemicals });
+      } catch (e) {
+        if (globalThis.console) globalThis.console.error(e);
+      }
+      if (!got) continue;
+      merged = merged || {};
+      if (Array.isArray(got.events)) merged.events = (merged.events || []).concat(got.events);
+      if (got.mutations) {
+        merged.mutations = merged.mutations || {};
+        for (const k of Object.keys(got.mutations)) {
+          merged.mutations[k] = (merged.mutations[k] === undefined ? 1 : merged.mutations[k]) * got.mutations[k];
+        }
+      }
     }
+    return merged;
+  }
+
+  /* Experience an add-on pays out, with a line for the run's messages if one is showing. */
+  function addXp(n, why) {
+    const amount = Math.floor(Number(n));
+    if (!(amount > 0)) return;
+    state.xp += amount;
+    save();
+    renderProgress();
+    const line = { kind: 'good', mark: '+', text: amount + ' XP' + (why ? ', ' + why : '') + '.' };
+    if (scoring) pendingNotes.push(line);
+    else appendMessages([line]);
   }
 
   globalThis.Splice.app = {
     on: function (name, fn) {
       (listeners[name] = listeners[name] || []).push(fn);
     },
-    setSimOptions: function (fn) { simOptionsHook = fn; },
-    setExtraUnlocked: function (fn) { extraUnlockedHook = fn; },
+    setSimOptions: function (fn) { if (typeof fn === 'function') simOptionsHooks.push(fn); },
+    setExtraUnlocked: function (fn) { if (typeof fn === 'function') extraUnlockedHooks.push(fn); },
+    xp: function () { return state.xp; },
+    addXp: addXp,
+    setAnimationScale: function (x) {
+      animationScale = typeof x === 'number' && x > 0 && isFinite(x) ? x : 1;
+    },
+    /* Read-only views of the game, for an add-on that shows what you have done. */
+    stars: function () { return Object.assign({}, state.stars); },
+    achievementCount: function () {
+      const shown = achievements.ACHIEVEMENTS.filter(function (a) {
+        return !a.needs || moduleLoaded(a.needs);
+      });
+      let held = 0;
+      for (const item of shown) if (state.badges[item.id]) held += 1;
+      return { held: held, total: shown.length };
+    },
+    bench: function () {
+      return {
+        construct: state.construct.slice(),
+        chemicals: Object.assign({}, state.chemicals),
+        validation: state.lastValidation,
+        result: state.lastRun,
+      };
+    },
     note: function (id, value) { noteFact(id, value); },
     refreshUnlocked: function () {
       UNLOCKED = unlockedFor(state.lessonId);
@@ -421,7 +491,7 @@
     naming: function () { return state.naming; },
     isRunning: function () { return state.running; },
     /* How long a run's animation lasts, in ms, so timed effects can line up with it. */
-    animationMs: function () { return reducedMotion() ? 0 : DURATION; },
+    animationMs: function () { return reducedMotion() ? 0 : DURATION * animationScale; },
   };
 
   /* ---------------------------------------------------------- persistence */
@@ -1647,6 +1717,7 @@
     const ns = globalThis.Splice || {};
     if (name === 'chaos') return !!ns.chaos;
     if (name === 'creatures') return !!ns.creature;
+    if (name === 'lab') return !!ns.contracts;
     if (name === 'microscope') return !!ns.microscope;
     return false;
   }
@@ -1988,7 +2059,7 @@
     const cap = function (x, y, text, anchor) {
       const t = svgEl('text', { x: x, y: y, 'text-anchor': anchor || 'middle' });
       t.style.fill = 'var(--sand)';
-      t.style.font = '14px "Pixelify Sans", monospace';
+      t.style.font = '18px "Jersey 10", monospace';
       t.textContent = text;
       return t;
     };
@@ -2377,7 +2448,7 @@
 
     animStart = globalThis.performance.now();
     const tick = function (now) {
-      const progress = Math.min(1, (now - animStart) / DURATION);
+      const progress = Math.min(1, (now - animStart) / (DURATION * animationScale));
       applyFrame(progress);
       if (progress < 1) {
         raf = globalThis.requestAnimationFrame(tick);
@@ -2390,6 +2461,51 @@
   }
 
   /* ==================================================================== run */
+
+  /* The lines for everything a circuit does that is not light. */
+  function outcomeLines(what) {
+    const lines = [];
+    if (what.swim > 0.2) {
+      lines.push({
+        kind: 'good', mark: '~',
+        text: 'The cell drives itself along: ' + Math.round(what.motor) +
+          ' AU of motor, which is ' + Math.round(what.swim * 100) + '% of a full set.',
+      });
+    }
+    if (what.stain && what.stain.strength > 0.1) {
+      lines.push({
+        kind: 'good', mark: '~',
+        text: 'The colony is stained ' + what.stain.colour + ', at ' +
+          Math.round(what.stain.level) + ' AU. That colour needs no lamp on it.',
+      });
+    }
+    for (const name of Object.keys(what.signals)) {
+      if (what.signals[name] <= 0.005) continue;
+      const chem = INDUCERS[name];
+      lines.push({
+        kind: 'good', mark: '~',
+        text: 'It is calling out: ' + what.signals[name].toFixed(2) +
+          (chem ? ' ' + chem.unit : '') + ' of ' + (chem ? nameOf(chem) : name) +
+          ' made by the cell itself, on top of anything you added.',
+      });
+    }
+    if (what.poison && what.poison.dead) {
+      lines.push({
+        kind: 'warning', mark: '!',
+        text: 'The cell killed itself' +
+          (what.poison.at === null ? '' : ' at minute ' + Math.round(what.poison.at)) +
+          ': ' + Math.round(what.poison.net) + ' AU of poison, past the ' +
+          what.poison.lethal + ' AU it can take.',
+      });
+    } else if (what.poison && what.poison.level > 1) {
+      lines.push({
+        kind: 'good', mark: '~',
+        text: 'The poison sits at ' + Math.round(what.poison.net) + ' AU after the antidote, under the ' +
+          what.poison.lethal + ' AU line. The cell lives.',
+      });
+    }
+    return lines;
+  }
 
   function noteFor(validation, result) {
     if (!state.construct.length) return 'Add some parts, then run.';
@@ -2445,6 +2561,9 @@
    */
   let scoring = false;
   let pendingNotes = [];
+  /* Each run's report is numbered, so a stale one is never announced. */
+  let reportSeq = 0;
+  const RESULT_AFTER_MS = 3200;
 
   function noteFact(id, value) {
     if (typeof id !== 'string' || !id) return;
@@ -2484,6 +2603,9 @@
     }
     appendMessages(lines);
     audio.play('success');
+    document.dispatchEvent(new CustomEvent('splice:award', {
+      detail: { earned: earned.map(function (b) { return { id: b.id, name: b.name, desc: b.desc, xp: b.xp }; }), gained: gained },
+    }));
   }
 
   function award(validation, result) {
@@ -2572,6 +2694,7 @@
     if (state.running) stopAnimation();
     scoring = true;
     pendingNotes = [];
+    const xpBefore = state.xp;
 
     const validation = engine.validate(state.construct, { naming: state.naming });
     state.lastValidation = validation;
@@ -2582,6 +2705,7 @@
       const options = { chemicals: Object.assign({}, state.chemicals) };
       const extraOptions = extraSimOptions(state.construct.slice(), Object.assign({}, state.chemicals));
       if (extraOptions && Array.isArray(extraOptions.events)) options.events = extraOptions.events;
+      if (extraOptions && extraOptions.mutations) options.mutations = extraOptions.mutations;
       result = engine.simulate(state.construct, options);
       state.runs.push({
         construct: state.construct.slice(),
@@ -2640,6 +2764,15 @@
           '. On is above ' + CONSTANTS.onAbove + ' AU, off is below ' + CONSTANTS.offBelow + ' AU.',
       });
     }
+    /*
+     * What the cell did besides glow. A circuit with a motor, a pigment, a call or a
+     * poison in it says so in its own line, so the thing the player built is read
+     * back to them rather than hidden inside the numbers.
+     */
+    if (result) {
+      for (const line of outcomeLines(engine.outcomes(result, state.construct))) extra.push(line);
+    }
+
     if (outcome.passed) {
       const next = nextLessonId();
       extra.push({
@@ -2715,7 +2848,37 @@
       juice('error', flagged.getBoundingClientRect(), 'red');
     }
 
+    const report = {
+      level: LESSON.id,
+      title: LESSON.title,
+      sandbox: inSandbox(),
+      custom: inCustom(),
+      passed: !!outcome.passed,
+      stars: outcome.stars || 0,
+      starsGained: outcome.starsGained || 0,
+      gained: outcome.gained || 0,
+      badges: (outcome.badges || []).map(function (b) { return { id: b.id, name: b.name, desc: b.desc, xp: b.xp }; }),
+      missed: outcome.passed ? lessons.starsFor(LESSON, Object.assign(objectiveContext(result, validation), { lessonPassed: true }))
+        .filter(function (star) { return !star.met; }).map(function (star) { return star.text; }) : [],
+      hasNext: nextLessonId() !== null,
+      xpBefore: xpBefore,
+      xpAfter: state.xp,
+      errors: validation.errors.length,
+    };
+    /*
+     * The result, for the pop-up boxes: when the cell has finished filling, or after a
+     * few seconds of it, whichever is first, so a long fill never keeps the news back.
+     * A newer run cancels an older one's report.
+     */
+    const reportId = ++reportSeq;
+    const announce = function () {
+      if (reportId !== reportSeq || report.sent) return;
+      report.sent = true;
+      document.dispatchEvent(new CustomEvent('splice:result', { detail: report }));
+    };
+    globalThis.setTimeout(announce, RESULT_AFTER_MS);
     startAnimation(function () {
+      announce();
       setBaseNote(noteFor(validation, result));
       /* The payoff lands when the cell has finished filling, not before. */
       if (outcome.passed || outcome.gained) {
@@ -3296,6 +3459,16 @@
     host.textContent = '';
     const items = inSandbox() || inCustom() ? [] : story.briefingsFor(LESSON.id);
     el.briefings.hidden = items.length === 0;
+    /*
+     * Tell the page what is new on this level, so the lab can pop it up in a box: the
+     * ideas above, and any part this level has just put in the drawer.
+     */
+    const fresh = inSandbox() || inCustom() || LESSON.id <= 1 ? [] : PARTS.filter(function (p) {
+      return p.shown && p.unlockedIn === LESSON.id;
+    }).map(function (p) { return { id: p.id, name: nameOf(p), desc: p.desc, type: p.type }; });
+    document.dispatchEvent(new CustomEvent('splice:briefings', {
+      detail: { level: LESSON.id, title: LESSON.title, goal: LESSON.goal, items: items.slice(), parts: fresh },
+    }));
     if (!items.length) return;
 
     for (const item of items) {
@@ -3841,7 +4014,10 @@
     prefs.mount({
       actions: SHORTCUT_ACTIONS,
       /* Escape or Close shuts the profile; every other key waits until it has gone. */
-      blocked: function () { return titleUp || state.labbookOpen || profileOpen(); },
+      blocked: function () {
+        const lab = globalThis.Splice.lab;
+        return titleUp || state.labbookOpen || profileOpen() || !!(lab && lab.busy && lab.busy());
+      },
     });
   }
 
