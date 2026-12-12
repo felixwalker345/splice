@@ -24,6 +24,13 @@
 
   const STORAGE_KEY = 'splice.shelf.v1';
   const LIMIT = 40; /* oldest fall off the end */
+  /*
+   * A rank's own bench adds shelf slots (see js/rooms.js), so the live limit can be
+   * higher than LIMIT. Storage holds up to this ceiling whatever rank is loaded, and
+   * only adding enforces what has actually been earned: a shelf is never quietly
+   * truncated because a save was read before the experience in it was.
+   */
+  const CEILING = 96;
   const NAME_LIMIT = 48;
 
   /* A readable id that also sorts, with a counter so two in one millisecond differ. */
@@ -72,12 +79,20 @@
     return Math.min(3, v);
   }
 
-  /* A new list with the entry at the front. The oldest fall off at the limit. */
-  function addEntry(list, entry) {
+  /*
+   * A new list with the entry at the front. The oldest fall off at the limit, which is
+   * LIMIT unless a room has earned more slots.
+   */
+  function limitOr(limit) {
+    const v = Math.floor(Number(limit));
+    return isFinite(v) && v > LIMIT ? Math.min(v, CEILING) : LIMIT;
+  }
+
+  function addEntry(list, entry, limit) {
     const next = [entry].concat((list || []).filter(function (e) {
       return e.id !== entry.id;
     }));
-    return next.slice(0, LIMIT);
+    return next.slice(0, limitOr(limit));
   }
 
   function removeEntry(list, id) {
@@ -114,11 +129,11 @@
         return e && typeof e === 'object' && Array.isArray(e.construct) && e.construct.length;
       })
       .map(function (e) { return createEntry(e); })
-      .slice(0, LIMIT);
+      .slice(0, CEILING);
   }
 
   function serialise(list) {
-    return JSON.stringify({ v: 1, entries: (list || []).slice(0, LIMIT) });
+    return JSON.stringify({ v: 1, entries: (list || []).slice(0, CEILING) });
   }
 
   /* The line under a name: what it is made of and how it graded. */
@@ -162,6 +177,8 @@
   return {
     STORAGE_KEY: STORAGE_KEY,
     LIMIT: LIMIT,
+    CEILING: CEILING,
+    limitOr: limitOr,
     NAME_LIMIT: NAME_LIMIT,
     createEntry: createEntry,
     addEntry: addEntry,

@@ -417,7 +417,179 @@
     return s.p;
   }
 
+
+  /* --------------------------------------------------------------- the rooms */
+
+  /*
+   * The door onto the corridor: the prop that opens the rooms of the lab. Ajar, with
+   * the corridor light on the floor, because there is more of the building to come.
+   */
+  function drawDoor() {
+    const s = Sprite(32, 20);
+    s.rect(4, 0, 24, 20, 'ink');
+    s.rect(5, 1, 22, 19, 'umber');
+    s.rect(5, 1, 22, 1, 'leather');
+    s.rect(7, 3, 8, 7, 'panel'); /* the glass pane */
+    s.rect(8, 4, 6, 5, 'abyss');
+    s.rect(8, 4, 6, 1, 'steel');
+    s.px(10, 6, 'cyan'); s.px(12, 7, 'sky');
+    s.rect(7, 12, 8, 4, 'leather'); s.rect(7, 12, 8, 1, 'tan'); /* the lower panel */
+    s.rect(17, 9, 2, 2, 'gold'); s.px(17, 9, 'lemon'); /* the handle */
+    /* the door standing open, and the light coming through the gap */
+    s.rect(20, 1, 1, 19, 'plum');
+    s.rect(21, 2, 6, 17, 'lemon');
+    s.rect(21, 2, 6, 1, 'white');
+    for (let y = 3; y < 19; y++) for (let x = 21; x < 27; x++) if (pixel.bayer(x, y) > 0.55) s.px(x, y, 'gold');
+    s.rect(27, 1, 1, 19, 'ink');
+    /* a plate with a number on it, which is how corridors name things */
+    s.rect(9, 17, 6, 2, 'mist'); s.rect(10, 18, 4, 1, 'steel');
+    return s.p;
+  }
+
+  /* A room vignette: the back wall, the floor, and the light in the room. */
+  function Room() {
+    const s = Sprite(48, 30);
+    s.rect(0, 0, 48, 30, 'ink');
+    s.rect(1, 1, 46, 21, 'abyss');
+    s.rect(1, 22, 46, 7, 'panel'); /* the floor */
+    s.rect(1, 22, 46, 1, 'slate');
+    for (let y = 23; y < 29; y++) for (let x = 1; x < 47; x++) if (pixel.hash(x, y, 41) > 0.93) s.px(x, y, 'slate');
+    return s;
+  }
+
+  /* Your own bench: a window on your side of the room, and a shelf of your own. */
+  function drawRoomBench() {
+    const s = Room();
+    /* the window, and the daylight on the floor under it */
+    s.rect(4, 3, 16, 12, 'steel');
+    s.rect(5, 4, 14, 10, 'sky');
+    s.rect(5, 4, 14, 4, 'cyan');
+    s.rect(11, 4, 1, 10, 'steel'); s.rect(5, 9, 14, 1, 'steel');
+    s.halo(5, 4, 14, 10, 'navy', 3);
+    /* the shelf above the bench, with jars on it */
+    s.rect(26, 6, 18, 2, 'umber'); s.rect(26, 6, 18, 1, 'leather');
+    for (let i = 0; i < 5; i++) {
+      const x = 27 + i * 3;
+      s.rect(x, 2, 2, 4, 'slate'); s.rect(x, 3, 2, 3, i % 2 ? 'moss' : 'navy'); s.px(x, 3, 'mist');
+    }
+    /* the bench itself, with a dish glowing on it */
+    s.rect(24, 15, 22, 2, 'leather'); s.rect(24, 15, 22, 1, 'tan');
+    s.rect(26, 17, 2, 5, 'umber'); s.rect(42, 17, 2, 5, 'umber');
+    s.rect(31, 12, 7, 3, 'panel'); s.rect(32, 13, 5, 2, 'green'); s.halo(32, 13, 5, 2, 'pine', 2);
+    /* the nameplate on the edge, which is the whole point of the room */
+    s.rect(28, 17, 8, 2, 'gold'); s.rect(29, 18, 6, 1, 'orange');
+    return s.p;
+  }
+
+  /* The cold room: a steel door at four degrees, frosted, racks behind the glass. */
+  function drawRoomCold() {
+    const s = Room();
+    s.rect(8, 2, 30, 20, 'slate');
+    s.rect(9, 3, 28, 19, 'steel');
+    s.rect(9, 3, 28, 1, 'mist');
+    /* the window, and the racks of boxes through it */
+    s.rect(13, 6, 20, 10, 'ink');
+    s.rect(14, 7, 18, 8, 'navy');
+    for (let r = 0; r < 3; r++) {
+      s.rect(14, 7 + r * 3, 18, 1, 'steel');
+      for (let i = 0; i < 4; i++) {
+        const x = 15 + i * 4;
+        s.rect(x, 8 + r * 3, 3, 2, r % 2 ? 'sky' : 'cyan');
+        s.px(x, 8 + r * 3, 'white');
+      }
+    }
+    /* frost creeping in from the corners of the glass */
+    for (let y = 7; y < 15; y++) {
+      for (let x = 14; x < 32; x++) {
+        const edge = Math.min(x - 14, 31 - x, y - 7, 14 - y);
+        if (edge < 3 && pixel.hash(x, y, 13) > 0.45 + edge * 0.2) s.px(x, y, 'white');
+      }
+    }
+    s.rect(34, 10, 2, 5, 'gold'); s.px(34, 10, 'lemon'); /* the handle */
+    /* the coat on the hook outside, because nobody goes in without one */
+    s.rect(3, 4, 4, 1, 'umber'); s.rect(3, 5, 4, 9, 'white'); s.rect(3, 5, 1, 9, 'paper');
+    s.rect(9, 22, 28, 1, 'mist'); /* the cold spilling under the door */
+    return s.p;
+  }
+
+  /* The teaching room: a whiteboard, a long bench, and stools that are not yours. */
+  function drawRoomTeach() {
+    const s = Room();
+    /* the whiteboard, with somebody else's circuit on it */
+    s.rect(3, 2, 26, 13, 'paper');
+    s.rect(4, 3, 24, 11, 'white');
+    s.rect(6, 6, 5, 1, 'gold'); s.rect(12, 6, 4, 1, 'cyan'); s.rect(17, 6, 6, 1, 'green');
+    s.rect(6, 7, 17, 1, 'steel');
+    s.rect(7, 10, 9, 1, 'red'); s.rect(17, 10, 5, 1, 'navy');
+    s.px(25, 12, 'mist');
+    /* the lectern in the corner, holding every briefing you were ever given */
+    s.rect(33, 8, 11, 2, 'leather'); s.rect(34, 7, 9, 1, 'sand');
+    s.rect(37, 10, 3, 12, 'umber'); s.rect(35, 21, 7, 1, 'leather');
+    s.rect(35, 5, 7, 2, 'white'); s.rect(35, 5, 7, 1, 'paper');
+    /* the long bench and the stools along it */
+    s.rect(2, 17, 28, 2, 'leather'); s.rect(2, 17, 28, 1, 'tan');
+    for (let i = 0; i < 3; i++) {
+      const x = 5 + i * 9;
+      s.rect(x, 20, 5, 1, 'slate'); s.rect(x + 2, 21, 1, 2, 'steel');
+      s.px(x, 21, 'steel'); s.px(x + 4, 21, 'steel');
+    }
+    return s.p;
+  }
+
+  /* The culture room: tanks down the wall, lit from behind, turning slowly. */
+  function drawRoomCulture() {
+    const s = Room();
+    const tanks = [3, 14, 25, 36];
+    const colours = ['green', 'cyan', 'gold', 'orchid'];
+    const deeps = ['pine', 'navy', 'rust', 'grape'];
+    tanks.forEach(function (x, i) {
+      s.rect(x, 2, 9, 19, 'ink');
+      s.rect(x + 1, 3, 7, 17, 'abyss');
+      s.rect(x + 1, 3, 7, 1, 'steel');
+      /* the broth, lighter at the top where the light is */
+      for (let y = 5; y < 19; y++) {
+        for (let k = 0; k < 7; k++) {
+          const n = pixel.noise((x + k) * 1.7, y * 1.7, 3 + i, 9);
+          s.px(x + 1 + k, y, n > 0.68 ? colours[i] : n > 0.52 ? deeps[i] : 'abyss');
+        }
+      }
+      /* a few cells drifting in it, and the light the tank throws on the room */
+      s.px(x + 3, 8 + i, 'white'); s.px(x + 5, 13 - i, 'white'); s.px(x + 2, 16, 'white');
+      s.halo(x + 1, 3, 7, 17, deeps[i], 2);
+      s.rect(x, 21, 9, 1, 'slate');
+    });
+    s.rect(1, 22, 46, 1, 'steel');
+    return s.p;
+  }
+
+  /* The corner office: two windows, a desk, and your name on the door. */
+  function drawRoomOffice() {
+    const s = Room();
+    /* windows on two walls, evening outside */
+    s.rect(2, 3, 13, 11, 'steel'); s.rect(3, 4, 11, 9, 'navy');
+    s.rect(3, 4, 11, 3, 'grape'); s.rect(3, 10, 11, 3, 'abyss');
+    s.px(5, 8, 'lemon'); s.px(11, 6, 'lemon'); s.px(8, 11, 'gold');
+    s.rect(8, 4, 1, 9, 'steel'); s.rect(3, 8, 11, 1, 'steel');
+    /* the door, with the name on it in cut vinyl */
+    s.rect(30, 2, 16, 20, 'umber'); s.rect(31, 3, 14, 19, 'leather');
+    s.rect(33, 6, 10, 5, 'white'); s.rect(34, 7, 8, 1, 'ink'); s.rect(34, 9, 6, 1, 'ink');
+    s.rect(32, 13, 2, 2, 'gold');
+    /* the desk, a lamp on it, and the climb framed on the wall behind */
+    s.rect(16, 15, 14, 2, 'leather'); s.rect(16, 15, 14, 1, 'tan');
+    s.rect(17, 17, 2, 5, 'umber'); s.rect(27, 17, 2, 5, 'umber');
+    s.rect(18, 12, 1, 3, 'steel'); s.rect(17, 11, 4, 1, 'gold'); s.halo(17, 11, 4, 1, 'orange', 2);
+    s.rect(22, 11, 6, 4, 'sand'); s.rect(23, 12, 4, 2, 'white');
+    for (let i = 0; i < 4; i++) s.px(23 + i, 13, 'gold');
+    return s.p;
+  }
+
   const PROPS = {
+    door: drawDoor,
+    'room-bench': drawRoomBench,
+    'room-cold': drawRoomCold,
+    'room-teach': drawRoomTeach,
+    'room-culture': drawRoomCulture,
+    'room-office': drawRoomOffice,
     till: drawTill,
     dish: drawDish,
     tank: drawTank,
@@ -461,8 +633,12 @@
     }
     const toasts = [];
     for (const b of report.badges || []) toasts.push({ title: 'Achievement: ' + b.name, line: b.desc });
-    if (promoted) toasts.push({ title: 'Promoted to ' + promoted.name, line: promoted.blurb || '' });
-    return toasts.length ? { kind: 'toast', toasts: toasts } : null;
+    if (promoted) {
+      toasts.push({ title: 'Promoted to ' + promoted.name, line: promoted.blurb || '', rank: true });
+    }
+    return toasts.length
+      ? { kind: 'toast', toasts: toasts, promotedToast: !!promoted }
+      : null;
   }
 
   const api = {
@@ -806,7 +982,12 @@
       const n = noticeFor(event.detail, ranks);
       if (!n) return;
       if (n.kind === 'toast') {
-        for (const t of n.toasts) toast(t.title, t.line);
+        /* The rooms play a promotion as a scene of its own, so do not also toast it. */
+        const scened = !!(root.Splice.roomsUI && n.promotedToast);
+        for (const t of n.toasts) {
+          if (scened && t.rank) continue;
+          toast(t.title, t.line);
+        }
         return;
       }
       const body = [starRow(n.stars, 3)];
@@ -861,6 +1042,8 @@
       doc.addEventListener('splice:settings', paintProps);
     }
 
+    /* Painting a sprite onto a canvas, for the add-ons that draw their own props. */
+    api.paint = toCanvas;
     api.busy = busy;
     api.show = openBox;
     api.close = closeBox;

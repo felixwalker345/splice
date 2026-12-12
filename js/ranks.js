@@ -7,12 +7,15 @@
  * of their own, and on to a professor whose name is on the door. Each promotion hands
  * over something you can see, because a title nobody can point at is not a reward.
  *
- * Two kinds of thing are unlocked, and they are deliberately different:
+ * Three kinds of thing are unlocked, and they are deliberately different:
  *
  *   bench   dressing on your own bench, drawn by js/app.js and css/splice.css
  *   hat     something the creature wears, drawn by js/creature-view.js when it is
  *           loaded. Hats are data here and nothing more, so the creature code owns
  *           how one looks and this file never reaches into it.
+ *   room    a room of the lab. What is in it, what it is worth and what the professor
+ *           says when she hands over the key live in js/rooms.js, keyed by the id
+ *           here, so this file stays the one list of what a promotion gives.
  *
  * Nothing here is ever taken away: a rank reached is a rank held, and the cosmetics
  * with it stay unlocked even if experience is later spent on nothing at all.
@@ -58,6 +61,12 @@
           name: 'A nameplate',
           desc: 'Your rank, on the edge of the bench, where visitors can read it.',
         }),
+        Object.freeze({
+          kind: 'room',
+          id: 'own-bench',
+          name: 'Your own bench',
+          desc: 'A bench at the window with your name on it, and a shelf above it for ten more constructs.',
+        }),
       ]),
     }),
     Object.freeze({
@@ -71,6 +80,12 @@
           id: 'goggles',
           name: 'Goggles',
           desc: 'Safety goggles, pushed up. Your creatures wear them too.',
+        }),
+        Object.freeze({
+          kind: 'room',
+          id: 'cold-room',
+          name: 'The cold room',
+          desc: 'A walk-in at four degrees, with racks for sixteen more cassettes than the drawer takes.',
         }),
       ]),
     }),
@@ -86,6 +101,12 @@
           name: 'A bench lamp',
           desc: 'A warm lamp over the construct, so the bench is lit rather than loomed over.',
         }),
+        Object.freeze({
+          kind: 'room',
+          id: 'teaching-room',
+          name: 'The teaching room',
+          desc: 'A long bench, six stools, and a lectern that keeps every briefing you have been given.',
+        }),
       ]),
     }),
     Object.freeze({
@@ -99,6 +120,12 @@
           id: 'mortarboard',
           name: 'A mortarboard',
           desc: 'Worn at an angle, as they always are.',
+        }),
+        Object.freeze({
+          kind: 'room',
+          id: 'culture-room',
+          name: 'The culture room',
+          desc: 'Lit tanks down the whole wall, with your last creature growing in one of them.',
         }),
       ]),
     }),
@@ -119,6 +146,12 @@
           id: 'laurel',
           name: 'A laurel',
           desc: 'Faintly ridiculous on a cell, which is the point.',
+        }),
+        Object.freeze({
+          kind: 'room',
+          id: 'corner-office',
+          name: 'The corner office',
+          desc: 'A desk, two windows, your name on the door, and the whole climb on the wall behind it.',
         }),
       ]),
     }),

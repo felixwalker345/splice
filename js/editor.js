@@ -31,6 +31,12 @@
 
   const STORAGE_KEY = 'splice.cassettes.v1';
   const CASSETTE_LIMIT = 24; /* the oldest fall off the end */
+  /*
+   * The cold room (a rank's room, see js/rooms.js) adds cassette slots, so the live
+   * limit can be higher. Storage holds up to this ceiling whatever rank is loaded, and
+   * only adding enforces what has been earned.
+   */
+  const CASSETTE_CEILING = 64;
   const NAME_LIMIT = 40;
   const PARTS_LIMIT = 24; /* a cassette longer than this is not a cassette */
   const HISTORY_LIMIT = 60;
@@ -218,9 +224,14 @@
     };
   }
 
-  function addCassette(list, entry) {
+  function cassetteLimitOr(limit) {
+    const v = Math.floor(Number(limit));
+    return isFinite(v) && v > CASSETTE_LIMIT ? Math.min(v, CASSETTE_CEILING) : CASSETTE_LIMIT;
+  }
+
+  function addCassette(list, entry, limit) {
     const rest = (list || []).filter(function (e) { return e.id !== entry.id; });
-    return [entry].concat(rest).slice(0, CASSETTE_LIMIT);
+    return [entry].concat(rest).slice(0, cassetteLimitOr(limit));
   }
 
   function removeCassette(list, id) {
@@ -241,7 +252,7 @@
       const made = createCassette(entry);
       if (made) out.push(made);
     }
-    return out.slice(0, CASSETTE_LIMIT);
+    return out.slice(0, CASSETTE_CEILING);
   }
 
   function writeCassettes(list) {
@@ -409,6 +420,8 @@
   return {
     STORAGE_KEY: STORAGE_KEY,
     CASSETTE_LIMIT: CASSETTE_LIMIT,
+    CASSETTE_CEILING: CASSETTE_CEILING,
+    cassetteLimitOr: cassetteLimitOr,
     NAME_LIMIT: NAME_LIMIT,
     PARTS_LIMIT: PARTS_LIMIT,
     HISTORY_LIMIT: HISTORY_LIMIT,

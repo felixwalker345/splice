@@ -86,6 +86,11 @@
         <canvas class="prop-art" data-prop="board" width="32" height="20" aria-hidden="true"></canvas>
         <span class="prop-label">The lab</span>
       </button>
+      <button type="button" class="prop" id="rooms-open" aria-haspopup="dialog"
+              title="The corridor door: the rooms of the lab your rank has opened">
+        <canvas class="prop-art" data-prop="door" width="32" height="20" aria-hidden="true"></canvas>
+        <span class="prop-label" id="rooms-prop-label">Rooms</span>
+      </button>
       <button type="button" class="prop" id="profile-open" data-open-profile aria-expanded="false"
               title="The coat hook: who is playing, and the save file (Y)">
         <canvas class="prop-art" data-prop="coat" width="32" height="20" aria-hidden="true"></canvas>
@@ -411,6 +416,19 @@
   </dialog>
 
   <!-- The noticeboard: your corner of the lab, and who and what has come by. -->
+  <!-- ------------------------------------------------------- the rooms of the lab
+
+   Every rank above the first opens a room. They are all shown here, open or locked,
+   with what is in them. Filled in by js/rooms-ui.js from js/rooms.js.
+  -->
+  <dialog class="prop-dialog panel rooms-dialog" id="rooms-dialog" aria-labelledby="rooms-h">
+    <header class="prop-dialog-head">
+      <h2 id="rooms-h">The rooms of the lab</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="rooms-body" id="rooms-body"></div>
+  </dialog>
+
   <dialog class="prop-dialog panel lab-dialog" id="board-dialog" aria-labelledby="board-h">
     <header class="prop-dialog-head">
       <h2 id="board-h">The lab</h2>
@@ -648,6 +666,7 @@
 <script src="js/story.js"></script>
 <script src="js/shelf.js"></script>
 <script src="js/ranks.js"></script>
+<script src="js/rooms.js"></script>
 <script src="js/achievements.js"></script>
 <script src="js/labbook.js"></script>
 <script src="js/coins.js"></script>
@@ -679,5 +698,6 @@
 <script src="js/profile-ui.js"></script>
 <script src="js/lab-ui.js"></script>
 <script src="js/lab.js"></script>
+<script src="js/rooms-ui.js"></script>
 </body>
 </html>
