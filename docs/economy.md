@@ -31,6 +31,7 @@ against the curve below, and change this page and the tests together.
 | Wager won against Dr Vance (repeatable, 30% of arrivals) | 40 (60 with the whiteboard) | half the XP |
 | Achievement (28) | 25-100 | |
 | New creature kind, daily puzzle, friendly bout, secret, chaos survived, gel read | | 6, 20, 18, 30-50, 8, 6+ |
+| Culture tanks: first find of each variant (6 variants) | | 10-40, 120 in all |
 
 Stars are the spine of both currencies: about half of all XP and most coins.
 
@@ -84,6 +85,16 @@ four, so it is worth having but does not pay for itself. The greenery set takes 
 the night-shift lamps add one slot to the stall, and the comforts add 5% vigour in bouts.
 A new bonus should follow the same rule: worth a quarter to all of its price over the rest of
 the campaign, never more.
+
+## Days and the culture tanks
+
+The lab keeps its own calendar (`js/days.js`): energy limits the experiments you run at the
+culture tanks, sleeping starts the next day, and nothing else in the game costs energy or
+waits for a day. Tanks (`js/cultures.js`) pay coins only the first time each variant is found
+(hearty 10, giant/swift/radiant 15, sport 25, prismatic 40: 120 in all), and no XP, so
+sleeping through a hundred days cannot move a rank or empty the shop. Repeat harvests pay in
+glow-off progress instead: three runs of the kind towards its stage, and the best variant's
+small vigour bonus (1-5%, never more than the comforts set).
 
 ## What changed in this pass (December 2026)
 
