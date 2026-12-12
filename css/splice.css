@@ -2419,3 +2419,38 @@ html.calm .wordmark.is-crooked { animation: none; }
 .drawer-line { margin: 2px 0 0; color: var(--paper); font-size: 15px; }
 .drawer-row.is-found .drawer-line { color: var(--mist); }
 .drawer-prize { margin: 4px 0 0; color: var(--lemon); font-family: var(--font-label); font-size: 12px; }
+
+/* ------------------------------------------------ the culture tanks (js/farm-ui.js) */
+.cultures-dialog { width: min(920px, calc(100vw - 40px)); }
+.cultures-body { display: grid; gap: 12px; }
+.cultures-day { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.cultures-day-name { color: var(--gold); font-size: 18px; }
+.cultures-energy-label { color: var(--muted); font-size: 15px; }
+.cultures-energy, .cultures-growth { display: inline-flex; gap: 3px; vertical-align: middle; }
+.cultures-pip { width: 10px; height: 10px; background: var(--panel); border: 2px solid var(--ink); }
+.cultures-energy .is-on { background: var(--lemon); }
+.cultures-growth .is-on { background: var(--green); }
+.cultures-sleep { margin-left: auto; }
+.cultures-message { margin: 0; color: var(--paper); font-size: 16px; }
+.cultures-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.cultures-tank {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 8px 10px;
+  background: var(--slate);
+  border: 3px solid var(--ink);
+}
+.cultures-tank.is-ready { border-color: var(--gold); }
+.cultures-tank h3 { margin: 0; font-size: 16px; color: var(--paper); }
+.cultures-portrait { width: 180px; height: auto; image-rendering: pixelated; border: 2px solid var(--ink); }
+.cultures-note { margin: 0; color: var(--mist); font-size: 14px; }
+.cultures-more { align-self: center; }
+.cultures-treatments { display: flex; flex-wrap: wrap; gap: 6px; }
+.cultures-treatments .btn { font-size: 13px; padding: 3px 7px; }
+.cultures-treatments .is-done { outline: 2px solid var(--green); }
+.cultures-album h3 { margin: 0 0 4px; font-size: 16px; color: var(--gold); }
+.cultures-variants { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 14px; }
+.cultures-variants li { color: var(--muted); }
+.cultures-variants li.is-found strong { color: var(--lemon); }
+.cultures-rarity { color: var(--mist); }
