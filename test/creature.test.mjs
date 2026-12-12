@@ -235,9 +235,9 @@ test('every reporter in the parts library maps to a colour of light', () => {
 
 /* ------------------------------------------------------------ the bestiary */
 
-test('there are 42 creature types, each with a hint and a unique id', () => {
-  assert.equal(creature.TYPES.length, 42);
-  assert.equal(new Set(creature.TYPES.map(function (t) { return t.id; })).size, 42);
+test('there are 48 creature types, each with a hint and a unique id', () => {
+  assert.equal(creature.TYPES.length, 48);
+  assert.equal(new Set(creature.TYPES.map(function (t) { return t.id; })).size, 48);
   for (const t of creature.TYPES) assert.match(t.hint, /\.$/);
 });
 
@@ -262,6 +262,6 @@ test('the bestiary keeps the first of each type and counts the rest', () => {
   /* The book passed in is left alone. */
   assert.equal(book[step.type].count, 1);
   step = creature.record(step.book, creature.describe(run(CYAN), CYAN));
-  assert.deepEqual(creature.progress(step.book), { found: 2, total: 42 });
+  assert.deepEqual(creature.progress(step.book), { found: 2, total: 48 });
   assert.deepEqual(JSON.parse(JSON.stringify(step.book)), step.book);
 });

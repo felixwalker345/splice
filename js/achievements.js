@@ -400,6 +400,24 @@
       needs: 'lab',
       check: function (v) { return noted(v.stats, 'mutation-exploited'); },
     }),
+    Object.freeze({
+      id: 'clean-slide',
+      name: 'Clean Slide',
+      xp: 50,
+      desc: 'Every protein on a microscope slide tagged, with nothing tagged in error.',
+      wants: 'Stain a run, then tag every speck asked for and leave the clutter alone.',
+      needs: 'microscope',
+      check: function (v) { return noted(v.stats, 'microscope-sweep'); },
+    }),
+    Object.freeze({
+      id: 'cytologist',
+      name: 'Cytologist',
+      xp: 75,
+      desc: 'A hundred proteins tagged down the microscope.',
+      wants: 'Keep taking slides: every speck you tag counts towards it.',
+      needs: 'microscope',
+      check: function (v) { return noteValue(v.stats, 'proteins-tagged') >= 100; },
+    }),
   ]);
 
   function byId(id) {

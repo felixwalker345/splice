@@ -179,6 +179,13 @@ title screen and quoted on the map, and the cues that answer events in the game,
 original to this project too, written for it note by note in `js/audio.js`. No existing
 tune is quoted or arranged.
 
+The music is now written in the manner of the classic handheld monster-collecting
+RPGs: two pulse channels, a stepped wavetable bass, noise drums, bright town and route
+tunes, fast minor battles, and short fanfares. That is a borrowed sound and a set of
+habits, not borrowed music. No melody, bass line, or jingle from any of those games is
+used, quoted, or imitated, and the battle intro, the fanfares, and the theme are all
+written for Splice.
+
 ### Font: monogram by datagoblin, not bundled
 
 The font's page at <https://datagoblin.itch.io/monogram> states its licence as **Creative

@@ -105,6 +105,8 @@
             rbsIndex: pendingRbs.index,
             strength: pendingRbs.part.strength,
             protein: part.protein,
+            /* Light per unit of mRNA. Only reporters differ; everything else is 1. */
+            brightness: typeof part.brightness === 'number' ? part.brightness : 1,
             /* A tag may follow and change these two. */
             tag: null,
             loss: CONSTANTS.kdp,
@@ -172,6 +174,9 @@
    * repressed     R_eff      = R / (1 + (I / Ki) ^ 2)
    *               regulation = 1 / (1 + (R_eff / K) ^ n)
    * activated     regulation = (S / Ks) ^ n / (1 + (S / Ks) ^ n)
+   * coactivated   A* = A * (S / Ks) ^ n / (1 + (S / Ks) ^ n)
+   *               regulation = (A* / Ka) ^ n / (1 + (A* / Ka) ^ n)
+   *               so it takes the helper protein and the signal together
    *
    * blockers holds the current level of each blocker protein, which is the host
    * background plus anything the circuit itself is making.
@@ -195,6 +200,20 @@
     if (reg.kind === 'activated') {
       const S = chem[reg.inducer] || 0;
       const x = Math.pow(S / reg.Ks, reg.n);
+      return x / (1 + x);
+    }
+
+    /*
+     * Two things at once: the helper protein the circuit makes, and the signal you add.
+     * The signal is what makes the helper able to open the promoter, so neither one on
+     * its own does anything.
+     */
+    if (reg.kind === 'coactivated') {
+      const A = levels[reg.activator] || 0;
+      const S = chem[reg.inducer] || 0;
+      const s = Math.pow(S / reg.Ks, reg.n);
+      const active = A * (s / (1 + s));
+      const x = Math.pow(active / reg.Ka, reg.n);
       return x / (1 + x);
     }
 
@@ -327,6 +346,28 @@
           nameOf(unit.terminator.part, naming) +
           ' and into what follows. Use a strong Stop here block to hold it back.',
         indices: [unit.terminator.index],
+      });
+    }
+
+    /*
+     * A promoter that needs a helper protein is dead until something makes that
+     * helper, and the host makes none of it. Worth saying out loud, because the
+     * promoter looks fine and the chemical alone does nothing.
+     */
+    const made = Object.create(null);
+    for (const unit of tree.units) {
+      for (const gene of unit.genes) made[gene.protein] = true;
+    }
+    for (const unit of tree.units) {
+      const reg = unit.promoter.regulation;
+      if (reg.kind !== 'coactivated') continue;
+      if (made[reg.activator] || (HOST.regulators[reg.activator] || 0) > 0) continue;
+      warnings.push({
+        code: 'no-activator',
+        message:
+          'Nothing here makes ' + reg.activator + ', so ' +
+          nameOf(unit.promoter, naming) + ' stays shut whatever you add. Build a stretch that makes it.',
+        indices: [unit.promoterIndex],
       });
     }
 
@@ -537,7 +578,7 @@
     for (let s = 0; s < pools.length; s++) {
       const pool = pools[s];
       let made = 0;
-      for (const i of pool.genes) made += ktl * plan.geneStrength[i] * state[i];
+      for (const i of pool.genes) made += ktl * plan.geneStrength[i] * genes[i].brightness * state[i];
       /* kdp scaling from an event applies to whatever the pool's own loss rate is. */
       d[n + s] = made - pool.loss * (kdp / CONSTANTS.kdp) * state[n + s];
     }
@@ -680,7 +721,7 @@
     for (const name of plan.species) final[name] = 0;
     plan.genes.forEach(function (gene, i) {
       /* Each gene's protein is lost at its own rate, set by its tag if it has one. */
-      final[gene.protein] += (CONSTANTS.ktl * gene.strength * mrna[i]) / gene.loss;
+      final[gene.protein] += (CONSTANTS.ktl * gene.strength * gene.brightness * mrna[i]) / gene.loss;
     });
 
     return { final: final, mrna: mrna, unitActivity: unitActivity, species: plan.species };

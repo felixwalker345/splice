@@ -18,6 +18,7 @@
   const labbook = globalThis.Splice.labbook;
   const achievements = globalThis.Splice.achievements;
   const audio = globalThis.Splice.audio;
+  const editor = globalThis.Splice.editor;
 
   const { CONSTANTS, HOST, INDUCERS, PARTS, TYPE_ORDER, TYPE_LABELS, getPart } = parts;
 
@@ -139,11 +140,22 @@
     lessonId: FIRST_LESSON.id,
     construct: LESSON.seed.slice(),
     selected: null,
+    /*
+     * A stretch of blocks, as an anchor and a head, or null when only the one block
+     * in focus is in play. Every edit works on the stretch, so one block and twenty
+     * take the same path through the code.
+     */
+    selection: null,
+    /* The last stretch copied or cut, ready to be pasted back in. */
+    clipboard: [],
+    /* Cassettes: stretches saved under a name. Stored under their own key. */
+    cassettes: [],
     /* Where the next part from the palette goes: a gap index, 0 to length. null is the end. */
     insertAt: null,
     naming: 'plain',
     chemicals: {},
     history: [],
+    future: [],
     xp: 0,
     objectivesMet: Object.create(null), /* "1:glow" -> true, awarded once each */
     /* lesson id -> best star count, 0 to 3. The grade, kept at its best. */
@@ -242,7 +254,7 @@
     state.construct = (level.seed || []).slice();
     state.selected = null;
     state.insertAt = null;
-    state.history = [];
+    resetHistory();
     state.failedRuns = 0;
     state.runs = [];
     state.lastRun = null;
@@ -315,7 +327,8 @@
     if (state.running) stopAnimation();
     state.construct = LESSON.seed.slice();
     state.selected = null;
-    state.history = [];
+    state.selection = null;
+    resetHistory();
     state.failedRuns = 0; /* hints count failures on the current lesson only */
     state.insertAt = null;
     state.runs = [];
@@ -343,6 +356,7 @@
      setExtraUnlocked(fn)  fn() returns part ids to add to the palette, such as
                         collected parts; call refreshUnlocked() when it changes. Several
                         add-ons can each set one, and the palette gets them all
+     naming()           'plain' or 'lab', the names the player has asked for
      xp()               the experience earned so far
      addXp(n, why)      pay experience for something an add-on judged, such as a
                         lab contract; why is shown with the run's messages
@@ -437,9 +451,16 @@
       render();
     },
     restartLevel: resetBench,
+    /* Chaos switched on or off, so the music can turn to a fight or back. */
+    setChaos: function (on) {
+      chaosOn = !!on;
+      syncMusic();
+    },
     enterCustom: enterCustom,
     inCustom: inCustom,
     level: function () { return LESSON; },
+    /* 'plain' or 'lab': which set of names an add-on should show. */
+    naming: function () { return state.naming; },
     isRunning: function () { return state.running; },
     /* How long a run's animation lasts, in ms, so timed effects can line up with it. */
     animationMs: function () { return reducedMotion() ? 0 : DURATION * animationScale; },
@@ -576,9 +597,21 @@
 
   /* ------------------------------------------------------------- the strip */
 
+  /*
+   * The step-back and step-forward stacks. js/editor.js owns what an edit means to
+   * them; this view hands it the two lists and the limit they hold at.
+   */
+  function historyView() {
+    return { past: state.history, future: state.future, limit: HISTORY_LIMIT };
+  }
+
+  function resetHistory() {
+    state.history.length = 0;
+    state.future.length = 0;
+  }
+
   function pushHistory() {
-    state.history.push(state.construct.slice());
-    if (state.history.length > HISTORY_LIMIT) state.history.shift();
+    editor.record(historyView(), state.construct);
   }
 
   function setConstruct(next, options) {
@@ -588,6 +621,8 @@
     if (state.selected !== null && state.selected >= next.length) {
       state.selected = next.length ? next.length - 1 : null;
     }
+    /* A stretch that now hangs over the end is pulled back inside the construct. */
+    state.selection = editor.clampSelection(state.selection, next.length);
     state.lastRun = null;
     save();
     render();
@@ -642,16 +677,221 @@
     setConstruct(next, { focusIndex: state.selected === null ? undefined : state.selected });
   }
 
-  function undo() {
-    if (!state.history.length) return;
-    state.construct = state.history.pop();
+  /* Step back, or forward again. Both land in the same place: a construct to show. */
+  function stepHistory(direction) {
+    const next = direction === 'back'
+      ? editor.undo(historyView(), state.construct)
+      : editor.redo(historyView(), state.construct);
+    if (!next) return;
+    state.construct = next;
     if (state.selected !== null && state.selected >= state.construct.length) {
       state.selected = state.construct.length ? state.construct.length - 1 : null;
     }
+    state.selection = editor.clampSelection(state.selection, state.construct.length);
     state.lastRun = null;
     audio.play('press');
     save();
     render();
+  }
+
+  function undo() {
+    stepHistory('back');
+  }
+
+  function redo() {
+    stepHistory('forward');
+  }
+
+  /* ========================================================= the selection
+
+   One block or twenty: every edit works on a stretch. The stretch is an anchor and
+   a head, in the order the player made them, and with nothing selected it falls back
+   to the block in focus, so the single-block keys keep working unchanged.
+  */
+
+  function selectionRange() {
+    const n = state.construct.length;
+    if (state.selection) return editor.range(state.selection, n);
+    if (state.selected !== null && state.selected < n) {
+      return { from: state.selected, to: state.selected };
+    }
+    return null;
+  }
+
+  function selectOne(index) {
+    state.selected = index;
+    state.selection = null;
+  }
+
+  /* Stretch the selection out to a block, keeping the end the player started from. */
+  function extendTo(index) {
+    const anchor = state.selection
+      ? state.selection.anchor
+      : state.selected === null ? index : state.selected;
+    state.selection = { anchor: anchor, head: index };
+    state.selected = index;
+  }
+
+  function selectRange(from, to) {
+    state.selection = from === to ? null : { anchor: from, head: to };
+    state.selected = to;
+  }
+
+  function selectAll() {
+    if (!state.construct.length) return;
+    selectRange(0, state.construct.length - 1);
+    renderStrip(lastFlagged);
+    renderSelection();
+    focusBlock(state.selected);
+  }
+
+  /* ---------------------------------------------------- stretch operations */
+
+  function copySelection() {
+    const r = selectionRange();
+    if (!r) return 0;
+    state.clipboard = editor.slice(state.construct, r.from, r.to);
+    audio.play('press');
+    renderSelection();
+    return state.clipboard.length;
+  }
+
+  function deleteSelection() {
+    const r = selectionRange();
+    if (!r) return;
+    const nodes = el.strip.querySelectorAll('.block');
+    for (let i = r.from; i <= r.to; i++) {
+      if (nodes[i]) juice('remove', nodes[i].getBoundingClientRect(), 'stone');
+    }
+    const next = editor.removeRange(state.construct, r.from, r.to);
+    if (state.insertAt !== null && state.insertAt > r.from) {
+      state.insertAt = Math.max(r.from, state.insertAt - (r.to - r.from + 1));
+    }
+    state.selection = null;
+    state.selected = next.length ? Math.min(r.from, next.length - 1) : null;
+    audio.play('remove');
+    setConstruct(next, { focusIndex: state.selected === null ? undefined : state.selected });
+  }
+
+  function cutSelection() {
+    if (!copySelection()) return;
+    deleteSelection();
+  }
+
+  /* Paste at the marker, which is where every other part goes in too. */
+  function pasteClipboard() {
+    if (!state.clipboard.length) return;
+    const blocked = state.clipboard.filter(function (id) { return !UNLOCKED.has(id); });
+    if (blocked.length) {
+      showPartNote('That cut holds a part this bench has not got yet.');
+      return;
+    }
+    const at = insertIndex();
+    const next = editor.insertMany(state.construct, at, state.clipboard);
+    selectRange(at, at + state.clipboard.length - 1);
+    if (state.insertAt !== null) state.insertAt = at + state.clipboard.length;
+    audio.play('place');
+    setConstruct(next, { focusIndex: at });
+    snapFx(at, getPart(state.clipboard[0]));
+  }
+
+  function duplicateSelection() {
+    const r = selectionRange();
+    if (!r) return;
+    const out = editor.duplicateRange(state.construct, r.from, r.to);
+    selectRange(out.from, out.to);
+    if (state.insertAt !== null && state.insertAt > r.to) {
+      state.insertAt += out.to - out.from + 1;
+    }
+    audio.play('place');
+    setConstruct(out.ids, { focusIndex: out.from });
+    snapFx(out.from, getPart(out.ids[out.from]));
+  }
+
+  /* One step along, for the whole stretch. */
+  function nudgeSelection(delta) {
+    const r = selectionRange();
+    if (!r) return;
+    const out = editor.nudgeRange(state.construct, r.from, r.to, delta);
+    if (!out) return;
+    selectRange(out.from, out.to);
+    audio.play('press');
+    setConstruct(out.ids, { focusIndex: out.to });
+  }
+
+  /* Drop the stretch at a gap, which is what a drag ends in. */
+  function dropSelection(from, to, gap) {
+    const out = editor.moveRange(state.construct, from, to, gap);
+    if (out.from === from && out.to === to) {
+      renderStrip(lastFlagged);
+      return;
+    }
+    selectRange(out.from, out.to);
+    audio.play('place');
+    setConstruct(out.ids, { focusIndex: out.from });
+  }
+
+  /* ============================================================= cassettes
+
+   A stretch saved under a name, to be dropped in whole later. Cassettes live under
+   their own storage key, apart from progress and apart from the shelf, so one of
+   them going wrong cannot take the others with it.
+  */
+
+  function loadCassettes() {
+    let raw = null;
+    try {
+      raw = globalThis.localStorage.getItem(editor.STORAGE_KEY);
+    } catch (e) {
+      return;
+    }
+    state.cassettes = editor.readCassettes(raw);
+  }
+
+  function saveCassettes() {
+    try {
+      globalThis.localStorage.setItem(editor.STORAGE_KEY, editor.writeCassettes(state.cassettes));
+    } catch (e) {
+      /* Nothing to do. Cassettes simply will not survive a reload. */
+    }
+  }
+
+  function makeCassette(name) {
+    const r = selectionRange();
+    if (!r) return null;
+    const entry = editor.createCassette({
+      parts: editor.slice(state.construct, r.from, r.to),
+      name: name || '',
+    });
+    if (!entry) return null;
+    state.cassettes = editor.addCassette(state.cassettes, entry);
+    saveCassettes();
+    audio.play('success');
+    renderPalette();
+    renderSelection();
+    return entry;
+  }
+
+  function throwOutCassette(id) {
+    state.cassettes = editor.removeCassette(state.cassettes, id);
+    saveCassettes();
+    audio.play('remove');
+    renderPalette();
+  }
+
+  function addCassetteToConstruct(entry) {
+    const missing = editor.missingFrom(entry, UNLOCKED);
+    if (missing.length) {
+      showPartNote('This cassette needs a part this bench has not got yet.');
+      return;
+    }
+    const at = insertIndex();
+    const next = editor.insertMany(state.construct, at, entry.parts);
+    selectRange(at, at + entry.parts.length - 1);
+    if (state.insertAt !== null) state.insertAt = at + entry.parts.length;
+    audio.play('place');
+    setConstruct(next, { focusIndex: at });
+    snapFx(at, getPart(entry.parts[0]));
   }
 
   function focusBlock(index) {
@@ -705,6 +945,10 @@
       'app', 'cutaway-art',
       'labbook', 'labbook-open', 'labbook-close', 'labbook-veil', 'labbook-contents',
       'labbook-page', 'labbook-count', 'labbook-pip',
+      'redo', 'selection-bar', 'selection-count', 'copy-stretch', 'duplicate-stretch',
+      'delete-stretch', 'make-cassette', 'cassette-name', 'paste-stretch',
+      'inspector', 'inspector-title', 'inspector-other', 'inspector-lines',
+      'inspector-notes', 'inspector-empty',
     ];
     for (const id of ids) el[id] = document.getElementById(id);
   }
@@ -787,6 +1031,78 @@
       }
       host.appendChild(section);
     }
+
+    renderCassetteGroup(host);
+  }
+
+  /*
+   * The cassettes drawer, under the parts. Each one goes in whole at the marker. A
+   * cassette holding a part this bench has not got is shown, but cannot be used: it
+   * is a thing to look forward to rather than a thing to hide.
+   */
+  function renderCassetteGroup(host) {
+    if (!state.cassettes.length) return;
+
+    const section = document.createElement('div');
+    section.className = 'part-group cassette-group';
+    const heading = document.createElement('h3');
+    heading.textContent = 'Cassettes';
+    section.appendChild(heading);
+
+    for (const entry of state.cassettes) {
+      const missing = editor.missingFrom(entry, UNLOCKED);
+      const row = document.createElement('div');
+      row.className = 'cassette-row';
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'part part-cassette';
+      button.disabled = missing.length > 0;
+      const names = document.createElement('span');
+      names.className = 'part-names';
+      const big = document.createElement('span');
+      big.className = 'name-big';
+      big.textContent = entry.name;
+      const small = document.createElement('span');
+      small.className = 'name-small';
+      small.textContent = entry.parts.length + (entry.parts.length === 1 ? ' block' : ' blocks');
+      names.appendChild(big);
+      names.appendChild(small);
+      if (missing.length) {
+        const lock = document.createElement('span');
+        lock.className = 'lock';
+        lock.textContent = 'Needs a part this bench has not got';
+        names.appendChild(lock);
+      }
+      button.appendChild(names);
+      const desc = entry.parts.map(function (id) {
+        const part = getPart(id);
+        return part ? nameOf(part) : id;
+      }).join(', ');
+      button.title = missing.length ? 'Not usable here: ' + desc : 'Drop in: ' + desc;
+      button.setAttribute('aria-label', entry.name + '. A cassette of ' + desc + '.');
+      button.addEventListener('click', function () {
+        addCassetteToConstruct(entry);
+      });
+      button.addEventListener('focus', function () { showPartNote(button.title); });
+      button.addEventListener('mouseenter', function () { showPartNote(button.title); });
+
+      const bin = document.createElement('button');
+      bin.type = 'button';
+      bin.className = 'cassette-bin';
+      bin.textContent = '\u00d7';
+      bin.title = 'Throw this cassette out';
+      bin.setAttribute('aria-label', 'Throw out the cassette ' + entry.name);
+      bin.addEventListener('click', function () {
+        throwOutCassette(entry.id);
+      });
+
+      row.appendChild(button);
+      row.appendChild(bin);
+      section.appendChild(row);
+    }
+
+    host.appendChild(section);
   }
 
   let noteTimer = null;
@@ -849,7 +1165,9 @@
       button.type = 'button';
       button.className = 'block block-' + part.type;
       button.dataset.index = String(index);
-      if (state.selected === index) button.classList.add('is-selected');
+      const range = selectionRange();
+      if (range && index >= range.from && index <= range.to) button.classList.add('is-selected');
+      if (state.selected === index) button.classList.add('is-head');
       if (flagged && flagged.has(index)) button.classList.add('is-flagged');
 
       button.appendChild(glyphSvg(part.type, 'block-glyph'));
@@ -861,30 +1179,55 @@
         'aria-label',
         'Position ' + (index + 1) + ' of ' + state.construct.length + ', ' +
           nameOf(part) + ', ' + otherNameOf(part) + '. ' + part.desc +
-          ' Arrow keys move it, Delete removes it.'
+          ' Arrow keys move it, Shift and arrow keys select more, Delete removes it.'
       );
       button.title = part.desc;
 
       button.addEventListener('focus', function () {
-        state.selected = index;
+        /* A shift-click focuses the block it lands on. The anchor has to survive
+           that, or every stretch would be one block long. */
+        if (!shiftPress && !state.selection) state.selected = index;
         markSelected();
         showPartNote(part.desc);
+        renderInspector();
       });
-      button.addEventListener('click', function () {
-        state.selected = index;
+      /*
+       * A plain click takes the one block; a shift-click stretches the selection out
+       * to it, the way a list of files behaves everywhere else.
+       */
+      button.addEventListener('click', function (event) {
+        shiftPress = false;
+        if (dragMoved) return;
+        if (event.shiftKey) extendTo(index);
+        else selectOne(index);
         markSelected();
+        renderSelection();
+        renderInspector();
       });
       button.addEventListener('keydown', function (event) {
-        if (event.key === 'ArrowLeft') {
+        const key = event.key;
+        if (key === 'ArrowLeft' || key === 'ArrowRight') {
           event.preventDefault();
-          moveBlock(index, -1);
-        } else if (event.key === 'ArrowRight') {
+          const delta = key === 'ArrowLeft' ? -1 : 1;
+          if (event.shiftKey) {
+            /* Shift reaches out to the next block instead of moving anything. */
+            const to = Math.max(0, Math.min(state.construct.length - 1, index + delta));
+            extendTo(to);
+            renderStrip(lastFlagged);
+            renderSelection();
+            renderInspector();
+            focusBlock(to);
+          } else {
+            nudgeSelection(delta);
+          }
+        } else if (key === 'Delete' || key === 'Backspace') {
           event.preventDefault();
-          moveBlock(index, 1);
-        } else if (event.key === 'Delete' || event.key === 'Backspace') {
-          event.preventDefault();
-          removeBlock(index);
+          deleteSelection();
         }
+      });
+      button.addEventListener('pointerdown', function (event) {
+        shiftPress = !!event.shiftKey;
+        if (!event.shiftKey) beginDrag(event, index);
       });
 
       const remove = document.createElement('button');
@@ -905,9 +1248,196 @@
   }
 
   function markSelected() {
+    const range = selectionRange();
     const nodes = el.strip.querySelectorAll('.block');
     for (const node of nodes) {
-      node.classList.toggle('is-selected', Number(node.dataset.index) === state.selected);
+      const index = Number(node.dataset.index);
+      node.classList.toggle('is-selected', !!range && index >= range.from && index <= range.to);
+      node.classList.toggle('is-head', index === state.selected);
+    }
+  }
+
+  /* ================================================================= drag
+
+   Dragging a block, or a selected stretch, to another gap. A press is not a drag
+   until the pointer has travelled a few pixels, so a click stays a click, and the
+   gap the stretch would land in lights up as the pointer passes it.
+  */
+
+  let dragging = null;
+  let dragMoved = false;
+  /* True between the press and the click of a shift-click, so focus leaves the
+     anchor where the player put it. */
+  let shiftPress = false;
+
+  function blockCentres() {
+    const out = [];
+    const nodes = el.strip.querySelectorAll('.block');
+    for (const node of nodes) {
+      const box = node.getBoundingClientRect();
+      out.push(box.left + box.width / 2);
+    }
+    return out;
+  }
+
+  function beginDrag(event, index) {
+    if (event.button !== undefined && event.button !== 0) return;
+    if (state.running) return;
+    const range = selectionRange();
+    /* Dragging a block outside the selection takes that block on its own. */
+    const inside = range && index >= range.from && index <= range.to;
+    dragging = {
+      from: inside ? range.from : index,
+      to: inside ? range.to : index,
+      startX: event.clientX,
+      pointerId: event.pointerId,
+      gap: null,
+    };
+    dragMoved = false;
+  }
+
+  function moveDrag(event) {
+    if (!dragging) return;
+    if (!dragMoved && Math.abs(event.clientX - dragging.startX) < 6) return;
+    if (!dragMoved) {
+      dragMoved = true;
+      el.strip.classList.add('is-dragging');
+      for (let i = dragging.from; i <= dragging.to; i++) {
+        const node = el.strip.querySelector('.block[data-index="' + i + '"]');
+        if (node) node.classList.add('is-lifted');
+      }
+    }
+    const gap = editor.nearestGap(blockCentres(), event.clientX);
+    if (gap === dragging.gap) return;
+    dragging.gap = gap;
+    const gaps = el.strip.querySelectorAll('.gap');
+    for (const node of gaps) {
+      node.classList.toggle('is-drop', Number(node.dataset.gap) === gap);
+    }
+  }
+
+  function endDrag() {
+    if (!dragging) return;
+    const held = dragging;
+    dragging = null;
+    el.strip.classList.remove('is-dragging');
+    for (const node of el.strip.querySelectorAll('.is-lifted')) node.classList.remove('is-lifted');
+    for (const node of el.strip.querySelectorAll('.gap.is-drop')) node.classList.remove('is-drop');
+    if (!dragMoved || held.gap === null) return;
+    dropSelection(held.from, held.to, held.gap);
+    /* Let the click that follows the drop fall on the floor. */
+    globalThis.setTimeout(function () { dragMoved = false; }, 0);
+  }
+
+  /*
+   * The editing keys, the ones every editor has: step back and forward, copy, cut,
+   * paste, duplicate, select the lot. They all carry a modifier, so they work in a
+   * text field's absence and never clash with the single-key shortcuts.
+   */
+  function wireStripKeys() {
+    document.addEventListener('keydown', function (event) {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      if (!onBench()) return;
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const key = event.key.toLowerCase();
+
+      if (key === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+      } else if (key === 'y') {
+        event.preventDefault();
+        redo();
+      } else if (key === 'c') {
+        event.preventDefault();
+        copySelection();
+      } else if (key === 'x') {
+        event.preventDefault();
+        cutSelection();
+      } else if (key === 'v') {
+        event.preventDefault();
+        pasteClipboard();
+      } else if (key === 'd') {
+        event.preventDefault();
+        duplicateSelection();
+      } else if (key === 'a') {
+        event.preventDefault();
+        selectAll();
+      }
+    });
+  }
+
+  function wireDrag() {
+    document.addEventListener('pointermove', moveDrag);
+    document.addEventListener('pointerup', endDrag);
+    document.addEventListener('pointercancel', endDrag);
+  }
+
+  /* ======================================================== selection bar
+
+   What can be done to the stretch in hand, and the count, so a player can see that
+   four blocks are selected rather than guess it from the highlight.
+  */
+
+  function renderSelection() {
+    const range = selectionRange();
+    const size = range ? range.to - range.from + 1 : 0;
+    const bar = el['selection-bar'];
+    if (!bar) return;
+    bar.hidden = size === 0;
+    if (size) {
+      el['selection-count'].textContent = size === 1
+        ? 'Block ' + (range.from + 1) + ' in hand'
+        : size + ' blocks in hand, ' + (range.from + 1) + ' to ' + (range.to + 1);
+    }
+    el['paste-stretch'].disabled = state.clipboard.length === 0;
+    el['paste-stretch'].textContent = state.clipboard.length
+      ? 'Paste ' + state.clipboard.length
+      : 'Paste';
+    if (el['cassette-name'] && !el['cassette-name'].value && range) {
+      el['cassette-name'].placeholder = editor.suggestName(
+        editor.slice(state.construct, range.from, range.to), state.naming
+      );
+    }
+  }
+
+  /* ============================================================ inspector
+
+   What the model makes of the block in hand: the stretch it belongs to, the job it
+   does there, and any note the checker has pinned to it. Every line comes out of
+   js/editor.js, which reads it from the model, so the panel cannot drift from the
+   maths behind the Run button.
+  */
+
+  function renderInspector() {
+    const host = el.inspector;
+    if (!host) return;
+    const range = selectionRange();
+    const index = state.selected;
+    const found = range && index !== null ? editor.inspect(state.construct, index, { naming: state.naming }) : null;
+
+    el['inspector-empty'].hidden = !!found;
+    el['inspector-title'].textContent = found ? found.title : '';
+    el['inspector-other'].textContent = found ? found.other : '';
+    el['inspector-lines'].textContent = '';
+    el['inspector-notes'].textContent = '';
+    if (!found) return;
+
+    for (const line of found.lines) {
+      const li = document.createElement('li');
+      li.textContent = line;
+      el['inspector-lines'].appendChild(li);
+    }
+    for (const note of found.notes) {
+      const li = document.createElement('li');
+      li.className = 'inspector-note is-' + note.kind;
+      const mark = document.createElement('span');
+      mark.className = 'note-mark';
+      mark.textContent = note.kind === 'error' ? '\u2715' : '!';
+      li.appendChild(mark);
+      li.appendChild(document.createTextNode(' ' + note.text));
+      el['inspector-notes'].appendChild(li);
     }
   }
 
@@ -1160,6 +1690,7 @@
     if (name === 'chaos') return !!ns.chaos;
     if (name === 'creatures') return !!ns.creature;
     if (name === 'lab') return !!ns.contracts;
+    if (name === 'microscope') return !!ns.microscope;
     return false;
   }
 
@@ -1192,7 +1723,9 @@
     /* The nameplate carries the rank itself, so a promotion is visible on the bench. */
     if (el.nameplate) {
       el.nameplate.hidden = !have.has('nameplate');
-      el.nameplate.textContent = rank.name;
+      const ui = globalThis.Splice.profileUI;
+      const who = ui ? ui.activeName() : null;
+      el.nameplate.textContent = who ? who + ', ' + rank.name : rank.name;
     }
     wearEarnedHat();
   }
@@ -1338,8 +1871,11 @@
     renderChemicals();
     renderChassis();
     renderMode();
+    renderSelection();
+    renderInspector();
 
-    el.undo.disabled = state.history.length === 0;
+    el.undo.disabled = !editor.canUndo(historyView());
+    el.redo.disabled = !editor.canRedo(historyView());
     el.clear.disabled = state.construct.length === 0;
 
     const fix = engine.suggestFix(state.construct);
@@ -1451,6 +1987,7 @@
   /* Through the --reporter-* properties, so the colour-safe setting can swap them. */
   const GENE_COLOURS = {
     red: 'var(--reporter-red)', yellow: 'var(--reporter-yellow)', cyan: 'var(--reporter-cyan)',
+    blue: 'var(--reporter-blue)',
   };
   function geneColour(part) {
     return GENE_COLOURS[part.colour] || 'var(--reporter-green)';
@@ -2105,8 +2642,10 @@
      * why an empty or broken construct cannot score.
      */
     let outcome;
+    const rankBefore = ranks.rankFor(state.xp).name;
     if (result) {
       outcome = award(validation, result);
+      outcome.promoted = ranks.rankFor(state.xp).name !== rankBefore;
     } else {
       state.failedRuns += 1;
       save();
@@ -2209,7 +2748,8 @@
     /* With the music on, good news is answered in the music's own key; otherwise by
        the plain effect. */
     if (validation.errors.length) audio.play('error');
-    else if (outcome.passed && outcome.gained) cueOr('unlock');
+    else if (outcome.promoted) cueOr('levelup');
+    else if (outcome.passed && outcome.gained) cueOr(lessons.isBoss(LESSON) ? 'victory' : 'unlock');
     else if (outcome.starsGained || outcome.badges.length) cueOr('star');
     else if (outcome.gained) cueOr('success');
     else audio.play('press');
@@ -2458,6 +2998,7 @@
         return;
       }
       if (event.key !== 'l' && event.key !== 'L') return;
+      if (profileOpen()) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       /* Single-key shortcuts can be turned off in the settings. */
       const prefs = globalThis.Splice.settings;
@@ -2573,6 +3114,8 @@
     };
     const onKey = function (event) {
       if (event.target && event.target.id === 'title-music' && event.key !== 'Escape') return;
+      /* The profile can be opened from the title card; keys there are its own. */
+      if (profileOpen() || (event.target && event.target.closest && event.target.closest('.title-switch'))) return;
       if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') {
         event.preventDefault();
         close();
@@ -2593,6 +3136,8 @@
    * into the achievement notes.
    */
   function wireAchievements() {
+    /* A new name belongs on the nameplate straight away. */
+    document.addEventListener('splice:profile', renderProgress);
     document.addEventListener('splice:creature', function (event) {
       const detail = event.detail || {};
       if (typeof detail.found === 'number') noteFact('creatures-found', detail.found);
@@ -2630,9 +3175,31 @@
     });
     el.run.addEventListener('click', run);
     el.undo.addEventListener('click', undo);
+    el.redo.addEventListener('click', redo);
+    el['copy-stretch'].addEventListener('click', function () {
+      const n = copySelection();
+      if (n) showPartNote(n === 1 ? 'One block copied.' : n + ' blocks copied.');
+    });
+    el['paste-stretch'].addEventListener('click', pasteClipboard);
+    el['duplicate-stretch'].addEventListener('click', duplicateSelection);
+    el['delete-stretch'].addEventListener('click', deleteSelection);
+    el['make-cassette'].addEventListener('click', function () {
+      const entry = makeCassette(el['cassette-name'].value);
+      if (!entry) return;
+      el['cassette-name'].value = '';
+      showPartNote('Saved as the cassette "' + entry.name + '". It is under the parts.');
+    });
+    el['cassette-name'].addEventListener('keydown', function (event) {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      el['make-cassette'].click();
+    });
+    wireStripKeys();
+    wireDrag();
     el.clear.addEventListener('click', function () {
       if (!state.construct.length) return;
       state.selected = null;
+      state.selection = null;
       state.insertAt = null;
       audio.play('remove');
       setConstruct([]);
@@ -2695,11 +3262,16 @@
    * level's number is what it is given as its chapter; the sandbox, open to everything,
    * gets the fullest music.
    */
+  let chaosOn = false; /* told by the challenges screen, through Splice.app.setChaos */
+
   function syncMusic() {
     if (titleUp) audio.setScene('title');
     else if (state.labbookOpen) audio.setScene('study');
     else if (state.screen === 'map' || state.screen === 'shelf') audio.setScene('map');
-    else audio.setScene('level', { chapter: LESSON.id || lessons.LESSONS.length });
+    else if (lessons.isBoss(LESSON) || (chaosOn && !inSandbox())) {
+      /* A boss, or chaos switched on, is a fight: the battle music. */
+      audio.setScene('battle', { chapter: LESSON.chapter || LESSON.id || lessons.LESSONS.length });
+    } else audio.setScene('level', { chapter: LESSON.id || lessons.LESSONS.length });
   }
 
   function cueOr(name) {
@@ -2842,7 +3414,7 @@
     state.campaignConstruct = null;
     state.selected = null;
     state.insertAt = null;
-    state.history = [];
+    resetHistory();
     state.failedRuns = 0;
     state.runs = [];
     for (const chem of Object.keys(state.chemicals)) state.chemicals[chem] = 0;
@@ -2860,7 +3432,7 @@
     state.construct = state.sandboxConstruct.slice();
     state.selected = null;
     state.insertAt = null;
-    state.history = [];
+    resetHistory();
     state.runs = [];
     state.lastRun = null;
     state.lastValidation = null;
@@ -3170,7 +3742,7 @@
     }
     state.selected = null;
     state.insertAt = null;
-    state.history = [];
+    resetHistory();
     state.lastRun = null;
     save();
     render();
@@ -3294,14 +3866,26 @@
     map: function () {
       if (!el['to-map'].hidden) el['to-map'].click();
     },
+    profile: function () {
+      const ui = globalThis.Splice.profileUI;
+      if (!ui) return;
+      if (ui.isOpen()) ui.close();
+      else ui.open();
+    },
   };
+
+  function profileOpen() {
+    const ui = globalThis.Splice.profileUI;
+    return !!(ui && ui.isOpen());
+  }
 
   function mountSettings() {
     const prefs = globalThis.Splice.settings;
     if (!prefs) return;
     prefs.mount({
       actions: SHORTCUT_ACTIONS,
-      blocked: function () { return titleUp || state.labbookOpen; },
+      /* Escape or Close shuts the profile; every other key waits until it has gone. */
+      blocked: function () { return titleUp || state.labbookOpen || profileOpen(); },
     });
   }
 
@@ -3320,6 +3904,7 @@
     audio.init();
     load();
     loadShelf();
+    loadCassettes();
 
     /* The title card carries the storyline's opening, from the one place it lives. */
     if (el['title-hook']) el['title-hook'].textContent = story.OPENING.lines.join(' ');
