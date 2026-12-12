@@ -110,7 +110,7 @@ test('standing still resets the walk cycle; walking cycles four frames', () => {
 test('every prop that does something points at a real control of the lab', () => {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
   for (const p of room.props) {
-    if (!p.use || ['bench', 'scope', 'incubator', 'lamp'].includes(p.use)) continue;
+    if (!p.use || ['bench', 'scope', 'incubator', 'lamp', 'grant-info'].includes(p.use)) continue;
     assert.ok(html.includes('id="' + p.use + '"'), p.id + ' uses #' + p.use);
     assert.ok(p.label, p.id + ' has a hint');
   }
@@ -198,7 +198,7 @@ test('the corridor has a door for each rank room, and shut ones are solid', () =
 
 test('what each prop does is something the room view knows', () => {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
-  const own = new Set(['bench', 'scope', 'incubator', 'door', 'soon', 'room-info', 'lamp']);
+  const own = new Set(['bench', 'scope', 'incubator', 'door', 'soon', 'room-info', 'lamp', 'grant-info', 'grants-open', 'talk']);
   for (const r of Object.values(world.ROOMS)) {
     for (const p of r.props) {
       if (!p.use) continue;

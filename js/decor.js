@@ -205,6 +205,10 @@
     if (it.kind !== 'wall' && onExit(room, x, y, it.w, it.h)) return { ok: false, why: 'That would block the door' };
     if (it.kind === 'floor' && !it.walkable && onArrival(room, mine)) return { ok: false, why: 'That is where you walk in' };
     for (const p of all) {
+      // tall things stood against the back wall (the shelf, the sink) cover it too
+      if (it.kind === 'wall' && !p.wall && !p.decal && p.y < y + it.h && p.x < x + it.w && x < p.x + p.w) {
+        return { ok: false, why: 'Something is already there' };
+      }
       if (it.kind === 'wall' ? !p.wall : p.wall) continue;
       if (it.kind === 'decal' ? !p.decal : p.decal) continue;
       if (overlaps(mine, p)) return { ok: false, why: 'Something is already there' };

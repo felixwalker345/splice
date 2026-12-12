@@ -105,9 +105,15 @@
       { id: 'till',       x: 1,  y: 10, w: 2, h: 2, solid: [1, 10, 2, 2], use: 'shop-open', label: 'The shop' },
       { id: 'tv',         x: 21, y: 7, w: 2, h: 2, solid: [21, 7, 2, 2], use: 'battle-open', label: 'The glow-off' },
       { id: 'tank',       x: 21, y: 11, w: 2, h: 2, solid: [21, 11, 2, 2], use: 'gel-open', label: 'Gel tank' },
-      { id: 'armchair',   x: 16, y: 12, w: 2, h: 1, solid: [16, 12, 2, 1], use: null,     label: null },
+      { id: 'armchair',   x: 16, y: 12, w: 2, h: 1, solid: [16, 12, 2, 1], use: 'bed-sleep', label: 'Nap in the armchair: end the day' },
       { id: 'floorlamp',  x: 19, y: 12, w: 1, h: 1, solid: [19, 12, 1, 1], use: 'lamp',   label: 'The lamp' },
       { id: 'boxes',      x: 1,  y: 13, w: 2, h: 2, solid: [1, 14, 2, 1], use: null,       label: null },
+      // the culture tanks along the front wall: `tank` is the slot in js/cultures.js
+      { id: 'labtank1', art: 'culturetank', tank: 0, x: 3, y: 13, w: 2, h: 2, solid: [3, 14, 2, 1], use: 'cultures-open', label: 'Your culture tanks' },
+      { id: 'labtank2', art: 'culturetank', tank: 1, x: 5, y: 13, w: 2, h: 2, solid: [5, 14, 2, 1], use: 'cultures-open', label: 'Your culture tanks' },
+      { id: 'labtank3', art: 'culturetank', tank: 2, x: 7, y: 13, w: 2, h: 2, solid: [7, 14, 2, 1], use: 'cultures-open', label: 'Your culture tanks' },
+      // bought with a grant (js/grants.js): only there once it is
+      { id: 'kettle',     x: 11, y: 4, w: 1, h: 1, solid: [11, 4, 1, 1], grant: 'kettle', use: 'grant-info', label: 'The kettle' },
     ],
     exits: [
       { x: 11, y: 15, w: 2, h: 1, to: 'hall', label: 'Out to the corridor' },
@@ -161,6 +167,7 @@
       { id: 'hall-plant2', art: 'bigplant', x: 21, y: 3, w: 1, h: 2, solid: [21, 4, 1, 1], use: null, label: null },
       { id: 'parkbench', x: 25, y: 6, w: 2, h: 1, solid: [25, 6, 2, 1], use: null, label: null },
       { id: 'hall-bench', art: 'parkbench', x: 5, y: 6, w: 2, h: 1, solid: [5, 6, 2, 1], use: null, label: null },
+      { id: 'grants-desk', art: 'desk', x: 8, y: 6, w: 2, h: 1, solid: [8, 6, 2, 1], use: 'grants-open', label: 'The grants office' },
     ]),
     exits: DOORS.map(function (d) {
       return { x: d.x, y: 3, w: 2, h: 1, to: d.to, lock: d.lock, label: d.label };
@@ -229,8 +236,8 @@
 
   const CULTURE_ROOM = rankRoom('culture-room', 'The culture room', 'culture', [], [
     { id: 'plaque', x: 8, y: 1, w: 1, h: 1, wall: true, use: INFO, label: 'What this room gives you' },
-    { id: 'culturetank', x: 1, y: 3, w: 2, h: 2, solid: [1, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
-    { id: 'culturetank2', x: 4, y: 3, w: 2, h: 2, solid: [4, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
+    { id: 'culturetank', tank: 3, x: 1, y: 3, w: 2, h: 2, solid: [1, 4, 2, 1], use: 'cultures-open', label: 'The tanks: watch your cultures grow' },
+    { id: 'culturetank2', tank: 4, x: 4, y: 3, w: 2, h: 2, solid: [4, 4, 2, 1], use: 'cultures-open', label: 'The tanks: watch your cultures grow' },
     { id: 'culturetank3', x: 10, y: 3, w: 2, h: 2, solid: [10, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
     { id: 'culturetank4', art: 'culturetank', x: 13, y: 3, w: 2, h: 2, solid: [13, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
     { id: 'armchair', x: 6, y: 8, w: 2, h: 1, solid: [6, 8, 2, 1], use: null, label: null },
@@ -281,8 +288,11 @@
     start: { x: 272, y: 156, facing: 'down' },
     props: [
       { id: 'labhouse', x: 12, y: 2, w: 10, h: 6, solid: [12, 3, 10, 5], use: null, label: null },
-      { id: 'library', x: 2, y: 4, w: 8, h: 6, solid: [2, 5, 8, 5], use: 'soon', label: 'The library: opens later' },
-      { id: 'greenhouse', x: 24, y: 4, w: 8, h: 6, solid: [24, 5, 8, 5], use: 'soon', label: 'The greenhouse: opens later' },
+      { id: 'library', x: 2, y: 4, w: 8, h: 6, solid: [2, 5, 8, 5], use: 'soon', label: 'The library: a grant would open it', grant: 'library', always: true },
+      { id: 'greenhouse', x: 24, y: 4, w: 8, h: 6, solid: [24, 5, 8, 5], use: 'soon', label: 'The greenhouse: a grant would open it', grant: 'greenhouse', always: true },
+      { id: 'dome', x: 5, y: 3, w: 2, h: 2, over: true, grant: 'observatory', use: null, label: null },
+      { id: 'fountain', x: 24, y: 14, w: 3, h: 3, solid: [24, 15, 3, 2], grant: 'fountain', use: 'grant-info', label: 'The fountain' },
+      { id: 'market', x: 7, y: 12, w: 3, h: 2, solid: [7, 13, 3, 1], grant: 'market', use: 'grant-info', label: 'The market stall' },
       { id: 'signpost', x: 19, y: 12, w: 2, h: 1, solid: [19, 12, 2, 1], use: null, label: null },
       { id: 'lamppost', x: 15, y: 9, w: 1, h: 1, solid: [15, 9, 1, 1], use: null, label: null },
       { id: 'lamppost2', art: 'lamppost', x: 18, y: 9, w: 1, h: 1, solid: [18, 9, 1, 1], use: null, label: null },
@@ -301,6 +311,20 @@
     exits: [{ x: 16, y: 8, w: 2, h: 1, to: 'hall', label: 'Into the lab building' }],
     entries: { hall: { x: 272, y: 158, facing: 'down' } },
     lamps: [[248, 150], [296, 150], [184, 196], [376, 196]],
+  };
+
+  /*
+   * Where the people of js/friends.js stand in each room, in tiles, taken in cast
+   * order: [x, y, facing]. Each is a 1-tile solid you talk to with E.
+   */
+  const SPOTS = {
+    main: [[5, 8, 'right']],
+    hall: [[22, 5, 'left'], [13, 6, 'down'], [27, 5, 'down'], [3, 6, 'right'], [19, 7, 'up']],
+    campus: [[6, 12, 'down'], [20, 13, 'left'], [29, 11, 'down'], [3, 16, 'right'], [14, 15, 'down']],
+    'teaching-room': [[10, 5, 'down'], [4, 5, 'down']],
+    'culture-room': [[8, 6, 'down'], [12, 7, 'left'], [3, 7, 'down']],
+    'corner-office': [[11, 5, 'down'], [3, 6, 'down']],
+    'own-bench': [], 'cold-room': [],
   };
 
   const ROOMS = {
@@ -461,7 +485,7 @@
   }
 
   return {
-    TILE, SPEED, FEET, DIRS, ROOMS, MAIN_LAB, DOORS,
+    TILE, SPEED, FEET, DIRS, ROOMS, MAIN_LAB, DOORS, SPOTS,
     tileAt, blocked, collides, newPlayer, entry, weather, surfaceAt, step, lookPoint, facingProp, exitAt, usable, sortY,
   };
 });

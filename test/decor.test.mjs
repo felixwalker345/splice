@@ -42,11 +42,12 @@ test('not on walls, other things, or the door', () => {
 });
 
 test('wall pieces hang on bare wall, not windows or other frames', () => {
-  assert.equal(D.check(main, null, 'poster-cell', 9, 1).ok, true);
+  assert.equal(D.check(main, null, 'poster-cell', 9, 1).ok, true);   // the sink stands in front of it
   assert.equal(D.check(main, null, 'poster-cell', 3, 1).ok, false);   // a window
   assert.equal(D.check(main, null, 'poster-cell', 5, 1).ok, false);   // the map
   assert.equal(D.check(main, null, 'poster-cell', 9, 8).ok, false);   // the floor
-  assert.equal(D.check(main, null, 'lamp-neon', 17, 1).ok, true);
+  assert.equal(D.check(main, null, 'poster-cell', 17, 1).ok, false);  // behind the shelf
+  assert.equal(D.check(main, null, 'lamp-neon', 16, 1).ok, true);
 });
 
 test('the rug lies on floor but not over another rug', () => {
@@ -74,9 +75,9 @@ test('a stool does not block, so it may stand anywhere free', () => {
 
 test('moving a piece ignores its own old place; remove puts it back in the pocket', () => {
   let r = D.place(main, null, 'mug', 4, 12);
-  r = D.place(main, r.record, 'mug', 4, 13);
+  r = D.place(main, r.record, 'mug', 4, 11);
   assert.equal(r.ok, true);
-  assert.deepEqual(D.where(r.record, 'mug'), { room: 'main', x: 4, y: 13 });
+  assert.deepEqual(D.where(r.record, 'mug'), { room: 'main', x: 4, y: 11 });
   assert.deepEqual(D.pocket(r.record, { mug: true, rug: true }), ['rug']);
   const back = D.remove(r.record, 'mug');
   assert.deepEqual(D.pocket(back, { mug: true, rug: true }), ['mug', 'rug']);

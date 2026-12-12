@@ -53,7 +53,7 @@
     ['deco-lamp-desk', 8, 5, 28, 'gold'], ['deco-lamp-lava', 6, 9, 22, 'orange'], ['deco-lamp-neon', 16, 6, 34, 'orchid'],
   ];
   const HEX = { cyan: '#2ce8f5', green: '#63c74d', lemon: '#fee761', sky: '#0099db', gold: '#feae34',
-    paper: '#c0cbdc', orchid: '#b55088', navy: '#124e89', ink: '#181425', sand: '#ead4aa', orange: '#f77622', white: '#ffffff', umber: '#733e39' };
+    paper: '#c0cbdc', orchid: '#b55088', navy: '#124e89', ink: '#181425', sand: '#ead4aa', orange: '#f77622', white: '#ffffff', umber: '#733e39', abyss: '#193c3e' };
   // tile sheet cells, see tools/art/tiles.py
   const T = { floor: [0, 1, 2], top: 3, cornice: 4, plaster: 5, wainscot: 6, sideL: 7, sideR: 8, front: 9, mat: 10 };
 
@@ -374,19 +374,22 @@
     const floor = [];
     for (const p of room.props) if (p.decal) drawProp(p);
     for (const p of room.props) {
-      if (p.wall || p.decal) continue;
+      if (p.wall || p.decal || p.over || p.npc) continue;
       const sp = spritePos(p);
       if (sp) oval(sp.x + sp.a[2] / 2, sp.y + sp.a[3] - 1, sp.a[2] / 2 - 1, 2.5);
     }
     for (const p of room.props) {
-      if (p.decal) continue;
+      if (p.decal || p.over) continue;
       if (p.wall) drawProp(p);
+      else if (p.npc) floor.push({ y: W.sortY(p) - 2, draw: drawPerson.bind(null, p, t) });
+      else if (p.tank !== undefined) floor.push({ y: W.sortY(p), draw: function () { drawProp(p); drawTank(p, t); } });
       else floor.push({ y: W.sortY(p), draw: drawProp.bind(null, p) });
     }
     floor.push({ y: player.y, draw: function () { drawPlayer(t); } });
     if (pet) floor.push({ y: pet.y, draw: drawPet });
     floor.sort(function (a, b) { return a.y - b.y; });
     for (const f of floor) f.draw();
+    for (const p of room.props) if (p.over) drawProp(p);
     drawLight(t, lights());
     drawRain(t, dt);
     drawMotes(t, dt);
@@ -549,7 +552,12 @@
         player = Object.assign(player, { x: 192, y: 180, facing: 'down', moving: false });
         if (pet) { pet.x = 212; pet.y = 182; pet.facing = 'down'; pet.still = 1; trail.length = 0; }
       }
-      if (t > shutAt) { shutAt = t + 1; refreshShut(); }
+      if (t > shutAt) {
+        shutAt = t + 1; refreshShut();
+        const next = dress(room.id);            // grants built, people arrived
+        if (next.props.length !== room.props.length) lightKey = '';
+        room = next;
+      }
       checkWeather(t);
       hearRain();
       if (!fade) {
@@ -585,6 +593,179 @@
     el.hintText.textContent = text;
   }
 
+  /* ---- grants (js/grants.js): what the campus has been given ---- */
+
+  function owns(grant) { const g = S.grantsUI; return !!(g && g.owns && g.owns(grant)); }
+  /* Props a grant pays for appear once it has; the library and greenhouse open. */
+  function built(props) {
+    const out = [];
+    for (const p of props) {
+      if (!p.grant) { out.push(p); continue; }
+      const has = owns(p.grant);
+      if (!has && !p.always) continue;
+      if (has && p.always) out.push(Object.assign({}, p, { use: 'grant-info', label: p.label.split(':')[0] }));
+      else out.push(p);
+    }
+    return out;
+  }
+  function grantInfo(prop) {
+    const g = S.grants && S.grants.CAMPUS ? S.grants.CAMPUS.find(function (c) { return c.id === prop.grant; }) : null;
+    if (g && S.lab && S.lab.toast) S.lab.toast(g.name, g.blurb);
+  }
+
+  /* ---- people (js/friends.js) ---- */
+
+  // How each person is drawn: the player's own layers (js/look.js), or a pet for the cat.
+  const PEOPLE = {
+    priya: { skin: 'brown', hair: 'long', hairColour: 'black', coat: 'white' },
+    ode: { skin: 'pale', hair: 'short', hairColour: 'grey', coat: 'slate' },
+    pellet: { pet: 'cat' },
+    vance: { skin: 'light', hair: 'short', hairColour: 'dark', coat: 'white' },
+    morag: { skin: 'light', hair: 'buzz', hairColour: 'ginger', coat: 'coral' },
+    agnes: { skin: 'pale', hair: 'tails', hairColour: 'grey', coat: 'sky' },
+    iain: { skin: 'warm', hair: 'buzz', hairColour: 'chestnut', coat: 'lemon' },
+    lorna: { skin: 'pale', hair: 'long', hairColour: 'grey', coat: 'green' },
+    coll: { skin: 'light', hair: 'short', hairColour: 'chestnut', coat: 'tan' },
+    bex: { skin: 'warm', hair: 'short', hairColour: 'blonde', coat: 'slate' },
+    sandy: { skin: 'light', hair: 'short', hairColour: 'grey', coat: 'tan' },
+    eilidh: { skin: 'light', hair: 'long', hairColour: 'blonde', coat: 'sky' },
+    rab: { skin: 'deep', hair: 'curly', hairColour: 'black', coat: 'white' },
+  };
+  const npcSheets = {};
+  const npcFacing = {};
+  function settled(after) {
+    if (after !== 'glow-off') return !after;
+    try {
+      const raw = storage() && storage().getItem('splice.lab.v1');
+      const rec = raw ? JSON.parse(raw) : null;
+      return !!(S.rivalry && rec && S.rivalry.standing(rec.rivalry).finale);
+    } catch (e) { return false; }
+  }
+  /* The cast standing in room `id`, as props you talk to. */
+  function people(id) {
+    const F = S.friendship;
+    if (!F || !F.characters) return [];
+    const spots = W.SPOTS[id] || [];
+    const out = [];
+    for (const c of F.characters()) {
+      if (c.room !== id || !PEOPLE[c.id] || !settled(c.after)) continue;
+      const spot = spots[out.length];
+      if (!spot) break;
+      const pet = PEOPLE[c.id].pet;
+      if (!pet && !npcSheets[c.id] && S.lookView) {
+        npcSheets[c.id] = 'loading';
+        S.lookView.sheet(Object.assign({ pet: 'none' }, PEOPLE[c.id]), function (canvas) { npcSheets[c.id] = canvas; });
+      }
+      if (!npcFacing[c.id]) npcFacing[c.id] = spot[2];
+      out.push({ id: 'npc-' + c.id, npc: c.id, pet: pet || null, x: spot[0], y: spot[1], w: 1, h: 1,
+        solid: [spot[0], spot[1], 1, 1], use: 'talk', label: 'Talk to ' + c.name });
+    }
+    return out;
+  }
+  function drawPerson(prop, t) {
+    const x = prop.x * TILE + 8, y = prop.y * TILE + 14;
+    const face = npcFacing[prop.npc] || 'down';
+    if (prop.pet) {
+      const row = S.look ? S.look.petRow({ pet: prop.pet }) : -1;
+      if (row < 0 || !sheets.pets) return;
+      oval(x, y, 5, 1.5);
+      blit(sheets.pets, 2 * 16, (row + ROWS[face]) * 16, 16, 16, x - 8, y - 15);
+      return;
+    }
+    const sh = npcSheets[prop.npc];
+    if (!sh || sh === 'loading') return;
+    oval(x, y, 7, 2);
+    // a slow breath: every few seconds, a blink
+    const blink = (t + prop.x * 0.7) % 4.2 < 0.15;
+    blit(sh, (blink ? 4 : 0) * 16, ROWS[face] * 32, 16, 32, x - 8, y - 31);
+  }
+  /* Turn to face you, then say something (js/friends-ui.js). */
+  function talk(prop) {
+    const F = S.friendship, lab = S.lab;
+    if (!F || !F.speak || !lab || !lab.show) return;
+    const dx = player.x - (prop.x * TILE + 8), dy = player.y - (prop.y * TILE + 14);
+    npcFacing[prop.npc] = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+    const said = F.speak(prop.npc);
+    if (!said) return;
+    const c = F.characterById ? F.characterById(prop.npc) : null;
+    const line = doc.createElement('p');
+    line.className = 'notice-line world-said';
+    line.textContent = said.line;
+    const body = [line];
+    let actions = [{ label: 'Bye for now', primary: true }];
+    if (said.kind === 'story' && F.hear) F.hear(prop.npc);
+    if (said.kind === 'gift' && said.gift) {
+      const g = doc.createElement('p');
+      g.className = 'notice-line world-gift';
+      g.textContent = 'They hand you ' + (said.gift.name || 'something') + '.';
+      body.push(g);
+      actions = [{ label: 'Take it', primary: true, run: function () { F.claim(prop.npc, said.gift); } }];
+    }
+    held.clear();
+    lab.show({ kicker: c && c.role ? c.role : null, title: said.name || (c && c.name) || '', body: body, actions: actions, kind: 'info' });
+  }
+
+  /* ---- culture tanks (js/cultures.js): what is growing in each ---- */
+
+  let tankRead = -1, tankData = null, tankOpen = 3;
+  function tanks(t) {
+    if (t - tankRead < 1 && tankData) return;
+    tankRead = t;
+    const C = S.cultures;
+    if (!C) { tankData = null; return; }
+    try {
+      const raw = storage() && storage().getItem(C.STORAGE_KEY);
+      tankData = C.sanitise(raw ? JSON.parse(raw) : null).tanks || [];
+    } catch (e) { tankData = []; }
+    const perks = S.rooms && S.rooms.perksFor ? S.rooms.perksFor(xp()) : null;
+    tankOpen = C.tanksFor(perks);
+  }
+  const CULTURE = { green: '#63c74d', red: '#e43b44', yellow: '#fee761', cyan: '#2ce8f5', blue: '#0099db', orange: '#f77622' };
+  const BLOBS = [[8, 18, 0], [17, 12, 1], [21, 22, 2], [11, 9, 3], [6, 26, 2], [24, 14, 0]];
+  function drawTank(prop, t) {
+    const s = spritePos(prop);
+    if (!s || !S.cultures) return;
+    tanks(t);
+    const A = 1 / AS;
+    const gx = s.x + 4, gy = s.y + 7, gw = 26, gh = 22;     // the glass, in room pixels
+    const tank = tankData ? tankData[prop.tank] : null;
+    const shut = prop.tank >= tankOpen;
+    ctx.fillStyle = shut ? HEX.ink : HEX.abyss;
+    ctx.fillRect(gx, gy, gw, gh);
+    if (shut) {
+      ctx.fillStyle = '#3a4466';
+      for (let i = 0; i < 4; i++) ctx.fillRect(gx + 3 + i * 6, gy + gh - 3, 3, A * 2);
+      return;
+    }
+    // bubbles rising
+    ctx.fillStyle = hexA(HEX.cyan, 0.7);
+    for (let i = 0; i < 3; i++) {
+      const by = gy + gh - ((t * 9 + i * 7 + prop.tank * 5) % gh);
+      ctx.fillRect(gx + 4 + i * 8 + Math.round(Math.sin(t * 2 + i) * 1), Math.round(by * AS) / AS, A * 2, A * 2);
+    }
+    if (!tank) return;
+    const colour = CULTURE[String(tank.kind || '').split('-')[0]] || HEX.paper;
+    const n = Math.min(BLOBS.length, 2 + (tank.growth || 0) + (S.cultures.stateOf(tank) === 'ready' ? 2 : 0));
+    for (let i = 0; i < n; i++) {
+      const b = BLOBS[i];
+      const r = 1.5 + (tank.growth || 0) * 0.6 + (i % 2) * 0.5;
+      const bx = gx + b[0] + Math.sin(t * 0.8 + i) * 1.2, by = gy + b[1] + Math.cos(t * 0.6 + i * 2) * 1;
+      ctx.fillStyle = hexA(colour, 0.35);
+      ctx.fillRect(Math.round((bx - r - A) * AS) / AS, Math.round((by - r + A) * AS) / AS, (r + A) * 2, r * 2 - A * 2);
+      ctx.fillStyle = colour;
+      ctx.fillRect(Math.round((bx - r) * AS) / AS, Math.round((by - r) * AS) / AS, r * 2, r * 2);
+      ctx.fillStyle = HEX.white;
+      ctx.fillRect(Math.round((bx - r + A) * AS) / AS, Math.round((by - r + A) * AS) / AS, A, A);
+    }
+    if (S.cultures.stateOf(tank) === 'ready') {
+      ctx.fillStyle = HEX.lemon;
+      for (let i = 0; i < 3; i++) {
+        if (Math.sin(t * 3 + i * 2.1) < 0.4) continue;
+        ctx.fillRect(gx + 5 + i * 8, gy + 3 + (i % 2) * 6, A * 2, A * 2);
+      }
+    }
+  }
+
   /* ---- decorating (js/decor.js) ---- */
 
   let deco = null;             // {pick, why} while you are decorating; pick is an item id or null
@@ -592,8 +773,8 @@
   /* A room with your decorations in it. */
   function dress(id) {
     const base = W.ROOMS[id];
-    if (!S.decor) return base;
-    return Object.assign({}, base, { props: base.props.concat(S.decor.propsFor(decorRec(), id)) });
+    if (!S.decor) return Object.assign({}, base, { props: built(base.props).concat(people(id)) });
+    return Object.assign({}, base, { props: built(base.props).concat(people(id), S.decor.propsFor(decorRec(), id)) });
   }
   function canDecorate() {
     return !!S.decor && S.decor.ROOMS.indexOf(room.id) >= 0 && !shut.has(room.id);
@@ -743,6 +924,9 @@
       if (audio && audio.play) audio.play('press');
       return;
     }
+    if (prop.use === 'talk') { talk(prop); return; }
+    if (prop.use === 'grant-info') { grantInfo(prop); return; }
+    if (prop.use === 'grants-open') { if (S.grantsUI && S.grantsUI.open) S.grantsUI.open(); return; }
     if (prop.use === 'soon') { if (lab && lab.toast) lab.toast('Not open yet', prop.label); return; }
     if (prop.use === 'room-info') {
       if (S.roomsUI && S.roomsUI.open) S.roomsUI.open(room.id);
