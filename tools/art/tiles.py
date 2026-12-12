@@ -152,6 +152,5 @@ def build():
     return p.img
 
 if __name__ == '__main__':
-    import os
-    out = os.path.join(os.path.dirname(__file__), '..', '..', 'assets', 'world', 'tiles.png')
-    build().save(out); print('wrote', os.path.normpath(out))
+    import build
+    build.main()   # sheets are only written through the detail pass in build.py

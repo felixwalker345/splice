@@ -70,7 +70,13 @@
 
   /* ---- drawing ---- */
 
-  function tile(i, x, y) { ctx.drawImage(sheets.tiles, i * 16, 0, 16, 16, x, y, 16, 16); }
+  // The sheets are drawn at AS (2) art pixels to each room pixel: room maths stays in
+  // 16px tiles, and every drawImage below maps AS sheet pixels onto one room pixel.
+  const AS = ART.scale || 1;
+  function blit(img, sx, sy, sw, sh, x, y) {
+    ctx.drawImage(img, sx * AS, sy * AS, sw * AS, sh * AS, x, y, sw, sh);
+  }
+  function tile(i, x, y) { blit(sheets.tiles, i * 16, 0, 16, 16, x, y); }
 
   function drawRoom() {
     const rows = room.tiles, h = rows.length, w = rows[0].length;
@@ -93,7 +99,7 @@
     for (let y = 1; y < WALL_ROWS; y++) {
       for (let x = 0; x < w; x++) {
         if (rows[y][x] === 'w' && rows[y - 1][x] !== 'w' && rows[y][x - 1] !== 'w') {
-          ctx.drawImage(sheets.tiles, night() ? 48 : 0, 16, 48, 48, x * TILE - 8, y * TILE - 4, 48, 48);
+          blit(sheets.tiles, night() ? 48 : 0, 16, 48, 48, x * TILE - 8, y * TILE - 4);
         }
       }
     }
@@ -123,7 +129,7 @@
       ctx.fillRect(s.x + 1, s.y + s.a[3] - 2, s.a[2] - 2, 3);
       ctx.fillRect(s.x + 3, s.y + s.a[3] + 1, s.a[2] - 6, 1);
     }
-    ctx.drawImage(sheets.props, s.a[0], s.a[1], s.a[2], s.a[3], s.x, s.y, s.a[2], s.a[3]);
+    blit(sheets.props, s.a[0], s.a[1], s.a[2], s.a[3], s.x, s.y);
   }
 
   function drawPlayer(t) {
@@ -134,7 +140,7 @@
     ctx.fillStyle = 'rgba(24,20,37,0.35)';
     ctx.fillRect(x + 3, y + 30, 10, 2);
     ctx.fillRect(x + 4, y + 32, 8, 1);
-    ctx.drawImage(sheets.player, sx, sy, 16, 32, x, y, 16, 32);
+    blit(sheets.player, sx, sy, 16, 32, x, y);
   }
 
   function lights() {
@@ -168,7 +174,9 @@
       lctx.fillStyle = g;
       lctx.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
     }
+    ctx.imageSmoothingEnabled = true;
     ctx.drawImage(light, 0, 0);
+    ctx.imageSmoothingEnabled = false;
     ctx.globalCompositeOperation = 'lighter';
     for (const l of L) {
       const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
@@ -192,7 +200,7 @@
       m.y -= m.v * dt; m.x += Math.sin(t + m.p) * 0.08;
       if (m.y < WALL_ROWS * TILE - 8) { m.y = WALL_ROWS * TILE + 120; m.x = Math.random() * RW; }
       const lit = (t * 0.7 + m.p) % 3 < 1.6;
-      if (lit) { ctx.globalAlpha = 0.5; ctx.fillRect(Math.round(m.x), Math.round(m.y), 1, 1); }
+      if (lit) { ctx.globalAlpha = 0.5; ctx.fillRect(Math.round(m.x * AS) / AS, Math.round(m.y * AS) / AS, 1 / AS, 1 / AS); }
     }
     ctx.globalAlpha = 1;
   }
@@ -220,9 +228,9 @@
     let x, y;
     if (thing.x !== undefined && ART.atlas[thing.art || thing.id]) {
       const s = spritePos(thing);
-      x = s.x + Math.floor(s.a[2] / 2) - 4; y = s.y - 12;
+      x = s.x + Math.floor(s.a[2] / 2) - 2; y = s.y - 7;
     } else {
-      x = Math.round(player.x) - 4; y = Math.round(player.y) - 46;
+      x = Math.round(player.x) - 2; y = Math.round(player.y) - 40;
     }
     if (y < 2) y = 2;
     y += calm() ? 0 : Math.round(Math.sin(t * 4) * 1.5);
@@ -231,7 +239,7 @@
         const k = BADGE[j][i];
         if (k === '.') continue;
         ctx.fillStyle = BADGE_HEX[k];
-        ctx.fillRect(x + i, y + j, 1, 1);
+        ctx.fillRect(x + i / AS, y + j / AS, 1 / AS, 1 / AS);
       }
     }
   }
@@ -240,8 +248,8 @@
     ctx.imageSmoothingEnabled = false;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = HEX.ink;
-    ctx.fillRect(0, 0, view.w, view.h);
-    ctx.setTransform(1, 0, 0, 1, -cam.x, -cam.y);
+    ctx.fillRect(0, 0, view.w * AS, view.h * AS);
+    ctx.setTransform(AS, 0, 0, AS, -cam.x * AS, -cam.y * AS);
     drawRoom();
     const floor = [];
     for (const p of room.props) if (p.decal) drawProp(p);
@@ -349,11 +357,17 @@
   function fit() {
     if (el.root.hidden) return;
     const aw = root.innerWidth - 24, ah = root.innerHeight - 64;
-    const s = Math.max(2, Math.min(5, Math.floor(Math.min(aw / 320, ah / 208))));
-    view = { w: Math.min(RW, Math.floor(aw / s)), h: Math.min(RH, Math.floor(ah / s)) };
-    el.canvas.width = view.w; el.canvas.height = view.h;
-    el.canvas.style.width = view.w * s + 'px';
-    el.canvas.style.height = view.h * s + 'px';
+    // Aim for a room pixel about 3 CSS pixels wide, like the old 16px art, so the room
+    // stays the same size while each art pixel is finer. Art pixels are counted in
+    // device pixels so they stay whole: 3 on a retina laptop, 2 on a plain screen.
+    const dpr = root.devicePixelRatio || 1;
+    const fitCss = Math.min(aw / (18 * TILE), ah / (11 * TILE));          // CSS px per room px
+    const n = Math.max(1, Math.round(Math.min(3, fitCss) * dpr / AS));    // device px per art px
+    const css = n * AS / dpr;                                              // CSS px per room px
+    view = { w: Math.min(RW, Math.floor(aw / css)), h: Math.min(RH, Math.floor(ah / css)) };
+    el.canvas.width = view.w * AS; el.canvas.height = view.h * AS;
+    el.canvas.style.width = view.w * css + 'px';
+    el.canvas.style.height = view.h * css + 'px';
   }
 
   function onKey(e) {

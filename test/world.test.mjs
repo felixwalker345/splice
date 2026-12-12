@@ -138,7 +138,12 @@ test('every sprite pixel is an Endesga 32 colour or fully clear', () => {
   }
 });
 
-test('the player sheet is five 16x32 frames by four directions', () => {
+test('the sheets are drawn at the declared detail scale', () => {
+  // five 16x32 frames by four directions, at art.scale pixels per room pixel
   const png = readPng(readFileSync(join(root, 'assets', 'world', 'player.png')));
-  assert.equal(png.w, 80); assert.equal(png.h, 128);
+  assert.equal(png.w, 80 * art.scale); assert.equal(png.h, 128 * art.scale);
+  const props = readPng(readFileSync(join(root, 'assets', 'world', 'props.png')));
+  for (const [name, a] of Object.entries(art.atlas)) {
+    assert.ok((a[0] + a[2]) * art.scale <= props.w && (a[1] + a[3]) * art.scale <= props.h, name + ' fits the sheet');
+  }
 });

@@ -558,10 +558,5 @@ def build():
     return p.img, atlas
 
 if __name__ == '__main__':
-    import os
-    here = os.path.dirname(__file__)
-    img, atlas = build()
-    img.save(os.path.join(here, '..', '..', 'assets', 'world', 'props.png'))
-    with open(os.path.join(here, '..', '..', 'assets', 'world', 'props.json'), 'w') as f:
-        json.dump(atlas, f, indent=1)
-    print(atlas)
+    import build
+    build.main()   # sheets are only written through the detail pass in build.py
