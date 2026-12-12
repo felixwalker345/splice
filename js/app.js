@@ -21,7 +21,7 @@
   const audio = globalThis.Splice.audio;
   const editor = globalThis.Splice.editor;
 
-  const { CONSTANTS, HOST, INDUCERS, PARTS, TYPE_ORDER, TYPE_LABELS, getPart } = parts;
+  const { CONSTANTS, HOST, INDUCERS, ENVIRONMENT, DEFAULT_ENVIRONMENT, PARTS, TYPE_ORDER, TYPE_LABELS, getPart } = parts;
 
   /* ====================================================== glyphs and sprites
 
@@ -157,6 +157,8 @@
     chemicals: {},
     /* How crowded the dish is, as a multiple of ordinary density. See engine. */
     crowd: 1,
+    /* The conditions the dish is in, which a sensing promoter reads. See parts. */
+    environment: Object.assign({}, DEFAULT_ENVIRONMENT),
     history: [],
     future: [],
     xp: 0,
@@ -512,6 +514,7 @@
       return {
         construct: state.construct.slice(),
         chemicals: Object.assign({}, state.chemicals),
+        environment: Object.assign({}, state.environment),
         validation: state.lastValidation,
         result: state.lastRun,
       };
@@ -1018,7 +1021,7 @@
       'app', 'cutaway-art',
       'labbook', 'labbook-open', 'labbook-close', 'labbook-veil', 'labbook-contents',
       'labbook-page', 'labbook-count', 'labbook-pip',
-      'crowd', 'crowd-row', 'crowd-text',
+      'crowd', 'crowd-row', 'crowd-text', 'conditions',
       'redo', 'selection-bar', 'selection-count', 'copy-stretch', 'duplicate-stretch',
       'delete-stretch', 'make-cassette', 'cassette-name', 'paste-stretch',
       'inspector', 'inspector-title', 'inspector-other', 'inspector-lines',
@@ -1862,8 +1865,80 @@
       ' (' + state.crowd.toFixed(2) + ' times usual)';
   }
 
+  /*
+   * The conditions the dish is in: a dial per sense, and only for the senses a part
+   * on the bench can actually read. A dial that nothing reads is a dial that teaches
+   * nothing, so it is not drawn at all.
+   */
+  function sensesInPlay() {
+    const senses = [];
+    for (const id of UNLOCKED) {
+      const part = getPart(id);
+      if (!part || part.type !== 'promoter') continue;
+      const reg = part.regulation || {};
+      if (reg.kind !== 'sensed') continue;
+      if (senses.indexOf(reg.sense) === -1) senses.push(reg.sense);
+    }
+    return senses;
+  }
+
+  function conditionWords(spec, value) {
+    for (const band of spec.words || []) if (value <= band.at) return band.text;
+    return '';
+  }
+
+  function conditionText(spec, value) {
+    const words = conditionWords(spec, value);
+    const reading = spec.unit === 'pH'
+      ? 'pH ' + value.toFixed(1)
+      : value.toFixed(spec.step < 0.1 ? 2 : 1) + (spec.unit ? ' ' + spec.unit : '');
+    return words ? reading + ', ' + words : reading;
+  }
+
+  function renderEnvironment() {
+    const host = el.conditions;
+    if (!host) return;
+    const senses = sensesInPlay();
+    host.textContent = '';
+    host.hidden = senses.length === 0;
+    if (!senses.length) return;
+
+    const heading = document.createElement('h4');
+    heading.className = 'conditions-head';
+    heading.textContent = 'The dish is in';
+    host.appendChild(heading);
+
+    for (const key of senses) {
+      const spec = ENVIRONMENT[key];
+      if (!spec) continue;
+      const row = document.createElement('div');
+      row.className = 'slider-row condition-row';
+      const id = 'condition-' + key;
+      const label = document.createElement('label');
+      label.setAttribute('for', id);
+      label.textContent = spec.plain + ', ' + conditionText(spec, state.environment[key]);
+      const range = document.createElement('input');
+      range.type = 'range';
+      range.id = id;
+      range.min = String(spec.min);
+      range.max = String(spec.max);
+      range.step = String(spec.step);
+      range.value = String(state.environment[key]);
+      range.title = spec.desc;
+      range.addEventListener('input', function () {
+        state.environment[key] = Number(range.value);
+        state.lastRun = null;
+        label.textContent = spec.plain + ', ' + conditionText(spec, state.environment[key]);
+      });
+      row.appendChild(label);
+      row.appendChild(range);
+      host.appendChild(row);
+    }
+  }
+
   function renderChemicals() {
     renderCrowd();
+    renderEnvironment();
     const host = el.chemicals;
     const sliders = el.sliders;
     host.textContent = '';
@@ -2204,7 +2279,11 @@
         unit: unit,
         x0: startX,
         x1: Math.max(startX + 30, blockCentre(lastIndex)),
-        restingActivity: engine.activity(unit.promoter, state.chemicals, restingLevels),
+        restingActivity: engine.activity(
+          unit.promoter,
+          Object.assign({}, state.environment, state.chemicals),
+          restingLevels
+        ),
         headX: startX,
       };
     });
@@ -2562,6 +2641,14 @@
           Math.round(what.stain.level) + ' AU. That colour needs no lamp on it.',
       });
     }
+    if (what.scent && what.scent.strength > 0.1) {
+      lines.push({
+        kind: 'good', mark: '~',
+        text: 'Lift the lid and the flask smells of ' + what.scent.name + ': ' +
+          Math.round(what.scent.level) + ' AU of the enzyme, ' +
+          Math.round(what.scent.strength * 100) + '% of a smell you could not miss.',
+      });
+    }
     for (const name of Object.keys(what.signals)) {
       if (what.signals[name] <= 0.005) continue;
       const chem = INDUCERS[name];
@@ -2786,14 +2873,27 @@
     let result = null;
     if (validation.ok && state.construct.length) {
       /* A copy of the chemicals, so changing them later does not rewrite this run. */
-      const options = { chemicals: Object.assign({}, state.chemicals), crowd: state.crowd };
+      const options = {
+        chemicals: Object.assign({}, state.chemicals),
+        environment: Object.assign({}, state.environment),
+        crowd: state.crowd,
+      };
       const extraOptions = extraSimOptions(state.construct.slice(), Object.assign({}, state.chemicals));
       if (extraOptions && Array.isArray(extraOptions.events)) options.events = extraOptions.events;
       if (extraOptions && extraOptions.mutations) options.mutations = extraOptions.mutations;
       result = engine.simulate(state.construct, options);
+      /*
+       * A level that is scored on a flask rather than on one cell runs the same
+       * construct in several, each with its own small wobble. The first of them is
+       * the steady cell, which is the one drawn on the page.
+       */
+      if (LESSON.spread) {
+        result.spread = engine.spread(state.construct, options, LESSON.spread);
+      }
       state.runs.push({
         construct: state.construct.slice(),
         chemicals: Object.assign({}, state.chemicals),
+        environment: Object.assign({}, state.environment),
         crowd: state.crowd,
         signals: Object.assign({}, result.signals),
         final: Object.assign({}, result.final),
@@ -2829,6 +2929,7 @@
         validation: validation,
         construct: state.construct.slice(),
         chemicals: Object.assign({}, state.chemicals),
+        environment: Object.assign({}, state.environment),
       },
     }));
 
@@ -2848,6 +2949,22 @@
           CONSTANTS.tEnd + ' minutes, which reads as ' +
           (says === 'on' ? 'on' : says === 'off' ? 'off' : 'neither on nor off') +
           '. On is above ' + CONSTANTS.onAbove + ' AU, off is below ' + CONSTANTS.offBelow + ' AU.',
+      });
+    }
+    /* The rest of the flask, on a level that is scored across cells rather than one. */
+    if (result && result.spread && scene.reporter) {
+      const name = scene.reporter.name;
+      const levels = result.spread.cells
+        .map(function (cell) { return Math.round(cell.final[name] || 0); })
+        .sort(function (a, b) { return a - b; });
+      const on = engine.howMany(result.spread, function (f) {
+        return (f[name] || 0) > CONSTANTS.onAbove;
+      });
+      extra.push({
+        kind: on.in === on.of ? 'good' : 'warning',
+        mark: '~',
+        text: 'The other cells are not the same: ' + levels.join(', ') + ' AU across ' +
+          on.of + ' of them, ' + on.in + ' of which read as on.',
       });
     }
     /*
@@ -3273,6 +3390,22 @@
     button.textContent = on ? '\u266b Music on' : '\u266b Music off';
   }
 
+  /* The title sign is drawn from the room's own sprite sheet, at whole pixels. */
+  function drawTitleSign() {
+    const canvas = document.getElementById('title-sign');
+    const art = globalThis.Splice.worldArt;
+    if (!canvas || !art || !art.atlas.sign) return;
+    const a = art.atlas.sign, k = art.scale || 1;
+    const img = new Image();
+    img.onload = function () {
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, a[0] * k, a[1] * k, a[2] * k, a[3] * k, 0, 0, a[2] * k, a[3] * k);
+    };
+    img.src = art.sheets.props;
+  }
+
   function showTitle() {
     const title = document.getElementById('title');
     if (!title) return;
@@ -3287,12 +3420,17 @@
         updateMusic();
       });
     }
+    /* The room itself is the backdrop now (js/world-view.js drifts its camera while
+       the title is up); the old drawn backdrop only plays without the walk-around lab. */
     const pixel = globalThis.Splice.pixel;
     const canvas = document.getElementById('title-art');
-    if (pixel && canvas && canvas.getContext) {
+    const rooms = !document.documentElement.classList.contains('one-screen-lab') && globalThis.Splice.worldView;
+    title.classList.toggle('over-room', !!rooms);
+    if (!rooms && pixel && canvas && canvas.getContext) {
       titleArt = new pixel.TitleArt(canvas);
       titleArt.start(reducedMotion());
     }
+    drawTitleSign();
     /* A returning player gets Continue rather than Start. */
     const start = document.getElementById('title-start');
     if (state.xp > 0 || state.lessonId !== FIRST_LESSON.id) start.textContent = 'Continue';
@@ -3322,14 +3460,25 @@
       if (event.target && event.target.id === 'title-music' && event.key !== 'Escape') return;
       /* The profile can be opened from the title card; keys there are its own. */
       if (profileOpen() || (event.target && event.target.closest && event.target.closest('.title-switch'))) return;
+      if (document.querySelector('.creator[open]')) return;
       if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') {
         event.preventDefault();
-        close();
+        go();
       }
     };
-    start.addEventListener('click', close);
+    /* A player who has never made their scientist makes one first, then walks in. */
+    const go = function () {
+      const creator = globalThis.Splice.creator;
+      const view = globalThis.Splice.worldView;
+      if (creator && creator.needed() && !document.querySelector('.creator[open]')) {
+        creator.open({ first: true, then: function () { close(); if (view && view.arrive) view.arrive(); } });
+        return;
+      }
+      close();
+    };
+    start.addEventListener('click', go);
     title.addEventListener('click', function (event) {
-      if (event.target === title || event.target.id === 'title-art') close();
+      if (event.target === title || event.target.id === 'title-art') go();
     });
     document.addEventListener('keydown', onKey);
   }
@@ -3643,6 +3792,7 @@
     state.runs = [];
     for (const chem of Object.keys(state.chemicals)) state.chemicals[chem] = 0;
     state.crowd = 1;
+    state.environment = Object.assign({}, DEFAULT_ENVIRONMENT);
     state.lastRun = null;
     state.lastValidation = null;
     renderLessonHeader();

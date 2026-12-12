@@ -104,7 +104,7 @@ test('every contract names a real part in its reward and a reachable level', () 
     assert.ok(c.ask.band[0] < c.ask.band[1], c.id + ' needs a band');
     assert.ok(c.reward.xp > 0);
     if (c.reward.part) assert.ok(parts.getPart(c.reward.part), c.id + ' rewards ' + c.reward.part);
-    assert.ok(c.after >= 1 && c.after <= 15, c.id + ' opens on a level that exists');
+    assert.ok(c.after >= 1 && c.after <= 20, c.id + ' opens on a level that exists');
     assert.ok(c.brief.length > 20 && c.thanks.length > 10);
   }
 });

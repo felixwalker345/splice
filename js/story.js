@@ -61,22 +61,25 @@
       'the rest.',
     2: 'Glowing is easy. Glowing when told is the job, and a cell that cannot be told ' +
       'anything is no use to the bench next door.',
-    3: 'The imaging room wants two colours in one cell, so they can tell two things ' +
-      'apart down the microscope instead of running the plate twice.',
-    4: 'The same request as before, from a bench that has no IPTG and plenty of sugar. ' +
-      'They would like the switch to work the other way round.',
-    5: 'Stores have sent the aTc switch with no blocker to go with it, so it arrives ' +
-      'stuck on. If you want it controlled, you will have to make the blocker yourself.',
+    3: 'The incubator on the top floor has been swinging between hot and cold all week ' +
+      'and nobody can get up there to watch it. They would like a cell that says which ' +
+      'it has been, in a colour, without anyone adding a thing.',
+    4: 'An open day is coming and the outreach office is tired of explaining what a ' +
+      'reading is to children. They want something a visitor can check by lifting a lid.',
+    5: 'The bench along from yours has given up on a construct and left it for you. The ' +
+      'note on the flask says, in capitals, that it does not work.',
     6: 'The microscope room says your marker is blinding them and they cannot look at ' +
       'it all afternoon. They want it dim, but not so dim that it reads as off.',
-    7: 'Imaging again, and fussier: one bright channel to find the cells with, one faint ' +
-      'one to tell them apart, in the same cell at the same time.',
+    7: 'A field group wants a marker for two jobs at once: a cold store that must not ' +
+      'warm up, and a bench lamp left on overnight. One cell, and no instructions on ' +
+      'how to do it. The stores clerk has told them what a plasmid costs.',
     8: 'A teaching bench keeps running out of one chemical or the other. They want a ' +
       'reporter that lights up for either, so a missing bottle stops nothing.',
     9: 'Two questions of one cell. Green should mean the first chemical arrived, red ' +
       'the second, and neither should answer for the other.',
-    10: 'The last request is the fussiest. They want the glow sitting just over the ON ' +
-      'line and staying there, which means the dial is the dose rather than the parts.',
+    10: 'The last request comes back from a trial that failed. Their flask read on at ' +
+      'the bench and off in the plate reader, and the complaint is that half the cells ' +
+      'never came on at all. They would like a dose that works for the whole flask.',
     11: 'A visiting group wants a marker that keeps up with what the cell is doing, not ' +
       'one that is still catching up an hour later. Dim is fine. Late is not.',
     12: 'The safety office wants the opposite of everything you have built so far: a ' +
@@ -181,6 +184,30 @@
       lab: 'gene',
     }),
     Object.freeze({
+      id: 'sensing',
+      title: 'Switches with nothing to pour in',
+      line:
+        'Some starters read the world the cell is in, so moving a dial on the bench is ' +
+        'the whole of the input: the cell answers where it is rather than what you added.',
+      lab: 'sensing',
+    }),
+    Object.freeze({
+      id: 'scent',
+      title: 'An answer you can smell',
+      line:
+        'A gene can leave the flask smelling of something, which is a readout anybody can ' +
+        'check with the lid off and no lamp at all.',
+      lab: 'scent',
+    }),
+    Object.freeze({
+      id: 'debugging',
+      title: 'Mending somebody else\u2019s circuit',
+      line:
+        'Run a broken construct before you change it, at both ends of what it answers to, ' +
+        'and then change one thing: that is how the fault is found rather than guessed.',
+      lab: 'debugging',
+    }),
+    Object.freeze({
       id: 'activator',
       title: 'Switches that work the other way',
       line:
@@ -197,6 +224,22 @@
       lab: 'repressor',
     }),
     Object.freeze({
+      id: 'noise',
+      title: 'No two cells are the same',
+      line:
+        'A flask is not one cell repeated: the same construct lands on a spread of ' +
+        'levels, so a design has to work with a margin rather than exactly on the line.',
+      lab: 'noise',
+    }),
+    Object.freeze({
+      id: 'budget',
+      title: 'What you are allowed to spend',
+      line:
+        'Some briefs set a budget as well as a target: the same job done in fewer ' +
+        'blocks is the better circuit, and past the budget it does not count at all.',
+      lab: 'burden',
+    }),
+    Object.freeze({
       id: 'band',
       title: 'Targets that are a range',
       line:
@@ -210,14 +253,6 @@
       line:
         'How much protein you get is the promoter strength times the Start here block ' +
         'strength, so the same brightness can be reached from either direction.',
-      lab: 'rbs',
-    }),
-    Object.freeze({
-      id: 'levels',
-      title: 'Two genes, two brightnesses',
-      line:
-        'Genes read from one promoter can still differ, because each has its own Start ' +
-        'here block in front of it.',
       lab: 'rbs',
     }),
     Object.freeze({
@@ -354,14 +389,14 @@
   const LEVEL_BRIEFINGS = Object.freeze({
     1: Object.freeze(['unit', 'reporter', 'burden']),
     2: Object.freeze(['repressor', 'inducer']),
-    3: Object.freeze(['two-genes']),
-    4: Object.freeze(['activator']),
-    5: Object.freeze(['feedback']),
+    3: Object.freeze(['sensing', 'two-genes']),
+    4: Object.freeze(['activator', 'scent']),
+    5: Object.freeze(['feedback', 'debugging']),
     6: Object.freeze(['band', 'tuning']),
-    7: Object.freeze(['levels']),
+    7: Object.freeze(['budget']),
     8: Object.freeze(['two-inputs']),
     9: Object.freeze(['routing']),
-    10: Object.freeze(['dose']),
+    10: Object.freeze(['dose', 'noise']),
     11: Object.freeze(['spoiling']),
     12: Object.freeze(['inverting']),
     13: Object.freeze(['latching']),

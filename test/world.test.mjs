@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import world from '../js/world.js';
 import art from '../js/world-art.js';
 import pixel from '../js/pixelart.js';
+import look from '../js/look.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -91,6 +92,12 @@ test('you cannot walk through the bench, and facing it offers the circuit editor
   assert.equal(world.facingProp(room, walk(s, 'down', 0.5)), null, 'turning away offers nothing');
 });
 
+test('wall props are used from the floor below them, past dressing in the way', () => {
+  const map = room.props.find((p) => p.id === 'map');
+  const s = walk(Object.assign(world.newPlayer(room), { x: (map.x + 1.5) * world.TILE, y: 150 }), 'up', 3);
+  assert.equal(world.usable(room, s).id, 'map');
+});
+
 test('standing still resets the walk cycle; walking cycles four frames', () => {
   const frames = new Set();
   let s = world.newPlayer(room);
@@ -107,11 +114,12 @@ test('every prop that does something points at a real control of the lab', () =>
     assert.ok(html.includes('id="' + p.use + '"'), p.id + ' uses #' + p.use);
     assert.ok(p.label, p.id + ' has a hint');
   }
-  for (const p of room.props) assert.ok(art.atlas[p.id], p.id + ' has a sprite');
+  for (const p of room.props) assert.ok(art.atlas[p.art || p.id], p.id + ' has a sprite');
+  for (const e of room.exits) if (e.use) assert.ok(html.includes('id="' + e.use + '"'), 'exit uses #' + e.use);
 });
 
 test('the packed sprites match the PNGs in assets/world', () => {
-  for (const name of ['tiles', 'props', 'player']) {
+  for (const name of ['tiles', 'props', 'player', 'pets']) {
     const file = readFileSync(join(root, 'assets', 'world', name + '.png')).toString('base64');
     assert.equal(art.sheets[name], 'data:image/png;base64,' + file, name + ': run node tools/build-world-art.mjs');
   }
@@ -120,7 +128,7 @@ test('the packed sprites match the PNGs in assets/world', () => {
 
 test('every sprite pixel is an Endesga 32 colour or fully clear', () => {
   const ok = new Set(Object.values(pixel.ENDESGA32).map((h) => h.toLowerCase()));
-  for (const name of ['tiles', 'props', 'player']) {
+  for (const name of ['tiles', 'props', 'player', 'pets']) {
     const png = readPng(readFileSync(join(root, 'assets', 'world', name + '.png')));
     for (let i = 0; i < png.data.length; i += png.bpp) {
       if (png.bpp === 4 && png.data[i + 3] === 0) continue;
@@ -131,7 +139,16 @@ test('every sprite pixel is an Endesga 32 colour or fully clear', () => {
   }
 });
 
-test('the player sheet is five 16x32 frames by four directions', () => {
+test('the sheets are drawn at the declared detail scale', () => {
+  // five 16x32 frames by four directions, at art.scale pixels per room pixel, one
+  // block per layer of the look (js/look.js)
   const png = readPng(readFileSync(join(root, 'assets', 'world', 'player.png')));
-  assert.equal(png.w, 80); assert.equal(png.h, 128);
+  assert.equal(png.w, 80 * art.scale); assert.equal(png.h, 128 * art.scale * look.LAYERS.length);
+  // three 16px frames by four directions, per pet
+  const pets = readPng(readFileSync(join(root, 'assets', 'world', 'pets.png')));
+  assert.equal(pets.w, 48 * art.scale); assert.equal(pets.h, 64 * art.scale * look.PETS.filter((p) => p.id !== 'none').length);
+  const props = readPng(readFileSync(join(root, 'assets', 'world', 'props.png')));
+  for (const [name, a] of Object.entries(art.atlas)) {
+    assert.ok((a[0] + a[2]) * art.scale <= props.w && (a[1] + a[3]) * art.scale <= props.h, name + ' fits the sheet');
+  }
 });

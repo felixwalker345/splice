@@ -22,7 +22,7 @@
   const TILE = W.TILE;
   const room = W.MAIN_LAB;
   const RW = room.tiles[0].length * TILE, RH = room.tiles.length * TILE;
-  const WALL_ROWS = 3;
+  const WALL_ROWS = room.wallRows || 3;
   const ROWS = { down: 0, left: 1, right: 2, up: 3 };
   // Uses that are a whole screen of the old lab, so the room steps aside for them.
   const SCREENS = new Set(['bench', 'scope', 'incubator', 'to-map', 'to-shelf']);
@@ -37,19 +37,28 @@
 
   /* Glows, in prop-sprite pixels: [prop id, dx, dy, radius, palette colour]. */
   const GLOWS = [
-    ['bench', 49, 8, 46, 'cyan'], ['incubator', 15, 20, 32, 'green'], ['shelf', 24, 22, 36, 'lemon'],
-    ['tank', 15, 14, 30, 'sky'], ['scope', 12, 16, 18, 'cyan'], ['till', 12, 6, 16, 'gold'],
+    ['bench', 49, 8, 50, 'cyan'], ['incubator', 15, 20, 34, 'green'], ['shelf', 24, 22, 38, 'lemon'],
+    ['tank', 15, 14, 32, 'sky'], ['scope', 13, 16, 20, 'cyan'], ['till', 12, 6, 18, 'gold'],
+    ['tv', 14, 10, 30, 'green'], ['floorlamp', 6, 2, 30, 'gold'],
   ];
-  const HEX = { cyan: '#2ce8f5', green: '#63c74d', lemon: '#fee761', sky: '#0099db', gold: '#feae34', paper: '#c0cbdc', navy: '#124e89', ink: '#181425' };
+  const HEX = { cyan: '#2ce8f5', green: '#63c74d', lemon: '#fee761', sky: '#0099db', gold: '#feae34',
+    paper: '#c0cbdc', navy: '#124e89', ink: '#181425', sand: '#ead4aa', orange: '#f77622', white: '#ffffff', umber: '#733e39' };
+  // tile sheet cells, see tools/art/tiles.py
+  const T = { floor: [0, 1, 2], top: 3, cornice: 4, plaster: 5, wainscot: 6, sideL: 7, sideR: 8, front: 9, mat: 10 };
 
   let el = {};
   let ctx, light, lctx;
   let sheets = {};
   let player = W.newPlayer(room);
+  let look = S.look ? S.look.normalise(null) : null;
+  let walkIn = 0;              // seconds left of walking in through the door
   const held = new Set();
   let lastT = 0, blinkUntil = 0, nextBlink = 2;
   let away = false;            // the room has stepped aside for a screen of the old lab
   let target = null;
+  let view = { w: 320, h: 208 };
+  let cam = { x: 0, y: 0 };
+  const motes = [];
 
   function on() { return !doc.documentElement.classList.contains('one-screen-lab'); }
   function calm() { return doc.documentElement.classList.contains('calm'); }
@@ -63,49 +72,61 @@
 
   /* ---- drawing ---- */
 
-  function tile(i, x, y) { ctx.drawImage(sheets.tiles, i * 16, 0, 16, 16, x, y, 16, 16); }
+  // The sheets are drawn at AS (2) art pixels to each room pixel: room maths stays in
+  // 16px tiles, and every drawImage below maps AS sheet pixels onto one room pixel.
+  const AS = ART.scale || 1;
+  function snap(v) { return Math.round(v * AS) / AS; }     // onto the art-pixel grid
+  function blit(img, sx, sy, sw, sh, x, y) {
+    ctx.drawImage(img, sx * AS, sy * AS, sw * AS, sh * AS, snap(x), snap(y), sw, sh);
+  }
+  function tile(i, x, y) { blit(sheets.tiles, i * 16, 0, 16, 16, x, y); }
 
   function drawRoom() {
     const rows = room.tiles, h = rows.length, w = rows[0].length;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const ch = rows[y][x], px = x * TILE, py = y * TILE;
-        if (y === 0) tile(2, px, py);
-        else if (y < WALL_ROWS) tile(y === WALL_ROWS - 1 ? 4 : 3, px, py);
-        else if (ch === 'd') tile(8, px, py);
-        else if (ch === '#' && y === h - 1) tile(7, px, py);
-        else if (ch === '#' && x === 0) tile(5, px, py);
-        else if (ch === '#' && x === w - 1) tile(6, px, py);
-        else tile(((x * 7 + y * 13) % 5 === 0) ? 1 : 0, px, py);
+        const edge = x === 0 ? T.sideL : x === w - 1 ? T.sideR : -1;
+        if (y === 0) tile(T.top, px, py);
+        else if (y < WALL_ROWS) {
+          if (edge >= 0 && y === WALL_ROWS - 1) tile(edge, px, py);
+          else tile(y === WALL_ROWS - 1 ? T.wainscot : y === 1 ? T.cornice : T.plaster, px, py);
+        }
+        else if (ch === 'd') tile(T.mat, px, py);
+        else if (ch === '#' && y === h - 1) tile(T.front, px, py);
+        else if (edge >= 0) tile(edge, px, py);
+        else { const hsh = ((x * 73856093) ^ (y * 19349663)) >>> 0; tile(T.floor[hsh % 10 < 6 ? 0 : hsh % 10 < 8 ? 1 : 2], px, py); }
       }
     }
-    // windows go on after the wall, so the brick row below can't cover their lower half
+    // windows go on after the wall: 48x48 with curtains, the glass over the 'w' tiles
     for (let y = 1; y < WALL_ROWS; y++) {
       for (let x = 0; x < w; x++) {
         if (rows[y][x] === 'w' && rows[y - 1][x] !== 'w' && rows[y][x - 1] !== 'w') {
-          ctx.drawImage(sheets.tiles, night() ? 32 : 0, 16, 32, 32, x * TILE, y * TILE, 32, 32);
+          blit(sheets.tiles, night() ? 48 : 0, 16, 48, 48, x * TILE - 8, y * TILE - 4);
         }
       }
     }
     // the back wall casts a soft shadow along the floor
     ctx.fillStyle = 'rgba(24,20,37,0.45)';
-    ctx.fillRect(TILE, WALL_ROWS * TILE, RW - 2 * TILE, 3);
-    ctx.fillStyle = 'rgba(24,20,37,0.2)';
-    ctx.fillRect(TILE, WALL_ROWS * TILE + 3, RW - 2 * TILE, 3);
+    ctx.fillRect(TILE, WALL_ROWS * TILE, RW - 2 * TILE, 2);
+    ctx.fillStyle = 'rgba(24,20,37,0.22)';
+    ctx.fillRect(TILE, WALL_ROWS * TILE + 2, RW - 2 * TILE, 4);
   }
 
   function spritePos(prop) {
-    const a = ART.atlas[prop.id];
+    const a = ART.atlas[prop.art || prop.id];
     if (!a) return null;
     const x = prop.x * TILE + Math.round((prop.w * TILE - a[2]) / 2);
     const y = prop.wall ? prop.y * TILE + Math.max(0, Math.round((prop.h * TILE - a[3]) / 2))
+      : prop.decal ? prop.y * TILE + Math.round((prop.h * TILE - a[3]) / 2)
       : (prop.y + prop.h) * TILE - a[3];
     return { a: a, x: x, y: y };
   }
 
   function drawProp(prop) {
     const s = spritePos(prop);
-    if (s) ctx.drawImage(sheets.props, s.a[0], s.a[1], s.a[2], s.a[3], s.x, s.y, s.a[2], s.a[3]);
+    if (!s) return;
+    blit(sheets.props, s.a[0], s.a[1], s.a[2], s.a[3], s.x, s.y);
   }
 
   function drawPlayer(t) {
@@ -113,50 +134,153 @@
     if (!player.moving && t < blinkUntil) col = 4;
     const sx = col * 16, sy = ROWS[player.facing] * 32;
     const x = Math.round(player.x) - 8, y = Math.round(player.y) - 31;
-    ctx.fillStyle = 'rgba(24,20,37,0.35)';
-    ctx.fillRect(x + 3, y + 30, 10, 2);
-    ctx.fillRect(x + 4, y + 32, 8, 1);
-    ctx.drawImage(sheets.player, sx, sy, 16, 32, x, y, 16, 32);
+    oval(Math.round(player.x), Math.round(player.y), 7, 2);
+    blit(sheets.me || sheets.player, sx, sy, 16, 32, x, y);
   }
 
-  function drawLight(t) {
-    const dark = night() ? 0.55 : 0.38;
-    lctx.globalCompositeOperation = 'source-over';
-    lctx.clearRect(0, 0, RW, RH);
-    lctx.fillStyle = 'rgba(24,20,37,' + dark + ')';
-    lctx.fillRect(0, 0, RW, RH);
-    const lights = [];
+  /*
+   * The pet walks where you walked: it follows a trail of your footsteps a little way
+   * behind, faces the way it is going, and sits down when you stop.
+   */
+  const trail = [];
+  let pet = null;
+  const PET_GAP = 20;
+  function petReset() {
+    pet = { x: player.x - 14, y: player.y + 2, facing: player.facing, dist: 0, still: 1 };
+    trail.length = 0;
+  }
+  function petStep(dt) {
+    if (!pet) petReset();
+    const last = trail[trail.length - 1];
+    if (!last || Math.hypot(last.x - player.x, last.y - player.y) >= 1) trail.push({ x: player.x, y: player.y });
+    if (trail.length > 200) trail.splice(0, trail.length - 200);
+    // walk back along the trail until PET_GAP pixels from you
+    let need = PET_GAP, tx = player.x, ty = player.y;
+    for (let i = trail.length - 1; i > 0 && need > 0; i--) {
+      const a = trail[i], b = trail[i - 1];
+      const len = Math.hypot(a.x - b.x, a.y - b.y);
+      if (len >= need) { tx = a.x + (b.x - a.x) * need / len; ty = a.y + (b.y - a.y) * need / len; need = 0; }
+      else { need -= len; tx = b.x; ty = b.y; }
+    }
+    const dx = tx - pet.x, dy = ty - pet.y, d = Math.hypot(dx, dy);
+    if (d > 0.3 && need === 0) {
+      const mv = Math.min(d, W.SPEED * 1.15 * dt);
+      pet.x += dx / d * mv; pet.y += dy / d * mv;
+      pet.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+      pet.dist += mv; pet.still = 0;
+    } else pet.still += dt;
+  }
+  function drawPet() {
+    const L = S.look, row = L && sheets.pets ? L.petRow(look) : -1;
+    if (row < 0 || !pet) return;
+    const f = pet.still > 0.5 ? 2 : Math.floor(pet.dist / 6) % 2;
+    oval(Math.round(pet.x), Math.round(pet.y), 5, 1.5);
+    blit(sheets.pets, f * 16, (row + ROWS[pet.facing]) * 16, 16, 16, Math.round(pet.x) - 8, Math.round(pet.y) - 15);
+  }
+
+  function lights() {
+    const out = [];
     for (const g of GLOWS) {
       const prop = room.props.find(function (p) { return p.id === g[0]; });
       const s = prop && spritePos(prop);
-      if (s) lights.push({ x: s.x + g[1], y: s.y + g[2], r: g[3], c: HEX[g[4]] });
+      if (s) out.push({ x: s.x + g[1], y: s.y + g[2], r: g[3], c: HEX[g[4]] });
     }
-    // windows: daylight falls on the floor, moonlight is faint and blue
+    for (const L of room.lamps || []) out.push({ x: L[0], y: L[1], r: 64, c: HEX.orange, soft: true, warm: true });
     for (let x = 0; x < room.tiles[1].length; x++) {
       if (room.tiles[1][x] === 'w' && room.tiles[1][x - 1] !== 'w') {
-        lights.push({ x: x * TILE + 16, y: WALL_ROWS * TILE + 10, r: 40, c: night() ? HEX.navy : HEX.paper, soft: true });
+        out.push({ x: x * TILE + 16, y: WALL_ROWS * TILE + 14, r: 46, c: night() ? HEX.navy : HEX.sand, soft: true });
       }
     }
-    const flick = calm() ? 1 : 0.94 + 0.06 * Math.sin(t * 7.3);
-    lctx.globalCompositeOperation = 'destination-out';
-    for (const L of lights) {
-      const g = lctx.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.r);
-      g.addColorStop(0, 'rgba(0,0,0,' + (L.soft ? 0.6 : 0.95) + ')');
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      lctx.fillStyle = g;
-      lctx.fillRect(L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
+    return out;
+  }
+
+  /*
+   * Contact shadow: a flat oval at something's feet, one flat tone with a dithered rim,
+   * drawn in art pixels.
+   */
+  function oval(cx, cy, rx, ry) {
+    ctx.fillStyle = 'rgba(24,20,37,0.32)';
+    const ax = rx * AS, ay = ry * AS;
+    for (let j = -ay; j <= ay; j++) {
+      for (let i = -ax; i <= ax; i++) {
+        const d = (i * i) / (ax * ax) + (j * j) / (ay * ay);
+        if (d > 1) continue;
+        if (d > 0.6 && ((i + j) & 1)) continue;                 // dithered rim
+        ctx.fillRect(snap(cx) + i / AS, snap(cy) + j / AS, 1 / AS, 1 / AS);
+      }
     }
-    ctx.drawImage(light, 0, 0);
-    ctx.globalCompositeOperation = 'lighter';
-    for (const L of lights) {
-      const g = ctx.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.r);
-      const a = (L.soft ? 0.12 : 0.22) * flick;
-      g.addColorStop(0, hexA(L.c, a));
-      g.addColorStop(1, hexA(L.c, 0));
-      ctx.fillStyle = g;
-      ctx.fillRect(L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
+  }
+
+  /*
+   * Light, drawn the pixel-art way: the room is dark, and each light cuts stepped bands
+   * out of the dark, two or three levels with an ordered dither where they meet, never
+   * a smooth gradient. Coloured glows are stepped the same way. The light is static, so
+   * it is worked out once per room and per day or night, at one cell per room pixel.
+   */
+  const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  let lightKey = '';
+  function bakeLight(L) {
+    const key = night() + ':' + L.length;
+    if (key === lightKey) return;
+    lightKey = key;
+    const dark = night() ? 0.62 : 0.44;
+    // worked out per art pixel, so the dither where bands meet is as fine as the art
+    const LW = RW * AS, LH = RH * AS;
+    const img = lctx.createImageData(LW, LH);
+    const d = img.data;
+    for (let ay = 0; ay < LH; ay++) {
+      for (let ax = 0; ax < LW; ax++) {
+        const x = ax / AS, y = ay / AS;
+        let lit = 0, cr = 0, cg = 0, cb = 0, ca = 0;
+        for (const l of L) {
+          const dist = Math.hypot(x - l.x, y - l.y) / l.r;
+          if (dist >= 1) continue;
+          const v = (1 - dist) * (l.soft ? 0.7 : 1);
+          lit = Math.max(lit, v);
+          if (!l.soft || l.warm) {
+            const n = parseInt(l.c.slice(1), 16);
+            const w = v * (l.warm ? 0.6 : 1);
+            if (w > ca) { ca = w; cr = n >> 16; cg = (n >> 8) & 255; cb = n & 255; }
+          }
+        }
+        const t = (BAYER4[(ay & 3) * 4 + (ax & 3)] + 0.5) / 16 * 0.08 - 0.04;
+        const band = lit + t > 0.55 ? 2 : lit + t > 0.22 ? 1 : 0;
+        const alphaDark = dark * [1, 0.55, 0.15][band];
+        const glowBand = ca + t > 0.6 ? 0.2 : ca + t > 0.3 ? 0.1 : 0;
+        // one pixel = dark ink over, then the glow colour blended in
+        const i = (ay * LW + ax) * 4;
+        if (glowBand > 0) {
+          const g = glowBand / (alphaDark + glowBand);
+          d[i] = Math.round(24 * (1 - g) + cr * g); d[i + 1] = Math.round(20 * (1 - g) + cg * g); d[i + 2] = Math.round(37 * (1 - g) + cb * g);
+          d[i + 3] = Math.round(Math.min(1, alphaDark + glowBand) * 255);
+        } else {
+          d[i] = 24; d[i + 1] = 20; d[i + 2] = 37; d[i + 3] = Math.round(alphaDark * 255);
+        }
+      }
     }
-    ctx.globalCompositeOperation = 'source-over';
+    lctx.putImageData(img, 0, 0);
+  }
+
+  function drawLight(t, L) {
+    bakeLight(L);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(light, 0, 0, RW, RH);
+  }
+
+  /* Dust drifting in the window light: single pixels, slow, only where the light is. */
+  function drawMotes(t, dt) {
+    if (calm()) return;
+    if (motes.length < 26) {
+      motes.push({ x: Math.random() * RW, y: WALL_ROWS * TILE + Math.random() * 120, v: 2 + Math.random() * 3, p: Math.random() * 6 });
+    }
+    ctx.fillStyle = night() ? HEX.paper : HEX.white;
+    for (const m of motes) {
+      m.y -= m.v * dt; m.x += Math.sin(t + m.p) * 0.08;
+      if (m.y < WALL_ROWS * TILE - 8) { m.y = WALL_ROWS * TILE + 120; m.x = Math.random() * RW; }
+      const lit = (t * 0.7 + m.p) % 3 < 1.6;
+      if (lit) { ctx.globalAlpha = 0.5; ctx.fillRect(Math.round(m.x * AS) / AS, Math.round(m.y * AS) / AS, 1 / AS, 1 / AS); }
+    }
+    ctx.globalAlpha = 1;
   }
 
   function hexA(hex, a) {
@@ -164,28 +288,80 @@
     return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a.toFixed(3) + ')';
   }
 
-  function drawOutline(prop) {
-    // a thin lemon frame around what you'd use, so it's clear before you press E
-    const s = spritePos(prop);
-    if (!s) return;
-    ctx.strokeStyle = HEX.lemon;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(s.x - 1.5, s.y - 1.5, s.a[2] + 3, s.a[3] + 3);
+  /* A little bobbing key above what you'd use: lemon on ink, the game's own E. */
+  const BADGE = [
+    '.kkkkkkk.',
+    'kllllllGk',
+    'kllkkklGk',
+    'kllkllGGk',
+    'kllkkllGk',
+    'kllkllGGk',
+    'kllkkklGk',
+    'kGGGGGGGk',
+    '.kkkkkkk.',
+    '....k....',
+  ];
+  const BADGE_HEX = { k: HEX.ink, l: HEX.lemon, G: HEX.gold };
+  function drawBadge(t, thing) {
+    let x, y;
+    if (thing.x !== undefined && ART.atlas[thing.art || thing.id]) {
+      const s = spritePos(thing);
+      x = s.x + Math.floor(s.a[2] / 2) - 2; y = s.y - 7;
+    } else {
+      x = Math.round(player.x) - 2; y = Math.round(player.y) - 40;
+    }
+    if (y < 2) y = 2;
+    y += calm() ? 0 : Math.round(Math.sin(t * 4) * 1.5);
+    for (let j = 0; j < BADGE.length; j++) {
+      for (let i = 0; i < BADGE[j].length; i++) {
+        const k = BADGE[j][i];
+        if (k === '.') continue;
+        ctx.fillStyle = BADGE_HEX[k];
+        ctx.fillRect(snap(x) + i / AS, snap(y) + j / AS, 1 / AS, 1 / AS);
+      }
+    }
   }
 
-  function render(t) {
+  function render(t, dt) {
     ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = HEX.ink;
+    ctx.fillRect(0, 0, view.w * AS, view.h * AS);
+    ctx.setTransform(AS, 0, 0, AS, -cam.x * AS, -cam.y * AS);
     drawRoom();
     const floor = [];
+    for (const p of room.props) if (p.decal) drawProp(p);
     for (const p of room.props) {
+      if (p.wall || p.decal) continue;
+      const sp = spritePos(p);
+      if (sp) oval(sp.x + sp.a[2] / 2, sp.y + sp.a[3] - 1, sp.a[2] / 2 - 1, 2.5);
+    }
+    for (const p of room.props) {
+      if (p.decal) continue;
       if (p.wall) drawProp(p);
       else floor.push({ y: W.sortY(p), draw: drawProp.bind(null, p) });
     }
     floor.push({ y: player.y, draw: function () { drawPlayer(t); } });
+    if (pet) floor.push({ y: pet.y, draw: drawPet });
     floor.sort(function (a, b) { return a.y - b.y; });
     for (const f of floor) f.draw();
-    drawLight(t);
-    if (target) drawOutline(target);
+    drawLight(t, lights());
+    drawMotes(t, dt);
+    if (target) drawBadge(t, target);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  /* Centre on the player, but never show past the room's edges. */
+  function follow(t) {
+    let cx = Math.round(player.x - view.w / 2), cy = Math.round(player.y - 16 - view.h / 2);
+    // behind the title the camera drifts slowly across the room instead
+    const title = doc.getElementById('title');
+    if (title && !title.hidden && !calm()) {
+      cx = Math.round((RW - view.w) / 2 + Math.sin(t * 0.12) * (RW - view.w) / 2);
+      cy = Math.round((RH - view.h) / 2 + Math.sin(t * 0.09) * (RH - view.h) / 3);
+    }
+    cam.x = snap(view.w >= RW ? Math.round((RW - view.w) / 2) : Math.max(0, Math.min(RW - view.w, cx)));
+    cam.y = snap(view.h >= RH ? Math.round((RH - view.h) / 2) : Math.max(0, Math.min(RH - view.h, cy)));
   }
 
   /* ---- the loop ---- */
@@ -202,15 +378,24 @@
     lastT = t;
     if (on() && !away && sheets.ready) {
       if (covered()) held.clear();
-      player = W.step(room, player, {
+      if (walkIn > 0) walkIn -= dt;
+      // behind the title, you stand on the rug facing out, your pet beside you
+      const title = doc.getElementById('title');
+      if (title && !title.hidden && !walkIn) {
+        player = Object.assign(player, { x: 192, y: 180, facing: 'down', moving: false });
+        if (pet) { pet.x = 212; pet.y = 182; pet.facing = 'down'; pet.still = 1; trail.length = 0; }
+      }
+      player = W.step(room, player, walkIn > 0 ? { up: true } : {
         up: held.has('up'), down: held.has('down'), left: held.has('left'), right: held.has('right'),
       }, dt);
+      petStep(dt);
       if (!player.moving && t > nextBlink) { blinkUntil = t + 0.15; nextBlink = t + 2.5 + Math.random() * 3; }
-      const prop = W.facingProp(room, player);
+      const thing = W.usable(room, player);
       const exit = W.exitAt(room, player);
-      if (prop !== target) target = prop;
-      hint(prop ? prop.label : exit ? exit.label : '', !!prop);
-      render(t);
+      target = thing;
+      hint(thing ? thing.label : exit ? exit.label : '', !!thing);
+      follow(t);
+      render(t, dt);
     }
     root.requestAnimationFrame(frame);
   }
@@ -263,11 +448,25 @@
     fit();
   }
 
+  /*
+   * Pick a whole-number scale that keeps the lab big (3x on a laptop), then show as
+   * much of the room as fits; the camera scrolls for the rest.
+   */
   function fit() {
     if (el.root.hidden) return;
-    const s = Math.max(1, Math.floor(Math.min(root.innerWidth / RW, (root.innerHeight - 56) / RH)));
-    el.canvas.style.width = RW * s + 'px';
-    el.canvas.style.height = RH * s + 'px';
+    const aw = root.innerWidth - 24, ah = root.innerHeight - 64;
+    // Aim for a room pixel about 3 CSS pixels wide, like the old 16px art, so the room
+    // stays the same size while each art pixel is finer. Art pixels are counted in
+    // device pixels so they stay whole: 3 on a retina laptop, 2 on a plain screen.
+    const dpr = root.devicePixelRatio || 1;
+    const fitCss = Math.min(aw / (18 * TILE), ah / (11 * TILE));          // CSS px per room px
+    const n = Math.max(1, Math.round(Math.min(3, fitCss) * dpr / AS));    // device px per art px
+    const css = n * AS / dpr;                                              // CSS px per room px
+    const even = function (v) { return v - (v % 2); };      // so view * 1.5 is whole
+    view = { w: even(Math.min(RW, Math.floor(aw / css))), h: even(Math.min(RH, Math.floor(ah / css))) };
+    el.canvas.width = view.w * AS; el.canvas.height = view.h * AS;
+    el.canvas.style.width = view.w * css + 'px';
+    el.canvas.style.height = view.h * css + 'px';
   }
 
   function onKey(e) {
@@ -310,17 +509,18 @@
     el.hintKey = doc.getElementById('world-hint-key');
     el.hintText = doc.getElementById('world-hint-text');
     el.back = doc.getElementById('world-back');
-    el.canvas.width = RW; el.canvas.height = RH;
     ctx = el.canvas.getContext('2d');
     light = doc.createElement('canvas');
-    light.width = RW; light.height = RH;
+    light.width = RW * AS; light.height = RH * AS;
     lctx = light.getContext('2d');
 
-    let waiting = 3;
-    for (const name of ['tiles', 'props', 'player']) {
+    let waiting = 4;
+    for (const name of ['tiles', 'props', 'player', 'pets']) {
       sheets[name] = load(name);
       sheets[name].onload = function () { if (--waiting === 0) sheets.ready = true; };
     }
+    wear(S.look && S.look.load(storage()));
+    doc.addEventListener('splice:look', function (e) { wear(e.detail && e.detail.look); });
     el.back.addEventListener('click', back);
     el.canvas.addEventListener('click', function () { el.canvas.focus(); });
     root.addEventListener('keydown', onKey, true);
@@ -332,7 +532,26 @@
     root.requestAnimationFrame(frame);
   }
 
-  S.worldView = { use: use, back: back, leave: leave, player: function () { return player; } };
+  function storage() { try { return root.localStorage || null; } catch (e) { return null; } }
+
+  /* Put on a look (js/look.js): the sheet the player is drawn from, and the pet. */
+  function wear(next) {
+    if (!S.look) return;
+    look = S.look.normalise(next);
+    if (S.lookView) S.lookView.sheet(look, function (canvas) { sheets.me = canvas; });
+  }
+
+  /* A new arrival: start in the doorway and walk a few steps into the lab. */
+  function arrive() {
+    player = Object.assign(W.newPlayer(room), { y: room.tiles.length * TILE - 2, facing: 'up' });
+    walkIn = calm() ? 0 : 0.6;
+    if (!walkIn) player = W.newPlayer(room);
+    petReset();
+    pet.x = player.x; pet.y = player.y + 4;
+  }
+
+  S.worldView = { use: use, back: back, leave: leave, arrive: arrive, wear: wear,
+    player: function () { return player; }, pet: function () { return pet; } };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount);
   else mount();
 })();

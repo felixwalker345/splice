@@ -31,7 +31,7 @@
 })(function (parts) {
   'use strict';
 
-  const { CONSTANTS, HOST, INDUCERS, PARTS } = parts;
+  const { CONSTANTS, HOST, INDUCERS, ENVIRONMENT, PARTS } = parts;
   const PARTS_HIDDEN = parts.isHidden;
 
   /* Page groups, in the order the contents list shows them. */
@@ -267,6 +267,105 @@
       'otherwise drift darts about once it builds its own motor.',
     ],
     related: ['output', 'burden'],
+  });
+
+  page({
+    id: 'noise', section: 'cell', plain: 'No two cells are the same',
+    lab: 'Cell-to-cell variation', unlockedIn: 10,
+    summary: 'One construct lands on a spread of levels, so a design needs a margin.',
+    body: [
+      'Put one plasmid into one flask and you have billions of cells reading it, and ' +
+      'they do not agree. They carry different numbers of copies of it. Their ' +
+      'polymerases and ribosomes are shared out unevenly as they grow and divide. The ' +
+      'same construct therefore lands on a spread of levels, usually a wide one, and ' +
+      'the famous measurements of this are what started people calling gene expression ' +
+      'noisy in the first place.',
+      'That is why a circuit is judged on a population rather than on a cell. A design ' +
+      'that sits exactly on a threshold has half the flask on the wrong side of it. A ' +
+      'design with a margin, or one built to tolerate the spread, is the one that works ' +
+      'outside the demonstration.',
+    ],
+    inSplice: [
+      'A level scored on a flask runs your construct in several cells at once, each with ' +
+      'its own small wobble on what every block does. The cell drawn on the page is the ' +
+      'steady one, with no wobble at all; the line under the run says where the rest of ' +
+      'them landed. The wobble is fixed for a level, so the same answer always scores ' +
+      'the same way.',
+    ],
+    related: ['burden', 'dose', 'strength'],
+  });
+
+  page({
+    id: 'sensing', section: 'control', plain: 'Reading the world', lab: 'Environmental sensing',
+    unlockedIn: 3,
+    summary: 'Promoters that answer where the cell is, with nothing poured in at all.',
+    body: [
+      'A cell is not only a bag of chemistry waiting for you to add something. It notices ' +
+      'heat, cold, light, acid, how much air it has and what metals are about, and it ' +
+      'changes which genes it reads in answer. Those answers are promoters, and a promoter ' +
+      'that answers the world can be borrowed like any other.',
+      'Real ones are everywhere. A cold-shock promoter switches on when the flask goes ' +
+      'cold. A heat-sensitive blocker falls apart when it warms up, which opens the ' +
+      'promoter it was holding. A light-sensing pair of proteins turns a blue lamp into ' +
+      'reading. Sensors like these are how an engineered cell can be useful somewhere ' +
+      'nobody is standing over it with a pipette.',
+      'A sensor is not a sharp line. There is a reading it is half open at, and a width ' +
+      'over which it turns: a degree or two, a tenth of a pH point. Below that band it ' +
+      'still leaks a little, because no promoter is ever entirely shut.',
+    ],
+    inSplice: [
+      'The conditions panel on the bench has a dial for every sense a part on the bench ' +
+      'can read, and no dials at all when nothing reads one. A dial is where the dish is, ' +
+      'not something you added, so moving it costs you nothing and no chemical shows.',
+      'An untouched dish is at ' + ENVIRONMENT.temperature.default + ' ' +
+      ENVIRONMENT.temperature.unit + ', in the dark, at neutral pH, with air in it.',
+    ],
+    related: ['promoter', 'inducer', 'activator'],
+  });
+
+  page({
+    id: 'scent', section: 'cell', plain: 'A smell as the answer', lab: 'Volatile products',
+    unlockedIn: 4,
+    summary: 'An enzyme that leaves the flask smelling of something, read with the lid off.',
+    body: [
+      'Not every readout is a reading. Give a cell one enzyme and it will turn something it ' +
+      'already has into a small molecule that evaporates, and the flask smells of it. The ' +
+      'classic is a plant enzyme that makes methyl salicylate and its relatives: colonies ' +
+      'that smell of wintergreen, or of bananas.',
+      'A smell is a poor instrument and a wonderful demonstration. You cannot read a number ' +
+      'off it, but anybody in the room can tell the circuit fired, with no lamp, no ' +
+      'microscope and no training.',
+    ],
+    inSplice: [
+      'Smell of bananas makes the enzyme. Around ' + Math.round(CONSTANTS.scentFull) +
+      ' AU of it is a flask that smells plainly of bananas; a tenth of that is a flask you ' +
+      'would have to argue about.',
+    ],
+    related: ['output', 'gene', 'reporter'],
+  });
+
+  page({
+    id: 'debugging', section: 'basics', plain: 'Reading a circuit that fails',
+    lab: 'Debugging a construct', unlockedIn: 5,
+    summary: 'Work out what a broken circuit is actually doing before you change any of it.',
+    body: [
+      'Most of the work in a laboratory is not building something new. It is finding out ' +
+      'why the thing you built does not behave, which is a different skill: you have to ' +
+      'read the circuit as written and ask what it must do, rather than what it was meant ' +
+      'to do.',
+      'The useful habit is to run the broken thing first, at both ends of whatever it is ' +
+      'supposed to answer to. A circuit that is stuck off and a circuit that is stuck on ' +
+      'have different faults, and knowing which one you have rules out half the parts ' +
+      'before you touch anything.',
+      'Then change one thing. A fault found by changing four blocks at once is not found ' +
+      'at all, because you will never know which of the four it was.',
+    ],
+    inSplice: [
+      'A level that hands you a construct has one, deliberately, and the hints tell you ' +
+      'nothing you could not have read off the blocks yourself. The band at the bottom of ' +
+      'the bench and the cell panel are your instruments: run it before you mend it.',
+    ],
+    related: ['repressor', 'inducer', 'burden'],
   });
 
   page({
@@ -640,6 +739,17 @@
         r.K + ') ^ ' + r.n + '), where R is how much ' + r.blocker + ' is about. Full ' +
         'speed is ' + part.pmax + '.';
     }
+    if (r.kind === 'sensed') {
+      const spec = ENVIRONMENT[r.sense] || { plain: r.sense, unit: '', default: 0 };
+      const unit = spec.unit && spec.unit !== 'pH' ? ' ' + spec.unit : '';
+      const way = r.direction === 'down' ? 'falls below' : 'climbs past';
+      return 'Reads the world rather than the dish: it opens as ' + spec.plain.toLowerCase() +
+        ' ' + way + ' ' + r.at + unit + '. Regulation is ' + (r.leak || 0) + ' + ' +
+        (1 - (r.leak || 0)).toFixed(2) + ' / (1 + e ^ (' +
+        (r.direction === 'down' ? '(V - ' + r.at + ')' : '-(V - ' + r.at + ')') +
+        ' / ' + r.width + ')), where V is the reading. Full speed is ' + part.pmax +
+        '. An untouched dish sits at ' + spec.default + unit + '.';
+    }
     if (r.kind === 'coactivated') {
       const chem = INDUCERS[r.inducer] ? INDUCERS[r.inducer].lab : r.inducer;
       return 'Takes two things at once: the ' + r.activator + ' helper, which the cell ' +
@@ -666,6 +776,7 @@
       related.push('promoter');
       if (part.regulation.kind === 'repressed') related.push('repressor', 'inducer');
       if (part.regulation.kind === 'activated') related.push('activator');
+      if (part.regulation.kind === 'sensed') related.push('sensing');
       if (part.regulation.kind === 'coactivated') related.push('activator', 'inducer', 'gene');
       related.push('strength');
     } else if (part.type === 'rbs') {

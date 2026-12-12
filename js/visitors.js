@@ -28,7 +28,7 @@
   const CAT_CHANCE = 0.25;
   const RIVAL_CHANCE = 0.3;
   /* A wager is worth this much experience, before the whiteboard upgrade. */
-  const WAGER_XP = 70;
+  const WAGER_XP = 40;
 
   const CAT_LINES = Object.freeze([
     'Pellet is asleep on the warm end of the incubator. She has views on your layout.',

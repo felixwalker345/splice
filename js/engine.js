@@ -25,7 +25,7 @@
 })(function (parts) {
   'use strict';
 
-  const { CONSTANTS, HOST, INDUCERS, TYPE_ORDER, getPart } = parts;
+  const { CONSTANTS, HOST, INDUCERS, ENVIRONMENT, DEFAULT_ENVIRONMENT, TYPE_ORDER, getPart } = parts;
 
   /* ----------------------------------------------------------------- parsing */
 
@@ -177,6 +177,14 @@
    * coactivated   A* = A * (S / Ks) ^ n / (1 + (S / Ks) ^ n)
    *               regulation = (A* / Ka) ^ n / (1 + (A* / Ka) ^ n)
    *               so it takes the helper protein and the signal together
+   * sensed        regulation = leak + (1 - leak) / (1 + e ^ (-(V - at) / width))
+   *               with the sign flipped for a falling sense, where V is the condition
+   *               the dish is in. A logistic in the reading's own units, because
+   *               degrees and pH points are differences rather than multiples.
+   *
+   * Conditions and chemicals arrive in the same map: a sensing promoter looks its
+   * condition up by name, and falls back to the value an untouched dish sits at, so a
+   * run that says nothing about the world still means something.
    *
    * blockers holds the current level of each blocker protein, which is the host
    * background plus anything the circuit itself is making.
@@ -201,6 +209,18 @@
       const S = chem[reg.inducer] || 0;
       const x = Math.pow(S / reg.Ks, reg.n);
       return x / (1 + x);
+    }
+
+    if (reg.kind === 'sensed') {
+      const spec = ENVIRONMENT[reg.sense];
+      const fallback = spec ? spec.default : 0;
+      const V = typeof chem[reg.sense] === 'number' ? chem[reg.sense] : fallback;
+      const leak = typeof reg.leak === 'number' ? reg.leak : 0;
+      const width = reg.width || 1;
+      const x = (reg.direction === 'down' ? reg.at - V : V - reg.at) / width;
+      /* The logistic, written so a large magnitude cannot overflow the exponential. */
+      const open = x >= 0 ? 1 / (1 + Math.exp(-x)) : Math.exp(x) / (1 + Math.exp(x));
+      return leak + (1 - leak) * open;
     }
 
     /*
@@ -563,6 +583,21 @@
   }
 
   /*
+   * Chemicals and conditions in one map. Anything the caller leaves out sits at the
+   * value an untouched dish sits at, so a run that says nothing about the world is
+   * still a run in a warm, dark, neutral, airy dish.
+   */
+  function withEnvironment(chemicals, environment) {
+    const out = Object.assign(Object.create(null), DEFAULT_ENVIRONMENT, chemicals || {});
+    if (environment) {
+      for (const key of Object.keys(environment)) {
+        if (typeof environment[key] === 'number') out[key] = environment[key];
+      }
+    }
+    return out;
+  }
+
+  /*
    * The right hand side of the system.
    *
    *   dm/dt = A - kdm * m            one per gene, A summed over the units that
@@ -673,6 +708,11 @@
   function simulate(ids, options) {
     const opts = options || {};
     const chemicals = opts.chemicals || {};
+    /* Conditions and chemicals in one map, so a sensing promoter reads the world the
+       same way an inducible one reads the dish. See regulation. The run reports the
+       two apart, because one is what you poured in and the other is where the dish was. */
+    const environment = withEnvironment(null, opts.environment);
+    const conditions = withEnvironment(chemicals, opts.environment);
     const dt = opts.dt || CONSTANTS.dt;
     const tEnd = opts.tEnd === undefined ? CONSTANTS.tEnd : opts.tEnd;
     const events = Array.isArray(opts.events) ? opts.events : [];
@@ -696,7 +736,7 @@
     for (const signal of plan.signals) signalSeries[signal.name] = [0];
 
     for (let k = 0; k < steps; k++) {
-      state = step(state, plan, chemicals, dt, k * dt, events, crowd);
+      state = step(state, plan, conditions, dt, k * dt, events, crowd);
       time.push((k + 1) * dt);
       for (let i = 0; i < n; i++) mrna[i].push(state[i]);
       /* Pools of the same protein are added back together for the time course. */
@@ -724,7 +764,7 @@
     const levels = blockerLevels(finalProteins);
     /* Promoter output in the last moment of the run, so an event still live counts. */
     const last = conditionsAt(events, tEnd - dt / 2);
-    const lastChem = chemicalsWith(chemicals, last.add);
+    const lastChem = chemicalsWith(conditions, last.add);
     const unitActivity = tree.units.map(function (unit, u) {
       return last.pmax * plan.unitScale[u] * activity(unit.promoter, lastChem, levels);
     });
@@ -753,11 +793,87 @@
       units: tree.units,
       unitActivity: unitActivity,
       chemicals: chemicals,
+      environment: environment,
       crowd: crowd,
       events: events,
       dt: dt,
       tEnd: tEnd,
     };
+  }
+
+  /* ------------------------------------------------------- one cell is not all
+
+   No two cells are the same. They hold different numbers of plasmids, their
+   polymerases and ribosomes are shared out unevenly, and the same construct in the
+   same flask therefore lands on a spread of levels rather than on one. A design that
+   only works at the middle of that spread does not work.
+
+   This runs the same construct in several cells, each with its own small, fixed
+   wobble on what every block does, and hands back where each of them landed. The
+   wobble goes through the mutations seam, so nothing in the equations had to change.
+  */
+
+  /* A small, repeatable random number generator, so a level plays the same way twice. */
+  function rng(seed) {
+    let a = (seed >>> 0) || 1;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* A normal draw from two uniform ones, which is all the spread needs. */
+  function gauss(next) {
+    const u = Math.max(next(), 1e-9);
+    const v = next();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  /*
+   * Run one construct in several cells. spread is { count, noise, seed }: how many
+   * cells, how wide the wobble is (0.25 is a quarter either way, roughly), and the
+   * seed that makes it repeatable. Every promoter, landing pad and gene gets its own
+   * factor, log-normal so it cannot go negative and so halving is as likely as
+   * doubling. Returns the level each cell reached, and nothing heavier: a dozen full
+   * time courses are not worth keeping.
+   */
+  function spread(ids, options, config) {
+    const cfg = config || {};
+    const count = Math.max(1, Math.round(cfg.count || 12));
+    const noise = typeof cfg.noise === 'number' ? cfg.noise : 0.25;
+    const next = rng(cfg.seed === undefined ? 1 : cfg.seed);
+    const blocks = ids.map(function (id) { return getPart(id); });
+    const cells = [];
+
+    for (let c = 0; c < count; c++) {
+      const mutations = Object.create(null);
+      for (let i = 0; i < blocks.length; i++) {
+        const part = blocks[i];
+        if (!part) continue;
+        if (part.type !== 'promoter' && part.type !== 'rbs' && part.type !== 'cds') continue;
+        /* The first cell is the one on the page: the textbook cell, with no wobble. */
+        mutations[i] = c === 0 ? 1 : Math.exp(noise * gauss(next));
+      }
+      const run = simulate(ids, Object.assign({}, options, { mutations: mutations }));
+      const final = Object.create(null);
+      for (const name of Object.keys(run.final)) final[name] = run.final[name];
+      cells.push({ final: final, state: run.state, mutations: mutations });
+    }
+
+    return { cells: cells, count: count, noise: noise, seed: cfg.seed === undefined ? 1 : cfg.seed };
+  }
+
+  /*
+   * How many of the cells landed where they were wanted, which is the question a
+   * level about reliability asks. `wants` is a test run on one cell's final levels.
+   */
+  function howMany(spreadResult, wants) {
+    if (!spreadResult || !spreadResult.cells) return { in: 0, of: 0 };
+    let hits = 0;
+    for (const cell of spreadResult.cells) if (wants(cell.final)) hits += 1;
+    return { in: hits, of: spreadResult.cells.length };
   }
 
   /*
@@ -769,7 +885,7 @@
      and this function is only meaningful for a circuit that has none. */
   function analyticSteadyState(ids, options) {
     const opts = options || {};
-    const chemicals = opts.chemicals || {};
+    const chemicals = withEnvironment(opts.chemicals, opts.environment);
     const tree = parse(ids);
     const plan = layout(tree);
     const levels = blockerLevels(opts.proteins || {});
@@ -832,6 +948,7 @@
    *
    *   swim     0 to 1, from the motor protein. A cell with no motor gene drifts.
    *   stain    the pigment colour the colony takes, and how strongly
+   *   scent    the smell the flask takes on, and how plainly
    *   signals  the level of each signal at the end of the run
    *   poison   the toxin left after the antidote has held what it can off, and
    *            whether that is enough to kill. The cell dies the moment it crosses,
@@ -860,6 +977,16 @@
           colour: pigments[0].effect.colour,
           level: pigments[0].level,
           strength: clamp01(pigments[0].level / (pigments[0].effect.full || CONSTANTS.pigmentFull)),
+        }
+      : null;
+
+    /* A smell is read with the lid off: one number, how plainly the flask smells. */
+    const scents = byKind('scent');
+    const scent = scents.length
+      ? {
+          name: scents[0].effect.scent,
+          level: scents[0].level,
+          strength: clamp01(scents[0].level / (scents[0].effect.full || CONSTANTS.scentFull)),
         }
       : null;
 
@@ -892,6 +1019,7 @@
       swim: swim,
       motor: motor,
       stain: stain,
+      scent: scent,
       signals: signals,
       poison: poison,
       alive: !(poison && poison.dead),
@@ -947,5 +1075,7 @@
     effectsOf: effectsOf,
     outcomes: outcomes,
     conditionsAt: conditionsAt,
+    spread: spread,
+    howMany: howMany,
   };
 });

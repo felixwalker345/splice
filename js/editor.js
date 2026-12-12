@@ -386,6 +386,7 @@
     if (!effect) return '';
     if (effect.kind === 'motility') return 'Drives the cell\u2019s motor, so it swims rather than drifts.';
     if (effect.kind === 'pigment') return 'Stains the colony ' + effect.colour + ', with no lamp needed.';
+    if (effect.kind === 'scent') return 'Leaves the flask smelling of ' + effect.scent + ', with no lamp needed.';
     if (effect.kind === 'signal') return 'Makes ' + effect.signal + ', a call the cells around it can hear.';
     if (effect.kind === 'toxin') return 'Poisons the cell. Past ' + effect.lethal + ' AU it does not survive.';
     if (effect.kind === 'antidote') return 'Holds ' + effect.against + ' off, AU for AU.';
@@ -394,6 +395,11 @@
 
   function describePromoter(part, naming) {
     const reg = part.regulation || {};
+    if (reg.kind === 'sensed') {
+      return reg.direction === 'down'
+        ? 'Opens as the dish goes the other way: it reads ' + reg.sense + ' falling.'
+        : 'Reads the ' + reg.sense + ' the dish is in, and opens as it climbs.';
+    }
     if (reg.kind === 'repressed') return 'Held shut by ' + reg.blocker + ' until something pulls it off.';
     if (reg.kind === 'activated') {
       return reg.inducer === 'AHL'

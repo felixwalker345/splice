@@ -418,6 +418,9 @@ tag is what makes the inverter, the latch and the blinker of chapter three possi
 | pLam | 1.10 | repressed by cI, K = 0.10, n = 2 |
 | pPhlF | 1.00 | repressed by PhlF, K = 0.12, n = 2 |
 | pLux | 0.95 | coactivated by LuxR with 3OC6-HSL, Ka = 30 AU, Ks = 0.20, n = 2 |
+| pHeat | 1.00 | senses temperature, half open at 39.5 °C, width 0.7, leak 0.02 |
+| pCold | 0.90 | senses temperature falling, half open at 30 °C, width 1.2, leak 0.02 |
+| pDawn | 0.90 | senses blue light, half open at 0.35, width 0.07, leak 0.02 |
 
 The always-on promoters are the Anderson family, on the scale that puts J23119 at 1.00.
 Two more of them, J23104 and J23105, and the near-silent J23113, come from the parts
@@ -892,7 +895,11 @@ rest depends on the type:
 
 - `promoter` needs `pmax` and a `regulation` block, whose `kind` is `constitutive`,
   `repressed` (with `blocker`, `K`, and `n`), `activated` (with `inducer`, `Ks`, and
-  `n`), or `coactivated` (with `activator`, `inducer`, `Ka`, `Ks`, and `n`). A new
+  `n`), `coactivated` (with `activator`, `inducer`, `Ka`, `Ks`, and `n`), or `sensed`
+  (with `sense`, `direction`, `at`, `width`, and `leak`), which reads a condition in
+  `ENVIRONMENT` rather than anything poured in:
+  regulation = leak + (1 − leak) / (1 + e^(−(V − at) / width)), the sign flipped for a
+  falling sense. A new
   blocker or opener also needs its protein listed in `HOST.regulators`, at 0.0 where
   the host makes none, so the model tracks it.
 - `rbs` needs `strength`, relative to B0034.
@@ -1117,9 +1124,10 @@ just granted is tagged in the palette with what it is for.
 ## Lab ranks
 
 Experience buys a rank, and a rank hands over something you can see: Undergrad at a
-borrowed bench, Postgrad at 150, Postdoc at 500, Lecturer at 1,100, Reader at 2,400, and
-Professor at 4,200. `js/ranks.js` holds the ladder and is plain data, like the lesson
-layer.
+borrowed bench, Postgrad at 300, Postdoc at 1,200, Lecturer at 2,500, Reader at 3,900, and
+Professor at 5,200. A typical player is promoted once early in chapter one and then once
+at each chapter's finale; [docs/economy.md](docs/economy.md) has the whole curve.
+`js/ranks.js` holds the ladder and is plain data, like the lesson layer.
 
 Three kinds of thing are unlocked, kept apart on purpose:
 

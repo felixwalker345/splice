@@ -40,7 +40,83 @@
     swimFull: 500, //   AU of motor protein at which the cell swims flat out
     pigmentFull: 500, // AU of pigment at which the colony is fully stained
     lethal: 250, //     AU of toxin, over any antidote, at which the cell dies
+    scentFull: 500, //  AU of scent enzyme at which the flask smells of it plainly
   });
+
+  /*
+   * The world outside the cell.
+   *
+   * A chemical is something you pour in. These are conditions the dish is simply in,
+   * and a sensing promoter reads them whether you touch anything or not. Each one
+   * carries the range the bench can set and the value the dish sits at when nobody
+   * has moved anything, which is what the simulation assumes when a run says nothing
+   * about the world: a warm incubator, in the dark, at neutral pH, with air.
+   */
+  const ENVIRONMENT = Object.freeze({
+    temperature: Object.freeze({
+      id: 'temperature', plain: 'Temperature', lab: 'incubator temperature',
+      unit: '°C', min: 25, max: 45, step: 0.5, default: 37,
+      desc: 'How warm the incubator is. 37 is the usual setting.',
+      words: Object.freeze([
+        { at: 28, text: 'a cold room' },
+        { at: 33, text: 'cool' },
+        { at: 38.5, text: 'the usual warmth' },
+        { at: 99, text: 'hot, a heat shock' },
+      ]),
+    }),
+    light: Object.freeze({
+      id: 'light', plain: 'Blue light', lab: 'blue light on the dish',
+      unit: '', min: 0, max: 1, step: 0.05, default: 0,
+      desc: 'How much blue light falls on the dish. 0 is a closed drawer, 1 is the lamp full on.',
+      words: Object.freeze([
+        { at: 0.05, text: 'dark' },
+        { at: 0.35, text: 'dim' },
+        { at: 0.75, text: 'bright' },
+        { at: 99, text: 'the lamp full on' },
+      ]),
+    }),
+    pH: Object.freeze({
+      id: 'pH', plain: 'Acidity', lab: 'pH of the medium',
+      unit: 'pH', min: 4, max: 9, step: 0.1, default: 7,
+      desc: 'How acid the medium is. 7 is neutral, lower is sour.',
+      words: Object.freeze([
+        { at: 5.2, text: 'sharply acid' },
+        { at: 6.5, text: 'a little acid' },
+        { at: 7.5, text: 'neutral' },
+        { at: 99, text: 'alkaline' },
+      ]),
+    }),
+    oxygen: Object.freeze({
+      id: 'oxygen', plain: 'Oxygen', lab: 'dissolved oxygen',
+      unit: '', min: 0, max: 1, step: 0.05, default: 1,
+      desc: 'How much air is in the medium. 1 is a shaken flask, 0 is a sealed tube.',
+      words: Object.freeze([
+        { at: 0.1, text: 'airless' },
+        { at: 0.4, text: 'stuffy' },
+        { at: 0.8, text: 'fairly airy' },
+        { at: 99, text: 'well shaken, full of air' },
+      ]),
+    }),
+    metal: Object.freeze({
+      id: 'metal', plain: 'Zinc', lab: 'zinc in the medium',
+      unit: 'uM', min: 0, max: 1, step: 0.05, default: 0,
+      desc: 'How much zinc is in the medium. Clean water has none.',
+      words: Object.freeze([
+        { at: 0.05, text: 'clean' },
+        { at: 0.3, text: 'a trace' },
+        { at: 0.7, text: 'contaminated' },
+        { at: 99, text: 'badly contaminated' },
+      ]),
+    }),
+  });
+
+  /* The world as the dish sits when nobody has touched a dial. */
+  const DEFAULT_ENVIRONMENT = Object.freeze(
+    Object.keys(ENVIRONMENT).reduce(function (acc, key) {
+      acc[key] = ENVIRONMENT[key].default;
+      return acc;
+    }, Object.create(null))
+  );
 
   /*
    * The chassis. Its genome supplies some regulators at a fixed level.
@@ -219,6 +295,63 @@
       unlockedIn: 15, shown: true,
     },
 
+    /*
+     * Promoters that read the world instead of the dish. There is nothing to pour in:
+     * the cell answers where it is. Each carries a `sensed` rule naming the condition
+     * it reads, the value it is half open at, how sharply it turns over, and which way
+     * round it goes: `up` opens as the reading climbs, `down` opens as it falls. leak
+     * is what gets through at the wrong end of the range, because no promoter is ever
+     * quite shut. The curve is a logistic in the reading's own units, not a Hill in a
+     * ratio, because 37 and 42 degrees are five degrees apart rather than a multiple.
+     */
+    {
+      id: 'pHeat', type: 'promoter', plain: 'Switch, needs heat', lab: 'pR-cI857',
+      desc: 'Shut at the usual warmth. Opens when the incubator goes hot.',
+      pmax: 1.00,
+      regulation: { kind: 'sensed', sense: 'temperature', direction: 'up', at: 39.5, width: 0.7, leak: 0.02 },
+      unlockedIn: 3, shown: true,
+    },
+    {
+      id: 'pCold', type: 'promoter', plain: 'Switch, needs cold', lab: 'pCspA',
+      desc: 'Shut at the usual warmth. Opens when the dish goes cold.',
+      pmax: 0.90,
+      regulation: { kind: 'sensed', sense: 'temperature', direction: 'down', at: 30, width: 1.2, leak: 0.02 },
+      unlockedIn: 3, shown: true,
+    },
+    {
+      id: 'pDawn', type: 'promoter', plain: 'Switch, needs light', lab: 'pDawn',
+      desc: 'Shut in the dark. Opens when blue light falls on the dish.',
+      pmax: 0.90,
+      regulation: { kind: 'sensed', sense: 'light', direction: 'up', at: 0.35, width: 0.07, leak: 0.02 },
+      unlockedIn: 3, shown: true,
+    },
+    /*
+     * Three more senses, in the model and tested, but kept out of the palette until a
+     * lesson has something to do with them. Turning one on is a one-word change here
+     * plus the lesson that grants it.
+     */
+    {
+      id: 'pAsr', type: 'promoter', plain: 'Switch, needs acid', lab: 'pAsr',
+      desc: 'Shut at neutral. Opens as the medium turns acid.',
+      pmax: 1.00,
+      regulation: { kind: 'sensed', sense: 'pH', direction: 'down', at: 5.6, width: 0.3, leak: 0.03 },
+      unlockedIn: null, shown: false,
+    },
+    {
+      id: 'pVgb', type: 'promoter', plain: 'Switch, needs airless', lab: 'pVgb',
+      desc: 'Shut in a shaken flask. Opens as the oxygen runs out.',
+      pmax: 1.05,
+      regulation: { kind: 'sensed', sense: 'oxygen', direction: 'down', at: 0.25, width: 0.06, leak: 0.02 },
+      unlockedIn: null, shown: false,
+    },
+    {
+      id: 'pZntA', type: 'promoter', plain: 'Switch, needs zinc', lab: 'pZntA',
+      desc: 'Shut in clean water. Opens when zinc is about.',
+      pmax: 0.85,
+      regulation: { kind: 'sensed', sense: 'metal', direction: 'up', at: 0.3, width: 0.07, leak: 0.02 },
+      unlockedIn: null, shown: false,
+    },
+
     {
       id: 'B0034', type: 'rbs', plain: 'Start here, strong', lab: 'B0034',
       desc: 'A landing pad that pulls in ribosomes very well.',
@@ -306,6 +439,7 @@
      *
      *   motility  a motor protein, so the cell swims rather than drifts
      *   pigment   a colour the colony is stained with, visible without a lamp
+     *   scent     a smell the flask takes on, read with the nose and no lamp at all
      *   signal    a small molecule the cell leaks out, which a quorum switch hears
      *   toxin     a protein that kills the cell above the lethal level
      *   antidote  a protein that holds a named toxin off
@@ -323,6 +457,13 @@
       protein: 'AmilCP', colour: 'pigment', reporter: false,
       effect: { kind: 'pigment', colour: 'blue', full: 500 },
       unlockedIn: 17, shown: true,
+    },
+    {
+      id: 'BSMT1', type: 'cds', plain: 'Smell of bananas', lab: 'BSMT1',
+      desc: 'The recipe for an enzyme that turns what the cell already has into a banana smell. No lamp, no microscope: you lift the lid.',
+      protein: 'BSMT1', colour: 'scent', reporter: false,
+      effect: { kind: 'scent', scent: 'bananas', full: 500 },
+      unlockedIn: 4, shown: true,
     },
     {
       id: 'luxI', type: 'cds', plain: 'Call out', lab: 'luxI',
@@ -516,5 +657,8 @@
     return byId[id] || null;
   }
 
-  return { CONSTANTS, HOST, INDUCERS, PARTS, TYPE_ORDER, TYPE_LABELS, getPart, isHidden };
+  return {
+    CONSTANTS, HOST, INDUCERS, ENVIRONMENT, DEFAULT_ENVIRONMENT,
+    PARTS, TYPE_ORDER, TYPE_LABELS, getPart, isHidden,
+  };
 });

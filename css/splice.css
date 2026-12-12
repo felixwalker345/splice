@@ -596,6 +596,26 @@ ul { margin: 0; padding: 0; list-style: none; }
 .crowd-range { width: 100%; accent-color: var(--cyan); }
 .crowd-text { color: var(--muted); font-size: 14px; }
 
+/* ------------------------------------------- the conditions the dish is in */
+
+.conditions {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 6px;
+  background: color-mix(in srgb, var(--lemon) 8%, var(--panel));
+  border: 2px solid var(--ink);
+}
+.conditions-head {
+  margin: 0;
+  color: var(--paper);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.condition-row label { color: var(--paper); font-size: 14px; }
+.condition-row input[type='range'] { width: 100%; accent-color: var(--lemon); }
+
 /* ----------------------------------------------------- the blocks in hand */
 
 .selection-bar {
