@@ -1,0 +1,33 @@
+/*
+ * The walkable lab (js/world-view.js). The room canvas is drawn at 320x208 and scaled
+ * by a whole number, so pixels stay square. It covers the one-screen lab, which keeps
+ * running underneath; pop-ups (settings, shop, dialogs) sit above it at z-index 10+.
+ */
+.world {
+  position: fixed; inset: 0; z-index: 5;
+  display: grid; place-items: center; align-content: center; gap: 8px;
+  background: var(--ink);
+}
+.world[hidden] { display: none; }
+.world-canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  box-shadow: 0 0 0 3px var(--panel), 0 0 0 6px var(--ink);
+  outline: none;
+}
+.world-hint {
+  margin: 0; min-height: 32px;
+  font-family: var(--font-read); font-size: 22px; color: var(--paper);
+  display: flex; align-items: center; gap: 10px;
+}
+.world-hint[hidden] { display: flex; visibility: hidden; }
+.world-hint kbd, .world-back kbd {
+  font-family: var(--font-label); font-size: 16px; color: var(--ink);
+  background: var(--lemon); padding: 2px 8px; box-shadow: 0 2px 0 var(--gold);
+}
+.world-hint kbd[hidden] { display: none; }
+.world-back {
+  position: fixed; left: 12px; bottom: 12px; z-index: 6;
+  font-size: 18px; display: flex; gap: 8px; align-items: center;
+}
+.world-back[hidden] { display: none; }
