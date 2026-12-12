@@ -61,6 +61,7 @@
   --reporter-red:    #f6757a;
   --reporter-yellow: #fee761;
   --reporter-cyan:   #2ce8f5;
+  --reporter-blue:   #0099db;
 
   /* ---- part colours by type ---- */
   --promoter:   var(--gold);
@@ -1544,6 +1545,7 @@ html.colour-safe {
   --reporter-red:    #f77622;
   --reporter-yellow: #fee761;
   --reporter-cyan:   #ffffff;
+  --reporter-blue:   #68386c;
 }
 
 .settings { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; }
@@ -1585,6 +1587,7 @@ html.colour-safe {
 .swatch-red    { background: var(--reporter-red); }
 .swatch-yellow { background: var(--reporter-yellow); }
 .swatch-cyan   { background: var(--reporter-cyan); }
+.swatch-blue   { background: var(--reporter-blue); }
 
 /* A hard-edged, pixel slider: a sunk track and a square lit knob. */
 input[type="range"] {

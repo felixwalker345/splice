@@ -1410,6 +1410,7 @@
   /* Through the --reporter-* properties, so the colour-safe setting can swap them. */
   const GENE_COLOURS = {
     red: 'var(--reporter-red)', yellow: 'var(--reporter-yellow)', cyan: 'var(--reporter-cyan)',
+    blue: 'var(--reporter-blue)',
   };
   function geneColour(part) {
     return GENE_COLOURS[part.colour] || 'var(--reporter-green)';

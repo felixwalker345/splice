@@ -95,7 +95,7 @@
   /* ------------------------------------------------------------- appearance */
 
   /* The colours of light a reporter can give, in the order they are listed. */
-  const LIGHTS = Object.freeze(['green', 'red', 'yellow', 'cyan']);
+  const LIGHTS = Object.freeze(['green', 'red', 'yellow', 'cyan', 'blue']);
 
   /*
    * The glow and colour for a set of protein levels. Used for the creature, and for
@@ -108,13 +108,15 @@
    */
   function colourOf(levels) {
     const l = levels || {};
-    const by = { green: 0, red: 0, yellow: 0, cyan: 0 };
+    const by = Object.create(null);
+    for (const k of LIGHTS) by[k] = 0;
     for (const p of reporterParts()) {
       const v = Math.max(0, l[p.protein] || 0);
       const key = LIGHTS.includes(p.colour) ? p.colour : 'green';
       by[key] += v;
     }
-    const total = by.green + by.red + by.yellow + by.cyan;
+    let total = 0;
+    for (const k of LIGHTS) total += by[k];
     const glow = clamp01(total / GLOW_FULL);
     let colour = 'none';
     let colours = [];
@@ -126,10 +128,9 @@
       else if (colours.length === 2 && colours.includes('green') && colours.includes('red')) colour = 'amber';
       else colour = 'mixed';
     }
-    return {
-      colour: colour, colours: colours, glow: glow, total: total,
-      green: by.green, red: by.red, yellow: by.yellow, cyan: by.cyan,
-    };
+    const out = { colour: colour, colours: colours, glow: glow, total: total };
+    for (const k of LIGHTS) out[k] = by[k];
+    return out;
   }
 
   /* Freckles from the blockers the circuit makes itself. The host's own LacI does not count. */
@@ -155,6 +156,7 @@
     amber: ['Amber', 'Honey', 'Marigold', 'Saffron'],
     yellow: ['Lemon', 'Buttercup', 'Primrose', 'Sunny'],
     cyan: ['Glacier', 'Lagoon', 'Frost', 'Aqua'],
+    blue: ['Indigo', 'Cobalt', 'Midnight', 'Sapphire'],
     mixed: ['Prism', 'Opal', 'Harlequin', 'Patchwork'],
     none: ['Shadow', 'Dusk', 'Pebble', 'Murk'],
   });
@@ -228,6 +230,7 @@
       red: look.red,
       yellow: look.yellow,
       cyan: look.cyan,
+      blue: look.blue,
       freckles: freckles,
       load: load,
       swim: swim,
@@ -471,7 +474,7 @@
    * That gives 7 colours, by 2, by 3: 42 types to collect. The bestiary is a plain
    * object of type id to { creature, first, count }, kept by the view in local storage.
    */
-  const COLOUR_ORDER = Object.freeze(['none', 'green', 'red', 'yellow', 'cyan', 'amber', 'mixed']);
+  const COLOUR_ORDER = Object.freeze(['none', 'green', 'red', 'yellow', 'cyan', 'blue', 'amber', 'mixed']);
   const SWIM_ORDER = Object.freeze(['Darter', 'Paddler', 'Drifter']);
 
   const COLOUR_HINT = Object.freeze({
@@ -480,6 +483,7 @@
     red: 'Glows red',
     yellow: 'Glows yellow',
     cyan: 'Glows cyan',
+    blue: 'Glows blue',
     amber: 'Glows amber, from green and red together',
     mixed: 'Glows in stripes of other colours',
   });

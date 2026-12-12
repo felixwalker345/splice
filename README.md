@@ -186,6 +186,18 @@ Activated promoters, where `S` is the concentration of the signal:
 regulation = (S / Ks) ^ n / (1 + (S / Ks) ^ n)
 ```
 
+Coactivated promoters need two things at once: a helper protein the circuit makes, `A`,
+and the signal that makes that helper able to open the promoter. The signal activates
+the helper, and the active helper opens the promoter:
+
+```
+A*         = A * (S / Ks) ^ n / (1 + (S / Ks) ^ n)
+regulation = (A* / Ka) ^ n / (1 + (A* / Ka) ^ n)
+```
+
+Neither one does anything alone, which is what makes the quorum switch pLux a two part
+problem rather than another button.
+
 `R` is the host background plus anything the circuit itself is making, so a circuit that
 expresses its own blocker shuts its own promoter. That coupling is live in the
 integrator, not bolted on afterwards.
@@ -194,11 +206,15 @@ integrator, not bolted on afterwards.
 
 ```
 dm/dt = A_gene - kdm * m
-dp/dt = ktl * rbs * m - loss * p
+dp/dt = ktl * rbs * brightness * m - loss * p
 ```
 
 One mRNA per gene. `loss` is the gene's own protein loss rate: `kdp` for an untagged
-gene, and `ln 2 / halfLife` for one carrying a degradation tag.
+gene, and `ln 2 / halfLife` for one carrying a degradation tag. `brightness` is the
+light a reporter gives for the same reading, against the original GFP at 1.00; every
+part without one counts as 1.00, so it changes nothing that was here before. It is
+light rather than weight: burden is still `Pmax * rbs`, so a brighter reporter is a way
+of reaching a target without leaning harder on the cell.
 
 Protein is held in pools rather than one lump per species: a pool is one protein at one
 loss rate, and the level reported for a species is the sum of its pools. Two copies of
@@ -239,18 +255,38 @@ tag is what makes the inverter, the latch and the blinker of chapter three possi
 | Promoter | Pmax | Regulation |
 |---|---|---|
 | J23119 | 1.00 | constitutive |
+| J23111 | 0.58 | constitutive |
 | J23106 | 0.40 | constitutive |
+| J23110 | 0.33 | constitutive |
+| J23116 | 0.16 | constitutive |
+| J23114 | 0.10 | constitutive |
 | J23117 | 0.06 | constitutive |
 | pLac | 1.00 | repressed by LacI, K = 0.15, n = 2 |
 | pTet | 1.20 | repressed by TetR, K = 0.10, n = 2 |
 | pBAD | 0.90 | activated by arabinose, Ks = 0.20, n = 2 |
 | pLam | 1.10 | repressed by cI, K = 0.10, n = 2 |
+| pPhlF | 1.00 | repressed by PhlF, K = 0.12, n = 2 |
+| pLux | 0.95 | coactivated by LuxR with 3OC6-HSL, Ka = 0.30, Ks = 0.20, n = 2 |
+
+The always-on promoters are the Anderson family, on the scale that puts J23119 at 1.00.
+Two more of them, J23104 and J23105, and the near-silent J23113, come from the parts
+album rather than from a lesson.
 
 | Ribosome entry site | Strength |
 |---|---|
 | B0034 | 1.00 |
 | B0032 | 0.30 |
 | B0031 | 0.07 |
+| B0033 | 0.02 |
+
+| Reporter | Brightness |
+|---|---|
+| GFP | 1.00 |
+| RFP | 1.00 |
+| sfGFP | 1.50 |
+| mCherry | 1.40, from the album |
+| BFP | 0.80 |
+| YFP, CFP | 1.00, from the album |
 
 | Degradation tag | Half life |
 |---|---|
@@ -261,6 +297,7 @@ tag is what makes the inverter, the latch and the blinker of chapter three possi
 | Terminator | Readthrough |
 |---|---|
 | B0015 | 0.02 |
+| B0011 | 0.08 |
 | B0010 | 0.15 |
 
 Readthrough is live in the model: see "Readthrough" above. The strong terminator B0015
@@ -272,6 +309,8 @@ still lets 2 percent through, which is why two copies of the same gene in a row 
 | IPTG | Ki = 0.10 mM |
 | aTc | Ki = 0.05 ug/mL |
 | arabinose | Ks = 0.20 % w/v, an activator, so it uses Ks rather than Ki |
+| DAPG | Ki = 0.08 uM |
+| 3OC6-HSL | Ks = 0.20 nM on pLux, and it needs LuxR as well as the signal |
 
 ### The host
 
@@ -282,12 +321,20 @@ LacI  1.0 AU
 AraC  present, so pBAD responds to arabinose with no AraC part needed
 TetR  0.0
 cI    0.0
+PhlF  0.0
+LuxR  0.0
 ```
 
 The absence of TetR is deliberate and is stated in the interface. It means pTet sits
 fully on until the user expresses TetR themselves, which is the job of lesson five.
 It is not a bug and it has not been papered over. cI is absent for the same reason, so
-pLam also starts wide open and only closes once the circuit makes its own cI.
+pLam also starts wide open and only closes once the circuit makes its own cI, and so is
+PhlF, so the DAPG switch starts open too.
+
+LuxR is the other way round. The quorum promoter pLux needs it, the host makes none, and
+no chemical can stand in for it, so pLux is shut until the circuit builds its own helper.
+A construct that uses pLux and makes no LuxR earns a warning (`no-activator`) saying so,
+because the promoter looks perfectly healthy and the signal alone does nothing.
 
 ### Integration
 
@@ -371,7 +418,7 @@ each trait reads off the run, so the creature says something true about the circ
 | Trait | Comes from |
 |---|---|
 | Glow | the reporter proteins, full at 900 AU |
-| Colour | green, red, yellow or cyan from one reporter. Amber from green with red, as red and green light look yellow-orange. Any other blend is worn as stripes. A reporter counts once it gives a quarter of the light. Dark below 100 AU |
+| Colour | green, red, yellow, cyan or blue from one reporter. Amber from green with red, as red and green light look yellow-orange. Any other blend is worn as stripes. A reporter counts once it gives a quarter of the light. Dark below 100 AU |
 | Freckles | one dark spot per 150 AU of blocker the circuit makes itself, up to six. The host's own LacI does not count |
 | Swimming | the load: `1 - burden / 2.0`. A light load leaves energy to swim, a heavy one drifts |
 | Tails | one per transcription unit, up to three |
@@ -515,11 +562,15 @@ Every part needs `id`, `type`, `plain`, `lab`, `desc`, `unlockedIn`, and `shown`
 rest depends on the type:
 
 - `promoter` needs `pmax` and a `regulation` block, whose `kind` is `constitutive`,
-  `repressed` (with `blocker`, `K`, and `n`), or `activated` (with `inducer`, `Ks`,
-  and `n`).
+  `repressed` (with `blocker`, `K`, and `n`), `activated` (with `inducer`, `Ks`, and
+  `n`), or `coactivated` (with `activator`, `inducer`, `Ka`, `Ks`, and `n`). A new
+  blocker or opener also needs its protein listed in `HOST.regulators`, at 0.0 where
+  the host makes none, so the model tracks it.
 - `rbs` needs `strength`, relative to B0034.
 - `cds` needs `protein` and `colour`, and sets `reporter: true` if its level should be
-  shown on the counter, or `blocks` if it is a blocker.
+  shown on the counter, `blocks` if it is a blocker, or `activates` if it is an opener.
+  A reporter may carry `brightness`, the light it gives per unit of reading against the
+  original GFP at 1.00.
 - `terminator` needs `readthrough`.
 - `tag` needs `halfLife`, in minutes.
 
