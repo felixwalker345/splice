@@ -104,24 +104,28 @@
         <p class="rank-next" id="rank-next"></p>
         <ul class="cosmetics" id="rank-cosmetics"></ul>
       </section>
-      <div class="panel sandbox-card" id="sandbox-card">
-        <h3>Sandbox</h3>
-        <p id="sandbox-state"></p>
-        <button type="button" class="btn btn-run" id="enter-sandbox">Open the sandbox</button>
-      </div>
-      <div class="panel daily-card" id="map-daily">
-        <h3>Daily puzzle</h3>
-        <p id="map-daily-head"></p>
-        <p class="hint-line" id="map-daily-status"></p>
-        <div class="challenge-row">
-          <button type="button" class="btn btn-run" id="map-daily-play">Play today's puzzle</button>
-          <button type="button" class="btn" id="map-daily-share" hidden>Copy result</button>
-          <span class="hint-line" id="map-daily-said" aria-live="polite"></span>
+    </div>
+    <div class="map-main">
+      <div class="chapters" id="chapters"></div>
+      <div class="map-extras">
+        <div class="panel sandbox-card" id="sandbox-card">
+          <h3>Sandbox</h3>
+          <p id="sandbox-state"></p>
+          <button type="button" class="btn btn-run" id="enter-sandbox">Open the sandbox</button>
         </div>
-        <textarea class="share-text" id="map-daily-text" readonly hidden aria-label="Your result, to share"></textarea>
+        <div class="panel daily-card" id="map-daily">
+          <h3>Daily puzzle</h3>
+          <p id="map-daily-head"></p>
+          <p class="hint-line" id="map-daily-status"></p>
+          <div class="challenge-row">
+            <button type="button" class="btn btn-run" id="map-daily-play">Play today's puzzle</button>
+            <button type="button" class="btn" id="map-daily-share" hidden>Copy result</button>
+            <span class="hint-line" id="map-daily-said" aria-live="polite"></span>
+          </div>
+          <textarea class="share-text" id="map-daily-text" readonly hidden aria-label="Your result, to share"></textarea>
+        </div>
       </div>
     </div>
-    <div class="chapters" id="chapters"></div>
   </main>
 
   <!-- The shelf: constructs kept from a level or the sandbox. -->
@@ -190,21 +194,6 @@
         <div class="bench-head">
           <h2 id="build-h">Your construct</h2>
           <p class="nameplate" id="nameplate" hidden></p>
-          <span class="keys" aria-hidden="true">
-            Click a gap to choose where parts go &middot; &times; or Delete removes a block &middot; Arrow keys move it
-          </span>
-        </div>
-        <div class="strip-wrap">
-          <div class="strip" id="strip" role="group" aria-label="Construct, in order"></div>
-          <p class="strip-empty" id="strip-empty" hidden>Click a part in the drawer to start.</p>
-        </div>
-
-        <div class="controls">
-          <button type="button" class="btn btn-run" id="run">Run</button>
-          <button type="button" class="btn" id="undo" disabled>Undo</button>
-          <button type="button" class="btn" id="fix" hidden>Fix order</button>
-          <button type="button" class="btn btn-quiet" id="clear">Clear</button>
-
           <div class="load">
             <span class="load-label">Load on the cell</span>
             <span class="load-bar" role="img" id="load-bar">
@@ -213,17 +202,28 @@
             </span>
             <span class="load-text" id="load-text">0.00</span>
           </div>
-
           <div class="keep">
-            <label class="keep-label" for="keep-name">Keep as</label>
+            <label class="keep-label sr-only" for="keep-name">Keep this construct as</label>
             <input class="keep-name" id="keep-name" type="text" maxlength="48"
                    placeholder="a name you will recognise">
             <button type="button" class="btn" id="keep">Keep</button>
             <span class="keep-said" id="keep-said" role="status" aria-live="polite"></span>
           </div>
         </div>
+        <div class="strip-wrap">
+          <div class="strip" id="strip" role="group" aria-label="Construct, in order"
+               title="Click a gap to choose where parts go. The cross or Delete removes a block. Arrow keys move it."></div>
+          <p class="strip-empty" id="strip-empty" hidden>Click a part in the drawer to start.</p>
+        </div>
 
-        <div class="messages" id="messages" role="status" aria-live="polite"></div>
+        <div class="controls">
+          <button type="button" class="btn btn-run" id="run">Run</button>
+          <button type="button" class="btn" id="undo" disabled>Undo</button>
+          <button type="button" class="btn" id="fix" hidden>Fix order</button>
+          <button type="button" class="btn btn-quiet" id="clear">Clear</button>
+          <div class="messages" id="messages" role="status" aria-live="polite"></div>
+        </div>
+
       </div>
     </section>
 

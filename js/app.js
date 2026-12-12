@@ -1908,6 +1908,9 @@
    */
   let scoring = false;
   let pendingNotes = [];
+  /* Each run's report is numbered, so a stale one is never announced. */
+  let reportSeq = 0;
+  const RESULT_AFTER_MS = 3200;
 
   function noteFact(id, value) {
     if (typeof id !== 'string' || !id) return;
@@ -2196,9 +2199,20 @@
       xpAfter: state.xp,
       errors: validation.errors.length,
     };
-    startAnimation(function () {
-      /* The result, for the pop-up boxes, once the cell has finished filling. */
+    /*
+     * The result, for the pop-up boxes: when the cell has finished filling, or after a
+     * few seconds of it, whichever is first, so a long fill never keeps the news back.
+     * A newer run cancels an older one's report.
+     */
+    const reportId = ++reportSeq;
+    const announce = function () {
+      if (reportId !== reportSeq || report.sent) return;
+      report.sent = true;
       document.dispatchEvent(new CustomEvent('splice:result', { detail: report }));
+    };
+    globalThis.setTimeout(announce, RESULT_AFTER_MS);
+    startAnimation(function () {
+      announce();
       setBaseNote(noteFor(validation, result));
       /* The payoff lands when the cell has finished filling, not before. */
       if (outcome.passed || outcome.gained) {

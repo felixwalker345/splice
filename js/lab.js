@@ -312,7 +312,7 @@
   };
 
   /* The scale the room is drawn at: 1 when the window is big enough, less when not. */
-  const DESIGN = { w: 1280, h: 720 };
+  const DESIGN = { w: 1280, h: 800 };
   function fitScale(w, h) {
     return Math.max(0.5, Math.min(1, w / DESIGN.w, h / DESIGN.h));
   }
@@ -321,11 +321,16 @@
    * What a run's report should pop up, if anything. Pure, so the tests can check it.
    * Returns { kind: 'result'|'toast'|null, ... }.
    */
-  function noticeFor(report, rankFor) {
+  function noticeFor(report, ranks) {
     if (!report) return null;
+    const rankFor = ranks && ranks.rankFor;
     const before = rankFor ? rankFor(report.xpBefore || 0) : null;
     const after = rankFor ? rankFor(report.xpAfter || 0) : null;
-    const promoted = before && after && after.name !== before.name ? after : null;
+    let promoted = null;
+    if (before && after && after.name !== before.name) {
+      const step = (ranks.RANKS || [])[after.index];
+      promoted = { name: after.name, blurb: after.blurb, unlocks: (step && step.unlocks) || [] };
+    }
     if (report.passed && report.starsGained > 0 && !report.sandbox && !report.custom) {
       return {
         kind: 'result',
@@ -682,7 +687,7 @@
 
     doc.addEventListener('splice:result', function (event) {
       const ranks = root.Splice.ranks;
-      const n = noticeFor(event.detail, ranks && ranks.rankFor);
+      const n = noticeFor(event.detail, ranks);
       if (!n) return;
       if (n.kind === 'toast') {
         for (const t of n.toasts) toast(t.title, t.line);
