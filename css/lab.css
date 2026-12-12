@@ -179,10 +179,11 @@ h3 { font-size: 15px; margin-top: 10px; }
   align-self: center;
   margin: 0 0 4px;
   padding: 3px 10px 1px;
-  color: var(--plum);
-  background: var(--gold);
+  /* a paper label slotted into the drawer front, not a button */
+  color: var(--ink);
+  background: var(--sand) var(--tex-paper, none) 0 0 / 96px repeat;
   border: 2px solid var(--umber);
-  box-shadow: inset 0 2px 0 var(--lemon), 0 2px 0 var(--ink);
+  box-shadow: 0 0 0 2px var(--steel), 0 2px 0 2px var(--ink);
   text-shadow: none;
   font-size: 13px;
 }
@@ -1019,3 +1020,25 @@ html.calm .columns.lab::after, html.calm .scope { transition: none; }
   border-block: 2px solid var(--fawn);
   box-shadow: 0 3px 0 color-mix(in srgb, var(--plum) 40%, transparent);
 }
+
+/* ------------------------------------------------------ one warm button a screen */
+
+/*
+ * Orange (.btn-run) is kept for the one thing a screen is for: Start, Run, Next
+ * level, the next rival. Everything else is a slate button; a slate button that is
+ * switched on or can be afforded gets a gold edge instead of turning orange.
+ */
+.btn.is-on, .btn.is-ready { border-color: var(--gold); color: var(--lemon); }
+
+/* A button that cannot be pressed yet is drawn as an outline, not as faded text. */
+.btn:disabled:not(.btn-run) {
+  color: var(--steel);
+  background: transparent;
+  border: 2px dashed var(--steel);
+  box-shadow: none;
+  text-shadow: none;
+  opacity: 1;
+}
+.corkboard .btn:disabled:not(.btn-run) { color: var(--fawn); border-color: var(--fawn); }
+
+.battle-rival-side .btn-run { font-size: 16px; padding: 8px 14px 6px; white-space: nowrap; }
