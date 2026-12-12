@@ -122,3 +122,29 @@ held where it was:
   them, which is close to what the old repeatable wagers paid over a campaign.
 - A typical player is still a Professor inside chapter four (3.67), and a completionist
   no earlier than chapter three.
+
+## Grant season (December 2026)
+
+Every three campaign levels passed (two terms a chapter: Michaelmas, Lent, Easter, then
+year two) the lab is reviewed. `js/grants.js` marks the term out of 100: stars taken (60,
+up to 9), achievements (15, up to 3), a contract delivered (10) and new creatures (15, up
+to 3). The grade is Outstanding (85+), Excellent (70+), Strong (50+) or Promising; nobody
+fails. The council pays **funding**: £10k plus £1k for every 5 marks, so £10k-£30k a term.
+
+Funding is a third purse on purpose. It pays no XP and no coins, and it buys only the
+campus list (kettle 15, library 25, market licence 30, fountain 35, greenhouse 40,
+observatory 50; £195k in all). The curve had no slack left after the clients pass, and
+in-game days and growing cultures are next in line for an income, so grant season takes
+none of it. The three campus perks use bonus kinds the shop already reads and stay small:
+the kettle adds 3% vigour, the library 15% off hints, the market licence one stall slot.
+
+| | Typical | Completionist |
+| --- | --- | --- |
+| A term | Excellent, 72-82, £24k-£26k | Outstanding, 90-100, £28k-£30k |
+| Funding by the end of chapter two | about £102k (four pieces) | about £118k |
+| Funding by the end of chapter four | about £202k (the whole campus) | about £234k |
+
+The test holds a typical term to Strong or Excellent, keeps Outstanding for the
+completionist, lets the first review buy something and the campus finish only in chapter
+four, and caps coins, hints, stall and vigour bonuses from sets and campus together. Any
+campus piece that adds coins or XP has to make room in the curve first.

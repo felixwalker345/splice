@@ -461,9 +461,18 @@
   <dialog class="prop-dialog panel rooms-dialog" id="rooms-dialog" aria-labelledby="rooms-h">
     <header class="prop-dialog-head">
       <h2 id="rooms-h">The rooms of the lab</h2>
+      <button type="button" class="btn" data-open-grants title="Grant funding, and what it builds on campus">Grants office</button>
       <button type="button" class="btn btn-quiet" data-close>Close</button>
     </header>
     <div class="rooms-body" id="rooms-body"></div>
+  </dialog>
+
+  <dialog class="prop-dialog panel grants-dialog" id="grants-dialog" aria-labelledby="grants-h">
+    <header class="prop-dialog-head">
+      <h2 id="grants-h">The grants office</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="grants-body" id="grants-body"></div>
   </dialog>
 
   <dialog class="prop-dialog panel lab-dialog" id="board-dialog" aria-labelledby="board-h">
@@ -503,7 +512,6 @@
   </dialog>
 
   <!-- Pop-up boxes for what matters: a new idea, a level passed, a promotion. -->
-  <div class="notices" id="notices" aria-live="polite"></div>
 
   <!-- Filled in by js/gel-ui.js: the tank, the plasmids on the bench and the card. -->
   <dialog class="gel panel" id="gel" aria-labelledby="gel-h">
@@ -710,6 +718,8 @@
 </section>
 <button type="button" class="btn btn-quiet world-back" id="world-back" hidden>&#9664; Back to the room <kbd>Esc</kbd></button>
 
+<!-- Pop-up boxes live outside .app so they sit above the walkable room (z-index 5). -->
+<div class="notices" id="notices" aria-live="polite"></div>
 <script src="js/parts.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/editor.js"></script>
@@ -757,6 +767,8 @@
 <script src="js/lab-ui.js"></script>
 <script src="js/lab.js"></script>
 <script src="js/rooms-ui.js"></script>
+<script src="js/grants.js"></script>
+<script src="js/grants-ui.js"></script>
 <script src="js/world.js"></script>
 <script src="js/world-art.js"></script>
 <script src="js/look.js"></script>

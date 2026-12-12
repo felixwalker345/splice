@@ -20,6 +20,7 @@ const upgrades = require('../js/upgrades.js');
 const contracts = require('../js/contracts.js');
 const rivalry = require('../js/rivalry.js');
 const achievements = require('../js/achievements.js');
+const grants = require('../js/grants.js');
 
 /*
  * The chapter (1-5) by which a player has usually earned each achievement, and
@@ -95,11 +96,20 @@ export function playthrough(kind) {
   let purse = 0;
   let done = {};
   let index = 0;
+  let funds = 0;
+  let terms = [];
+  let tally = { stars: 0, badges: 0, contracts: 0, creatures: 0 };
   const secretPay = secretCoins();
   for (const chapter of lessons.CHAPTERS) {
     if (chapter.secret && !p.playsSecretChapter) continue;
     const start = { xp, coins: purse };
     const ids = chapter.levels.concat(chapter.boss ? [chapter.boss] : []);
+    /* Achievements and creatures for the grant panel, spread evenly over the chapter. */
+    let chapterBadges = 0;
+    for (const a of achievementList()) {
+      const tag = ACHIEVEMENT_CHAPTER[a.id] || [4, false];
+      if (Math.min(tag[0], 4) === Math.min(chapter.id, 4) && (tag[1] || p.all) && !chapter.secret) chapterBadges += 1;
+    }
     for (const id of ids) {
       const stars = p.stars(index);
       index += 1;
@@ -124,6 +134,20 @@ export function playthrough(kind) {
         done = Object.assign({}, done, { [c.id]: true });
         xp += c.reward.xp;
         purse += c.reward.coins || 0;
+        tally.contracts += 1;
+      }
+      tally.stars += stars;
+      tally.badges += chapterBadges / ids.length;
+      tally.creatures += p.perChapter.creatures / ids.length;
+      /* Grant season: a term closes every TERM_LENGTH levels passed. */
+      if (index % grants.TERM_LENGTH === 0) {
+        const r = grants.review({
+          stars: tally.stars, contracts: tally.contracts,
+          badges: Math.round(tally.badges), creatures: Math.round(tally.creatures),
+        });
+        funds += r.funding;
+        terms.push({ chapter: chapter.id, score: r.score, grade: r.grade.name, funding: r.funding, funds });
+        tally = { stars: 0, badges: 0, contracts: 0, creatures: 0 };
       }
       rows.push({ chapter: chapter.id, level: id, boss: isBoss, xp, coins: purse, rank: ranks.rankFor(xp).name });
     }
@@ -140,9 +164,9 @@ export function playthrough(kind) {
     rows[rows.length - 1].xp = xp;
     rows[rows.length - 1].coins = purse;
     rows[rows.length - 1].rank = ranks.rankFor(xp).name;
-    chapters.push({ id: chapter.id, title: chapter.title, xp, coins: purse, xpEarned: xp - start.xp, coinsEarned: purse - start.coins, rank: ranks.rankFor(xp).name });
+    chapters.push({ id: chapter.id, title: chapter.title, xp, coins: purse, funds, xpEarned: xp - start.xp, coinsEarned: purse - start.coins, rank: ranks.rankFor(xp).name });
   }
-  return { rows, chapters, xp, coins: purse };
+  return { rows, chapters, terms, xp, coins: purse, funds };
 }
 
 /* The chapter, counted as a fraction (2.4 = two fifths through chapter three), at which XP first reaches `at`. */
@@ -165,6 +189,10 @@ export function shopTotal() {
   return coins.ITEMS.reduce((n, s) => n + s.price, 0);
 }
 
+export function campusTotal() {
+  return grants.CAMPUS.reduce((n, c) => n + c.cost, 0);
+}
+
 export function gearTotal() {
   return upgrades.UPGRADES.reduce((n, u) => n + u.cost, 0);
 }
@@ -174,12 +202,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const run = playthrough(kind);
     console.log(`\n${kind}`);
     for (const c of run.chapters) {
-      console.log(`  ch${c.id}  +${c.xpEarned} XP (${c.xp}, ${c.rank})   +${c.coinsEarned} coins (${c.coins})`);
+      console.log(`  ch${c.id}  +${c.xpEarned} XP (${c.xp}, ${c.rank})   +${c.coinsEarned} coins (${c.coins})   funding £${c.funds}k`);
     }
+    console.log('  terms: ' + run.terms.map((t) => `${t.grade} ${t.score} £${t.funding}k`).join(', '));
   }
   console.log('\nranks', ranks.RANKS.map((r) => `${r.name} ${r.at}`).join(', '));
   for (const r of ranks.RANKS.slice(1)) {
     console.log(`  ${r.name}: typical ch ${chapterReaching('typical', r.at).toFixed(2)}, completionist ch ${chapterReaching('completionist', r.at).toFixed(2)}`);
   }
-  console.log('shop total', shopTotal(), ' gear total', gearTotal());
+  console.log('shop total', shopTotal(), ' gear total', gearTotal(), ' campus total', campusTotal());
 }
