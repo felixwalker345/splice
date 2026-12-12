@@ -20,9 +20,17 @@
   if (!W || !ART) return;
 
   const TILE = W.TILE;
-  const room = W.MAIN_LAB;
-  const RW = room.tiles[0].length * TILE, RH = room.tiles.length * TILE;
-  const WALL_ROWS = room.wallRows || 3;
+  let room = W.MAIN_LAB;
+  let RW = 0, RH = 0, WALL_ROWS = 0;
+  function measure() {
+    RW = room.tiles[0].length * TILE; RH = room.tiles.length * TILE;
+    WALL_ROWS = room.outdoor ? 0 : (room.wallRows || 3);
+  }
+  measure();
+  // Each room's look is a row of tiles in the sheet (tools/art/v3r.py, THEME_ROWS).
+  const THEMES = ['hall', 'mint', 'cold', 'school', 'culture', 'office', 'outdoor'];
+  function themeY() { const i = THEMES.indexOf(room.look); return i < 0 ? 0 : 64 + 16 * i; }
+  const OUT = { grass: [0, 1, 2], path: 3, hedge: 4, flowers: 5, water: 6 };
   const ROWS = { down: 0, left: 1, right: 2, up: 3 };
   // Uses that are a whole screen of the old lab, so the room steps aside for them.
   const SCREENS = new Set(['bench', 'scope', 'incubator', 'to-map', 'to-shelf']);
@@ -40,9 +48,11 @@
     ['bench', 49, 8, 50, 'cyan'], ['incubator', 15, 20, 34, 'green'], ['shelf', 24, 22, 38, 'lemon'],
     ['tank', 15, 14, 32, 'sky'], ['scope', 13, 16, 20, 'cyan'], ['till', 12, 6, 18, 'gold'],
     ['tv', 14, 10, 30, 'green'], ['floorlamp', 6, 2, 30, 'gold'],
+    ['culturetank', 16, 18, 36, 'green'], ['culturetank2', 16, 18, 36, 'cyan'], ['culturetank3', 16, 18, 36, 'orchid'],
+    ['lamppost', 6, 5, 40, 'gold'], ['freezer', 16, 10, 24, 'cyan'], ['bigdesk', 9, 4, 26, 'gold'],
   ];
   const HEX = { cyan: '#2ce8f5', green: '#63c74d', lemon: '#fee761', sky: '#0099db', gold: '#feae34',
-    paper: '#c0cbdc', navy: '#124e89', ink: '#181425', sand: '#ead4aa', orange: '#f77622', white: '#ffffff', umber: '#733e39' };
+    paper: '#c0cbdc', orchid: '#b55088', navy: '#124e89', ink: '#181425', sand: '#ead4aa', orange: '#f77622', white: '#ffffff', umber: '#733e39' };
   // tile sheet cells, see tools/art/tiles.py
   const T = { floor: [0, 1, 2], top: 3, cornice: 4, plaster: 5, wainscot: 6, sideL: 7, sideR: 8, front: 9, mat: 10 };
 
@@ -79,15 +89,31 @@
   function blit(img, sx, sy, sw, sh, x, y) {
     ctx.drawImage(img, sx * AS, sy * AS, sw * AS, sh * AS, snap(x), snap(y), sw, sh);
   }
-  function tile(i, x, y) { blit(sheets.tiles, i * 16, 0, 16, 16, x, y); }
+  function tile(i, x, y) { blit(sheets.tiles, i * 16, themeY(), 16, 16, x, y); }
+
+  function hash(x, y) { return ((x * 73856093) ^ (y * 19349663)) >>> 0; }
+
+  function drawOutdoors() {
+    const rows = room.tiles;
+    for (let y = 0; y < rows.length; y++) {
+      for (let x = 0; x < rows[y].length; x++) {
+        const ch = rows[y][x], px = x * TILE, py = y * TILE, hs = hash(x, y);
+        const i = ch === '=' ? OUT.path : ch === 'T' ? OUT.hedge : ch === ',' ? OUT.flowers : ch === '~' ? OUT.water
+          : OUT.grass[hs % 10 < 6 ? 0 : hs % 10 < 8 ? 1 : 2];
+        tile(i, px, py);
+      }
+    }
+  }
 
   function drawRoom() {
+    if (room.outdoor) { drawOutdoors(); return; }
     const rows = room.tiles, h = rows.length, w = rows[0].length;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const ch = rows[y][x], px = x * TILE, py = y * TILE;
         const edge = x === 0 ? T.sideL : x === w - 1 ? T.sideR : -1;
-        if (y === 0) tile(T.top, px, py);
+        if (ch === 'D') tile(T.wainscot, px, py);
+        else if (y === 0) tile(T.top, px, py);
         else if (y < WALL_ROWS) {
           if (edge >= 0 && y === WALL_ROWS - 1) tile(edge, px, py);
           else tile(y === WALL_ROWS - 1 ? T.wainscot : y === 1 ? T.cornice : T.plaster, px, py);
@@ -107,6 +133,7 @@
       }
     }
     // the back wall casts a soft shadow along the floor
+    if (!WALL_ROWS) return;
     ctx.fillStyle = 'rgba(24,20,37,0.45)';
     ctx.fillRect(TILE, WALL_ROWS * TILE, RW - 2 * TILE, 2);
     ctx.fillStyle = 'rgba(24,20,37,0.22)';
@@ -123,9 +150,17 @@
     return { a: a, x: x, y: y };
   }
 
+  /* Shut doors show their padlock. */
+  function artOf(prop) {
+    if (prop.use === 'door' && prop.lock && shut.has(prop.lock)) return 'doorshut';
+    return prop.art || prop.id;
+  }
+
   function drawProp(prop) {
     const s = spritePos(prop);
     if (!s) return;
+    const a = ART.atlas[artOf(prop)];
+    if (a !== s.a) s.a = a;
     blit(sheets.props, s.a[0], s.a[1], s.a[2], s.a[3], s.x, s.y);
   }
 
@@ -180,13 +215,16 @@
 
   function lights() {
     const out = [];
+    if (room.outdoor && !night()) return out;       // the sun needs no help
     for (const g of GLOWS) {
-      const prop = room.props.find(function (p) { return p.id === g[0]; });
-      const s = prop && spritePos(prop);
-      if (s) out.push({ x: s.x + g[1], y: s.y + g[2], r: g[3], c: HEX[g[4]] });
+      for (const prop of room.props) {
+        if ((prop.art || prop.id) !== g[0] && prop.id !== g[0]) continue;
+        const s = spritePos(prop);
+        if (s) out.push({ x: s.x + g[1], y: s.y + g[2], r: g[3], c: HEX[g[4]] });
+      }
     }
-    for (const L of room.lamps || []) out.push({ x: L[0], y: L[1], r: 64, c: HEX.orange, soft: true, warm: true });
-    for (let x = 0; x < room.tiles[1].length; x++) {
+    for (const L of room.lamps || []) out.push({ x: L[0], y: L[1], r: 64, c: HEX[L[2] || 'orange'], soft: true, warm: true });
+    for (let x = 0; !room.outdoor && x < room.tiles[1].length; x++) {
       if (room.tiles[1][x] === 'w' && room.tiles[1][x - 1] !== 'w') {
         out.push({ x: x * TILE + 16, y: WALL_ROWS * TILE + 14, r: 46, c: night() ? HEX.navy : HEX.sand, soft: true });
       }
@@ -220,10 +258,11 @@
   const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   let lightKey = '';
   function bakeLight(L) {
-    const key = night() + ':' + L.length;
+    const key = room.id + ':' + night() + ':' + L.length;
     if (key === lightKey) return;
     lightKey = key;
-    const dark = night() ? 0.62 : 0.44;
+    // outdoors the day is bright; the culture room is kept dim for the tanks
+    const dark = room.outdoor ? (night() ? 0.66 : 0.06) : room.id === 'culture-room' ? 0.62 : night() ? 0.62 : 0.44;
     // worked out per art pixel, so the dither where bands meet is as fine as the art
     const LW = RW * AS, LH = RH * AS;
     const img = lctx.createImageData(LW, LH);
@@ -269,7 +308,7 @@
 
   /* Dust drifting in the window light: single pixels, slow, only where the light is. */
   function drawMotes(t, dt) {
-    if (calm()) return;
+    if (calm() || room.outdoor) return;
     if (motes.length < 26) {
       motes.push({ x: Math.random() * RW, y: WALL_ROWS * TILE + Math.random() * 120, v: 2 + Math.random() * 3, p: Math.random() * 6 });
     }
@@ -349,6 +388,58 @@
     drawMotes(t, dt);
     if (target) drawBadge(t, target);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    drawFade(t);
+  }
+
+  /* ---- rooms and doors ---- */
+
+  // Rooms whose doors are shut, by the room id ranks.js gives them.
+  let shut = new Set();
+  let shutAt = 0;
+  function xp() { const app = S.app; return app && typeof app.xp === 'function' ? app.xp() : 0; }
+  function refreshShut() {
+    const R = S.rooms;
+    if (!R) return;
+    shut = new Set(R.roomsFor(xp()).filter(function (r) { return !r.open; }).map(function (r) { return r.room.id; }));
+  }
+  function lockOf(id) {
+    const R = S.rooms, r = R && R.roomById(id);
+    return r ? 'Locked. ' + r.name + ' opens at ' + r.rankName + ', ' + r.at + ' XP.' : 'Locked.';
+  }
+  function labelOf(thing) {
+    if (thing.lock && shut.has(thing.lock)) return lockOf(thing.lock);
+    return thing.label;
+  }
+
+  // A short fade to black and back between rooms.
+  let fade = null;
+  const FADE = 0.36;
+  function go(to) {
+    if (fade || !W.ROOMS[to]) return;
+    if (calm()) { enter(to, room.id); return; }
+    fade = { to: to, from: room.id, t0: -1, swapped: false };
+    held.clear();
+  }
+  function drawFade(t) {
+    if (!fade) return;
+    if (fade.t0 < 0) fade.t0 = t;
+    const k = (t - fade.t0) / FADE;
+    if (k >= 0.5 && !fade.swapped) { fade.swapped = true; enter(fade.to, fade.from); }
+    const a = k < 0.5 ? k * 2 : Math.max(0, 2 - k * 2);
+    ctx.fillStyle = 'rgba(24,20,37,' + (Math.round(a * 4) / 4) + ')';   // stepped, not smooth
+    ctx.fillRect(0, 0, el.canvas.width, el.canvas.height);
+    if (k >= 1) fade = null;
+  }
+  function enter(to, from, quiet) {
+    room = W.ROOMS[to];
+    measure();
+    light.width = RW * AS; light.height = RH * AS;
+    lightKey = '';
+    motes.length = 0;
+    player = from ? W.entry(room, from) : W.newPlayer(room);
+    petReset();
+    fit();
+    if (!quiet && S.audio && S.audio.play) S.audio.play('press');
   }
 
   /* Centre on the player, but never show past the room's edges. */
@@ -381,19 +472,25 @@
       if (walkIn > 0) walkIn -= dt;
       // behind the title, you stand on the rug facing out, your pet beside you
       const title = doc.getElementById('title');
+      if (title && !title.hidden && room !== W.MAIN_LAB) enter('main', null, true);
       if (title && !title.hidden && !walkIn) {
         player = Object.assign(player, { x: 192, y: 180, facing: 'down', moving: false });
         if (pet) { pet.x = 212; pet.y = 182; pet.facing = 'down'; pet.still = 1; trail.length = 0; }
       }
-      player = W.step(room, player, walkIn > 0 ? { up: true } : {
-        up: held.has('up'), down: held.has('down'), left: held.has('left'), right: held.has('right'),
-      }, dt);
-      petStep(dt);
+      if (t > shutAt) { shutAt = t + 1; refreshShut(); }
+      if (!fade) {
+        player = W.step(room, player, walkIn > 0 ? { up: true } : {
+          up: held.has('up'), down: held.has('down'), left: held.has('left'), right: held.has('right'),
+        }, dt, shut);
+        petStep(dt);
+        const out = W.exitAt(room, player);
+        if (out && out.to && !(out.lock && shut.has(out.lock))) go(out.to);
+      }
       if (!player.moving && t > nextBlink) { blinkUntil = t + 0.15; nextBlink = t + 2.5 + Math.random() * 3; }
-      const thing = W.usable(room, player);
+      const thing = fade ? null : W.usable(room, player);
       const exit = W.exitAt(room, player);
       target = thing;
-      hint(thing ? thing.label : exit ? exit.label : '', !!thing);
+      hint(thing ? labelOf(thing) : exit ? exit.label : '', !!thing);
       follow(t);
       render(t, dt);
     }
@@ -415,6 +512,17 @@
   function use(prop) {
     if (!prop || !prop.use) return;
     const audio = S.audio;
+    const lab = S.lab;
+    if (prop.use === 'door') {
+      if (prop.lock && shut.has(prop.lock)) { if (lab && lab.toast) lab.toast('Locked', lockOf(prop.lock)); }
+      else go(prop.to);
+      return;
+    }
+    if (prop.use === 'soon') { if (lab && lab.toast) lab.toast('Not open yet', prop.label); return; }
+    if (prop.use === 'room-info') {
+      if (S.roomsUI && S.roomsUI.open) S.roomsUI.open(room.id);
+      return;
+    }
     if (SCREENS.has(prop.use)) {
       leave();
       const shelfBack = doc.getElementById('shelf-back');
@@ -543,6 +651,7 @@
 
   /* A new arrival: start in the doorway and walk a few steps into the lab. */
   function arrive() {
+    if (room !== W.MAIN_LAB) enter('main', null, true);
     player = Object.assign(W.newPlayer(room), { y: room.tiles.length * TILE - 2, facing: 'up' });
     walkIn = calm() ? 0 : 0.6;
     if (!walkIn) player = W.newPlayer(room);
@@ -550,7 +659,8 @@
     pet.x = player.x; pet.y = player.y + 4;
   }
 
-  S.worldView = { use: use, back: back, leave: leave, arrive: arrive, wear: wear,
+  S.worldView = { use: use, back: back, leave: leave, arrive: arrive, wear: wear, go: go,
+    room: function () { return room.id; }, enter: function (id) { enter(id, null, true); },
     player: function () { return player; }, pet: function () { return pet; } };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount);
   else mount();
