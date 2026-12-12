@@ -64,6 +64,7 @@
     { action: 'map',      keys: ['m', 'M'],          label: 'M',       help: 'Go to the map' },
     { action: 'labbook',  keys: ['l', 'L'],          label: 'L',       help: 'Open or close the lab book' },
     { action: 'settings', keys: [',', 'o', 'O'],     label: 'O or ,',  help: 'Open or close these settings' },
+    { action: 'profile',  keys: ['y', 'Y'],          label: 'Y',       help: 'Open or close your profile: players and save files' },
   ];
 
   /* Keys that work on the bench without the shortcuts, listed in the guide too. */
@@ -79,7 +80,7 @@
     { label: 'Ctrl or Cmd with A',  help: 'Take in the whole construct' },
     { label: 'Ctrl or Cmd with Z',  help: 'Step back, and with Shift step forward' },
     { label: 'Delete or Backspace', help: 'Take out the block in focus' },
-    { label: 'Escape',              help: 'Close the lab book or these settings' },
+    { label: 'Escape',              help: 'Close the lab book, your profile or these settings' },
   ];
 
   /* Which shortcut a key event is, or null. Pure: takes the fields it needs. */

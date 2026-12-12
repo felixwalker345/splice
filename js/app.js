@@ -1671,7 +1671,9 @@
     /* The nameplate carries the rank itself, so a promotion is visible on the bench. */
     if (el.nameplate) {
       el.nameplate.hidden = !have.has('nameplate');
-      el.nameplate.textContent = rank.name;
+      const ui = globalThis.Splice.profileUI;
+      const who = ui ? ui.activeName() : null;
+      el.nameplate.textContent = who ? who + ', ' + rank.name : rank.name;
     }
     wearEarnedHat();
   }
@@ -2939,6 +2941,7 @@
         return;
       }
       if (event.key !== 'l' && event.key !== 'L') return;
+      if (profileOpen()) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       /* Single-key shortcuts can be turned off in the settings. */
       const prefs = globalThis.Splice.settings;
@@ -3054,6 +3057,8 @@
     };
     const onKey = function (event) {
       if (event.target && event.target.id === 'title-music' && event.key !== 'Escape') return;
+      /* The profile can be opened from the title card; keys there are its own. */
+      if (profileOpen() || (event.target && event.target.closest && event.target.closest('.title-switch'))) return;
       if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') {
         event.preventDefault();
         close();
@@ -3074,6 +3079,8 @@
    * into the achievement notes.
    */
   function wireAchievements() {
+    /* A new name belongs on the nameplate straight away. */
+    document.addEventListener('splice:profile', renderProgress);
     document.addEventListener('splice:creature', function (event) {
       const detail = event.detail || {};
       if (typeof detail.found === 'number') noteFact('creatures-found', detail.found);
@@ -3800,14 +3807,26 @@
     map: function () {
       if (!el['to-map'].hidden) el['to-map'].click();
     },
+    profile: function () {
+      const ui = globalThis.Splice.profileUI;
+      if (!ui) return;
+      if (ui.isOpen()) ui.close();
+      else ui.open();
+    },
   };
+
+  function profileOpen() {
+    const ui = globalThis.Splice.profileUI;
+    return !!(ui && ui.isOpen());
+  }
 
   function mountSettings() {
     const prefs = globalThis.Splice.settings;
     if (!prefs) return;
     prefs.mount({
       actions: SHORTCUT_ACTIONS,
-      blocked: function () { return titleUp || state.labbookOpen; },
+      /* Escape or Close shuts the profile; every other key waits until it has gone. */
+      blocked: function () { return titleUp || state.labbookOpen || profileOpen(); },
     });
   }
 
