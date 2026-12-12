@@ -349,6 +349,9 @@
       if (set.bonus.kind !== kind) continue;
       if (setProgress(record, set).complete) total += set.bonus.value;
     }
+    /* Bonuses from elsewhere (the campus grants buy) ride on the record, unsaved. */
+    const extra = record && record.campus && Number(record.campus[kind]);
+    if (extra > 0 && isFinite(extra)) total += extra;
     return total;
   }
 
@@ -401,7 +404,7 @@
   function stallFor(dateKey, record) {
     const now = sanitise(record);
     const random = rng(hashKey(dateKey));
-    const size = STALL_SIZE + Math.round(bonusFor(now, 'stall'));
+    const size = STALL_SIZE + Math.round(bonusFor(Object.assign({}, now, { campus: record && record.campus }), 'stall'));
 
     /* The ordinary stock, shuffled by the day and cut down to what is not owned. */
     const pool = ITEMS.filter(function (i) { return !i.limited && !owns(now, i.id); });

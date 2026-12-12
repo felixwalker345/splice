@@ -103,3 +103,35 @@ test('lab gear is a mid-game goal: one piece early, the lot by the end of the ca
   assert.ok(all > typical.chapters[1].xp, 'not everything by the end of chapter two');
   assert.ok(all <= typical.chapters[MAIN - 1].xp, 'everything by the end of chapter four');
 });
+
+/* ----------------------------------------------------------- grant season */
+
+const grantsMod = require('../js/grants.js');
+
+test('a typical player scores well at reviews, and only the completionist is outstanding', () => {
+  for (const t of typical.terms) assert.ok(t.score >= 50 && t.score < 85, `typical term scored ${t.score}`);
+  const main = completionist.terms.filter((t) => t.chapter <= MAIN);
+  for (const t of main) assert.ok(t.score >= 85, `completionist term scored ${t.score}`);
+});
+
+test('the campus is a campaign-long goal: something after the first review, all of it by the end', () => {
+  const costs = grantsMod.CAMPUS.map((c) => c.cost);
+  assert.ok(Math.min(...costs) <= typical.terms[0].funding, 'the first review buys something');
+  const all = costs.reduce((a, b) => a + b, 0);
+  assert.ok(all > typical.chapters[1].funds, 'not all of it by the end of chapter two');
+  assert.ok(all <= typical.chapters[MAIN - 1].funds, 'all of it by the end of chapter four');
+});
+
+test('sets and campus together never lift coins or hints too far', () => {
+  const sum = (kind) =>
+    coins.SETS.filter((s) => s.bonus.kind === kind).reduce((n, s) => n + s.bonus.value, 0) +
+    grantsMod.CAMPUS.filter((c) => c.bonus && c.bonus.kind === kind).reduce((n, c) => n + c.bonus.value, 0);
+  assert.ok(sum('coins') <= 0.1 + 1e-9, 'coins lift ' + sum('coins'));
+  for (const c of grantsMod.CAMPUS) assert.ok(!c.bonus || !['coins', 'xp'].includes(c.bonus.kind), c.id + ' adds no income');
+  assert.ok(sum('hints') <= 0.5, 'hint discount ' + sum('hints'));
+  assert.ok(sum('stall') <= 2);
+  assert.ok(sum('vigour') <= 0.1);
+  /* Everything bought by chapter two's end: the lift over chapters three and four stays modest. */
+  const later = typical.chapters[MAIN - 1].coins - typical.chapters[1].coins;
+  assert.ok(later * sum('coins') < later * 0.2);
+});
