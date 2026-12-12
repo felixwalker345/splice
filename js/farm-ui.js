@@ -337,7 +337,7 @@
       li.appendChild(node('strong', '', a ? v.name : '???'));
       li.appendChild(node('span', 'cultures-rarity', ' ' + v.rarity));
       li.appendChild(node('span', 'cultures-recipe', a
-        ? ' · ' + Object.keys(a.kinds).length + ' kinds · ' + v.recipe
+        ? ' · ' + Object.keys(a.kinds).length + (Object.keys(a.kinds).length === 1 ? ' kind ' : ' kinds ') + '· ' + v.recipe
         : ' · ' + (v.rarity === 'common' ? v.recipe : 'Not found yet.')));
       list.appendChild(li);
     }
