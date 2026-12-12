@@ -54,6 +54,7 @@
   const SHORTCUTS = [
     { action: 'run',      keys: ['r', 'R'],          label: 'R',       help: 'Run the circuit' },
     { action: 'undo',     keys: ['u', 'U'],          label: 'U',       help: 'Undo the last change' },
+    { action: 'redo',     keys: ['y', 'Y'],          label: 'Y',       help: 'Redo the change you undid' },
     { action: 'part',     keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9'], label: '1 to 9',
       help: 'Add the first, second, third... part you can use, at the marker' },
     { action: 'markLeft', keys: ['['],               label: '[',       help: 'Move the marker one gap left' },
@@ -70,6 +71,13 @@
     { label: 'Tab',                 help: 'Move between controls' },
     { label: 'Enter or Space',      help: 'Press the control in focus' },
     { label: 'Left and Right',      help: 'Move the block in focus along the construct' },
+    { label: 'Shift and arrows',    help: 'Take in more blocks either side' },
+    { label: 'Shift and click',     help: 'Take in every block up to the one you click' },
+    { label: 'Drag a block',        help: 'Move it, or the whole stretch, to another gap' },
+    { label: 'Ctrl or Cmd with C, X, V', help: 'Copy, cut and paste the blocks in hand' },
+    { label: 'Ctrl or Cmd with D',  help: 'Duplicate the blocks in hand' },
+    { label: 'Ctrl or Cmd with A',  help: 'Take in the whole construct' },
+    { label: 'Ctrl or Cmd with Z',  help: 'Step back, and with Shift step forward' },
     { label: 'Delete or Backspace', help: 'Take out the block in focus' },
     { label: 'Escape',              help: 'Close the lab book or these settings' },
   ];
