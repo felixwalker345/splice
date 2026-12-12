@@ -327,7 +327,35 @@
     return s.p;
   }
 
+  /* An old brass till, its drawer just open on the coins. */
+  function drawTill() {
+    const s = Sprite(32, 20);
+    s.rect(9, 1, 14, 6, 'ink'); s.rect(10, 2, 12, 4, 'abyss');
+    s.rect(11, 3, 2, 2, 'green'); s.rect(14, 3, 2, 2, 'green'); s.rect(17, 3, 2, 2, 'lemon'); s.px(20, 3, 'green');
+    s.halo(10, 2, 12, 4, 'pine', 1);
+    s.rect(5, 7, 22, 9, 'ink');
+    s.rect(6, 8, 20, 7, 'gold'); s.rect(6, 8, 20, 1, 'lemon'); s.rect(6, 14, 20, 1, 'orange');
+    for (let x = 8; x < 24; x += 3) { s.px(x, 10, 'umber'); s.px(x, 12, 'umber'); s.px(x + 1, 10, 'rust'); }
+    s.rect(3, 16, 26, 4, 'ink'); s.rect(4, 16, 24, 3, 'umber'); s.rect(4, 16, 24, 1, 'leather');
+    s.rect(11, 17, 3, 1, 'lemon'); s.rect(16, 17, 2, 1, 'gold'); s.px(20, 17, 'lemon');
+    return s.p;
+  }
+
+  /* The noticeboard: a visitor's card, a job slip and a photo. */
+  function drawBoard() {
+    const s = Sprite(32, 20);
+    s.rect(1, 1, 30, 18, 'ink'); s.rect(2, 2, 28, 16, 'navy'); s.rect(2, 2, 28, 1, 'sky');
+    for (let y = 3; y < 18; y++) for (let x = 3; x < 29; x++) if (pixel.hash(x, y, 77) > 0.9) s.px(x, y, 'slate');
+    s.rect(4, 4, 8, 9, 'white'); s.rect(5, 5, 6, 4, 'coral'); s.rect(7, 6, 2, 2, 'blush'); s.rect(5, 10, 6, 1, 'mist');
+    s.rect(14, 5, 7, 10, 'sand'); for (let y = 7; y < 14; y += 2) s.rect(15, y, 5, 1, 'fawn'); s.px(17, 5, 'red');
+    s.rect(23, 7, 6, 6, 'paper'); s.rect(24, 8, 4, 4, 'abyss'); s.px(25, 9, 'green'); s.px(26, 10, 'lemon');
+    s.px(8, 4, 'gold'); s.px(26, 7, 'red');
+    return s.p;
+  }
+
   const PROPS = {
+    till: drawTill,
+    board: drawBoard,
     coat: drawCoat,
     map: drawMap, shelf: drawShelf, frames: drawFrames, clock: drawClock,
     radio: drawRadio, book: drawBook,
@@ -754,6 +782,7 @@
       root.addEventListener('resize', fit);
       wireDialog('ach-open', 'ach-dialog');
       wireDialog('chal-open', 'chal-dialog');
+      wireDialog('board-open', 'board-dialog');
       mirror();
       /* The bench coming into view (from the map, or past the title) is when a
          level's box can show. */

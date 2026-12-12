@@ -816,3 +816,13 @@ h3 { font-size: 15px; margin-top: 10px; }
 
 /* The microscope button sits in the scope's own head, by the reading. */
 .scope .micro-open { display: inline-block; width: auto; margin: 0; flex: 0 0 auto; font-size: 12px; padding: 4px 8px 3px; }
+
+/* The purse sits on the door plate, by the experience. */
+.door-plate .purse { font-size: 20px; }
+
+/* The noticeboard dialog: the corner of the lab beside the board. */
+.lab-dialog { width: min(980px, calc(100vw - 40px)); }
+.lab-dialog-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.lab-dialog .lab-art { width: 100%; height: auto; }
+.lab-dialog .lab-panel h4 { font-family: var(--font-label); font-size: 13px; text-transform: uppercase; color: var(--gold); margin: 10px 0 4px; }
+.clipboard .assistant:not(:empty) { margin-top: 10px; color: var(--ink); }

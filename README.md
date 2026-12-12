@@ -53,8 +53,17 @@ js/profiles.js      player profiles and save files. Pure; takes the store as an 
 js/profile-ui.js    the profile panel, as a dialog or mounted in a container
 js/ranks.js         the rank ladder and what each one unlocks. Plain data
 js/achievements.js  the achievements, their counters and their notes. Pure
+js/coins.js         coins, what work pays, and the shop's stock. Pure
+js/assistant.js     Priya: what a hint costs, and the bench read-out. Pure
+js/shop-ui.js       the purse, the shop, the lab you decorate, and Priya, on app.js's hooks
 js/microscope.js    the microscope slide: specks, stains and scoring. Pure
 js/microscope-ui.js draws the slide and plays the rounds, on app.js's hooks
+js/contracts.js     the contracts board: jobs from clients, and judging them. Pure
+js/mutations.js     drift in a construct left in the incubator. Pure
+js/upgrades.js      lab gear bought with experience. Pure
+js/visitors.js      Pellet the cat, and Dr Vance's wagers. Pure
+js/photo.js         the caption plate on a photograph. Pure
+js/lab-ui.js        the lab panel, the gear shop and photo mode, on app.js's hooks
 test/engine.test.mjs
 test/editor.test.mjs
 test/lessons.test.mjs
@@ -72,7 +81,9 @@ test/story.test.mjs
 test/shelf.test.mjs
 test/ranks.test.mjs
 test/achievements.test.mjs
+test/coins.test.mjs
 test/microscope.test.mjs
+test/lab.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
@@ -147,6 +158,34 @@ Splice.audio.setMusicVolume(0.5);                // 0 to 1; setEffectsVolume lik
 A scene change waits for the next beat, so the music never cuts off mid-note.
 Setting the scene that is already playing changes nothing. `test/music.test.mjs` holds the
 composer to all of this, from the chapter growth to the theme being played in full.
+
+## Coins, the shop and the lab
+
+Stars and experience measure how well you did. Coins are what the work paid, and they
+are spent on things nobody needs: posters, plants, a lamp, hats for your creature, a
+part or two, and Priya's retainer. The rules are in `js/coins.js` (payouts, stock,
+prices, buying) and `js/assistant.js` (what a hint costs, and the bench read-out). Both
+are pure, so `test/coins.test.mjs` can prove the two things that matter: nothing is paid
+twice, and nothing is bought for less than it costs.
+
+`js/shop-ui.js` draws the purse in the top bar, the shop over the game, the corner of
+the lab you decorate, and Priya in the mission column. A decoration sits in one of four
+slots (wall, bench, floor, ceiling); one is up per slot, and buying a second for a slot
+is a choice rather than a replacement. The trophy cabinet, once bought, reads the stars,
+achievements and creatures the rest of the game already knows about.
+
+Other modules pay out through the purse rather than keeping their own:
+
+```js
+Splice.wallet.balance();                  // coins in hand
+Splice.wallet.earn(20, 'daily');          // pays, and says so in the run's messages
+Splice.wallet.spend(15, 'hint');          // false if there is not enough
+Splice.wallet.owns('assistant-retainer'); // has this been bought
+```
+
+Every change fires `splice:coins` on `document`, with `{ balance, delta, reason }`.
+`Splice.wallet` only exists where `js/shop-ui.js` is loaded, so feature-detect it: the
+challenge panel does, which is why a build without the shop simply pays nothing.
 
 ## The model
 
@@ -621,6 +660,44 @@ the blocks and the streak on the clipboard, and never the answer.
 The daily is played as a custom level: `Splice.app.enterCustom(level)` puts it on the
 bench while the campaign level and its construct wait untouched, and it earns no stars
 or experience. Its record lives under `splice.daily.v1`.
+
+## The lab
+
+Five things sit around the bench, all of them built on the hook seam in `js/app.js` and
+all of them keeping their own record under `splice.lab.v1`, so the campaign save is never
+touched.
+
+**Visitors.** Pellet, the lab cat, turns up unannounced and contributes nothing but
+company. Dr Imogen Vance, from down the corridor, arrives with a wager: pass this level
+in five blocks, or on your very next run, or with the load under 1.00. Winning one pays
+experience; losing one means she tells the story at coffee. `js/visitors.js` holds the
+lines and the judging, and takes its randomness as an argument so a test can decide the
+afternoon.
+
+**The contracts board.** Clients pin jobs to the wall: a brewery that wants a sugar
+alarm, a children's ward that wants a night light that never gets too bright, a water
+board that wants an arsenic sniffer. A contract's ask is plain data, so it can be shown
+as a sentence and judged the way a level's objectives are judged, against the recent runs
+of one construct. A job that asks for a dark run and a bright one needs both. Some pay a
+rare part, which goes straight into the palette through `setExtraUnlocked`.
+
+**Mutations.** Leave one construct in the incubator run after run and the cells drift. A
+mutation lands on a block and becomes a factor on what that block does, handed to
+`engine.simulate` as its `mutations` option: `{ blockIndex: factor }`. A promoter's
+factor scales its output, a Start here block's scales how hard the ribosomes land, a
+gene's scales the protein that copy makes. Rebuilding the block clears it; that is the
+fix. Some of them are a gift, and leaving one in place to use it earns an achievement.
+
+**Lab gear.** Experience buys a faster incubator, a cold shelf that calms mutations, a
+bigger notice board, a bed for the cat, a camera tripod, a whiteboard for wagers and a
+quiet incubator room. Experience is never taken away, because ranks are measured on
+everything ever earned: the shop spends from a separate purse, and what is left to spend
+is what you have earned minus what you have spent.
+
+**Photo mode.** A print of whatever is in the dish, with the construct along the bottom
+and a caption plate: the creature's name, the level, what the reporters settled at, and
+the date. The tripod brings the printed frames. Saved as a PNG; the caption copies on
+its own for posting beside it.
 
 ## Adding a part
 
