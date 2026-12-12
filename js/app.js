@@ -1744,9 +1744,11 @@
     const rank = ranks.rankFor(state.xp);
     el['level-name'].textContent = rank.name;
     el['xp-fill'].style.width = Math.round(rank.fraction * 100) + '%';
+    /* Short on the door plate; the whole sentence is on the bar's label and tooltip. */
     el['xp-text'].textContent =
-      rank.next ? state.xp + ' XP, ' + rank.toNext + ' to ' + rank.next.name
-                : state.xp + ' XP';
+      rank.next ? state.xp + ' / ' + (state.xp + rank.toNext) + ' XP' : state.xp + ' XP';
+    el['xp-text'].title =
+      rank.next ? rank.toNext + ' XP to ' + rank.next.name : 'Top rank';
     document.getElementById('xp-bar').setAttribute(
       'aria-label',
       'Rank ' + rank.name + ', ' + state.xp + ' experience points' +
@@ -2612,7 +2614,8 @@
   let pendingNotes = [];
   /* Each run's report is numbered, so a stale one is never announced. */
   let reportSeq = 0;
-  const RESULT_AFTER_MS = 3200;
+  const RESULT_AFTER_MS = 4000;
+  const RESULT_HOLD_MS = 900;
 
   function noteFact(id, value) {
     if (typeof id !== 'string' || !id) return;
@@ -2929,7 +2932,8 @@
     };
     globalThis.setTimeout(announce, RESULT_AFTER_MS);
     startAnimation(function () {
-      announce();
+      /* A beat to look at the lit cell before the box covers it. */
+      globalThis.setTimeout(announce, RESULT_HOLD_MS);
       setBaseNote(noteFor(validation, result));
       /* The payoff lands when the cell has finished filling, not before. */
       if (outcome.passed || outcome.gained) {

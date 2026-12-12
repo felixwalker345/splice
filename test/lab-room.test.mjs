@@ -114,3 +114,15 @@ test('app.js announces what the boxes need, and lets them hold the shortcuts', (
   }
   assert.match(app, /lab\.busy\(\)/);
 });
+
+test('a lit run throws its reporter colour into the room, and a dark one none', () => {
+  assert.equal(lab.roomGlowFor(null), null);
+  assert.equal(lab.roomGlowFor({ colour: 'none', colours: [], glow: 0 }), null);
+  const green = lab.roomGlowFor({ colour: 'green', colours: ['green'], glow: 1 });
+  assert.equal(green.colour, 'var(--reporter-green)');
+  assert.equal(green.strength, 1);
+  const dim = lab.roomGlowFor({ colour: 'red', colours: ['red'], glow: 0.1 });
+  assert.ok(dim.strength >= 0.35 && dim.strength < 0.5, 'a faint glow is still seen, but softly');
+  const amber = lab.roomGlowFor({ colour: 'amber', colours: ['red', 'green'], glow: 0.5 });
+  assert.match(amber.colour, /--reporter-red.*--reporter-green/);
+});

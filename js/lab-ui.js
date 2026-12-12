@@ -318,7 +318,7 @@
       if (!offer.owned) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'btn' + (offer.can ? ' btn-run' : '');
+        button.className = 'btn' + (offer.can ? ' is-ready' : '');
         button.textContent = offer.can ? 'Buy it' : offer.why;
         button.disabled = !offer.can;
         button.addEventListener('click', function () { buy(u); });

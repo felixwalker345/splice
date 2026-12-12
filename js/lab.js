@@ -606,6 +606,26 @@
   }
 
   /*
+   * The light a run throws into the room: which colour, and how strongly (0.35-1).
+   * Takes creature.colourOf's answer. Colours stay on the --reporter-* variables, so
+   * colour-safe glows reach the room too. Null when the cell is dark. Pure.
+   */
+  function roomGlowFor(look) {
+    if (!look || look.colour === 'none' || !(look.glow > 0)) return null;
+    const v = function (c) { return 'var(--reporter-' + c + ')'; };
+    let colour;
+    if (look.colour === 'amber' || look.colour === 'mixed') {
+      const cs = (look.colours || []).slice(0, 2);
+      if (!cs.length) return null;
+      colour = 'color-mix(in oklab, ' + v(cs[0]) + ', ' + v(cs[1] || cs[0]) + ')';
+    } else {
+      colour = v(look.colour);
+    }
+    const strength = Math.round((0.35 + 0.65 * Math.min(1, look.glow)) * 100) / 100;
+    return { colour: colour, strength: strength };
+  }
+
+  /*
    * What a run's report should pop up, if anything. Pure, so the tests can check it.
    * Returns { kind: 'result'|'toast'|null, ... }.
    */
@@ -651,6 +671,7 @@
     metalTexture: metalTexture,
     fitScale: fitScale,
     noticeFor: noticeFor,
+    roomGlowFor: roomGlowFor,
   };
 
   /* ===================================================================
@@ -975,6 +996,48 @@
       root.setTimeout(maybeBrief, 60);
     });
 
+    /* ---- the cell's light in the room ---- */
+
+    /*
+     * A lit run spills its colour over the bench: the scope's frame catches it and a
+     * wash of light falls across the room. It comes up as the cell fills, and goes
+     * when the construct is changed, since the light no longer belongs to it.
+     */
+    let glowTimer = null;
+    let litStrip = null;
+    function setRoomGlow(g, strip) {
+      const html = doc.documentElement;
+      root.clearTimeout(glowTimer);
+      html.classList.remove('room-lit');
+      litStrip = null;
+      if (!g) return;
+      html.style.setProperty('--room-glow', g.colour);
+      html.style.setProperty('--room-glow-k', String(g.strength));
+      glowTimer = root.setTimeout(function () {
+        html.classList.add('room-lit');
+        litStrip = strip ? strip.textContent : null;
+      }, 450);
+    }
+    function wireRoomGlow() {
+      const strip = $('strip');
+      doc.addEventListener('splice:run', function (event) {
+        const C = root.Splice.creature;
+        const d = event.detail || {};
+        const look = C && d.result ? C.colourOf(d.result.final) : null;
+        setRoomGlow(roomGlowFor(look), strip);
+      });
+      if (strip) {
+        new root.MutationObserver(function () {
+          if (litStrip !== null && strip.textContent !== litStrip) setRoomGlow(null);
+        }).observe(strip, { childList: true, subtree: true, characterData: true });
+      }
+      const map = $('map');
+      if (map) {
+        new root.MutationObserver(function () { if (!map.hidden) setRoomGlow(null); })
+          .observe(map, { attributes: true, attributeFilter: ['hidden'] });
+      }
+    }
+
     /* ---- a run's result ---- */
 
     doc.addEventListener('splice:result', function (event) {
@@ -1031,6 +1094,7 @@
       wireDialog('chal-open', 'chal-dialog');
       wireDialog('board-open', 'board-dialog');
       mirror();
+      wireRoomGlow();
       /* The bench coming into view (from the map, or past the title) is when a
          level's box can show. */
       const watch = new root.MutationObserver(function () { root.setTimeout(maybeBrief, 60); });

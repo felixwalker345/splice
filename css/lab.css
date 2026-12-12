@@ -64,21 +64,25 @@ h3 { font-size: 15px; margin-top: 10px; }
 
 /* The wordmark is a sign on the wall, lit from inside. */
 .wall .wordmark {
-  font-size: 34px;
+  font-size: 28px;
   align-self: center;
-  padding: 6px 12px 4px;
+  flex: none;
+  padding: 5px 10px 3px;
   background: var(--ink);
   border: 3px solid var(--plum);
   box-shadow: 0 0 0 3px var(--ink), 0 0 18px color-mix(in srgb, var(--orange) 35%, transparent);
 }
 
-.props { display: flex; align-items: flex-end; gap: 6px; }
+.props { display: flex; align-items: flex-end; gap: 2px; min-width: 0; }
 
 .prop {
   display: grid;
   justify-items: center;
   gap: 1px;
-  padding: 2px 6px 0;
+  /* Props give up width before the wall overflows, so a new one never pushes the room off screen. */
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 2px 4px 0;
   background: none;
   border: 0;
   color: var(--sand);
@@ -90,7 +94,9 @@ h3 { font-size: 15px; margin-top: 10px; }
 .prop-art {
   display: block;
   width: 64px;
-  height: 40px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 32 / 20;
   image-rendering: pixelated;
   transition: transform 0.12s steps(2);
 }
@@ -100,30 +106,43 @@ h3 { font-size: 15px; margin-top: 10px; }
 }
 .prop-label {
   font-family: var(--font-label);
-  font-size: 12px;
+  font-size: 14px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   color: var(--sand);
   text-shadow: 2px 2px 0 var(--ink);
   white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
 }
 .prop:hover .prop-label { color: var(--lemon); }
 .prop-label.is-live { color: var(--lemon); font-variant-numeric: tabular-nums; }
 .prop-count { color: var(--gold); }
 .prop.is-alarmed .prop-label { color: var(--coral); }
 
-/* The door plate: rank, experience and the naming switch, on the right. */
+/* The door plate: purse and rank, the experience bar, and the naming switch, stacked small on the right. */
 .door-plate {
   margin-left: auto;
+  flex: none;
   display: grid;
   gap: 4px;
   justify-items: end;
   align-self: center;
 }
-.door-plate .progress { margin: 0; gap: 8px; }
-.door-plate .level { font-size: 15px; }
-.door-plate .xp-text { font-size: 18px; min-width: 0; }
-.door-plate .xp-bar { width: 120px; }
+.door-plate .progress {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas: "purse level" "bar text";
+  gap: 4px 8px;
+  align-items: center;
+  justify-items: end;
+}
+.door-plate .purse { grid-area: purse; padding: 2px 8px 1px; }
+.door-plate .level { grid-area: level; font-size: 15px; }
+.door-plate .xp-bar { grid-area: bar; width: 96px; }
+.door-plate .xp-text { grid-area: text; font-size: 16px; min-width: 0; }
+.door-plate .seg { font-size: 14px; padding: 3px 7px 2px; }
 
 /* ------------------------------------------------------------- the lab bench */
 
@@ -160,12 +179,13 @@ h3 { font-size: 15px; margin-top: 10px; }
   align-self: center;
   margin: 0 0 4px;
   padding: 3px 10px 1px;
-  color: var(--plum);
-  background: var(--gold);
+  /* a paper label slotted into the drawer front, not a button */
+  color: var(--ink);
+  background: var(--sand) var(--tex-paper, none) 0 0 / 96px repeat;
   border: 2px solid var(--umber);
-  box-shadow: inset 0 2px 0 var(--lemon), 0 2px 0 var(--ink);
+  box-shadow: 0 0 0 2px var(--steel), 0 2px 0 2px var(--ink);
   text-shadow: none;
-  font-size: 13px;
+  font-size: 14px;
 }
 .drawer > .hint-line { font-size: 17px; margin: 0 0 4px; color: var(--paper); }
 .drawer-scroll {
@@ -180,7 +200,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   scrollbar-width: thin;
 }
 .drawer .part-group { margin-bottom: 6px; }
-.drawer .part-group > h3 { margin: 6px 2px 4px; font-size: 12px; }
+.drawer .part-group > h3 { margin: 6px 2px 4px; font-size: 14px; }
 .drawer .part { grid-template-columns: 34px 1fr; gap: 6px; padding: 1px 6px; margin-bottom: 3px; }
 .drawer .part-names { padding-right: 14px; }
 .drawer .part-glyph { width: 34px; height: 30px; background-size: 46px 40px; }
@@ -214,7 +234,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   padding: 12px 14px 8px;
 }
 .scope .cell-head { flex-wrap: nowrap; gap: 10px; align-items: center; }
-.scope .cell-head h2 { margin: 0; white-space: nowrap; font-size: 13px; }
+.scope .cell-head h2 { margin: 0; white-space: nowrap; font-size: 14px; }
 .scope .chassis { font-size: 16px; line-height: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .scope .counter { font-size: 24px; min-width: 120px; white-space: nowrap; }
 /* the scope's power lamp */
@@ -260,13 +280,13 @@ h3 { font-size: 15px; margin-top: 10px; }
   flex-direction: column;
 }
 .incubator .creature-head { flex-wrap: nowrap; }
-.incubator .creature-head h2 { margin: 0; font-size: 13px; white-space: nowrap; }
+.incubator .creature-head h2 { margin: 0; font-size: 14px; white-space: nowrap; }
 .incubator .creature-card, .incubator .dish { grid-template-columns: auto minmax(0, 1fr); gap: 12px; margin-top: 6px; }
 .incubator .creature-canvas { width: 200px; max-width: 100%; }
 .incubator .creature-card { margin-top: 2px; }
 .incubator .dish-canvas { width: auto; height: 150px; max-width: 100%; }
 .incubator .creature-lines li { font-size: 18px; line-height: 1.05; margin-bottom: 3px; }
-.incubator .creature-name, .incubator .creature-new { font-size: 15px; }
+.incubator .creature-name, .incubator .creature-new { font-size: 16px; }
 .incubator .bestiary { overflow-y: auto; min-height: 0; max-height: 160px; scrollbar-width: thin; }
 .incubator .bestiary-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); }
 .incubator .bestiary-note { min-height: 0; font-size: 17px; }
@@ -330,8 +350,8 @@ h3 { font-size: 15px; margin-top: 10px; }
 
 .bench-work { position: relative; min-width: 0; display: grid; gap: 6px; }
 .bench-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.bench-head h2 { margin: 0; font-size: 13px; color: var(--sand); white-space: nowrap; text-shadow: 2px 2px 0 var(--ink); }
-.bench-head .nameplate { margin: 0; font-size: 12px; }
+.bench-head h2 { margin: 0; font-size: 14px; color: var(--sand); white-space: nowrap; text-shadow: 2px 2px 0 var(--ink); }
+.bench-head .nameplate { margin: 0; font-size: 14px; }
 .bench-head .load { margin: 0 0 0 auto; flex: 0 1 auto; }
 .bench-head .keep { position: relative; }
 .bench-head .keep-said { position: absolute; right: 0; top: -20px; font-size: 16px; }
@@ -349,7 +369,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 .bench .strip-empty { color: var(--mist); }
 .bench .block-glyph { height: 54px; background-size: 64px 56px; background-position: center 4px; }
 .bench .block-names .name-big { font-size: 16px; line-height: 1; min-height: 20px; }
-.bench .block-names .name-small { font-size: 15px; line-height: 1; min-height: 18px; }
+.bench .block-names .name-small { font-size: 16px; line-height: 1; min-height: 18px; }
 
 .bench .controls { margin: 0; gap: 8px; flex-wrap: nowrap; align-items: stretch; }
 .bench .controls > .btn { align-self: center; }
@@ -428,8 +448,8 @@ h3 { font-size: 15px; margin-top: 10px; }
 }
 .clipboard h2, .clipboard h3 { text-shadow: none; }
 .clipboard h2 { color: var(--plum); font-size: 18px; margin-bottom: 4px; }
-.clipboard h3 { color: var(--rust); font-size: 13px; margin: 8px 0 4px; }
-.clipboard .eyebrow { color: var(--rust); text-shadow: none; font-size: 13px; }
+.clipboard h3 { color: var(--rust); font-size: 14px; margin: 8px 0 4px; }
+.clipboard .eyebrow { color: var(--rust); text-shadow: none; font-size: 14px; }
 .clipboard .story { color: var(--umber); border-left-color: var(--rust); font-size: 19px; line-height: 1.1; }
 .clipboard .goal { color: var(--ink); font-size: 20px; line-height: 1.1; }
 .clipboard .intro { color: var(--umber); font-size: 18px; line-height: 1.1; }
@@ -464,7 +484,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   border: 0;
 }
 .clipboard .briefings h3, .clipboard #briefing-list { display: none; }
-.briefings-again { width: 100%; text-align: left; font-size: 13px; color: var(--gold); }
+.briefings-again { width: 100%; text-align: left; font-size: 14px; color: var(--gold); }
 .briefings-again::before { content: "\2605  "; }
 
 /* -- the loupe: what the model makes of the block in hand -- */
@@ -492,11 +512,16 @@ h3 { font-size: 15px; margin-top: 10px; }
   z-index: 2;
   margin: 0;
   flex-wrap: nowrap;
+  gap: 4px;
   padding: 3px 6px;
   box-shadow: 0 3px 0 var(--ink);
 }
 .bench .selection-count { white-space: nowrap; }
-.bench .selection-bar .keep-name { width: 140px; font-size: 17px; padding: 2px 6px; }
+.bench .selection-bar .btn { white-space: nowrap; flex: none; font-size: 14px; padding: 3px 5px 2px; border-width: 2px; }
+.bench .selection-bar .selection-count { font-size: 15px; white-space: nowrap; }
+/* The name box is the part that gives way, so the bar never runs past the bench. */
+.bench .selection-bar .cassette-make { flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
+.bench .selection-bar .keep-name { flex: 1 1 140px; width: auto; min-width: 48px; max-width: 170px; font-size: 15px; padding: 2px 6px; }
 
 /* -- the reagent rack: chemicals as bottles on a shelf -- */
 
@@ -508,7 +533,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   box-shadow: inset 0 3px 0 var(--tan), inset 0 -4px 0 var(--umber), 0 0 0 3px var(--plum);
   padding: 6px 8px 8px;
 }
-.rack > h3 { margin: 0 0 6px; color: var(--sand); font-size: 13px; }
+.rack > h3 { margin: 0 0 6px; color: var(--sand); font-size: 14px; }
 .rack #chemicals { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .rack .chem {
   margin: 0;
@@ -534,7 +559,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   background: linear-gradient(transparent 0 30%, var(--cyan) 30%);
   box-shadow: 0 0 8px var(--cyan);
 }
-.rack .chem-unit { font-size: 15px; }
+.rack .chem-unit { font-size: 16px; }
 .rack .fine { margin-top: 4px; }
 .rack .fine summary { color: var(--sand); font-size: 17px; }
 .rack .slider-row label { color: var(--sand); font-size: 16px; }
@@ -620,7 +645,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   flex: 0 1 auto;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 14px;
+  gap: 12px;
   min-height: 0;
   overflow-y: auto;
   align-content: start;
@@ -628,7 +653,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   scrollbar-width: thin;
 }
 .corkboard .chapter { margin: 0; background-color: var(--panel); }
-.corkboard .chapter h3 { margin: 0 0 4px; font-size: 13px; }
+.corkboard .chapter h3 { margin: 0 0 4px; font-size: 14px; }
 .corkboard .chapter-story { font-size: 17px; line-height: 1.05; margin-bottom: 4px; }
 .corkboard .chapter-blurb { font-size: 17px; line-height: 1.05; margin-bottom: 8px; }
 .corkboard .nodes { grid-template-columns: 1fr; gap: 5px; }
@@ -644,7 +669,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 .corkboard .node-goal { display: none; }
 .corkboard .node-stars { grid-column: 3; font-size: 18px; }
 .corkboard .node-boss { grid-template-columns: 70px 1fr auto; }
-.corkboard .node-boss .node-number { font-size: 12px; }
+.corkboard .node-boss .node-number { font-size: 14px; }
 
 /* ------------------------------------------------------------- the shelf */
 
@@ -698,7 +723,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 .prop-dialog .badge-desc { font-size: 16px; }
 .prop-dialog .hint-line { font-size: 18px; line-height: 1.1; }
 .prop-dialog .bests, .prop-dialog .chaos-survived { font-size: 18px; }
-.prop-dialog .daily-block h4 { font-family: var(--font-label); font-size: 13px; text-transform: uppercase; }
+.prop-dialog .daily-block h4 { font-family: var(--font-label); font-size: 14px; text-transform: uppercase; }
 
 /* ------------------------------------------------------- pop-up boxes */
 
@@ -730,14 +755,14 @@ h3 { font-size: 15px; margin-top: 10px; }
 .notice-kicker {
   margin: 0 0 2px;
   font-family: var(--font-label);
-  font-size: 13px;
+  font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--gold);
 }
 .notice-title { font-size: 24px; color: var(--sand); margin: 0 0 8px; }
 .notice-goal { color: var(--lemon); font-size: 21px; line-height: 1.1; }
-.notice-sub { color: var(--cyan); font-size: 13px; margin: 10px 0 4px; }
+.notice-sub { color: var(--cyan); font-size: 14px; margin: 10px 0 4px; }
 .notice-ideas, .notice-parts, .notice-lines { display: grid; gap: 6px; margin: 6px 0 0; }
 .notice-idea, .notice-part {
   display: grid;
@@ -754,7 +779,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 .notice-part-tag { box-shadow: inset 3px 0 0 var(--tag); }
 .notice-idea-title { color: var(--sand); font-size: 21px; line-height: 1; }
 .notice-idea-line { color: var(--paper); font-size: 19px; line-height: 1.1; }
-.notice-idea .btn-small { justify-self: start; margin-top: 2px; font-size: 12px; }
+.notice-idea .btn-small { justify-self: start; margin-top: 2px; font-size: 14px; }
 .notice-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
 .notice-actions .btn-run { font-size: 18px; padding: 8px 22px 6px; }
 
@@ -801,7 +826,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   box-shadow: inset 4px 0 0 var(--gold);
 }
 .toast.is-going { opacity: 0; transition: opacity 0.4s steps(3); }
-.toast-title { margin: 0; color: var(--gold); font-family: var(--font-label); font-size: 13px; text-transform: uppercase; }
+.toast-title { margin: 0; color: var(--gold); font-family: var(--font-label); font-size: 14px; text-transform: uppercase; }
 .toast-line { margin: 2px 0 0; font-size: 18px; line-height: 1.1; }
 
 /* -------------------------------------------- the lab book and settings */
@@ -815,7 +840,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 .wordmark { font-family: var(--font-label); font-weight: 700; }
 
 /* The microscope button sits in the scope's own head, by the reading. */
-.scope .micro-open { display: inline-block; width: auto; margin: 0; flex: 0 0 auto; font-size: 12px; padding: 4px 8px 3px; }
+.scope .micro-open { display: inline-block; width: auto; margin: 0; flex: 0 0 auto; font-size: 14px; padding: 4px 8px 3px; }
 
 /* The purse sits on the door plate, by the experience. */
 .door-plate .purse { font-size: 20px; }
@@ -824,7 +849,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 .lab-dialog { width: min(980px, calc(100vw - 40px)); }
 .lab-dialog-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .lab-dialog .lab-art { width: 100%; height: auto; }
-.lab-dialog .lab-panel h4 { font-family: var(--font-label); font-size: 13px; text-transform: uppercase; color: var(--gold); margin: 10px 0 4px; }
+.lab-dialog .lab-panel h4 { font-family: var(--font-label); font-size: 14px; text-transform: uppercase; color: var(--gold); margin: 10px 0 4px; }
 .clipboard .assistant:not(:empty) { margin-top: 10px; color: var(--ink); }
 
 /* ------------------------------------------------------- the rooms of the lab
@@ -872,7 +897,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 
 .room-briefings { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 320px; overflow-y: auto; }
 .room-briefings li { display: grid; gap: 2px; border-left: 3px solid var(--slate); padding-left: 8px; }
-.room-brief-title { font-family: var(--font-label); font-size: 13px; color: var(--heading); }
+.room-brief-title { font-family: var(--font-label); font-size: 14px; color: var(--heading); }
 .room-brief-text { font-size: 17px; line-height: 1.12; color: var(--text); }
 .room-briefings .btn { justify-self: start; }
 
@@ -890,10 +915,144 @@ h3 { font-size: 15px; margin-top: 10px; }
 .archive-row.is-held { color: var(--text); }
 .archive-rank { font-family: var(--font-label); font-size: 14px; }
 .archive-row.is-held .archive-rank { color: var(--heading); }
-.archive-at { font-family: var(--font-label); font-size: 13px; }
+.archive-at { font-family: var(--font-label); font-size: 14px; }
 .archive-blurb { line-height: 1.1; }
 
 /* A promotion scene: the professor talking, one line at a time. */
 .scene-lines { margin-top: 6px; display: grid; gap: 6px; }
 .scene-line { margin: 0; font-size: 20px; line-height: 1.15; color: var(--text); }
 .notice-scene .room-art { width: 192px; height: 120px; display: block; margin: 6px auto 0; }
+
+/* ---------------------------------------------------------- the cell's light */
+
+/*
+ * After a lit run (js/lab.js, html.room-lit) the reporter colour spills out of the
+ * scope: its frame catches the light, and a soft wash falls over the bench below.
+ * --room-glow is a --reporter-* colour, --room-glow-k how bright (0.35-1).
+ */
+.columns.lab { position: relative; }
+.columns.lab::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 50% 48% at 50% 24%,
+      color-mix(in srgb, var(--room-glow, var(--reporter-green)) 60%, transparent),
+      transparent 70%),
+    radial-gradient(ellipse 70% 36% at 50% 78%,
+      color-mix(in srgb, var(--room-glow, var(--reporter-green)) 28%, transparent),
+      transparent 75%);
+  mix-blend-mode: screen;
+  transition: opacity 1.2s steps(6, end);
+}
+html.room-lit .columns.lab::after { opacity: var(--room-glow-k, 0.6); }
+.scope { transition: box-shadow 1.2s steps(6, end); }
+html.room-lit .scope {
+  box-shadow:
+    inset 0 0 0 4px color-mix(in srgb, var(--room-glow) 55%, var(--steel)),
+    inset 0 0 0 7px var(--slate),
+    inset 0 0 0 10px var(--ink),
+    0 0 0 3px color-mix(in srgb, var(--room-glow) 45%, var(--panel)),
+    0 0 calc(36px * var(--room-glow-k, 0.6)) color-mix(in srgb, var(--room-glow) 55%, transparent);
+}
+html.room-lit .scope .counter {
+  text-shadow: 0 0 8px color-mix(in srgb, var(--room-glow) 80%, transparent), 2px 2px 0 var(--ink);
+}
+html.calm .columns.lab::after, html.calm .scope { transition: none; }
+
+/* --------------------------------------------- the corkboard: paper index cards */
+
+/*
+ * Everything pinned to the cork is a ruled paper card, in the clipboard's ink colours. The level rows are lines written on the card.
+ */
+.corkboard .panel {
+  color: var(--ink);
+  background: var(--sand) var(--tex-paper, none) 0 0 / 96px repeat;
+  border-color: var(--umber);
+  box-shadow: 0 0 0 2px var(--ink), 4px 5px 0 color-mix(in srgb, var(--plum) 60%, transparent);
+  --text: var(--ink);
+  --muted: var(--umber);
+  --faint: var(--fawn);
+  --heading: var(--plum);
+}
+.corkboard .panel h2, .corkboard .panel h3 { color: var(--plum); text-shadow: none; }
+.corkboard .opening, .corkboard .rank-blurb, .corkboard .chapter-story,
+.corkboard .chapter-blurb, .corkboard .sandbox-card p, .corkboard .daily-card p { color: var(--ink); }
+.corkboard .map-total, .corkboard .rank-next { color: var(--wine); }
+
+.corkboard .node {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 45%, var(--sand));
+  border: 2px solid var(--fawn);
+  box-shadow: inset 0 -2px 0 var(--fawn);
+}
+.corkboard .node:hover:not(:disabled) { background: var(--paper); }
+.corkboard .node:disabled { color: var(--umber); background: transparent; border-style: dashed; box-shadow: none; }
+.corkboard .node.is-here { border-color: var(--cyan); box-shadow: inset 0 -2px 0 var(--fawn), 0 0 0 2px var(--cyan); }
+.corkboard .node.is-full { border-color: var(--orange); }
+.corkboard .node-stars { color: var(--fawn); }
+.corkboard .node-star.is-earned { color: var(--orange); text-shadow: 1px 1px 0 var(--wine); }
+
+.corkboard .cosmetic { color: var(--ink); background: transparent; border-color: var(--fawn); }
+.corkboard .cosmetic.is-held { border-color: var(--orange); color: var(--wine); }
+
+/* A locked chapter is a card taped shut: its writing faded under a band of tape. */
+.corkboard .chapter.is-locked { opacity: 1; }
+.corkboard .chapter.is-locked > * { opacity: 0.5; }
+.corkboard .chapter.is-locked::after {
+  content: "Locked";
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: 38%;
+  z-index: 1;
+  padding: 6px 0 4px;
+  text-align: center;
+  font-family: var(--font-label);
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  color: var(--wine);
+  background: color-mix(in srgb, var(--lemon) 45%, var(--sand));
+  border-block: 2px solid var(--fawn);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--plum) 40%, transparent);
+}
+
+/* ------------------------------------------------------ one warm button a screen */
+
+/*
+ * Orange (.btn-run) is kept for the one thing a screen is for: Start, Run, Next
+ * level, the next rival. Everything else is a slate button; a slate button that is
+ * switched on or can be afforded gets a gold edge instead of turning orange.
+ */
+.btn.is-on, .btn.is-ready { border-color: var(--gold); color: var(--lemon); }
+
+/* A button that cannot be pressed yet is drawn as an outline, not as faded text. */
+.btn:disabled:not(.btn-run) {
+  color: var(--steel);
+  background: transparent;
+  border: 2px dashed var(--steel);
+  box-shadow: none;
+  text-shadow: none;
+  opacity: 1;
+}
+.corkboard .btn:disabled:not(.btn-run) { color: var(--fawn); border-color: var(--fawn); }
+
+.battle-rival-side .btn-run { font-size: 16px; padding: 8px 14px 6px; white-space: nowrap; }
+
+/* ------------------------------------------------------------- the text floor */
+
+/*
+ * Nothing is drawn below 14px, and the reading face (Jersey 10, which runs small)
+ * never below 16px. Labels use Tiny5; three steps carry the hierarchy: labels,
+ * reading text (16-20px) and headings.
+ */
+.door-plate .seg, .purse-coin, .corkboard .node-boss .node-number,
+.drawer .lock, .drawer .name-small, .creature-name, .creature-new,
+.assistant-says, .chem-unit, .bench .selection-bar .selection-count,
+.battle-stage, .battle-meter-name, .battle-meter-note, .battle-move-from,
+.battle-rival-who, .battle-rival-blurb { font-size: 16px; }
+.battle-rival-who, .battle-rival-blurb, .battle-stage { line-height: 1.1; }

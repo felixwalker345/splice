@@ -323,7 +323,7 @@
     const side = node('div', 'battle-rival-side');
     if (row.beaten) side.append(node('p', 'battle-beaten', 'Beaten'));
     if (row.open) {
-      const go = node('button', 'btn btn-run', row.beaten ? 'Again' : 'Take them on');
+      const go = node('button', row.beaten ? 'btn' : 'btn btn-run', row.beaten ? 'Again' : 'Take them on');
       go.type = 'button';
       go.disabled = !mine || (playing && !playing.done);
       go.addEventListener('click', function () {
