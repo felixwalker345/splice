@@ -383,6 +383,15 @@
       check: function (v) { return noteValue(v.stats, 'wagers-won') >= 3; },
     }),
     Object.freeze({
+      id: 'good-company',
+      name: 'Good Company',
+      xp: 75,
+      desc: 'Three people in this building call you a friend.',
+      wants: 'Keep working with the same people, and let the cat in.',
+      needs: 'lab',
+      check: function (v) { return noteValue(v.stats, 'friends-made') >= 3; },
+    }),
+    Object.freeze({
       id: 'glow-off',
       name: 'The Glow-off',
       xp: 150,

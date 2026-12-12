@@ -41,6 +41,9 @@
     pigmentFull: 500, // AU of pigment at which the colony is fully stained
     lethal: 250, //     AU of toxin, over any antidote, at which the cell dies
     scentFull: 500, //  AU of scent enzyme at which the flask smells of it plainly
+    crisprK: 25, //     AU of guided dCas9 at which a promoter is half blocked
+    guideGain: 20, //   guide RNA made per unit of promoter output per minute
+    kdGuide: 0.05, //   per minute, guide RNA lost. Steadier than mRNA, short of a protein
   });
 
   /*
@@ -194,6 +197,8 @@
    *               may carry brightness, the light it gives per unit of mRNA against the
    *               original GFP at 1.00; leaving it out means 1.00
    *   tag         halfLife in minutes for the protein of the gene it follows
+   *   guide       a short piece of RNA naming the promoters it parks dCas9 on. It is
+   *               never translated, so it needs no landing pad in front of it
    *   terminator  readthrough, the fraction of polymerases that carry on past it
    *               and transcribe whatever stretch comes next
    *
@@ -465,6 +470,39 @@
       effect: { kind: 'scent', scent: 'bananas', full: 500 },
       unlockedIn: 4, shown: true,
     },
+    /*
+     * CRISPR interference. dCas9 is the blunted scissors: it still finds what a guide
+     * points it at, but it cannot cut, so it sits there and blocks the reading. A
+     * guide is a short piece of RNA naming the promoter to park it on, which makes
+     * this the one tool in the drawer that can shut a promoter nobody built a blocker
+     * for.
+     */
+    {
+      id: 'dCas9', type: 'cds', plain: 'Blunt scissors', lab: 'dCas9',
+      desc: 'The recipe for scissors that cannot cut. Wherever a guide sends them, they sit and block the reading.',
+      protein: 'dCas9', colour: 'blocker', reporter: false,
+      unlockedIn: 24, shown: true,
+    },
+    {
+      id: 'gAnderson', type: 'guide', plain: 'Guide: always-on family', lab: 'sgRNA-J23',
+      desc: 'Sends the blunt scissors to every always-on starter. They all share the stretch it reads.',
+      target: Object.freeze(['J23119', 'J23106', 'J23117', 'J23111', 'J23110', 'J23116',
+        'J23114', 'J23113', 'J23104', 'J23105']),
+      unlockedIn: 24, shown: true,
+    },
+    {
+      id: 'gLac', type: 'guide', plain: 'Guide: IPTG switch', lab: 'sgRNA-pLac',
+      desc: 'Sends the blunt scissors to the IPTG switch, whatever IPTG is doing to it.',
+      target: 'pLac',
+      unlockedIn: 24, shown: true,
+    },
+    {
+      id: 'gTet', type: 'guide', plain: 'Guide: aTc switch', lab: 'sgRNA-pTet',
+      desc: 'Sends the blunt scissors to the aTc switch, whatever aTc is doing to it.',
+      target: 'pTet',
+      unlockedIn: 24, shown: true,
+    },
+
     {
       id: 'luxI', type: 'cds', plain: 'Call out', lab: 'luxI',
       desc: 'The recipe for a protein that makes the crowd signal, which the cell leaks out to its neighbours.',
@@ -636,12 +674,13 @@
   }
 
   /* Type order, used for the palette and for the Fix order button. */
-  const TYPE_ORDER = Object.freeze(['promoter', 'rbs', 'cds', 'tag', 'terminator']);
+  const TYPE_ORDER = Object.freeze(['promoter', 'rbs', 'cds', 'guide', 'tag', 'terminator']);
 
   const TYPE_LABELS = Object.freeze({
     promoter: { plain: 'Starters', lab: 'Promoters' },
     rbs: { plain: 'Start here', lab: 'Ribosome entry sites' },
     cds: { plain: 'Recipes', lab: 'Coding sequences' },
+    guide: { plain: 'Guides', lab: 'Guide RNAs' },
     tag: { plain: 'Spoil quickly', lab: 'Degradation tags' },
     terminator: { plain: 'Stoppers', lab: 'Terminators' },
   });

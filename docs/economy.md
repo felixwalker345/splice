@@ -29,7 +29,7 @@ against the curve below, and change this page and the tests together.
 | Chapter finale, first pass | | +40 |
 | Contract (16, spread over chapters 1-4; 7 of them second and third jobs from a client you have already delivered for) | 55-120 | 18-58 |
 | Wager won against Dr Vance (6 in all, one-off, due at levels 2, 5, 8, 11, 14 and the glow-off at 16) | 70-300 (1.5x with the whiteboard) | half the XP |
-| Achievement (30) | 25-100 | |
+| Achievement (31) | 25-100 | |
 | New creature kind, daily puzzle, friendly bout, secret, chaos survived, gel read | | 6, 20, 18, 30-50, 8, 6+ |
 | Culture tanks: first find of each variant (6 variants) | | 10-40, 120 in all |
 
@@ -122,6 +122,9 @@ held where it was:
   them, which is close to what the old repeatable wagers paid over a campaign.
 - A typical player is still a Professor inside chapter four (3.67), and a completionist
   no earlier than chapter three.
+- Friendships (js/friends.js) pay nothing at all: a collectable part nobody sells, a
+  keepsake for the shelf, and being told something true. They are deliberately outside
+  the curve.
 
 ## Grant season (December 2026)
 

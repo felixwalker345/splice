@@ -43,6 +43,7 @@
     Object.freeze({ id: 'promoter', title: 'Starters' }),
     Object.freeze({ id: 'rbs', title: 'Start here blocks' }),
     Object.freeze({ id: 'cds', title: 'Recipes' }),
+    Object.freeze({ id: 'guide', title: 'Guides' }),
     Object.freeze({ id: 'tag', title: 'Spoil quickly blocks' }),
     Object.freeze({ id: 'terminator', title: 'Stoppers' }),
     Object.freeze({ id: 'chemicals', title: 'Chemicals' }),
@@ -293,6 +294,33 @@
       'the same way.',
     ],
     related: ['burden', 'dose', 'strength'],
+  });
+
+  page({
+    id: 'crispr', section: 'control', plain: 'Scissors that cannot cut',
+    lab: 'CRISPR interference', unlockedIn: 24,
+    summary: 'A guide points blunted scissors at any starter you name, and parks them there.',
+    body: [
+      'Cas9 is a protein that cuts DNA wherever a short piece of RNA tells it to. Blunt ' +
+      'the cutting part and you are left with something more useful for a circuit: a ' +
+      'protein that still goes exactly where it is sent and then sits there. Sitting on ' +
+      'a promoter is enough to stop the polymerase getting past, which is a way of ' +
+      'switching a gene off without a blocker built for it.',
+      'That is the difference from everything else in the drawer. A blocker only shuts ' +
+      'the promoter it evolved for. A guide can be written for any stretch of DNA at ' +
+      'all, including one somebody else put in the cell, so it is the general tool ' +
+      'rather than another special one.',
+      'It takes both halves. A guide with nothing to carry does nothing, and the ' +
+      'scissors with nowhere to go do nothing either.',
+    ],
+    inSplice: [
+      'Guide blocks sit in a stretch like a gene, but with no landing pad, because they ' +
+      'are never translated. However much of the pair can be made holds the starter ' +
+      'down: ' + CONSTANTS.crisprK + ' AU of it is half blocked, and four times that is ' +
+      'off. A guide naming the always-on family silences all of them at once, its own ' +
+      'supply of dCas9 included if that is what is driving it.',
+    ],
+    related: ['repressor', 'promoter', 'gene'],
   });
 
   page({
@@ -806,6 +834,18 @@
       inSplice.push('Tracked in the simulation as ' + part.protein + '. Two copies of ' +
         'this gene feed the same pool, so their output adds up.');
       related.push('gene', part.reporter ? 'reporter' : part.activates ? 'activator' : 'repressor', 'rbs');
+    } else if (part.type === 'guide') {
+      const names = [].concat(part.target || []);
+      body.push('A short piece of RNA. It is never translated, so it needs no landing ' +
+        'pad in front of it: being made is the whole of what it does.');
+      body.push(names.length === 1
+        ? 'It names ' + names[0] + ', and parks dCas9 there.'
+        : 'It names ' + names.length + ' starters at once, because they share the stretch ' +
+          'it reads: ' + names.join(', ') + '.');
+      inSplice.push('Guided dCas9 half blocks a starter at ' + CONSTANTS.crisprK +
+        ' AU of the pair, and a starter with nothing aimed at it is left exactly as it was. ' +
+        'Both halves are needed: a guide with no dCas9 silences nothing.');
+      related.push('crispr', 'promoter', 'repressor');
     } else if (part.type === 'tag') {
       body.push('Half of the protein is gone in ' + part.halfLife + ' minutes once this ' +
         'tag is on it, against half an hour for an untagged one, which only thins out as ' +

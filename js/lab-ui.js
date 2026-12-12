@@ -88,6 +88,17 @@
     if (typeof app.note === 'function') app.note(id, value);
   }
 
+  /* The friendship seam, if js/friends-ui.js is on the page. */
+  function befriend(who, points, fact) {
+    const seam = globalThis.Splice && globalThis.Splice.friendship;
+    if (!who || !seam || typeof seam.note !== 'function') return false;
+    try {
+      return seam.note(who, points, fact);
+    } catch (e) {
+      return false;
+    }
+  }
+
   /* Coins, if some other module has put a wallet on the page. */
   function payCoins(amount, reason) {
     const wallet = globalThis.Splice && globalThis.Splice.wallet;
@@ -98,6 +109,12 @@
     } catch (e) {
       return false;
     }
+  }
+
+  /* What a thing done together is worth, from js/friends.js where it is on the page. */
+  function friendWorth(kind) {
+    const f = globalThis.Splice && globalThis.Splice.friends;
+    return (f && f.WORTH && f.WORTH[kind]) || 1;
   }
 
   function scored(level) {
@@ -646,6 +663,7 @@
         record.visitors = visitors.noteCat(record.visitors);
         save();
         note('cat-visits', record.visitors.catVisits);
+        befriend('pellet', friendWorth('visit'), 'an afternoon on the incubator');
       }
       /*
        * She does not roll dice. The act she is due comes when the campaign has got
@@ -706,6 +724,7 @@
         record.contracts = out.record;
         save();
         note('contracts-done', Object.keys(record.contracts.done).length);
+        befriend(c.who, friendWorth('contract'), c.title.toLowerCase());
         if (clients) note('client-regular', bestClient());
         app.refreshUnlocked();
         const paid = payCoins(out.coins, 'contract: ' + c.title);
@@ -745,6 +764,7 @@
           text: (act.finale ? 'The glow-off is yours. ' : 'Wager won. ') + act.won +
             ' She pays up: ' + pay + ' XP.',
         });
+        befriend('vance', friendWorth('wager'), act.title.toLowerCase());
         app.addXp(pay, act.finale ? 'the glow-off' : 'a wager against Dr Vance');
         payCoins(Math.round(pay / 2), act.finale ? 'the glow-off' : 'wager won');
         if (act.finale) {
@@ -754,6 +774,7 @@
         visit.settled = true;
         record.rivalry = rivalry.settle(record.rivalry, act, false, level.id);
         save();
+        befriend('vance', friendWorth('wager'), act.title.toLowerCase());
         lines.push({ kind: 'warning', mark: '♞', text: 'Wager lost. ' + act.lost });
       }
     }
