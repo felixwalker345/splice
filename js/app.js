@@ -354,13 +354,18 @@
                         Several add-ons can each set one: their events are joined and
                         their mutations multiplied together
      setExtraUnlocked(fn)  fn() returns part ids to add to the palette, such as
-                        collected parts; call refreshUnlocked() when it changes. Several
-                        add-ons can each set one, and the palette gets them all
+                        collected or bought parts; call refreshUnlocked() when it
+                        changes. Several add-ons can each set one, and the palette gets
+                        them all
      naming()           'plain' or 'lab', the names the player has asked for
      xp()               the experience earned so far
      addXp(n, why)      pay experience for something an add-on judged, such as a
                         lab contract; why is shown with the run's messages
      setAnimationScale(x)  play run animations x times as long (0.5 is twice as fast)
+     stars()            a copy of the stars held, by level id
+     achievementCount() { held, total }, counting only the achievements on the board
+     bench()            what is on the bench now: { construct, chemicals, validation,
+                        result }, all copies, for an add-on that reads it out
      note(id, value)    record a fact only the add-on knows, for the achievements
                         that ask for it: 'chaos-survived', 'chaos-all-survived',
                         'chaos-survived-leanest' (blocks), 'cells-lit',
@@ -369,6 +374,7 @@
                         value out for a plain fact.
   */
   const listeners = Object.create(null);
+  /* Several add-ons can each contribute, so both of these are lists. */
   const simOptionsHooks = [];
   const extraUnlockedHooks = [];
   let animationScale = 1;
@@ -391,7 +397,7 @@
     const out = [];
     for (const hook of extraUnlockedHooks) {
       try {
-        for (const id of hook() || []) out.push(id);
+        for (const id of hook() || []) if (out.indexOf(id) === -1) out.push(id);
       } catch (e) {
         /* One add-on failing leaves the others' parts in place. */
       }
@@ -399,6 +405,10 @@
     return out;
   }
 
+  /*
+   * The extra options for a run, with every add-on's events joined, so chaos weather
+   * and anything else that bends a run can both be on at once.
+   */
   function extraSimOptions(construct, chemicals) {
     if (!simOptionsHooks.length) return null;
     let merged = null;
@@ -444,6 +454,24 @@
     addXp: addXp,
     setAnimationScale: function (x) {
       animationScale = typeof x === 'number' && x > 0 && isFinite(x) ? x : 1;
+    },
+    /* Read-only views of the game, for an add-on that shows what you have done. */
+    stars: function () { return Object.assign({}, state.stars); },
+    achievementCount: function () {
+      const shown = achievements.ACHIEVEMENTS.filter(function (a) {
+        return !a.needs || moduleLoaded(a.needs);
+      });
+      let held = 0;
+      for (const item of shown) if (state.badges[item.id]) held += 1;
+      return { held: held, total: shown.length };
+    },
+    bench: function () {
+      return {
+        construct: state.construct.slice(),
+        chemicals: Object.assign({}, state.chemicals),
+        validation: state.lastValidation,
+        result: state.lastRun,
+      };
     },
     note: function (id, value) { noteFact(id, value); },
     refreshUnlocked: function () {
