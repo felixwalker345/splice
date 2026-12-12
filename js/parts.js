@@ -202,6 +202,9 @@
    *   tag         halfLife in minutes for the protein of the gene it follows
    *   guide       a short piece of RNA naming the promoters it parks dCas9 on. It is
    *               never translated, so it needs no landing pad in front of it
+   *   tune        factor, what it does to the starter right in front of it. A dial is
+   *               a spacer written into the starter, so it is neither read nor
+   *               translated: it only makes that one starter quieter
    *   site        family, the recombinase that works on it. Two sites of one family
    *               mark a stretch that recombinase cuts out for good; a site is
    *               punctuation in the DNA, so it is neither read nor translated
@@ -510,6 +513,25 @@
     },
 
     {
+      id: 'dialHalf', type: 'tune', plain: 'Dial, half', lab: 'Spacer \u221250%',
+      desc: 'Goes straight after a starter and makes that one starter half as busy. Nothing else in the cell notices.',
+      factor: 0.5,
+      unlockedIn: 28, shown: true,
+    },
+    {
+      id: 'dialQuarter', type: 'tune', plain: 'Dial, quarter', lab: 'Spacer \u221275%',
+      desc: 'Goes straight after a starter and leaves it a quarter as busy.',
+      factor: 0.25,
+      unlockedIn: 28, shown: true,
+    },
+    {
+      id: 'dialTenth', type: 'tune', plain: 'Dial, tenth', lab: 'Spacer \u221290%',
+      desc: 'Goes straight after a starter and leaves it a tenth as busy: the finest cut there is.',
+      factor: 0.1,
+      unlockedIn: 28, shown: true,
+    },
+
+    {
       id: 'Bxb1', type: 'cds', plain: 'Scissors and glue', lab: 'Bxb1 integrase',
       desc: 'The recipe for a cutter that finds its own two landing sites, joins them, and throws away everything in between. There is no undoing it.',
       protein: 'Bxb1', colour: 'blocker', reporter: false, flips: 'bxb1',
@@ -717,13 +739,14 @@
   }
 
   /* Type order, used for the palette and for the Fix order button. */
-  const TYPE_ORDER = Object.freeze(['promoter', 'rbs', 'cds', 'guide', 'site', 'tag', 'terminator']);
+  const TYPE_ORDER = Object.freeze(['promoter', 'tune', 'rbs', 'cds', 'guide', 'site', 'tag', 'terminator']);
 
   const TYPE_LABELS = Object.freeze({
     promoter: { plain: 'Starters', lab: 'Promoters' },
     rbs: { plain: 'Start here', lab: 'Ribosome entry sites' },
     cds: { plain: 'Recipes', lab: 'Coding sequences' },
     guide: { plain: 'Guides', lab: 'Guide RNAs' },
+    tune: { plain: 'Dials', lab: 'Promoter attenuators' },
     site: { plain: 'Landing sites', lab: 'Recombinase sites' },
     tag: { plain: 'Spoil quickly', lab: 'Degradation tags' },
     terminator: { plain: 'Stoppers', lab: 'Terminators' },

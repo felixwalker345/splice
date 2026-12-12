@@ -366,6 +366,12 @@
       lines.push('Needs no Start here block: it is RNA, and is never translated.');
     }
 
+    if (part.type === 'tune') {
+      lines.push('Turns the starter in front of it down to ' +
+        Math.round(part.factor * 100) + '% and leaves every other starter alone.');
+      lines.push('Goes straight after a starter, before the Start here block.');
+    }
+
     if (part.type === 'site') {
       lines.push('A place the cutter can take hold. Needs a second site of the same family to pair with.');
       lines.push('Everything between the pair goes when the cutter runs, and it does not come back.');
