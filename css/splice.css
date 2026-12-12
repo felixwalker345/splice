@@ -2177,6 +2177,17 @@ html.calm .purse.is-paid { animation: none; }
 .friend-facts { color: var(--tan); font-size: 13px; margin: 2px 0 0; }
 .friend-story { color: var(--paper); font-size: 13px; font-style: italic; margin: 2px 0 0; }
 .friend-gift { color: var(--lemon); font-size: 13px; margin: 4px 0 2px; }
+.quests { list-style: none; margin: 0; padding: 0; }
+.quest { border-left: 3px solid var(--rust); padding-left: 8px; margin: 8px 0; }
+.quest.is-done { border-left-color: var(--moss); color: var(--muted); }
+.quest-head { color: var(--sand); margin: 0; }
+.quest-from { margin: 0 0 4px; }
+.quest-steps { margin: 0 0 4px; padding-left: 18px; color: var(--muted); font-size: 13px; }
+.quest-step.is-now { color: var(--paper); }
+.quest-step.is-done { color: var(--moss); }
+.quest-waiting { color: var(--tan); font-size: 13px; margin: 0; }
+.quest-end { color: var(--paper); font-size: 13px; font-style: italic; margin: 0; }
+.quest-said { color: var(--paper); font-size: 13px; font-style: italic; margin: 4px 0 0; }
 
 .contract {
   border: 2px solid var(--slate);
