@@ -86,7 +86,7 @@ test('the fonts are bundled, licensed, and the old ones are gone', () => {
 const passed = {
   level: 3, title: 'Two colours', passed: true, stars: 2, starsGained: 2, gained: 100,
   badges: [{ id: 'x', name: 'X', desc: 'Did x.', xp: 25 }], missed: ['Cell load 0.4 or less'],
-  hasNext: true, xpBefore: 100, xpAfter: 200,
+  hasNext: true, xpBefore: ranks.RANKS[1].at - 100, xpAfter: ranks.RANKS[1].at,
 };
 
 test('passing a level for new stars pops up a result box, with a promotion when one happened', () => {
@@ -95,7 +95,7 @@ test('passing a level for new stars pops up a result box, with a promotion when 
   assert.equal(n.stars, 2);
   assert.equal(n.gained, 100);
   assert.deepEqual(n.missed, ['Cell load 0.4 or less']);
-  assert.equal(n.promoted.name, ranks.rankFor(200).name);
+  assert.equal(n.promoted.name, ranks.rankFor(passed.xpAfter).name);
   assert.ok(n.promoted.unlocks.length > 0, 'a promotion says what it hands over');
 });
 

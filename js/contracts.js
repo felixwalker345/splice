@@ -43,7 +43,7 @@
       title: 'A sugar alarm',
       brief: 'Our vats need a cell that sits dark and goes bright green the moment ' +
         'there is sugar in the wash.',
-      after: 4,
+      after: 6,
       ask: Object.freeze({
         protein: 'GFP', band: Object.freeze([400, 1400]),
         with: 'arabinose', without: 'arabinose',
@@ -57,7 +57,7 @@
       title: 'A gentle night light',
       brief: 'Something that glows softly, all night, and never gets bright enough ' +
         'to wake a sleeping child. Red, please.',
-      after: 3,
+      after: 4,
       ask: Object.freeze({
         protein: 'RFP', band: Object.freeze([320, 600]), maxBurden: 1.2,
       }),
@@ -70,7 +70,7 @@
       title: 'An arsenic sniffer',
       brief: 'A bacterium that stays dark in clean water and lights up when there is ' +
         'something in it. Use the aTc switch as our stand-in for the metal.',
-      after: 5,
+      after: 8,
       ask: Object.freeze({
         protein: 'GFP', band: Object.freeze([500, 2000]),
         with: 'aTc', without: 'aTc',
@@ -97,7 +97,7 @@
       title: 'Footlights for the stalls',
       brief: 'We want two colours from one cell for the second act: red loud, green ' +
         'barely there.',
-      after: 6,
+      after: 11,
       ask: Object.freeze({
         protein: 'RFP', band: Object.freeze([700, 2500]),
         also: Object.freeze({ protein: 'GFP', band: Object.freeze([1, 250]) }),
@@ -111,7 +111,7 @@
       title: 'A switch the class can see',
       brief: 'Third years. They need a cell that is plainly off, then plainly on, with ' +
         'nothing in between to argue about.',
-      after: 2,
+      after: 3,
       ask: Object.freeze({
         protein: 'GFP', band: Object.freeze([900, 3000]),
         with: 'IPTG', without: 'IPTG',
@@ -138,7 +138,7 @@
       title: 'Two lamps, one cell',
       brief: 'Red and green together, both strong, for a tank nobody can get a cable ' +
         'into.',
-      after: 7,
+      after: 13,
       ask: Object.freeze({
         protein: 'GFP', band: Object.freeze([600, 3000]),
         also: Object.freeze({ protein: 'RFP', band: Object.freeze([600, 3000]) }),
@@ -152,7 +152,7 @@
       title: 'A light that means trouble',
       brief: 'Back to front, this one: bright while the feed additive is there, dark ' +
         'the moment it runs out. Use IPTG as the additive.',
-      after: 11,
+      after: 16,
       ask: Object.freeze({
         protein: 'GFP', band: Object.freeze([400, 3000]),
         with: null, without: 'IPTG', invert: true,

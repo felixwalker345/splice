@@ -110,7 +110,7 @@
       kind: 'decoration',
       slot: 'bench',
       name: 'Chipped mug',
-      price: 25,
+      price: 35,
       desc: 'Says WORLD’S OKAYEST SCIENTIST. Somebody meant it kindly.',
     }),
     /* --------------------------------------------------------- the floor */
@@ -129,7 +129,7 @@
       kind: 'decoration',
       slot: 'floor',
       name: 'Threadbare rug',
-      price: 45,
+      price: 55,
       desc: 'Covers the bit of floor the last tenant melted.',
     }),
     Object.freeze({
