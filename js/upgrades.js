@@ -37,7 +37,7 @@
     Object.freeze({
       id: 'incubator',
       name: 'A faster incubator',
-      cost: 150,
+      cost: 300,
       blurb: 'Warms up in seconds rather than minutes. The same 240 simulated minutes, ' +
         'over twice as quickly on the bench.',
       effect: Object.freeze({ animationScale: 0.45 }),
@@ -46,7 +46,7 @@
     Object.freeze({
       id: 'shelf',
       name: 'A cold shelf',
-      cost: 220,
+      cost: 500,
       blurb: 'Cells kept cool between runs drift far less. Mutations become half as ' +
         'likely, and take an extra run to show up at all.',
       effect: Object.freeze({ mutationChance: 0.5, settleBonus: 2 }),
@@ -55,7 +55,7 @@
     Object.freeze({
       id: 'board',
       name: 'A bigger notice board',
-      cost: 260,
+      cost: 600,
       blurb: 'Room for five jobs on the wall instead of three, so there is always ' +
         'something worth taking.',
       effect: Object.freeze({ boardSize: 5 }),
@@ -64,7 +64,7 @@
     Object.freeze({
       id: 'catbed',
       name: 'A bed for the cat',
-      cost: 120,
+      cost: 200,
       blurb: 'A cushion by the warm vent. Pellet comes by three times as often, and ' +
         'she is good company.',
       effect: Object.freeze({ catChance: 3 }),
@@ -73,7 +73,7 @@
     Object.freeze({
       id: 'tripod',
       name: 'A camera tripod',
-      cost: 180,
+      cost: 350,
       blurb: 'Steady shots of the bench. Photo mode gets its printed frames and a ' +
         'proper caption plate.',
       effect: Object.freeze({ photoFrames: true }),
@@ -82,7 +82,7 @@
     Object.freeze({
       id: 'whiteboard',
       name: 'A whiteboard for wagers',
-      cost: 300,
+      cost: 800,
       needs: 'board',
       blurb: 'Keeps score against the rival down the corridor. Her wagers pay half ' +
         'again as much.',
@@ -92,7 +92,7 @@
     Object.freeze({
       id: 'quiet-room',
       name: 'A quiet incubator room',
-      cost: 420,
+      cost: 1200,
       needs: 'shelf',
       blurb: 'Vibration-damped, temperature-logged, nobody slamming the door. Cells ' +
         'drift only rarely, and the incubator is faster again.',

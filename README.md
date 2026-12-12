@@ -1117,9 +1117,10 @@ just granted is tagged in the palette with what it is for.
 ## Lab ranks
 
 Experience buys a rank, and a rank hands over something you can see: Undergrad at a
-borrowed bench, Postgrad at 150, Postdoc at 500, Lecturer at 1,100, Reader at 2,400, and
-Professor at 4,200. `js/ranks.js` holds the ladder and is plain data, like the lesson
-layer.
+borrowed bench, Postgrad at 300, Postdoc at 1,200, Lecturer at 2,500, Reader at 3,900, and
+Professor at 5,200. A typical player is promoted once early in chapter one and then once
+at each chapter's finale; [docs/economy.md](docs/economy.md) has the whole curve.
+`js/ranks.js` holds the ladder and is plain data, like the lesson layer.
 
 Three kinds of thing are unlocked, kept apart on purpose:
 

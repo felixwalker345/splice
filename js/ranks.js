@@ -52,7 +52,7 @@
     Object.freeze({
       id: 'postgrad',
       name: 'Postgrad',
-      at: 150,
+      at: 300,
       blurb: 'The bench is yours now, and it has your name on it.',
       unlocks: Object.freeze([
         Object.freeze({
@@ -72,7 +72,7 @@
     Object.freeze({
       id: 'postdoc',
       name: 'Postdoc',
-      at: 500,
+      at: 1200,
       blurb: 'Other benches have started asking you questions.',
       unlocks: Object.freeze([
         Object.freeze({
@@ -92,7 +92,7 @@
     Object.freeze({
       id: 'lecturer',
       name: 'Lecturer',
-      at: 1100,
+      at: 2500,
       blurb: 'You teach the thing you were being taught five levels ago.',
       unlocks: Object.freeze([
         Object.freeze({
@@ -112,7 +112,7 @@
     Object.freeze({
       id: 'reader',
       name: 'Reader',
-      at: 2400,
+      at: 3900,
       blurb: 'Your circuits turn up in other people’s write-ups.',
       unlocks: Object.freeze([
         Object.freeze({
@@ -132,7 +132,7 @@
     Object.freeze({
       id: 'professor',
       name: 'Professor',
-      at: 4200,
+      at: 5200,
       blurb: 'The lab is named after what you did at that borrowed bench.',
       unlocks: Object.freeze([
         Object.freeze({
