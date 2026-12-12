@@ -57,6 +57,12 @@
     return GATES.filter(function (g) { return n >= g.after; });
   }
 
+  /* Whether the thing behind a gate (by its button id) is open at these stars. */
+  function isOpen(id, stars) {
+    const gate = GATES.find(function (g) { return g.id === id; });
+    return !gate || passedCount(stars) >= gate.after;
+  }
+
   /* The gates that opened going from `before` to `after` passed levels. */
   function newlyOpen(before, after) {
     return GATES.filter(function (g) { return before < g.after && after >= g.after; });
@@ -155,5 +161,5 @@
     }
   }
 
-  return { GATES: GATES, MAX: MAX, passedCount: passedCount, openAt: openAt, newlyOpen: newlyOpen, openedNote: openedNote, notYet: notYet, sync: sync };
+  return { GATES: GATES, MAX: MAX, passedCount: passedCount, openAt: openAt, isOpen: isOpen, newlyOpen: newlyOpen, openedNote: openedNote, notYet: notYet, sync: sync };
 });

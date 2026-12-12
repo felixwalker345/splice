@@ -9,6 +9,12 @@
   background: var(--ink);
 }
 .world[hidden] { display: none; }
+/*
+ * .app is a stacking context at z-index 1, which would keep the shop, the lab book and
+ * settings (fixed pop-ups inside it) under the room. In the room, let them escape it:
+ * the rest of .app sits under the room anyway.
+ */
+html.in-room .app { z-index: auto; }
 .world-canvas {
   image-rendering: pixelated;
   image-rendering: crisp-edges;

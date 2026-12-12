@@ -640,7 +640,8 @@ h3 { font-size: 15px; margin-top: 10px; }
   gap: 14px;
   min-height: 0;
 }
-.map-extras { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 4px 4px; }
+/* Sandbox and daily puzzle sit in the side column, so the chapter board gets the height. */
+.map-extras { display: flex; flex-direction: column; gap: 12px; }
 .chapters {
   flex: 0 1 auto;
   display: grid;
@@ -1270,6 +1271,7 @@ html.calm .corkboard .node.is-here { animation: none; }
 }
 .chapter-tab.is-on { background: var(--lemon); transform: translateY(-2px); }
 .chapter-tab.is-locked { color: var(--steel); }
+.chapter-tab.is-hidden-chapter { cursor: default; border-style: dashed; }
 .chapter-tab:focus-visible { outline: 3px solid var(--lemon); outline-offset: 2px; }
 /* With only one chapter up, each level has room for its one-line goal again. */
 .corkboard .chapter .nodes { grid-template-columns: 1fr 1fr; }

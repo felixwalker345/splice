@@ -116,6 +116,12 @@
     return !!level && level.id !== SANDBOX_ID && !level.custom;
   }
 
+  function boardOpen() {
+    const onb = globalThis.Splice && globalThis.Splice.onboarding;
+    if (!onb || typeof onb.isOpen !== 'function' || !app.stars) return true;
+    return onb.isOpen('board-open', app.stars());
+  }
+
   function plainName(id) {
     const part = getPart(id);
     return part ? part.plain : id;
@@ -525,7 +531,8 @@
     }
 
     /* Contracts: judged on the runs of one construct, so a switch job needs both runs. */
-    if (payload.ctx && scored(level)) {
+    /* Not before the board itself opens, or the first level pays for a job nobody saw. */
+    if (payload.ctx && scored(level) && boardOpen()) {
       const done = contracts.boardFor(Math.max(level.id, highestSeen()), record.contracts.done, gear().boardSize);
       for (const c of done) {
         const verdict = contracts.judge(c, payload.ctx);

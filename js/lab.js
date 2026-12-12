@@ -1145,7 +1145,13 @@
       const body = [starRow(n.stars, 3)];
       const lines = el('ul', 'notice-lines');
       if (n.gained) lines.appendChild(el('li', 'notice-xp', '+' + n.gained + ' XP'));
-      for (const b of n.badges) lines.appendChild(el('li', 'notice-badge', 'Achievement: ' + b.name + '. ' + b.desc));
+      /* One badge gets its reason; several fold into one line so the box stays short. */
+      if (n.badges.length === 1) {
+        lines.appendChild(el('li', 'notice-badge', 'Achievement: ' + n.badges[0].name + '. ' + n.badges[0].desc));
+      } else if (n.badges.length > 1) {
+        lines.appendChild(el('li', 'notice-badge', n.badges.length + ' achievements: ' +
+          n.badges.map(function (b) { return b.name; }).join(', ') + '.'));
+      }
       if (n.promoted) {
         const unlocks = (n.promoted.unlocks || []).map(function (u) { return u.name; });
         lines.appendChild(el('li', 'notice-rank', 'Promoted to ' + n.promoted.name + '!' +
