@@ -3363,6 +3363,23 @@
         }
       }
     }
+    /* A run that did not pass: each goal still open, and what this run read for it. */
+    const missed = globalThis.Splice.report;
+    if (!outcome.passed && result && missed && !inSandbox() && LESSON.objectives && LESSON.objectives.length) {
+      const stages = lessons.isBoss(LESSON) ? LESSON.stages : null;
+      const metNow = Object.create(null);
+      for (const o of LESSON.objectives) metNow[o.id] = !!state.objectivesMet[LESSON.id + ':' + o.id];
+      const stageNow = stages ? lessons.stageOf(LESSON, metNow) : 0;
+      const missCtx = objectiveContext(result, validation);
+      const lines = missed.missedLines(LESSON.objectives, missCtx,
+        function (o) { return metNow[o.id]; },
+        function (o) {
+          if (!stages) return true;
+          const index = stages.findIndex(function (stage) { return stage.objectives.indexOf(o.id) !== -1; });
+          return index <= stageNow;
+        });
+      for (const line of lines) extra.push(line);
+    }
     if (outcome.nudge) {
       extra.push({ kind: 'warning', mark: '→', text: outcome.nudge });
     }
