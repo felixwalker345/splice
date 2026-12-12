@@ -1258,3 +1258,24 @@ html.calm .corkboard .node.is-here { animation: none; }
   font-size: 14px; line-height: 1; min-height: 28px; margin-top: 3px;
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
+
+/* -- the map shows one chapter at a time, picked from a row of tabs -- */
+.corkboard .chapters { display: block; }
+.chapter-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.chapter-tab {
+  font-family: var(--font-label); font-size: 15px; text-transform: uppercase;
+  padding: 6px 12px 5px; cursor: pointer;
+  color: var(--ink); background: var(--paper);
+  border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink);
+}
+.chapter-tab.is-on { background: var(--lemon); transform: translateY(-2px); }
+.chapter-tab.is-locked { color: var(--steel); }
+.chapter-tab:focus-visible { outline: 3px solid var(--lemon); outline-offset: 2px; }
+/* With only one chapter up, each level has room for its one-line goal again. */
+.corkboard .chapter .nodes { grid-template-columns: 1fr 1fr; }
+.corkboard .chapter .node { grid-template-columns: 30px 1fr auto; grid-template-rows: auto auto; }
+.corkboard .chapter .node-goal { display: block; grid-column: 2 / 4; font-size: 16px; line-height: 1.05; }
+.corkboard .chapter .node-boss { grid-column: 1 / -1; }
+
+/* -- the rank card keeps its perks folded until asked -- */
+.rank-perks > summary { cursor: pointer; font-size: 17px; margin-top: 6px; }
