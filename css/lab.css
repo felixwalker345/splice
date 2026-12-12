@@ -495,6 +495,7 @@ h3 { font-size: 15px; margin-top: 10px; }
   padding: 3px 6px;
   box-shadow: 0 3px 0 var(--ink);
 }
+.bench .selection-count { white-space: nowrap; }
 .bench .selection-bar .keep-name { width: 140px; font-size: 17px; padding: 2px 6px; }
 
 /* -- the reagent rack: chemicals as bottles on a shelf -- */
@@ -812,3 +813,6 @@ h3 { font-size: 15px; margin-top: 10px; }
 .title-tag { font-size: 16px; }
 .title-word { font-family: var(--font-label); font-weight: 700; }
 .wordmark { font-family: var(--font-label); font-weight: 700; }
+
+/* The microscope button sits in the scope's own head, by the reading. */
+.scope .micro-open { display: inline-block; width: auto; margin: 0; flex: 0 0 auto; font-size: 12px; padding: 4px 8px 3px; }

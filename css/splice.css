@@ -1781,6 +1781,76 @@ html.no-shortcuts .part[data-key]::after { display: none; }
 .bestiary-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bestiary-note { color: var(--paper); font-size: 18px; margin-top: 8px; min-height: 42px; }
 
+/* ---------------------------------------------------------- the microscope
+
+   The slide is a small canvas blown up with pixelated scaling, so every art
+   pixel stays a crisp square, and the stain key sits beside it. Glow colours
+   go through the --reporter-* variables, so the colour-safe setting reaches
+   them. The stains are palette colours chosen to sit clear of the glows.
+*/
+.micro-open { display: block; width: 100%; margin-top: 10px; }
+.microscope {
+  max-width: 680px;
+  color: var(--paper);
+}
+.microscope::backdrop { background: color-mix(in srgb, var(--ink) 85%, transparent); }
+.micro-headline { font-family: var(--font-label); font-size: 20px; color: var(--heading); margin: 6px 0 10px; }
+.micro-stage {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.micro-slide {
+  width: 360px;
+  height: 360px;
+  image-rendering: pixelated;
+  background: var(--sunk);
+  border: 2px solid var(--slate);
+  cursor: crosshair;
+}
+.micro-tally { font-size: 14px; color: var(--muted); margin: 0 0 8px; }
+.micro-key {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.micro-key li {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 6px;
+  background: var(--sunk);
+  border-left: 2px solid var(--slate);
+}
+.micro-key li.is-target { border-left-color: var(--gold); color: var(--white); }
+.micro-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--steel);
+  box-shadow: 0 0 6px currentColor;
+}
+.micro-swatch.is-rod { border-radius: 2px; width: 14px; height: 7px; }
+.micro-green { background: var(--reporter-green); }
+.micro-red { background: var(--reporter-red); }
+.micro-yellow { background: var(--reporter-yellow); }
+.micro-cyan { background: var(--reporter-cyan); }
+.micro-violet { background: var(--orchid); }
+.micro-magenta { background: var(--magenta); }
+.micro-silver { background: var(--paper); }
+.micro-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+}
+.micro-field { font-size: 13px; color: var(--muted); }
+.micro-controls .btn:last-child { margin-left: auto; }
 /* ===================================================================== profile
 
    Who is playing, the other players on this computer, and the save file. Built by
