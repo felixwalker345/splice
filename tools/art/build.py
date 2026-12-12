@@ -8,7 +8,7 @@ redrawn natively in v3.py is a plain nearest-neighbour copy of those until its t
 """
 import json, os
 from PIL import Image
-import tiles, props, v3, v3p
+import tiles, props, v3, v3p, v3r
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'assets', 'world')
 
@@ -17,17 +17,22 @@ def up(img):
     return img.resize((int(img.width * v3.S), int(img.height * v3.S)), Image.NEAREST)
 
 def main():
-    t = up(tiles.build())
+    t = Image.new('RGBA', (288, v3r.ROW0 + 24 * len(v3r.THEME_ROWS)), (0, 0, 0, 0))
+    t.paste(up(tiles.build()), (0, 0))
     v3.tiles(t)
+    v3r.tiles(t)
     t.save(os.path.join(OUT, 'tiles.png'))
 
     img, atlas = props.build()
-    pr = Image.new('RGBA', (384, 576), (0, 0, 0, 0))   # room below the old 16px layout
+    pr = Image.new('RGBA', (384, 1104), (0, 0, 0, 0))   # room below the old 16px layout
     pr.paste(up(img), (0, 0))
     v3.props(pr, atlas)
     from v3 import HPen
     v3p.sign(HPen(pr), 0, 384)
     atlas['sign'] = [0, 256, 112, 34]
+    end = v3r.props(pr, atlas, 438)
+    assert end <= pr.height, end
+    pr = pr.crop((0, 0, 384, end))
     pr.save(os.path.join(OUT, 'props.png'))
     with open(os.path.join(OUT, 'props.json'), 'w') as f:
         json.dump(atlas, f, indent=1)

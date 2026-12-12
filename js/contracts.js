@@ -39,6 +39,7 @@
   const CONTRACTS = Object.freeze([
     {
       id: 'brewery-sugar',
+      who: 'morag',
       client: 'Ninewells Brewery',
       title: 'A sugar alarm',
       brief: 'Our vats need a cell that sits dark and goes bright green the moment ' +
@@ -48,11 +49,12 @@
         protein: 'GFP', band: Object.freeze([400, 1400]),
         with: 'arabinose', without: 'arabinose',
       }),
-      reward: Object.freeze({ xp: 120, coins: 40 }),
+      reward: Object.freeze({ xp: 85, coins: 28 }),
       thanks: 'The brewers say the vats have never been so easy to read.',
     },
     {
       id: 'ward-nightlight',
+      who: 'agnes',
       client: "St Mungo's children's ward",
       title: 'A gentle night light',
       brief: 'Something that glows softly, all night, and never gets bright enough ' +
@@ -61,11 +63,12 @@
       ask: Object.freeze({
         protein: 'RFP', band: Object.freeze([320, 600]), maxBurden: 1.2,
       }),
-      reward: Object.freeze({ xp: 90, coins: 30 }),
+      reward: Object.freeze({ xp: 60, coins: 20 }),
       thanks: 'The ward sister says the children have named it the sleepy jellyfish.',
     },
     {
       id: 'water-arsenic',
+      who: 'iain',
       client: 'Tayside Water',
       title: 'An arsenic sniffer',
       brief: 'A bacterium that stays dark in clean water and lights up when there is ' +
@@ -75,11 +78,12 @@
         protein: 'GFP', band: Object.freeze([500, 2000]),
         with: 'aTc', without: 'aTc',
       }),
-      reward: Object.freeze({ xp: 150, part: 'YFP', coins: 60 }),
+      reward: Object.freeze({ xp: 100, part: 'YFP', coins: 42 }),
       thanks: 'The water board has it in six boreholes and wants a hundred more.',
     },
     {
       id: 'museum-lean',
+      who: 'lorna',
       client: 'The Pitt Museum',
       title: 'A lean exhibit',
       brief: 'Our display cells must live for weeks on a crumb of food. Keep the load ' +
@@ -88,11 +92,12 @@
       ask: Object.freeze({
         protein: 'GFP', band: Object.freeze([320, 900]), maxBurden: 0.8, maxParts: 4,
       }),
-      reward: Object.freeze({ xp: 110, coins: 35 }),
+      reward: Object.freeze({ xp: 75, coins: 25 }),
       thanks: 'The curators say the exhibit has outlived two of the labels beside it.',
     },
     {
       id: 'theatre-footlights',
+      who: 'bex',
       client: 'Dundee Rep',
       title: 'Footlights for the stalls',
       brief: 'We want two colours from one cell for the second act: red loud, green ' +
@@ -102,11 +107,12 @@
         protein: 'RFP', band: Object.freeze([700, 2500]),
         also: Object.freeze({ protein: 'GFP', band: Object.freeze([1, 250]) }),
       }),
-      reward: Object.freeze({ xp: 160, part: 'J23104', coins: 55 }),
+      reward: Object.freeze({ xp: 105, part: 'J23104', coins: 38 }),
       thanks: 'The lighting desk has retired two gels and kept your dish.',
     },
     {
       id: 'school-switch',
+      who: 'coll',
       client: 'Harris Academy',
       title: 'A switch the class can see',
       brief: 'Third years. They need a cell that is plainly off, then plainly on, with ' +
@@ -116,11 +122,12 @@
         protein: 'GFP', band: Object.freeze([900, 3000]),
         with: 'IPTG', without: 'IPTG',
       }),
-      reward: Object.freeze({ xp: 100, coins: 30 }),
+      reward: Object.freeze({ xp: 70, coins: 20 }),
       thanks: 'The class voted it better than the volcano.',
     },
     {
       id: 'bakery-steady',
+      who: 'rab',
       client: 'Fisher & Donaldson',
       title: 'A steady proving light',
       brief: 'A cell that holds one brightness, always the same, whatever we put in ' +
@@ -129,11 +136,12 @@
       ask: Object.freeze({
         protein: 'GFP', band: Object.freeze([600, 1000]), maxParts: 4,
       }),
-      reward: Object.freeze({ xp: 80, coins: 25 }),
+      reward: Object.freeze({ xp: 55, coins: 20 }),
       thanks: 'The bakers have it over the proving drawer, next to the clock.',
     },
     {
       id: 'reef-pair',
+      who: 'eilidh',
       client: 'Oban Marine Station',
       title: 'Two lamps, one cell',
       brief: 'Red and green together, both strong, for a tank nobody can get a cable ' +
@@ -143,11 +151,12 @@
         protein: 'GFP', band: Object.freeze([600, 3000]),
         also: Object.freeze({ protein: 'RFP', band: Object.freeze([600, 3000]) }),
       }),
-      reward: Object.freeze({ xp: 170, part: 'CFP', coins: 65 }),
+      reward: Object.freeze({ xp: 110, part: 'CFP', coins: 48 }),
       thanks: 'The divers say the tank looks like a fairground.',
     },
     {
       id: 'farm-inverter',
+      who: 'sandy',
       client: 'Balgay Farm',
       title: 'A light that means trouble',
       brief: 'Back to front, this one: bright while the feed additive is there, dark ' +
@@ -157,8 +166,138 @@
         protein: 'GFP', band: Object.freeze([400, 3000]),
         with: null, without: 'IPTG', invert: true,
       }),
-      reward: Object.freeze({ xp: 200, part: 'B0030', coins: 80 }),
+      reward: Object.freeze({ xp: 120, part: 'B0030', coins: 58 }),
       thanks: 'The farm has one in every feed hopper and a photograph of you in the office.',
+    },
+
+    /*
+     * The second jobs. Each one `follows` the job that earned it, so it is not pinned
+     * up until that one is delivered, and `recall` is what the client says about the
+     * thing you built for them last time.
+     */
+    {
+      id: 'brewery-finish',
+      who: 'morag',
+      client: 'Ninewells Brewery',
+      follows: 'brewery-sugar',
+      recall: 'Your sugar alarm has been on vat four since March. Morag has named it.',
+      title: 'The other half of it',
+      brief: 'Grand, so now I can see when the sugar is in. I want to see when it is ' +
+        'gone, because that is when the beer is ready and nobody tells me. Red for done.',
+      after: 11,
+      ask: Object.freeze({
+        protein: 'RFP', band: Object.freeze([400, 3000]),
+        with: null, without: 'arabinose', invert: true,
+      }),
+      reward: Object.freeze({ xp: 90, coins: 20 }),
+      thanks: 'Morag says the night shift now knows when to stop, which is new.',
+    },
+    {
+      id: 'brewery-crate',
+      who: 'morag',
+      client: 'Ninewells Brewery',
+      follows: 'brewery-finish',
+      recall: 'Both of Morag\'s lights work. They are also both the size of a shoebox.',
+      title: 'Make it fit the crate',
+      brief: 'Same red, same job, but it has to travel in a crate to the Aberdeen site ' +
+        'and the crate is not getting bigger. Keep it under nine blocks and go easy ' +
+        'on the cell, it is a long drive.',
+      after: 14,
+      ask: Object.freeze({
+        protein: 'RFP', band: Object.freeze([400, 3000]),
+        with: null, without: 'arabinose', invert: true,
+        maxParts: 9, maxBurden: 1.3,
+      }),
+      reward: Object.freeze({ xp: 105, part: 'mCherry', coins: 22 }),
+      thanks: 'Aberdeen has it. Morag has sent a crate back, with beer in it.',
+    },
+    {
+      id: 'ward-dimmer',
+      who: 'agnes',
+      client: "St Mungo's children's ward",
+      follows: 'ward-nightlight',
+      recall: 'The sleepy jellyfish is still on the ward and still called that.',
+      title: 'Dimmer, for the little room',
+      brief: 'The small room beside the desk needs the same light, but softer, and it ' +
+        'must live on nothing at all because nobody will remember to feed it. Four ' +
+        'blocks, and be very gentle with the cell.',
+      after: 11,
+      ask: Object.freeze({
+        protein: 'RFP', band: Object.freeze([100, 360]), maxBurden: 0.5, maxParts: 4,
+      }),
+      reward: Object.freeze({ xp: 80, coins: 18 }),
+      thanks: 'Sister Dall says the little room has stopped being frightening.',
+    },
+    {
+      id: 'water-pair',
+      who: 'iain',
+      client: 'Tayside Water',
+      follows: 'water-arsenic',
+      recall: 'Iain has your arsenic sniffer in nine boreholes and one in the van.',
+      title: 'Tell me it is alive',
+      brief: 'The problem with a dark cell is I cannot tell a clean borehole from a ' +
+        'dead dish. Keep the green switch, and give me a steady blue that is always on ' +
+        'so I know the thing is breathing.',
+      after: 12,
+      ask: Object.freeze({
+        protein: 'GFP', band: Object.freeze([600, 2500]),
+        with: 'aTc', without: 'aTc',
+        also: Object.freeze({ protein: 'BFP', band: Object.freeze([40, 400]) }),
+      }),
+      reward: Object.freeze({ xp: 100, part: 'B0012', coins: 22 }),
+      thanks: 'Iain says he can read a borehole from the van now, in the rain.',
+    },
+    {
+      id: 'school-notgate',
+      who: 'coll',
+      client: 'Harris Academy',
+      follows: 'school-switch',
+      recall: 'The third years still have your switch. It beat the volcano.',
+      title: 'The one that argues back',
+      brief: 'They have got switches. Now half of them insist a cell cannot be made to ' +
+        'go dark when you add something. Settle it for me: bright on its own, dark the ' +
+        'moment IPTG goes in.',
+      after: 11,
+      ask: Object.freeze({
+        protein: 'GFP', band: Object.freeze([300, 3000]),
+        with: null, without: 'IPTG', invert: true,
+      }),
+      reward: Object.freeze({ xp: 85, coins: 18 }),
+      thanks: 'Mr Henderson reports the class is now arguing about something else.',
+    },
+    {
+      id: 'theatre-encore',
+      who: 'bex',
+      client: 'Dundee Rep',
+      follows: 'theatre-footlights',
+      recall: 'Your footlights ran the whole run, including the night the board died.',
+      title: 'The encore, in reverse',
+      brief: 'We are reviving it and the director has swapped the acts. So: green loud ' +
+        'this time, red barely there. Same cell, same dish, do not ask me why.',
+      after: 12,
+      ask: Object.freeze({
+        protein: 'GFP', band: Object.freeze([700, 3000]),
+        also: Object.freeze({ protein: 'RFP', band: Object.freeze([1, 250]) }),
+      }),
+      reward: Object.freeze({ xp: 95, part: 'J23105', coins: 20 }),
+      thanks: 'Bex says the revival looks better than the original and is blaming you.',
+    },
+    {
+      id: 'museum-century',
+      who: 'lorna',
+      client: 'The Pitt Museum',
+      follows: 'museum-lean',
+      recall: 'Your lean exhibit has outlived two labels and one curator.',
+      title: 'A hundred years of it',
+      brief: 'We are putting the case in the long gallery, where nobody goes and nobody ' +
+        'waters anything. Dimmer than before, lighter on the cell than before, and four ' +
+        'blocks at most. I want it alive when I am not.',
+      after: 12,
+      ask: Object.freeze({
+        protein: 'GFP', band: Object.freeze([100, 400]), maxBurden: 0.4, maxParts: 4,
+      }),
+      reward: Object.freeze({ xp: 90, coins: 20 }),
+      thanks: 'Dr Fyfe has had a brass label made. It has your name spelled correctly.',
     },
   ]);
 
@@ -177,12 +316,30 @@
   function boardFor(level, done, size) {
     const want = Math.max(1, Math.floor(size || BOARD_SIZE));
     const open = CONTRACTS.filter(function (c) {
-      return !(done && done[c.id]) && c.after <= (level || 1);
+      if (done && done[c.id]) return false;
+      if (c.after > (level || 1)) return false;
+      /* A second job waits for the first: a client cannot ring back about nothing. */
+      if (c.follows && !(done && done[c.follows])) return false;
+      return true;
     });
     open.sort(function (a, b) {
       return a.after - b.after || a.reward.xp - b.reward.xp || (a.id < b.id ? -1 : 1);
     });
     return open.slice(0, want);
+  }
+
+  /* The jobs one person has sent, in the order they arrive. */
+  function chainOf(personId) {
+    const theirs = CONTRACTS.filter(function (c) { return c.who === personId; });
+    const byId = Object.create(null);
+    for (const c of theirs) byId[c.id] = c;
+    const first = theirs.filter(function (c) { return !c.follows || !byId[c.follows]; });
+    const out = [];
+    for (let c = first[0]; c; c = theirs.find(function (n) { return n.follows === c.id; })) {
+      out.push(c);
+      if (out.length > theirs.length) break;
+    }
+    return out;
   }
 
   /* How many are left to take, ever. */
@@ -343,6 +500,7 @@
     CONTRACTS: CONTRACTS,
     contractById: contractById,
     boardFor: boardFor,
+    chainOf: chainOf,
     remaining: remaining,
     judge: judge,
     askText: askText,

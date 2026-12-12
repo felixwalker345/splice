@@ -6,7 +6,9 @@
  *   js/contracts.js   the board and its judging
  *   js/mutations.js   drift in a construct left too long in the incubator
  *   js/upgrades.js    gear bought with experience
- *   js/visitors.js    Pellet the cat, and Dr Vance's wagers
+ *   js/visitors.js    Pellet the cat
+ *   js/rivalry.js     Dr Vance's wagers, in order, up to the glow-off
+ *   js/clients.js     the people who send the work, and how well they know you
  *   js/photo.js       the caption plate on a photograph
  *
  * It follows the game through the hook seam on Splice.app and keeps its own record
@@ -24,6 +26,8 @@
   const mutations = ns && ns.mutations;
   const upgrades = ns && ns.upgrades;
   const visitors = ns && ns.visitors;
+  const rivalry = ns && ns.rivalry;
+  const clients = ns && ns.clients;
   const photo = ns && ns.photo;
   const audio = ns && ns.audio;
   if (!app || !parts || !contracts || !mutations || !upgrades || !visitors || !photo) return;
@@ -45,6 +49,7 @@
       mutations: mutations.sanitise(null),
       upgrades: upgrades.sanitise(null),
       visitors: visitors.sanitise(null),
+      rivalry: rivalry ? rivalry.sanitise(null) : null,
       frame: 'plain',
     };
   }
@@ -62,6 +67,7 @@
       mutations: mutations.sanitise(data && data.mutations),
       upgrades: upgrades.sanitise(data && data.upgrades),
       visitors: visitors.sanitise(data && data.visitors),
+      rivalry: rivalry ? rivalry.sanitise(data && data.rivalry) : null,
       frame: (data && typeof data.frame === 'string') ? data.frame : 'plain',
     };
   }
@@ -137,26 +143,67 @@
     host.textContent = '';
     if (visit.cat) host.appendChild(li('visitor visitor-cat', '🐈 ' + visit.cat));
     if (visit.rival) {
-      const node = document.createElement('li');
-      node.className = 'visitor visitor-rival' + (visit.settled ? ' is-settled' : '');
-      const who = document.createElement('span');
-      who.className = 'visitor-who';
-      who.textContent = 'Dr Imogen Vance';
-      const said = document.createElement('span');
-      said.className = 'visitor-said';
-      said.textContent = '“' + visit.rival.taunt + '”';
-      const ask = document.createElement('span');
-      ask.className = 'visitor-ask';
-      ask.textContent = visit.rival.ask + ' Worth ' +
-        visitors.payout(visit.rival, gear()) + ' XP.';
-      node.appendChild(who);
-      node.appendChild(said);
-      node.appendChild(ask);
-      host.appendChild(node);
+      host.appendChild(rivalNode());
     }
     if (!visit.cat && !visit.rival) {
       host.appendChild(li('visitor visitor-none hint-line', 'Nobody about. The corridor is quiet.'));
     }
+  }
+
+  /*
+   * Dr Vance, mid-argument. The act she has brought, what it asks, where the tally
+   * stands, and for the glow-off her own entry's score to beat.
+   */
+  function rivalNode() {
+    const act = visit.rival;
+    const node = document.createElement('li');
+    node.className = 'visitor visitor-rival' + (visit.settled ? ' is-settled' : '') +
+      (act.finale ? ' is-finale' : '');
+    const who = document.createElement('span');
+    who.className = 'visitor-who';
+    who.textContent = 'Dr Imogen Vance — ' + act.title;
+    const said = document.createElement('span');
+    said.className = 'visitor-said';
+    said.textContent = '“' + act.taunt + '”';
+    const ask = document.createElement('span');
+    ask.className = 'visitor-ask';
+    ask.textContent = act.ask + ' Worth ' + rivalry.payout(act, gear()) + ' XP.';
+    node.appendChild(who);
+    node.appendChild(said);
+    node.appendChild(ask);
+
+    /* The terms, ticked off against the run on the bench. */
+    const ctx = rivalContext();
+    if (ctx) {
+      const terms = document.createElement('span');
+      terms.className = 'visitor-terms';
+      terms.textContent = rivalry.termState(act, ctx).map(function (t) {
+        return (t.met ? '✓ ' : '· ') + t.text;
+      }).join('   ');
+      node.appendChild(terms);
+      if (act.finale) {
+        const score = document.createElement('span');
+        score.className = 'visitor-terms';
+        score.textContent = 'Her entry scores ' + rivalry.herScore() +
+          '. Your bench: ' + rivalry.scoreOf(ctx) + '.';
+        node.appendChild(score);
+      }
+    }
+
+    const tally = document.createElement('span');
+    tally.className = 'visitor-tally hint-line';
+    tally.textContent = rivalry.standing(record.rivalry).line;
+    node.appendChild(tally);
+    return node;
+  }
+
+  /* The last run, in the shape the rivalry judges against. */
+  function rivalContext() {
+    if (!lastRun || !lastRun.ctx) return null;
+    return Object.assign({}, lastRun.ctx, {
+      passed: !!lastRun.passed,
+      runsHere: visit.runsHere,
+    });
   }
 
   function renderBoard() {
@@ -180,7 +227,8 @@
       head.textContent = c.title;
       const client = document.createElement('p');
       client.className = 'contract-client';
-      client.textContent = c.client;
+      const intro = clients ? clients.introduce(c, contracts.CONTRACTS, record.contracts.done) : null;
+      client.textContent = intro ? intro.who + ' — ' + intro.regard.name : c.client;
       const brief = document.createElement('p');
       brief.className = 'contract-brief';
       brief.textContent = c.brief;
@@ -193,6 +241,18 @@
         (c.reward.part ? ', and a rare part' : '') + '.';
       node.appendChild(head);
       node.appendChild(client);
+      if (intro && intro.recall) {
+        const recall = document.createElement('p');
+        recall.className = 'contract-recall';
+        recall.textContent = intro.recall;
+        node.appendChild(recall);
+      }
+      if (intro) {
+        const said = document.createElement('p');
+        said.className = 'contract-said';
+        said.textContent = intro.greeting;
+        node.appendChild(said);
+      }
       node.appendChild(brief);
       node.appendChild(ask);
       node.appendChild(pays);
@@ -210,6 +270,15 @@
       el['lab-board-note'].textContent = Object.keys(record.contracts.done).length +
         ' delivered, ' + left + ' still out there.';
     }
+  }
+
+  /* The most jobs delivered for any one person, for the repeat-client achievement. */
+  function bestClient() {
+    let best = 0;
+    for (const row of clients.roster(contracts.CONTRACTS, record.contracts.done)) {
+      if (row.delivered > best) best = row.delivered;
+    }
+    return best;
   }
 
   /* The highest level the player has reached, so the board does not shrink on a revisit. */
@@ -573,15 +642,17 @@
     if (scored(level)) {
       const arrived = visitors.arrivals(level.id, record.visitors, Math.random, gear());
       visit.cat = arrived.cat;
-      visit.rival = arrived.rival;
       if (arrived.cat) {
         record.visitors = visitors.noteCat(record.visitors);
         save();
         note('cat-visits', record.visitors.catVisits);
       }
-      if (arrived.rival) {
-        record.visitors.lastWagerLevel = level.id;
-        save();
+      /*
+       * She does not roll dice. The act she is due comes when the campaign has got
+       * that far, and she brings one at a time, in order, up to the glow-off.
+       */
+      if (rivalry) {
+        visit.rival = rivalry.due(record.rivalry, level.id, Math.max(level.id, highestSeen()));
       }
     }
     render();
@@ -594,6 +665,7 @@
       result: payload.result,
       construct: payload.construct,
       ctx: payload.ctx,
+      passed: !!(payload.outcome && payload.outcome.passed),
     };
     visit.runsHere += 1;
 
@@ -634,6 +706,7 @@
         record.contracts = out.record;
         save();
         note('contracts-done', Object.keys(record.contracts.done).length);
+        if (clients) note('client-regular', bestClient());
         app.refreshUnlocked();
         const paid = payCoins(out.coins, 'contract: ' + c.title);
         lines.push({
@@ -647,30 +720,41 @@
       }
     }
 
-    /* The rival's wager, settled on the run that meets it or plainly misses it. */
-    if (visit.rival && !visit.settled && scored(level)) {
+    /* Dr Vance's wager, settled on the run that meets it or plainly misses it. */
+    if (visit.rival && !visit.settled && scored(level) && rivalry) {
       const ctx = Object.assign({}, payload.ctx, {
         passed: !!(payload.outcome && payload.outcome.passed),
         runsHere: visit.runsHere,
       });
-      if (visitors.judge(visit.rival, ctx)) {
-        visit.settled = true;
-        record.visitors = visitors.settle(record.visitors, visit.rival, true, level.id);
+      const act = visit.rival;
+      if (act.finale) {
+        const score = rivalry.scoreOf(ctx);
+        record.rivalry = rivalry.noteScore(record.rivalry, score);
         save();
-        note('wagers-won', visitors.wagersWon(record.visitors));
-        const pay = visitors.payout(visit.rival, gear());
+      }
+      if (rivalry.judge(act, ctx)) {
+        visit.settled = true;
+        record.rivalry = rivalry.settle(record.rivalry, act, true, level.id);
+        save();
+        note('wagers-won', rivalry.actsWon(record.rivalry));
+        if (act.finale) note('rivalry-finale');
+        const pay = rivalry.payout(act, gear());
         lines.push({
           kind: 'good',
-          mark: '♘',
-          text: 'Wager won. ' + visit.rival.won + ' She pays up: ' + pay + ' XP.',
+          mark: act.finale ? '★' : '♘',
+          text: (act.finale ? 'The glow-off is yours. ' : 'Wager won. ') + act.won +
+            ' She pays up: ' + pay + ' XP.',
         });
-        app.addXp(pay, "a wager against Dr Vance");
-        payCoins(Math.round(pay / 2), 'wager won');
-      } else if (visitors.lost(visit.rival, ctx)) {
+        app.addXp(pay, act.finale ? 'the glow-off' : 'a wager against Dr Vance');
+        payCoins(Math.round(pay / 2), act.finale ? 'the glow-off' : 'wager won');
+        if (act.finale) {
+          document.dispatchEvent(new CustomEvent('splice:fx', { detail: { kind: 'burst' } }));
+        }
+      } else if (rivalry.lostNow(act, ctx)) {
         visit.settled = true;
-        record.visitors = visitors.settle(record.visitors, visit.rival, false, level.id);
+        record.rivalry = rivalry.settle(record.rivalry, act, false, level.id);
         save();
-        lines.push({ kind: 'warning', mark: '♞', text: 'Wager lost. ' + visit.rival.lost });
+        lines.push({ kind: 'warning', mark: '♞', text: 'Wager lost. ' + act.lost });
       }
     }
 

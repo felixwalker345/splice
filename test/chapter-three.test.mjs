@@ -24,9 +24,13 @@ function asRun(ids, chemicals) {
   };
 }
 
-function ctxFor(ids, chemicals, earlier) {
+function ctxFor(ids, chemicals, earlier, level) {
   const validation = engine.validate(ids);
-  const result = engine.simulate(ids, { chemicals: chemicals || {} });
+  const result = engine.simulate(ids, {
+    chemicals: chemicals || {},
+    /* A level can script its own run, such as a wash part way through. */
+    events: (level && level.events) || [],
+  });
   return {
     result: Object.assign({}, result, { chemicals: chemicals || {} }),
     validation: validation,
@@ -44,7 +48,7 @@ function plays(lessonId, ids, doses) {
   const met = Object.create(null);
   const earlier = [];
   for (const dose of doses) {
-    const ctx = ctxFor(ids, dose, earlier);
+    const ctx = ctxFor(ids, dose, earlier, lesson);
     for (const o of lesson.objectives) {
       if (o.check(ctx)) met[o.id] = true;
     }
@@ -56,9 +60,15 @@ function plays(lessonId, ids, doses) {
 /* The intended answers. Every one of these was checked against the simulator. */
 const DIM = ['J23119', 'B0034', 'GFP', 'LVA', 'B0015'];
 const INVERTER = ['pLac', 'B0031', 'TetR', 'LVA', 'B0015', 'pTet', 'B0034', 'GFP', 'B0015'];
+/*
+ * The latch. The cell makes neither of these blockers, so the circuit decides which
+ * side wins: green by default, because its blocker is driven hardest, and red once
+ * aTc has knocked the green side over. It holds after the wash because the red side
+ * shuts the green one while it has the chance.
+ */
 const LATCH = [
-  'pLac', 'B0031', 'TetR', 'LVA', 'B0034', 'RFP', 'B0015',
-  'pTet', 'B0031', 'LacI', 'LVA', 'B0032', 'GFP', 'B0015',
+  'pTet', 'B0032', 'cI', 'AAV', 'B0034', 'RFP', 'B0015',
+  'pLam', 'B0034', 'TetR', 'LVA', 'B0034', 'GFP', 'B0015',
 ];
 const BLINKER = [
   'pLac', 'B0034', 'TetR', 'AAV', 'B0015',
@@ -120,17 +130,49 @@ test('level 12: without a tag the blocker never clears, so the gate stays dark',
   assert.equal(plays(12, untagged, [{}, { IPTG: 1.0 }]), false);
 });
 
-test('level 13: the latch shows one colour at a time, chosen by IPTG', () => {
-  assert.equal(plays(13, LATCH, [{}, { IPTG: 1.0 }]), true);
-  const off = engine.simulate(LATCH, {}).final;
-  const on = engine.simulate(LATCH, { chemicals: { IPTG: 1.0 } }).final;
+const WASH = lessons.lessonById(13).events;
+
+test('level 13: the latch shows one colour at a time, chosen by aTc', () => {
+  assert.equal(plays(13, LATCH, [{}, { aTc: 0.5 }]), true);
+  const off = engine.simulate(LATCH, { events: WASH }).final;
   assert.ok(off.GFP > 300 && off.RFP < 100, 'green alone: ' + JSON.stringify(off));
-  assert.ok(on.RFP > 300 && on.GFP < 100, 'red alone: ' + JSON.stringify(on));
+  const on = engine.simulate(LATCH, { chemicals: { aTc: 0.5 }, events: WASH });
+  const atFlip = on.series.RFP[Math.round(110 / on.dt)];
+  assert.ok(atFlip > 300, 'red while the aTc is in: ' + atFlip);
+});
+
+test('level 13: the latch holds after the wash, and would hold for ever', () => {
+  const run = engine.simulate(LATCH, { chemicals: { aTc: 0.5 }, events: WASH });
+  assert.ok(run.final.GFP < 100, 'green stays off: ' + run.final.GFP);
+  assert.ok(run.final.RFP > 100, 'red stays on: ' + run.final.RFP);
+  /* Not simply on its way back: five times the run and it has not moved. */
+  const long = engine.simulate(LATCH, { chemicals: { aTc: 0.5 }, events: WASH, tEnd: 1200 });
+  assert.ok(long.final.GFP < 100, 'still off much later: ' + long.final.GFP);
+  assert.ok(long.final.RFP > 100, 'still on much later: ' + long.final.RFP);
+});
+
+test('level 13: a circuit that only listens goes back when the aTc is washed away', () => {
+  /* The aTc switch with a colour on it. It flips, and it forgets. */
+  const listener = ['pTet', 'B0034', 'RFP', 'B0015', 'J23106', 'B0034', 'GFP', 'B0015'];
+  assert.equal(plays(13, listener, [{}, { aTc: 0.5 }]), false);
 });
 
 test('level 13: two colours that ignore each other do not count as a latch', () => {
   const both = ['J23119', 'B0034', 'GFP', 'B0034', 'RFP', 'B0015'];
-  assert.equal(plays(13, both, [{}, { IPTG: 1.0 }]), false);
+  assert.equal(plays(13, both, [{}, { aTc: 0.5 }]), false);
+});
+
+test('level 14: a ring that rings once and settles is not a clock', () => {
+  /* The same ring on a weak landing pad: it turns over once and then winds down. */
+  const damped = BLINKER.map((id) => (id === 'B0034' ? 'B0032' : id)).map(
+    (id, i) => (i >= BLINKER.length - 4 && id === 'B0032' ? 'B0034' : id)
+  );
+  const run = engine.simulate(damped, {});
+  const keepsTime = lessons.lessonById(14).objectives.find((o) => o.id === 'keeps-time');
+  const ctx = ctxFor(damped, {}, [], lessons.lessonById(14));
+  assert.equal(keepsTime.check(ctx), false, 'it should not count as keeping time');
+  assert.ok(run.final.GFP >= 0);
+  assert.equal(plays(14, damped, [{}]), false);
 });
 
 test('level 14: the ring of three blockers blinks, and a steady circuit does not', () => {

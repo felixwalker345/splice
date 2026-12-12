@@ -85,11 +85,12 @@
     12: 'The safety office wants the opposite of everything you have built so far: a ' +
       'cell that is lit while all is well and goes dark the moment their chemical shows ' +
       'up in the medium.',
-    13: 'A group down the corridor is sorting cells by colour and keeps getting ones ' +
-      'that are both. They want a cell that commits: one colour or the other, never a ' +
-      'mixture.',
+    13: 'A group down the corridor dips cells in a chemical for an hour and reads them ' +
+      'the next morning, long after the chemical has gone. They want a cell that ' +
+      'remembers being dipped.',
     14: 'Somebody has been reading about clocks. They would like a cell that blinks on ' +
-      'its own, with nothing added and nobody watching the timer.',
+      'its own, with nothing added and nobody watching the timer, and that is still ' +
+      'blinking at the end of the afternoon rather than halfway through it.',
     15: 'A construct comes back from another bench with a complaint attached. The ' +
       'second colour is far brighter than the parts on the page say it should be, and ' +
       'nobody there can see why.',
@@ -292,7 +293,7 @@
       title: 'Picking a side',
       line:
         'Two blockers that shut each other cannot both win, so the cell settles into one ' +
-        'of two states and stays there.',
+        'of two states and holds it, even once whatever knocked it over has gone.',
       lab: 'latch',
     }),
     Object.freeze({
