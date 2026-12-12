@@ -93,6 +93,33 @@
     return box;
   }
 
+  /*
+   * The player's scientist, and pet, standing on a strip of lab floor. Other players'
+   * looks are read from their own saved keys, so everyone on the list is recognisable.
+   */
+  function scientist(id, big) {
+    const L = ns.look, view = ns.lookView;
+    const box = make('div', 'prof-me' + (big ? ' is-big' : ''));
+    if (!L || !view) return box;
+    const data = id ? model.dataOf(store, id) : null;
+    let look = null;
+    try { look = data && data[L.KEY] ? JSON.parse(data[L.KEY]) : L.load(store); } catch (e) { look = null; }
+    look = L.normalise(look);
+    const c = make('canvas');
+    c.width = 52; c.height = 54;
+    c.setAttribute('role', 'img');
+    c.setAttribute('aria-label', 'Their scientist');
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#3e2731';
+    ctx.fillRect(0, 0, 52, 54);
+    if (view.tilesImg) for (let x = 0; x < 3; x++) ctx.drawImage(view.tilesImg, x * 24, 0, 24, 24, x * 24 - 10, 30, 24, 24);
+    ctx.fillStyle = 'rgba(24,20,37,0.35)';
+    ctx.fillRect(4, 51, 20, 2);
+    view.draw(ctx, look, 'down', 0, 2, 5, 1, true);
+    box.appendChild(c);
+    return box;
+  }
+
   function stats(sum) {
     const list = make('dl', 'prof-stats');
     const rows = [
@@ -211,7 +238,15 @@
     const sum = summaryOf(me.id);
     const card = make('section', 'prof-card is-me');
     card.setAttribute('aria-label', 'Playing as ' + me.name);
-    card.appendChild(portrait(sum, true));
+    const side = make('div', 'prof-side');
+    side.appendChild(ns.look ? scientist(me.id, true) : portrait(sum, true));
+    if (ns.creator) {
+      side.appendChild(button('Change your look', 'prof-look', function () {
+        close();
+        ns.creator.open({});
+      }));
+    }
+    card.appendChild(side);
 
     const words = make('div', 'prof-words');
     const head = make('div', 'prof-name-row');
@@ -285,7 +320,7 @@
       if (p.id === index.active) continue;
       const sum = summaryOf(p.id);
       const li = make('li', 'prof-card');
-      li.appendChild(portrait(sum, false));
+      li.appendChild(ns.look ? scientist(p.id, false) : portrait(sum, false));
       const words = make('div', 'prof-words');
       words.appendChild(make('p', 'prof-who', p.name));
       words.appendChild(make('p', 'hint-line',
@@ -350,7 +385,7 @@
     shell.hidden = true;
     const veil = make('div', 'labbook-veil');
     veil.addEventListener('click', close);
-    const dialog = make('div', 'profile-dialog panel');
+    const dialog = make('div', 'profile-dialog panel warm-panel');
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');
     dialog.setAttribute('aria-labelledby', 'profile-h');

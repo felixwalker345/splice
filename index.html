@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="css/splice.css">
 <link rel="stylesheet" href="css/lab.css">
 <link rel="stylesheet" href="css/world.css">
+<link rel="stylesheet" href="css/entry.css">
 </head>
 <body>
 
@@ -20,7 +21,7 @@
 <section class="title" id="title" aria-labelledby="title-h">
   <canvas class="title-art" id="title-art" width="320" height="180" aria-hidden="true"></canvas>
   <div class="title-card">
-    <h1 class="title-word" id="title-h">Splice</h1>
+    <h1 class="title-word" id="title-h"><canvas class="title-sign" id="title-sign" width="168" height="51" aria-hidden="true"></canvas><span class="visually-hidden">Splice</span></h1>
     <p class="title-tag">Snap genes together. Light up a cell.</p>
     <!-- The story hook. Filled from the story, if there is one; this is the fallback. -->
     <!-- The storyline's opening, kept in js/story.js and written in here at load. -->
@@ -731,6 +732,9 @@
 <script src="js/rooms-ui.js"></script>
 <script src="js/world.js"></script>
 <script src="js/world-art.js"></script>
+<script src="js/look.js"></script>
+<script src="js/look-view.js"></script>
+<script src="js/creator-ui.js"></script>
 <script src="js/world-view.js"></script>
 </body>
 </html>
