@@ -50,6 +50,9 @@ js/story.js         the storyline and the one-sentence briefings. Plain data
 js/shelf.js         kept constructs. Plain data and pure helpers
 js/ranks.js         the rank ladder and what each one unlocks. Plain data
 js/achievements.js  the achievements, their counters and their notes. Pure
+js/coins.js         coins, what work pays, and the shop's stock. Pure
+js/assistant.js     Priya: what a hint costs, and the bench read-out. Pure
+js/shop-ui.js       the purse, the shop, the lab you decorate, and Priya, on app.js's hooks
 test/engine.test.mjs
 test/lessons.test.mjs
 test/labbook.test.mjs
@@ -66,6 +69,7 @@ test/story.test.mjs
 test/shelf.test.mjs
 test/ranks.test.mjs
 test/achievements.test.mjs
+test/coins.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
@@ -130,6 +134,34 @@ Splice.audio.setMusicVolume(0.5);                // 0 to 1; setEffectsVolume lik
 A scene change waits for the next beat, so the music never cuts off mid-note.
 Setting the scene that is already playing changes nothing. `test/music.test.mjs` holds the
 composer to all of this, from the chapter growth to the theme being played in full.
+
+## Coins, the shop and the lab
+
+Stars and experience measure how well you did. Coins are what the work paid, and they
+are spent on things nobody needs: posters, plants, a lamp, hats for your creature, a
+part or two, and Priya's retainer. The rules are in `js/coins.js` (payouts, stock,
+prices, buying) and `js/assistant.js` (what a hint costs, and the bench read-out). Both
+are pure, so `test/coins.test.mjs` can prove the two things that matter: nothing is paid
+twice, and nothing is bought for less than it costs.
+
+`js/shop-ui.js` draws the purse in the top bar, the shop over the game, the corner of
+the lab you decorate, and Priya in the mission column. A decoration sits in one of four
+slots (wall, bench, floor, ceiling); one is up per slot, and buying a second for a slot
+is a choice rather than a replacement. The trophy cabinet, once bought, reads the stars,
+achievements and creatures the rest of the game already knows about.
+
+Other modules pay out through the purse rather than keeping their own:
+
+```js
+Splice.wallet.balance();                  // coins in hand
+Splice.wallet.earn(20, 'daily');          // pays, and says so in the run's messages
+Splice.wallet.spend(15, 'hint');          // false if there is not enough
+Splice.wallet.owns('assistant-retainer'); // has this been bought
+```
+
+Every change fires `splice:coins` on `document`, with `{ balance, delta, reason }`.
+`Splice.wallet` only exists where `js/shop-ui.js` is loaded, so feature-detect it: the
+challenge panel does, which is why a build without the shop simply pays nothing.
 
 ## The model
 

@@ -1663,7 +1663,6 @@ kbd {
   background: var(--ink);
 }
 html.no-shortcuts .part[data-key]::after { display: none; }
-=======
 .creature-new { color: var(--lemon); text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 4px; }
 .bestiary[hidden] { display: none; }
 .bestiary { margin-top: 8px; }
@@ -1686,3 +1685,115 @@ html.no-shortcuts .part[data-key]::after { display: none; }
 .bestiary-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border: 2px solid var(--ink); }
 .bestiary-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bestiary-note { color: var(--paper); font-size: 15px; margin-top: 8px; min-height: 42px; }
+
+/* ===================================================== coins, shop and lab
+
+ The purse sits in the top bar, the shop opens over the game like the lab book, and
+ the lab you decorate is a panel under the cell. Nothing here introduces a colour:
+ everything is a palette variable, which the pixel art test keeps honest.
+*/
+
+.purse {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 3px;
+  background: var(--panel);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 -3px 0 var(--slate);
+}
+.purse-coin { color: var(--gold); font-size: 15px; }
+.purse-text { font-family: 'Silkscreen', monospace; color: var(--lemon); font-size: 15px; }
+.purse.is-paid { animation: purse-pop 420ms steps(4, end) 1; }
+@keyframes purse-pop {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-4px); }
+  100% { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .purse.is-paid { animation: none; }
+}
+html.calm .purse.is-paid { animation: none; }
+
+/* ------------------------------------------------------------- the lab */
+
+.lab-head { display: flex; align-items: baseline; gap: 12px; }
+.lab-head h2 { margin: 0 0 6px; }
+.lab-head .btn { margin-left: auto; }
+.lab-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  border: 3px solid var(--ink);
+  background: var(--slate);
+}
+.lab-note { margin: 6px 0 0; }
+.trophy-case { margin-top: 10px; border-top: 2px solid var(--slate); padding-top: 8px; }
+.trophy-case h3 { margin: 0 0 6px; color: var(--gold); }
+.trophy-list {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 15px;
+}
+.trophy-list dt { margin: 0; color: var(--muted); }
+.trophy-list dd { margin: 0; color: var(--paper); font-family: 'Silkscreen', monospace; }
+
+/* ------------------------------------------------------------ the shop */
+
+.shop { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; }
+.shop[hidden] { display: none; }
+.shop .labbook-veil { position: absolute; inset: 0; }
+.shop-dialog {
+  position: relative;
+  width: min(820px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 8px 16px 16px;
+}
+.shop-head { display: flex; align-items: baseline; gap: 14px; }
+.shop-head h2 { margin: 0; font-size: 22px; color: var(--gold); }
+.shop-head .btn { margin-left: auto; }
+.shop-purse { margin: 0; color: var(--lemon); font-family: 'Silkscreen', monospace; font-size: 14px; }
+.shop-tabs { margin: 10px 0; }
+.shop-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.shop-row {
+  display: grid;
+  grid-template-columns: 1fr 160px;
+  gap: 12px;
+  align-items: start;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 3px solid var(--ink);
+}
+.shop-row.is-owned { background: color-mix(in srgb, var(--pine) 40%, var(--panel)); }
+.shop-name { margin: 0; color: var(--paper); font-size: 17px; }
+.shop-desc { margin: 2px 0 0; color: var(--muted); font-size: 15px; }
+.shop-where { margin: 2px 0 0; color: var(--mist); font-size: 14px; }
+.shop-side { display: grid; gap: 6px; justify-items: end; text-align: right; }
+.shop-price { margin: 0; color: var(--lemon); font-family: 'Silkscreen', monospace; font-size: 14px; }
+.shop-short { margin: 0; color: var(--coral); font-size: 14px; }
+.shop-hats { justify-items: end; }
+.shop-said { margin: 10px 0 0; min-height: 20px; color: var(--lemon); }
+
+/* --------------------------------------------------------------- Priya */
+
+.assistant h3 { margin: 0 0 6px; }
+.assistant-says { margin: 0 0 8px; color: var(--paper); font-size: 15px; }
+.assistant-row { flex-wrap: wrap; }
+.assistant-hints {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.assistant-hints li {
+  padding: 6px 10px;
+  color: var(--sand);
+  font-size: 15px;
+  background: var(--slate);
+  border-left: 4px solid var(--gold);
+}

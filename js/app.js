@@ -337,9 +337,16 @@
                         result, validation, outcome, ctx }); fn may return a list of
                         { kind, mark, text } lines to show with the run's messages
      setSimOptions(fn)  fn({ level, construct, chemicals }) returns extra options for
-                        engine.simulate, such as chaos events, or null
+                        engine.simulate, such as chaos events, or null. Several add-ons
+                        may each register one: their event lists are joined.
      setExtraUnlocked(fn)  fn() returns part ids to add to the palette, such as
-                        collected parts; call refreshUnlocked() when it changes
+                        collected or bought parts; call refreshUnlocked() when it
+                        changes. Several add-ons may each register one; the lists are
+                        put together.
+     stars()            a copy of the stars held, by level id
+     achievementCount() { held, total }, counting only the achievements on the board
+     bench()            what is on the bench now: { construct, chemicals, validation,
+                        result }, all copies, for an add-on that reads it out
      note(id, value)    record a fact only the add-on knows, for the achievements
                         that ask for it: 'chaos-survived', 'chaos-all-survived',
                         'chaos-survived-leanest' (blocks), 'cells-lit',
@@ -347,8 +354,9 @@
                         value out for a plain fact.
   */
   const listeners = Object.create(null);
-  let simOptionsHook = null;
-  let extraUnlockedHook = null;
+  /* Several add-ons can each contribute, so both of these are lists. */
+  const simOptionsHooks = [];
+  const extraUnlockedHooks = [];
 
   function emit(name, payload) {
     const out = [];
@@ -365,30 +373,60 @@
   }
 
   function extraUnlocked() {
-    if (!extraUnlockedHook) return [];
-    try {
-      return extraUnlockedHook() || [];
-    } catch (e) {
-      return [];
+    const out = [];
+    for (const hook of extraUnlockedHooks) {
+      try {
+        for (const id of hook() || []) if (out.indexOf(id) === -1) out.push(id);
+      } catch (e) {
+        /* An add-on failing must never empty the palette. */
+      }
     }
+    return out;
   }
 
+  /*
+   * The extra options for a run, with every add-on's events joined, so chaos weather
+   * and anything else that bends a run can both be on at once.
+   */
   function extraSimOptions(construct, chemicals) {
-    if (!simOptionsHook) return null;
-    try {
-      return simOptionsHook({ level: LESSON, construct: construct, chemicals: chemicals });
-    } catch (e) {
-      if (globalThis.console) globalThis.console.error(e);
-      return null;
+    const events = [];
+    for (const hook of simOptionsHooks) {
+      try {
+        const extra = hook({ level: LESSON, construct: construct, chemicals: chemicals });
+        if (extra && Array.isArray(extra.events)) {
+          for (const event of extra.events) events.push(event);
+        }
+      } catch (e) {
+        if (globalThis.console) globalThis.console.error(e);
+      }
     }
+    return events.length ? { events: events } : null;
   }
 
   globalThis.Splice.app = {
     on: function (name, fn) {
       (listeners[name] = listeners[name] || []).push(fn);
     },
-    setSimOptions: function (fn) { simOptionsHook = fn; },
-    setExtraUnlocked: function (fn) { extraUnlockedHook = fn; },
+    setSimOptions: function (fn) { if (typeof fn === 'function') simOptionsHooks.push(fn); },
+    setExtraUnlocked: function (fn) { if (typeof fn === 'function') extraUnlockedHooks.push(fn); },
+    /* Read-only views of the game, for an add-on that shows what you have done. */
+    stars: function () { return Object.assign({}, state.stars); },
+    achievementCount: function () {
+      const shown = achievements.ACHIEVEMENTS.filter(function (a) {
+        return !a.needs || moduleLoaded(a.needs);
+      });
+      let held = 0;
+      for (const item of shown) if (state.badges[item.id]) held += 1;
+      return { held: held, total: shown.length };
+    },
+    bench: function () {
+      return {
+        construct: state.construct.slice(),
+        chemicals: Object.assign({}, state.chemicals),
+        validation: state.lastValidation,
+        result: state.lastRun,
+      };
+    },
     note: function (id, value) { noteFact(id, value); },
     refreshUnlocked: function () {
       UNLOCKED = unlockedFor(state.lessonId);

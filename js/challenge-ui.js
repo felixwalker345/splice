@@ -19,6 +19,20 @@
   function note(id, value) {
     if (app && typeof app.note === 'function') app.note(id, value);
   }
+
+  /*
+   * Pay coins for something only this panel knows about, if the purse is in this build.
+   * Feature-detected, so a page without js/shop-ui.js simply pays nothing.
+   */
+  function payCoins(reason, text) {
+    const wallet = globalThis.Splice.wallet;
+    const coins = globalThis.Splice.coins;
+    if (!wallet || !coins || typeof wallet.earn !== 'function') return null;
+    const amount = reason === 'daily' ? coins.PAY.daily : coins.PAY.chaosSurvived;
+    const paid = wallet.earn(amount, reason);
+    if (!paid) return null;
+    return { kind: 'good', mark: '◈', text: text + ' ' + paid + ' coins.' };
+  }
   const engine = ns.engine;
   const parts = ns.parts;
   const lessons = ns.lessons;
@@ -309,6 +323,10 @@
       });
       /* Tell the achievements, which count survival across every level. */
       note('chaos-survived');
+      if (first) {
+        const paid = payCoins('chaos', 'A chaos event survived for the first time.');
+        if (paid) lines.push(paid);
+      }
       if (chaos.allSurvived(record.survived)) note('chaos-all-survived');
       if (first && chaos.allSurvived(record.survived) && !record.drops.chaos) {
         const found = giveDrop('chaos');
@@ -447,6 +465,7 @@
     renderDaily();
     if (entry.solved) {
       const n = streakNow();
+      payCoins('daily', 'Today’s puzzle solved.');
       return [{
         kind: 'good',
         mark: daily.SQUARES.hit,

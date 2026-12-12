@@ -55,8 +55,15 @@
       <span class="xp-text" id="xp-text">0 XP</span>
     </div>
 
+    <!-- The purse. Coins are what the work paid, and the shop is where they go. -->
+    <span class="purse" id="purse-wrap" aria-label="0 coins">
+      <span class="purse-coin" aria-hidden="true">&#9671;</span>
+      <span class="purse-text" id="purse">0</span>
+    </span>
+
     <button type="button" class="btn" id="to-map" hidden>Map</button>
     <button type="button" class="btn" id="to-shelf">Shelf</button>
+    <button type="button" class="btn" id="shop-open" aria-expanded="false" aria-controls="shop">Shop</button>
     <button type="button" class="btn btn-quiet" id="labbook-open" aria-expanded="false"
             aria-controls="labbook" title="Open the lab book (L)">
       <span aria-hidden="true">&#9638;</span> Lab book
@@ -190,6 +197,10 @@
       <!-- Filled in by js/creature-view.js: the creature a run grows, and its petri dish. -->
       <div class="panel creature-panel" id="creature-panel"></div>
 
+      <!-- Filled in by js/shop-ui.js: the corner of the lab you decorate, and the
+           trophy cabinet once it has been bought. -->
+      <div class="panel lab-panel" id="lab-panel"></div>
+
     </section>
 
     <!-- ----------------------------------------------- right: mission panel -->
@@ -234,6 +245,9 @@
           <div id="sliders"></div>
         </details>
       </div>
+
+      <!-- Filled in by js/shop-ui.js: Priya, who sells hints for coins. -->
+      <div class="panel assistant" id="assistant"></div>
 
       <div class="panel">
         <h3>Achievements <span class="ach-count" id="ach-count"></span></h3>
@@ -282,6 +296,26 @@
     <ul class="album-grid" id="album-grid"></ul>
     <button type="button" class="btn" id="album-close">Close</button>
   </dialog>
+
+  <!-- ------------------------------------------------------------- the shop
+
+   Coins are spent here: posters and plants for the lab, hats for your creature, a
+   part or two stores would rather not talk about, and Priya's retainer. Everything in
+   it is drawn by js/shop-ui.js from the stock list in js/coins.js.
+  -->
+  <div class="shop" id="shop" hidden>
+    <div class="labbook-veil" id="shop-veil"></div>
+    <div class="shop-dialog panel" role="dialog" aria-modal="true" aria-labelledby="shop-h">
+      <header class="shop-head">
+        <h2 id="shop-h">The shop</h2>
+        <p class="shop-purse" id="shop-purse"></p>
+        <button type="button" class="btn btn-quiet" id="shop-close">Close</button>
+      </header>
+      <div class="naming shop-tabs" id="shop-tabs" role="group" aria-label="What is for sale"></div>
+      <ul class="shop-list" id="shop-list"></ul>
+      <p class="hint-line shop-said" id="shop-said" role="status" aria-live="polite"></p>
+    </div>
+  </div>
 
   <!-- -------------------------------------------------------- the lab book
 
@@ -391,6 +425,8 @@
 <script src="js/ranks.js"></script>
     <script src="js/achievements.js"></script>
 <script src="js/labbook.js"></script>
+<script src="js/coins.js"></script>
+<script src="js/assistant.js"></script>
 <script src="js/chaos.js"></script>
 <script src="js/challenges.js"></script>
 <script src="js/daily.js"></script>
@@ -401,5 +437,6 @@
 <script src="js/creature.js"></script>
 <script src="js/creature-view.js"></script>
 <script src="js/challenge-ui.js"></script>
+<script src="js/shop-ui.js"></script>
 </body>
 </html>
