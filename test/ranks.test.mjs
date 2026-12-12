@@ -17,7 +17,7 @@ import achievements from '../js/achievements.js';
 test('the ladder runs from Undergrad to Professor, rising all the way', () => {
   assert.equal(ranks.RANKS[0].name, 'Undergrad');
   assert.equal(ranks.RANKS[0].at, 0, 'the first rank is free');
-  assert.equal(ranks.RANKS[ranks.RANKS.length - 1].name, 'Professor');
+  assert.equal(ranks.RANKS[ranks.RANKS.length - 1].name, 'Dean');
   for (let i = 1; i < ranks.RANKS.length; i++) {
     assert.ok(
       ranks.RANKS[i].at > ranks.RANKS[i - 1].at,
@@ -26,11 +26,13 @@ test('the ladder runs from Undergrad to Professor, rising all the way', () => {
   }
 });
 
-test('every rank above the first opens exactly one room', () => {
-  for (const rank of ranks.RANKS.slice(1)) {
+test('every rank from Postgrad to Professor opens exactly one room, and none past it', () => {
+  const professor = ranks.RANKS.findIndex((r) => r.id === 'professor');
+  ranks.RANKS.forEach((rank, i) => {
+    if (i === 0) return;
     const opened = rank.unlocks.filter((item) => item.kind === 'room');
-    assert.equal(opened.length, 1, rank.id + ' opens one room');
-  }
+    assert.equal(opened.length, i <= professor ? 1 : 0, rank.id + (i <= professor ? ' opens one room' : ' opens no room'));
+  });
   assert.equal(
     ranks.RANKS[0].unlocks.filter((item) => item.kind === 'room').length,
     0,
@@ -90,7 +92,7 @@ test('the bar fills across the band and the top rank is full', () => {
   assert.equal(mid.toNext, third.at - half);
 
   const top = ranks.rankFor(1e6);
-  assert.equal(top.name, 'Professor');
+  assert.equal(top.name, 'Dean');
   assert.equal(top.next, null);
   assert.equal(top.fraction, 1);
   assert.equal(top.toNext, 0);
@@ -186,7 +188,7 @@ test('Professor is reachable from what the game can actually pay out', () => {
   const fromStars = campaign * lessons.STARS_PER_LESSON * lessons.XP_PER_STAR;
   const everyStar = lessons.LESSONS.length * lessons.STARS_PER_LESSON * lessons.XP_PER_STAR;
   const fromAchievements = achievements.totalXp();
-  const top = ranks.RANKS[ranks.RANKS.length - 1];
+  const top = ranks.rankById('professor');
   assert.ok(
     fromStars < top.at,
     'the top rank asks for more than the campaign\u2019s stars alone, so the achievements matter'
@@ -196,4 +198,16 @@ test('Professor is reachable from what the game can actually pay out', () => {
     'but it can be reached by the end of the campaign, on every star and every achievement'
   );
   assert.ok(top.at < everyStar, 'and nobody who has played all of it is left short of it');
+});
+
+test('the ranks past Professor are reachable by playing the later chapters', () => {
+  /* Contracts, bouts and the rest pay XP too; tools/economy-model.mjs and
+     test/economy.test.mjs place these at chapter six's and seven's finales. */
+  const everyStar = lessons.LESSONS.length * lessons.STARS_PER_LESSON * lessons.XP_PER_STAR;
+  const professor = ranks.rankById('professor');
+  for (const id of ['head-of-department', 'dean']) {
+    const rank = ranks.rankById(id);
+    assert.ok(rank.at > professor.at, id + ' comes after Professor');
+    assert.ok(rank.at <= everyStar + achievements.totalXp(), id + ' is within reach of every star and achievement');
+  }
 });
