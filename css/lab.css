@@ -1248,3 +1248,13 @@ html.calm .corkboard .node.is-here { animation: none; }
 }
 /* Not over the title card, which has the room behind it. */
 .title:not([hidden]) ~ .world .world-intro { display: none; }
+
+/* The replay shares the scope with the cutaway, so it stays compact in the lab. */
+.scope .replay { margin-top: 4px; flex: 0 0 auto; }
+.scope .replay-btn { font-size: 13px; padding: 2px 6px; }
+.scope .replay-time { font-size: 14px; min-width: 8.5em; }
+.scope .replay-chart { height: 40px; }
+.scope .replay-now {
+  font-size: 14px; line-height: 1; min-height: 28px; margin-top: 3px;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}

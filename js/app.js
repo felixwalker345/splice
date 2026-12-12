@@ -1043,7 +1043,8 @@
     const ids = [
       'palette', 'strip', 'strip-empty', 'run', 'undo', 'fix', 'clear', 'messages',
       'objectives', 'achievements', 'ach-count', 'ach-note', 'chemicals', 'sliders', 'fine', 'hint', 'hint-text',
-      'counter', 'cutaway', 'cutaway-note', 'chassis', 'cell-panel', 'xp-fill',
+      'counter', 'cutaway', 'cutaway-note', 'replay', 'replay-play', 'replay-back',
+      'replay-step', 'replay-scrub', 'replay-time', 'replay-chart', 'replay-now', 'chassis', 'cell-panel', 'xp-fill',
       'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'music',
       'lesson-goal', 'lesson-intro', 'eyebrow', 'objectives-h', 'mission-h', 'advance',
       'stars', 'stars-count', 'load-bar', 'load-fill', 'load-par', 'load-text',
@@ -2531,7 +2532,8 @@
 
     /* Promoter output sets how fast the polymerase crawls. */
     scene.units.forEach(function (u, i) {
-      const activity = run ? run.unitActivity[i] || 0 : u.restingActivity;
+      /* A traced run has each starter's pace at every moment, so a scrub shows it change. */
+      const activity = run ? replayActivity(run, i, progress) : u.restingActivity;
       const span = u.x1 - u.x0;
       let headX = u.x0;
 
@@ -2697,10 +2699,196 @@
     buildScene(validation);
     scene.run = state.lastRun;
     applyFrame(state.lastRun ? 1 : 0);
+    renderReplay(1);
   }
 
-  function startAnimation(onDone) {
+  /* ================================================================= replay
+
+   After a run the player can step back through it: a scrubber under the cell, a
+   play button, and steps of ten minutes. The cell, the polymerases and the counter
+   all follow the scrubber, a small chart draws every protein the circuit makes with
+   a line at the moment shown, and a caption says which starters are reading then.
+   It is the same run, read at another moment, so cause can be seen before effect.
+  */
+
+  const REPLAY_STEPS = 1000; /* the scrubber's resolution */
+  const REPLAY_JUMP = 10; /* minutes per step button */
+  let replayAt = 1;
+
+  /* The sample of a traced run nearest a point in the animation, 0 to 1. */
+  function sampleIndex(run, progress) {
+    const last = run.time.length - 1;
+    return Math.max(0, Math.min(last, Math.round(progress * last)));
+  }
+
+  function replayActivity(run, unitIndex, progress) {
+    const line = run.unitSeries && run.unitSeries[unitIndex];
+    if (!line || !line.length) return run.unitActivity[unitIndex] || 0;
+    return line[Math.min(line.length - 1, sampleIndex(run, progress))] || 0;
+  }
+
+  /* A CSS colour token resolved to something a canvas can paint with. */
+  function paintOf(colour) {
+    const m = /var\((--[\w-]+)\)/.exec(colour || '');
+    if (!m) return colour || '#fff';
+    const v = globalThis.getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim();
+    return v || '#fff';
+  }
+
+  /* The proteins worth a line on the chart, each with its colour. */
+  function replayLines(run) {
+    const out = [];
+    for (const name of run.species) {
+      const part = PARTS.find(function (p) { return p.type === 'cds' && p.protein === name; });
+      out.push({
+        name: name,
+        label: name,
+        colour: part && part.reporter ? paintOf(geneColour(part)) : paintOf('var(--muted)'),
+        series: run.series[name] || [],
+      });
+    }
+    return out;
+  }
+
+  function drawReplayChart(run, progress) {
+    const canvas = el['replay-chart'];
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    const lines = replayLines(run);
+    let top = CONSTANTS.onAbove * 1.5;
+    for (const line of lines) for (const v of line.series) if (v > top) top = v;
+    const yOf = function (v) { return h - 3 - (v / top) * (h - 8); };
+    /* The on and off lines, faint, so a level can be read against them. */
+    ctx.fillStyle = paintOf('var(--muted)');
+    ctx.globalAlpha = 0.35;
+    for (const bar of [CONSTANTS.onAbove, CONSTANTS.offBelow]) {
+      const y = Math.round(yOf(bar));
+      for (let x = 0; x < w; x += 6) ctx.fillRect(x, y, 3, 1);
+    }
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 2;
+    for (const line of lines) {
+      const n = line.series.length;
+      if (!n) continue;
+      ctx.strokeStyle = line.colour;
+      ctx.beginPath();
+      for (let x = 0; x < w; x++) {
+        const v = line.series[Math.min(n - 1, Math.round((x / (w - 1)) * (n - 1)))];
+        if (x === 0) ctx.moveTo(x, yOf(v)); else ctx.lineTo(x, yOf(v));
+      }
+      ctx.stroke();
+    }
+    /* Any event (a splash, a wash, a heat shock) is shaded where it is live. */
+    const tEnd = run.tEnd || run.time[run.time.length - 1];
+    ctx.fillStyle = paintOf('var(--paper)');
+    ctx.globalAlpha = 0.12;
+    for (const ev of run.events || []) {
+      const x0 = (Math.max(0, ev.from) / tEnd) * w;
+      const x1 = (Math.min(tEnd, ev.to) / tEnd) * w;
+      if (x1 > x0) ctx.fillRect(x0, 0, x1 - x0, h);
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = paintOf('var(--paper)');
+    ctx.fillRect(Math.round(progress * (w - 1)), 0, 2, h);
+  }
+
+  /* What was being poured in, washed out or changed at one minute. */
+  function liveEvents(run, minute) {
+    const words = [];
+    for (const ev of run.events || []) {
+      if (!(minute >= ev.from && minute < ev.to)) continue;
+      const bits = [];
+      for (const id of Object.keys(ev.add || {})) {
+        const chem = INDUCERS[id];
+        bits.push((chem ? nameOf(chem) : id) + ' poured in');
+      }
+      for (const id of Object.keys(ev.set || {})) {
+        const chem = INDUCERS[id];
+        bits.push((chem ? nameOf(chem) : id) + ' washed out');
+      }
+      if (!bits.length && ev.scale) bits.push(ev.label || 'the cell under stress');
+      if (bits.length) words.push(bits.join(', '));
+    }
+    return words;
+  }
+
+  function renderReplay(progress) {
+    const run = scene && scene.run;
+    if (!el.replay) return;
+    el.replay.hidden = !run;
+    if (!run) return;
+    replayAt = progress;
+    const i = sampleIndex(run, progress);
+    const minute = Math.round(run.time[i]);
+    const tEnd = Math.round(run.time[run.time.length - 1]);
+    el['replay-scrub'].value = String(Math.round(progress * REPLAY_STEPS));
+    el['replay-time'].textContent = 'Minute ' + minute + ' of ' + tEnd;
+    el['replay-play'].textContent = state.running ? 'Pause' : 'Play';
+    el['replay-play'].setAttribute('aria-pressed', state.running ? 'true' : 'false');
+    drawReplayChart(run, progress);
+
+    /* Which starters are reading now, and how hard, then the levels they have built. */
+    const reading = (run.units || []).map(function (unit, u) {
+      const pace = replayActivity(run, u, progress);
+      const full = (unit.promoter.pmax || 1) * (run.copies || 1);
+      const share = Math.max(0, Math.min(1, pace / full));
+      const words = share < 0.05 ? 'shut' : share > 0.8 ? 'flat out'
+        : Math.round(share * 100) + '%';
+      return nameOf(unit.promoter) + ': ' + words;
+    });
+    const levels = replayLines(run).map(function (line) {
+      const v = line.series[Math.min(line.series.length - 1, i)] || 0;
+      return line.label + ' ' + Math.round(v) + ' AU';
+    });
+    const parts = [];
+    const live = liveEvents(run, minute);
+    if (live.length) parts.push('Now: ' + live.join('; ') + '.');
+    if (reading.length) parts.push('Starters ' + reading.join(' · ') + '.');
+    if (levels.length) parts.push('Built so far ' + levels.join(' · ') + '.');
+    el['replay-now'].textContent = parts.join(' ');
+  }
+
+  /* Show one moment of the last run, stopping any playback. */
+  function seekReplay(progress) {
+    if (!scene || !scene.run) return;
+    const p = Math.max(0, Math.min(1, progress));
+    if (state.running) stopAnimation();
+    applyFrame(p);
+    renderReplay(p);
+  }
+
+  function wireReplay() {
+    if (!el.replay) return;
+    el['replay-scrub'].max = String(REPLAY_STEPS);
+    el['replay-scrub'].addEventListener('input', function () {
+      seekReplay(Number(el['replay-scrub'].value) / REPLAY_STEPS);
+    });
+    const jump = function (sign) {
+      const run = scene && scene.run;
+      if (!run) return;
+      const tEnd = run.time[run.time.length - 1] || CONSTANTS.tEnd;
+      seekReplay(replayAt + sign * REPLAY_JUMP / tEnd);
+    };
+    el['replay-back'].addEventListener('click', function () { jump(-1); });
+    el['replay-step'].addEventListener('click', function () { jump(1); });
+    el['replay-play'].addEventListener('click', function () {
+      if (!scene || !scene.run) return;
+      if (state.running) {
+        stopAnimation();
+        renderReplay(replayAt);
+        return;
+      }
+      startAnimation(function () { renderReplay(1); }, replayAt >= 1 ? 0 : replayAt);
+      renderReplay(replayAt >= 1 ? 0 : replayAt);
+    });
+  }
+
+  function startAnimation(onDone, from) {
     stopAnimation();
+    const start = typeof from === 'number' && from > 0 && from < 1 ? from : 0;
     state.running = true;
     el.run.classList.add('is-running');
     el.run.textContent = 'Running';
@@ -2708,15 +2896,17 @@
     if (reducedMotion()) {
       /* Freeze the sprites and jump the counter to its final value. */
       applyFrame(1);
+      renderReplay(1);
       stopAnimation();
       if (onDone) onDone();
       return;
     }
 
-    animStart = globalThis.performance.now();
+    animStart = globalThis.performance.now() - start * DURATION * animationScale;
     const tick = function (now) {
       const progress = Math.min(1, (now - animStart) / (DURATION * animationScale));
       applyFrame(progress);
+      renderReplay(progress);
       if (progress < 1) {
         raf = globalThis.requestAnimationFrame(tick);
       } else {
@@ -2997,7 +3187,8 @@
         options.events = (options.events || []).concat(extraOptions.events);
       }
       if (extraOptions && extraOptions.mutations) options.mutations = extraOptions.mutations;
-      result = engine.simulate(state.construct, options);
+      /* The cell on the page is traced, so the replay can show each starter's pace. */
+      result = engine.simulate(state.construct, Object.assign({ trace: true }, options));
       /*
        * A level that is scored on a flask rather than on one cell runs the same
        * construct in several, each with its own small wobble. The first of them is
@@ -3696,6 +3887,7 @@
       enterSandbox();
     });
     el.run.addEventListener('click', run);
+    wireReplay();
     el.undo.addEventListener('click', undo);
     el.redo.addEventListener('click', redo);
     el['copy-stretch'].addEventListener('click', function () {
