@@ -504,6 +504,11 @@ def buildings(img, atlas):
 # ------------------------------------------------------------------ street furniture
 
 IRON = between(['0e071b', '1a1932', '2a2f4e', '424c6e', '657392'])  # 9 shades of painted cast iron
+BOTTLE = between(['0c2e44', '134c4c', '1e6f50', '33984b', '5ac54f'])   # painted iron, park green
+NAVY = between(['0e071b', '03193f', '00396d', '0069aa', '0098dc'])     # painted iron, deep blue
+BRASS = ['5d2c28', '8a4836', 'e07438', 'edab50', 'ffc825', 'ffeb57']
+BLUEPAINT = between(['03193f', '00396d', '0069aa', '0098dc', '00cdf9'])
+REDPAINT = between(['571c27', '891e2b', 'c42430', 'ea323c', 'f5555d'])
 LAMPLIGHT = ['ed7614', 'ffa214', 'ffc825', 'ffeb57', 'f9e6cf', 'ffffff']
 CONTACT = ('263637', '3e4e3c')  # the shade right under a thing standing on the ground
 
@@ -523,18 +528,19 @@ def slat(c, x0, y0, w, rows, seed):
 def parkbench(img, ox, oy):
     """48x36: slatted oak on cast-iron ends with scroll arms."""
     c = Canvas(48, 36)
+    P = BOTTLE
     for x in range(5, 44):  # contact shade under the seat and feet
         for y in (33, 34):
             if (x + y) % 2 == 0 or 8 < x < 40: c.px(x, y, CONTACT[0] if y == 33 else CONTACT[1])
     # back legs and uprights behind the backrest
     for x0 in (6, 39):
         for y in range(2, 32):
-            c.px(x0, y, IRON[5]); c.px(x0 + 1, y, IRON[3]); c.px(x0 + 2, y, IRON[1])
-        c.px(x0, 1, IRON[6]); c.px(x0 + 1, 1, IRON[4]); c.px(x0 + 1, 0, IRON[5])  # finial
+            c.px(x0, y, P[5]); c.px(x0 + 1, y, P[3]); c.px(x0 + 2, y, P[1])
+        c.px(x0, 1, P[6]); c.px(x0 + 1, 1, P[4]); c.px(x0 + 1, 0, P[5])  # finial
     slat(c, 3, 3, 42, (11, 9, 8, 6), 11)
     slat(c, 3, 9, 42, (10, 8, 7, 5), 12)
     for x0 in (6, 39):  # bolts through the back slats
-        for y in (4, 10): c.px(x0 + 1, y, IRON[2]); c.px(x0 + 1, y + 1, IRON[6])
+        for y in (4, 10): c.px(x0 + 1, y, P[2]); c.px(x0 + 1, y + 1, P[6])
     # under the backrest, the seat's shadowed back
     for x in range(3, 45): c.px(x, 14, WOOD13[2]); c.px(x, 15, WOOD13[3])
     # seat: three slats seen from above, front slat with its edge showing
@@ -545,52 +551,77 @@ def parkbench(img, ox, oy):
     for x in range(2, 46): c.px(x, 25, WOOD13[5]); c.px(x, 26, WOOD13[3])
     # cast-iron ends: arm rail with a scroll, a curved front leg, a foot
     for x0, d in ((4, 1), (43, -1)):
-        for i in range(7): c.px(x0 + d * i, 15, IRON[6] if i else IRON[7]); c.px(x0 + d * i, 16, IRON[3])
-        c.px(x0, 17, IRON[5]); c.px(x0 - d, 17, IRON[3]); c.px(x0 - d, 18, IRON[2]); c.px(x0, 19, IRON[4])  # the scroll
+        for i in range(7): c.px(x0 + d * i, 15, P[6] if i else P[7]); c.px(x0 + d * i, 16, P[3])
+        c.px(x0, 17, P[5]); c.px(x0 - d, 17, P[3]); c.px(x0 - d, 18, P[2]); c.px(x0, 19, P[4])  # the scroll
         for y in range(19, 33):
             bow = 1 if 23 < y < 29 else 0
             x = x0 + d * (1 - bow)
-            c.px(x, y, IRON[6] if d > 0 else IRON[4]); c.px(x + d, y, IRON[3]); c.px(x + 2 * d, y, IRON[1])
-        for i in range(-1, 4): c.px(x0 + d * i, 33, IRON[2]); c.px(x0 + d * i, 32, IRON[5] if i < 2 else IRON[3])
+            c.px(x, y, P[6] if d > 0 else P[4]); c.px(x + d, y, P[3]); c.px(x + 2 * d, y, P[1])
+        for i in range(-1, 4): c.px(x0 + d * i, 33, P[2]); c.px(x0 + d * i, 32, P[5] if i < 2 else P[3])
+    # a brass plate on the backrest, two fallen leaves on the seat, moss on a foot
+    for x in range(20, 29):
+        c.px(x, 10, BRASS[4] if x < 27 else BRASS[3]); c.px(x, 11, BRASS[3]); c.px(x, 12, BRASS[2])
+    c.px(20, 10, BRASS[5]); c.px(22, 11, BRASS[1]); c.px(23, 11, BRASS[1]); c.px(25, 11, BRASS[1]); c.px(26, 11, BRASS[1])
+    for (x, y, k) in ((12, 19, 'e07438'), (13, 19, 'edab50'), (13, 20, 'c64524'), (14, 20, 'e07438'),
+                      (33, 23, 'c42430'), (34, 23, 'ea323c'), (34, 22, 'f5555d'), (35, 23, '891e2b')):
+        c.px(x, y, k)
+    for (x, y, k) in ((41, 31, '5ac54f'), (42, 32, '33984b'), (40, 32, '99e65f'), (5, 32, '33984b'), (6, 31, '5ac54f')):
+        c.px(x, y, k)
     put(img, c, ox, oy)
 
 def lamppost(img, ox, oy):
     """18x60: a lit lantern on a fluted cast-iron column with a ladder bar and a stepped plinth."""
     c = Canvas(18, 60)
+    P = NAVY
     # lantern: cap, finial, four glowing panes split by mullions, a cone below
-    c.px(8, 0, IRON[6]); c.px(9, 0, IRON[4]); c.px(8, 1, IRON[5]); c.px(9, 1, IRON[3])
+    c.px(8, 0, P[6]); c.px(9, 0, P[4]); c.px(8, 1, P[5]); c.px(9, 1, P[3])
     for y, (a, b) in enumerate(((6, 11), (4, 13), (2, 15))):
-        for x in range(a, b + 1): c.px(x, 2 + y, IRON[7] if x < 8 and y < 2 else IRON[5] if x < 10 else IRON[3])
-    for x in range(2, 16): c.px(x, 5, IRON[1])
+        for x in range(a, b + 1): c.px(x, 2 + y, P[7] if x < 8 and y < 2 else P[5] if x < 10 else P[3])
+    for x in range(2, 16): c.px(x, 5, P[1])
     for y in range(6, 15):
         w = 6 - (y - 6) // 4  # the panes taper a touch toward the bottom
         for x in range(9 - w, 9 + w):
             d = abs(x - 8.5) + abs(y - 9.5) * 0.7
             k = LAMPLIGHT[5] if d < 1.4 else LAMPLIGHT[4] if d < 2.4 else LAMPLIGHT[3] if d < 3.6 else LAMPLIGHT[2] if d < 4.8 else LAMPLIGHT[1]
-            if x in (9 - w, 8 + w): k = IRON[4] if x < 9 else IRON[2]
-            elif x in (6, 11) and y > 6: k = IRON[3]  # mullions
+            if x in (9 - w, 8 + w): k = P[4] if x < 9 else P[2]
+            elif x in (6, 11) and y > 6: k = P[3]  # mullions
             c.px(x, y, k)
-    c.px(9 - 6, 6, IRON[6])
+    c.px(9 - 6, 6, P[6])
     for y, (a, b) in enumerate(((4, 13), (5, 12), (6, 11), (7, 10))):
-        for x in range(a, b + 1): c.px(x, 15 + y, IRON[6] if x < 8 else IRON[4] if x < 10 else IRON[2])
+        for x in range(a, b + 1): c.px(x, 15 + y, P[6] if x < 8 else P[4] if x < 10 else P[2])
     # column, lit on the left, with fluting, a ladder bar and two collars
     for y in range(19, 52):
-        for x, k in ((7, IRON[7]), (8, IRON[5]), (9, IRON[4]), (10, IRON[2])): c.px(x, y, k)
-        if y % 3 == 0: c.px(9, y, IRON[3])
-    for x in range(4, 15): c.px(x, 22, IRON[6] if x < 9 else IRON[3]); c.px(x, 23, IRON[1])
-    c.px(4, 21, IRON[5]); c.px(14, 21, IRON[3])
+        for x, k in ((7, P[7]), (8, P[5]), (9, P[4]), (10, P[2])): c.px(x, y, k)
+        if y % 3 == 0: c.px(9, y, P[3])
+    for x in range(4, 15): c.px(x, 22, P[6] if x < 9 else P[3]); c.px(x, 23, P[1])
+    c.px(4, 21, P[5]); c.px(14, 21, P[3])
     for y0 in (30, 44):
-        for x in range(6, 12): c.px(x, y0, IRON[8] if x == 6 else IRON[6] if x < 9 else IRON[3]); c.px(x, y0 + 1, IRON[2])
+        for x in range(6, 12): c.px(x, y0, BRASS[5] if x == 6 else BRASS[4] if x < 9 else BRASS[2]); c.px(x, y0 + 1, BRASS[1])
     # plinth: three steps, each lit on its top edge
     for (y0, a, b) in ((52, 6, 11), (54, 5, 12), (56, 4, 13)):
         for x in range(a, b + 1):
-            c.px(x, y0, IRON[7] if x < 9 else IRON[5]); c.px(x, y0 + 1, IRON[4] if x < 9 else IRON[2])
+            c.px(x, y0, P[7] if x < 9 else P[5]); c.px(x, y0 + 1, P[4] if x < 9 else P[2])
     for x in range(3, 16): c.px(x, 58, CONTACT[0]); c.px(x, 59, CONTACT[1] if 4 < x < 14 else CONTACT[0])
+    for x in range(4, 14): c.px(x, 5, BRASS[3] if x < 9 else BRASS[2])  # brass band under the cap
+    c.px(8, 0, BRASS[5]); c.px(9, 0, BRASS[3])
+    # a basket of flowers hung from the ladder bar
+    c.px(14, 24, BRASS[2]); c.px(14, 25, BRASS[2])
+    for (y, a, b) in ((26, 12, 16), (27, 12, 16), (28, 13, 15)):
+        for x in range(a, b + 1): c.px(x, y, WOOD13[6] if (x + y) % 2 else WOOD13[4])
+    for (x, y, k) in ((11, 25, '33984b'), (12, 25, 'f389f5'), (13, 24, 'db3ffd'), (14, 23, 'fdd2ed'), (15, 25, 'f389f5'),
+                      (16, 24, '5ac54f'), (17, 25, '33984b'), (16, 26, 'ffeb57'), (11, 26, '1e6f50'), (11, 27, '5ac54f'),
+                      (11, 28, '1e6f50'), (17, 27, '33984b'), (17, 28, '1e6f50'), (13, 25, 'ffffff')):
+        c.px(x, y, k)
+    # ivy climbing the foot of the column
+    for (x, y, k) in ((7, 51, '33984b'), (8, 50, '5ac54f'), (10, 49, '1e6f50'), (7, 48, '5ac54f'), (8, 47, '99e65f'),
+                      (10, 46, '33984b'), (9, 48, '1e6f50'), (7, 45, '33984b'), (10, 52, '1e6f50'), (6, 53, '5ac54f')):
+        c.px(x, y, k)
+    c.px(14, 8, 'f9e6cf'); c.px(15, 7, 'c7cfdd')  # a moth at the light
     put(img, c, ox, oy)
 
 FONT['D'] = ['##.', '#.#', '#.#', '#.#', '##.']
 
-def board(c, x0, y0, w, h, point, word, seed):
+def board(c, x0, y0, w, h, point, word, seed, paint=None):
     """An arrow board of two planks, nailed, with carved letters painted cream."""
     for y in range(y0, y0 + h):
         a, b = x0, x0 + w - 1
@@ -606,7 +637,9 @@ def board(c, x0, y0, w, h, point, word, seed):
                 if g > 0.7: i -= 1
                 elif g < 0.15: i += 1
             if x in (a, b): i = min(i, 4)
-            c.px(x, y, WOOD13[i])
+            if paint and x not in (a, b) and 0 < j < h - 1 and noise(x, y, 3, seed + 5) < 0.78:
+                c.px(x, y, paint[max(1, min(8, i - 2))])  # painted, chipped back to wood here and there
+            else: c.px(x, y, WOOD13[i])
     for nx in (x0 + 2, x0 + w - 3):
         for ny in (y0 + 2, y0 + h - 3): c.px(nx, ny, IRON[4]); c.px(nx, ny + 1, IRON[1]) if False else None
     tx = x0 + (w - (len(word) * 4 - 1)) // 2
@@ -614,7 +647,7 @@ def board(c, x0, y0, w, h, point, word, seed):
         for r, row in enumerate(FONT[ch]):
             for k, on in enumerate(row):
                 if on == '#':
-                    c.px(tx + n * 4 + k, y0 + 2 + r, 'f9e6cf'); c.px(tx + n * 4 + k, y0 + 3 + r, WOOD13[3]) if r == 4 else None
+                    c.px(tx + n * 4 + k, y0 + 2 + r, 'f9e6cf'); c.px(tx + n * 4 + k, y0 + 3 + r, (paint or WOOD13)[1]) if r == 4 else None
 
 def signpost(img, ox, oy):
     """36x42: a weathered post with two arrow boards, moss and a tuft at its foot."""
@@ -626,10 +659,18 @@ def signpost(img, ox, oy):
             if noise(x * 5, y, 4, 33) > 0.7: i -= 1
             c.px(x, y, WOOD13[i])
     for x, i in ((16, 11), (17, 10), (18, 8), (19, 6)): c.px(x, 2, WOOD13[i])  # cut top
-    board(c, 3, 5, 27, 10, 1, 'LAB', 41)
-    board(c, 8, 18, 25, 10, -1, 'POND', 42)
+    board(c, 3, 5, 27, 10, 1, 'LAB', 41, BLUEPAINT)
+    board(c, 8, 18, 25, 10, -1, 'POND', 42, REDPAINT)
     for (x, y, k) in ((15, 39, '1e6f50'), (16, 38, '33984b'), (14, 38, '5ac54f'), (20, 39, '33984b'), (21, 38, '1e6f50'),
                       (13, 39, '33984b'), (22, 39, '5ac54f'), (17, 36, '5f7041'), (18, 37, '3e4e3c'), (16, 37, '8d9a4d')):
         c.px(x, y, k)
     for (x, y) in ((24, 39), (25, 39), (25, 38)): c.px(x, y, STONE[4] if y == 38 else STONE[3])
+    # a robin on the post top
+    for (x, y, k) in ((17, 0, '5d2c28'), (18, 0, '8a4836'), (16, 1, '391f21'), (17, 1, 'ea323c'), (18, 1, '8a4836'),
+                      (19, 1, '5d2c28'), (20, 1, '391f21'), (15, 1, 'edab50'), (17, 2, 'c42430'), (18, 2, 'f9e6cf'), (16, 0, '1c121c')):
+        c.px(x, y, k)
+    # flowers at the foot
+    for (x, y, k) in ((11, 38, 'ffeb57'), (11, 39, '33984b'), (25, 37, 'fdd2ed'), (26, 37, 'f389f5'), (25, 38, 'f389f5'),
+                      (25, 39, '33984b'), (12, 37, 'ffffff'), (10, 37, 'ffffff'), (11, 36, 'ffffff'), (27, 39, '1e6f50')):
+        c.px(x, y, k)
     put(img, c, ox, oy)
