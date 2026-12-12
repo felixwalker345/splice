@@ -55,6 +55,8 @@
     'splice.hat.v1',
     'splice.coins.v1',
     'splice.assistant.v1',
+    'splice.battle.v1',
+    'splice.evolution.v1',
   ]);
 
   /* What the computer owns, listed so a test can prove the two lists never overlap. */

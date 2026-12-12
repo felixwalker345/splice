@@ -56,6 +56,9 @@ js/achievements.js  the achievements, their counters and their notes. Pure
 js/coins.js         coins, what work pays, and the shop's stock. Pure
 js/assistant.js     Priya: what a hint costs, and the bench read-out. Pure
 js/shop-ui.js       the purse, the shop, the lab you decorate, and Priya, on app.js's hooks
+js/evolution.js     creature stages: what growing the same kind again earns. Pure
+js/battle.js        the glow-off: stats from a run, the moves, the bout, the rivals. Pure
+js/battle-ui.js     the glow-off panel, on app.js's hooks
 js/microscope.js    the microscope slide: specks, stains and scoring. Pure
 js/microscope-ui.js draws the slide and plays the rounds, on app.js's hooks
 js/contracts.js     the contracts board: jobs from clients, and judging them. Pure
@@ -83,6 +86,7 @@ test/shelf.test.mjs
 test/ranks.test.mjs
 test/achievements.test.mjs
 test/coins.test.mjs
+test/battle.test.mjs
 test/microscope.test.mjs
 test/lab.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
@@ -187,6 +191,27 @@ Splice.wallet.owns('assistant-retainer'); // has this been bought
 Every change fires `splice:coins` on `document`, with `{ balance, delta, reason }`.
 `Splice.wallet` only exists where `js/shop-ui.js` is loaded, so feature-detect it: the
 challenge panel does, which is why a build without the shop simply pays nothing.
+
+## The glow-off, and growing up
+
+A friendly bout between your creature and a bench down the corridor, in
+`js/battle.js`. It exists to make one point: a gene can do more than glow.
+
+`battle.statsFor({ construct, result, outcomes })` reads the engine's own account of a
+run and nothing else. Reporters become **glow**, motor protein **dash**, pigment
+**stain**, the poison over its antidote **venom**, the antidote **guard**, and the
+crowd signal the cell leaks **call**. Each of those unlocks a move: Flash, Charge,
+Blend, Cloud, Rally, and Nudge, which anything can do. Vigour is mostly breadth: a
+circuit that can do three things has three ways to stay in the bout.
+
+`battle.fight(you, rival, { seed })` plays it out and returns every round as a line of
+text, so the same two circuits always have the same bout. The six rivals are real
+constructs, simulated like anyone else's, and `test/battle.test.mjs` plays the ladder
+through to prove each one sees off the one before it.
+
+`js/evolution.js` counts how often each kind of creature has been grown and gives it a
+stage: Fresh, Settled, Seasoned, Veteran, Elder. A stage adds vigour and a title, never
+damage, so loyalty can carry a close bout but never beats a better circuit.
 
 ## The model
 
