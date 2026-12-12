@@ -31,7 +31,6 @@
    *   boardSize        contracts pinned to the board at once
    *   catChance        how often the cat comes by, as a multiple
    *   rivalBonus       the rival's wagers pay this many times as much
-   *   photoFrames      photo mode gets its printed frames
    */
   const UPGRADES = Object.freeze([
     Object.freeze({
@@ -69,15 +68,6 @@
         'she is good company.',
       effect: Object.freeze({ catChance: 3 }),
       mark: '✿',
-    }),
-    Object.freeze({
-      id: 'tripod',
-      name: 'A camera tripod',
-      cost: 350,
-      blurb: 'Steady shots of the bench. Photo mode gets its printed frames and a ' +
-        'proper caption plate.',
-      effect: Object.freeze({ photoFrames: true }),
-      mark: '◳',
     }),
     Object.freeze({
       id: 'whiteboard',
@@ -169,7 +159,6 @@
       boardSize: null,
       catChance: 1,
       rivalBonus: 1,
-      photoFrames: false,
     };
     for (const u of UPGRADES) {
       if (!owns(r, u.id)) continue;
@@ -180,7 +169,6 @@
       if (typeof e.boardSize === 'number') out.boardSize = Math.max(out.boardSize || 0, e.boardSize);
       if (typeof e.catChance === 'number') out.catChance = Math.max(out.catChance, e.catChance);
       if (typeof e.rivalBonus === 'number') out.rivalBonus = Math.max(out.rivalBonus, e.rivalBonus);
-      if (e.photoFrames) out.photoFrames = true;
     }
     return out;
   }

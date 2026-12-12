@@ -1,6 +1,6 @@
 /*
  * Splice: the lab panel. Visitors, the contracts board, mutations, the gear shop and
- * photo mode. Everything here touches the DOM or storage; the rules all live in the
+ * and the gear shop. Everything here touches the DOM or storage; the rules all live in the
  * pure modules it leans on:
  *
  *   js/contracts.js   the board and its judging
@@ -9,7 +9,6 @@
  *   js/visitors.js    Pellet the cat
  *   js/rivalry.js     Dr Vance's wagers, in order, up to the glow-off
  *   js/clients.js     the people who send the work, and how well they know you
- *   js/photo.js       the caption plate on a photograph
  *
  * It follows the game through the hook seam on Splice.app and keeps its own record
  * under its own key, so the main save is never touched. Coins, if another module has
@@ -28,9 +27,8 @@
   const visitors = ns && ns.visitors;
   const rivalry = ns && ns.rivalry;
   const clients = ns && ns.clients;
-  const photo = ns && ns.photo;
   const audio = ns && ns.audio;
-  if (!app || !parts || !contracts || !mutations || !upgrades || !visitors || !photo) return;
+  if (!app || !parts || !contracts || !mutations || !upgrades || !visitors) return;
 
   const { CONSTANTS, getPart } = parts;
   const STORAGE_KEY = 'splice.lab.v1';
@@ -40,7 +38,6 @@
 
   let record = blank();
   let visit = { cat: null, rival: null, runsHere: 0, settled: false, catSaid: false };
-  let lastCreature = null;
   let lastRun = null;
 
   function blank() {
@@ -50,7 +47,6 @@
       upgrades: upgrades.sanitise(null),
       visitors: visitors.sanitise(null),
       rivalry: rivalry ? rivalry.sanitise(null) : null,
-      frame: 'plain',
     };
   }
 
@@ -68,7 +64,6 @@
       upgrades: upgrades.sanitise(data && data.upgrades),
       visitors: visitors.sanitise(data && data.visitors),
       rivalry: rivalry ? rivalry.sanitise(data && data.rivalry) : null,
-      frame: (data && typeof data.frame === 'string') ? data.frame : 'plain',
     };
   }
 
@@ -133,8 +128,7 @@
     for (const id of [
       'lab-panel', 'lab-visitors', 'lab-board', 'lab-board-note', 'lab-drift',
       'lab-gear-open', 'lab-gear', 'lab-gear-list', 'lab-gear-close', 'lab-gear-purse',
-      'photo-open', 'photo', 'photo-canvas', 'photo-close', 'photo-save', 'photo-copy',
-      'photo-frames', 'photo-said', 'lab-xp',
+      'lab-xp',
     ]) {
       el[id] = document.getElementById(id);
     }
@@ -448,190 +442,6 @@
     queued.push({ kind: kind, mark: mark, text: text });
   }
 
-  /* ------------------------------------------------------------- photo mode */
-
-  function photoInfo() {
-    const level = app.level();
-    return {
-      creature: lastCreature,
-      levelEyebrow: level && !level.custom
-        ? (level.eyebrow || (typeof level.id === 'number' && level.id ? 'Level ' + level.id : null))
-        : (level && level.eyebrow) || null,
-      levelTitle: level ? level.title : null,
-      final: (lastRun && lastRun.result && lastRun.result.final) || {},
-      construct: currentConstruct(),
-      rank: ns.ranks ? ns.ranks.rankFor(app.xp()).name : null,
-      date: new Date(),
-    };
-  }
-
-  function frameNow() {
-    return photo.frameById(record.frame, gear().photoFrames);
-  }
-
-  function renderFrames() {
-    const host = el['photo-frames'];
-    if (!host) return;
-    host.textContent = '';
-    const open = photo.framesFor(gear().photoFrames);
-    for (const f of open) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'btn btn-quiet frame-pick' + (f.id === frameNow().id ? ' is-on' : '');
-      button.textContent = f.name;
-      button.setAttribute('aria-pressed', f.id === frameNow().id ? 'true' : 'false');
-      button.addEventListener('click', function () {
-        record.frame = f.id;
-        save();
-        renderFrames();
-        drawPhoto();
-      });
-      host.appendChild(button);
-    }
-    if (!gear().photoFrames) {
-      const note = document.createElement('p');
-      note.className = 'hint-line';
-      note.textContent = 'The camera tripod, in the lab gear, brings the printed frames.';
-      host.appendChild(note);
-    }
-  }
-
-  const PALETTE = {
-    ink: '#181425', panel: '#262b44', slate: '#3a4466', paper: '#c0cbdc',
-    sand: '#ead4aa', mist: '#8b9bb4', gold: '#feae34',
-  };
-
-  function cssColour(name, fallback) {
-    if (!globalThis.getComputedStyle) return fallback;
-    const v = globalThis.getComputedStyle(document.documentElement).getPropertyValue('--' + name).trim();
-    return /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
-  }
-
-  function drawPhoto() {
-    const canvas = el['photo-canvas'];
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const info = photoInfo();
-    const plate = photo.caption(info);
-    const frame = frameNow();
-    const w = canvas.width;
-    const h = canvas.height;
-    const b = frame.border;
-
-    ctx.imageSmoothingEnabled = false;
-    /* The mount: paper for a printed frame, the lab's own dark panel without one. */
-    ctx.fillStyle = b ? cssColour('sand', PALETTE.sand) : cssColour('ink', PALETTE.ink);
-    ctx.fillRect(0, 0, w, h);
-
-    /* Room under the picture for three lines of plate, and the mount's own border. */
-    const inner = { x: b, y: b, w: w - b * 2, h: h - b * 2 - 68 };
-    ctx.fillStyle = cssColour('ink', PALETTE.ink);
-    ctx.fillRect(inner.x, inner.y, inner.w, inner.h);
-
-    /* The creature, drawn by its own module and blown up to fill the print. */
-    const view = ns.creatureView;
-    if (view && typeof view.drawPortrait === 'function') {
-      const shot = document.createElement('canvas');
-      shot.width = view.PORTRAIT.w;
-      shot.height = view.PORTRAIT.h;
-      try {
-        view.drawPortrait(shot, lastCreature, 0, { still: true });
-        const scale = Math.min(inner.w / shot.width, inner.h / shot.height);
-        const dw = Math.round(shot.width * scale);
-        const dh = Math.round(shot.height * scale);
-        ctx.drawImage(shot, 0, 0, shot.width, shot.height,
-          inner.x + Math.round((inner.w - dw) / 2), inner.y + Math.round((inner.h - dh) / 2), dw, dh);
-      } catch (e) {
-        /* No portrait: the plate alone still makes a photograph. */
-      }
-    }
-
-    /* The construct along the bottom of the picture, one bar a block. */
-    const ids = currentConstruct();
-    if (ids.length) {
-      const barH = 7;
-      const gap = 2;
-      const total = inner.w - 16;
-      const each = Math.max(4, Math.floor((total - gap * (ids.length - 1)) / ids.length));
-      let x = inner.x + 8;
-      const y = inner.y + inner.h - barH - 6;
-      for (const id of ids) {
-        const part = getPart(id);
-        const type = part ? part.type : 'rbs';
-        ctx.fillStyle = cssColour(type === 'cds' ? 'cds' : type, PALETTE.mist);
-        ctx.fillRect(x, y, each, barH);
-        x += each + gap;
-      }
-    }
-
-    /* The caption plate. */
-    const textTop = inner.y + inner.h + 8;
-    ctx.textBaseline = 'top';
-    ctx.fillStyle = b ? cssColour('plum', PALETTE.ink) : cssColour('sand', PALETTE.sand);
-    ctx.font = '18px "Jersey 10", monospace';
-    ctx.fillText(plate.title, inner.x + 2, textTop);
-    ctx.font = '10px Tiny5, monospace';
-    ctx.fillStyle = b ? cssColour('umber', PALETTE.slate) : cssColour('mist', PALETTE.mist);
-    ctx.fillText(plate.subtitle, inner.x + 2, textTop + 19);
-    /* The facts, over as many lines as they need, rather than cut off at the edge. */
-    let line = '';
-    let row = 0;
-    const flush = function () {
-      if (!line) return;
-      ctx.fillText(line, inner.x + 2, textTop + 31 + row * 11);
-      row += 1;
-      line = '';
-    };
-    for (const bit of plate.lines) {
-      const joined = line ? line + '  ·  ' + bit : bit;
-      if (ctx.measureText(joined).width > inner.w - 6 && line) flush();
-      line = line ? (ctx.measureText(joined).width > inner.w - 6 ? bit : joined) : bit;
-      if (row >= 2) { line = ''; break; }
-    }
-    flush();
-  }
-
-  function savePhoto() {
-    const canvas = el['photo-canvas'];
-    if (!canvas) return;
-    const said = el['photo-said'];
-    let url = null;
-    try {
-      url = canvas.toDataURL('image/png');
-    } catch (e) {
-      if (said) said.textContent = 'This browser will not let the picture be saved from here.';
-      return;
-    }
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = photo.filename(photoInfo());
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    if (said) said.textContent = 'Saved as ' + a.download + '.';
-  }
-
-  function copyPhotoText() {
-    const text = photo.shareText(photoInfo());
-    const said = el['photo-said'];
-    const done = function (ok) {
-      if (said) said.textContent = ok ? 'Caption copied: ' + text : text;
-    };
-    if (globalThis.navigator && navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
-    } else {
-      done(false);
-    }
-  }
-
-  function openPhoto() {
-    renderFrames();
-    drawPhoto();
-    if (el['photo-said']) el['photo-said'].textContent = '';
-    show(el.photo);
-  }
-
   function show(dialog) {
     if (!dialog) return;
     if (typeof dialog.showModal === 'function') dialog.showModal();
@@ -811,16 +621,6 @@
     if (el['lab-gear-close']) {
       el['lab-gear-close'].addEventListener('click', function () { hide(el['lab-gear']); });
     }
-    if (el['photo-open']) el['photo-open'].addEventListener('click', openPhoto);
-    if (el['photo-close']) el['photo-close'].addEventListener('click', function () { hide(el.photo); });
-    if (el['photo-save']) el['photo-save'].addEventListener('click', savePhoto);
-    if (el['photo-copy']) el['photo-copy'].addEventListener('click', copyPhotoText);
-
-    /* The creature panel says what it grew; photo mode frames whatever that was. */
-    document.addEventListener('splice:creature', function (ev) {
-      lastCreature = (ev.detail && ev.detail.creature) || null;
-    });
-    document.addEventListener('splice:settings', function () { drawPhoto(); });
   }
 
   function init() {
