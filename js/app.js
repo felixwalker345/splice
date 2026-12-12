@@ -3390,6 +3390,22 @@
     button.textContent = on ? '\u266b Music on' : '\u266b Music off';
   }
 
+  /* The title sign is drawn from the room's own sprite sheet, at whole pixels. */
+  function drawTitleSign() {
+    const canvas = document.getElementById('title-sign');
+    const art = globalThis.Splice.worldArt;
+    if (!canvas || !art || !art.atlas.sign) return;
+    const a = art.atlas.sign, k = art.scale || 1;
+    const img = new Image();
+    img.onload = function () {
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, a[0] * k, a[1] * k, a[2] * k, a[3] * k, 0, 0, a[2] * k, a[3] * k);
+    };
+    img.src = art.sheets.props;
+  }
+
   function showTitle() {
     const title = document.getElementById('title');
     if (!title) return;
@@ -3404,12 +3420,17 @@
         updateMusic();
       });
     }
+    /* The room itself is the backdrop now (js/world-view.js drifts its camera while
+       the title is up); the old drawn backdrop only plays without the walk-around lab. */
     const pixel = globalThis.Splice.pixel;
     const canvas = document.getElementById('title-art');
-    if (pixel && canvas && canvas.getContext) {
+    const rooms = !document.documentElement.classList.contains('one-screen-lab') && globalThis.Splice.worldView;
+    title.classList.toggle('over-room', !!rooms);
+    if (!rooms && pixel && canvas && canvas.getContext) {
       titleArt = new pixel.TitleArt(canvas);
       titleArt.start(reducedMotion());
     }
+    drawTitleSign();
     /* A returning player gets Continue rather than Start. */
     const start = document.getElementById('title-start');
     if (state.xp > 0 || state.lessonId !== FIRST_LESSON.id) start.textContent = 'Continue';
@@ -3439,14 +3460,25 @@
       if (event.target && event.target.id === 'title-music' && event.key !== 'Escape') return;
       /* The profile can be opened from the title card; keys there are its own. */
       if (profileOpen() || (event.target && event.target.closest && event.target.closest('.title-switch'))) return;
+      if (document.querySelector('.creator[open]')) return;
       if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') {
         event.preventDefault();
-        close();
+        go();
       }
     };
-    start.addEventListener('click', close);
+    /* A player who has never made their scientist makes one first, then walks in. */
+    const go = function () {
+      const creator = globalThis.Splice.creator;
+      const view = globalThis.Splice.worldView;
+      if (creator && creator.needed() && !document.querySelector('.creator[open]')) {
+        creator.open({ first: true, then: function () { close(); if (view && view.arrive) view.arrive(); } });
+        return;
+      }
+      close();
+    };
+    start.addEventListener('click', go);
     title.addEventListener('click', function (event) {
-      if (event.target === title || event.target.id === 'title-art') close();
+      if (event.target === title || event.target.id === 'title-art') go();
     });
     document.addEventListener('keydown', onKey);
   }

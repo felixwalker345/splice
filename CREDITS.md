@@ -116,6 +116,12 @@ placed shapes and details for the tiles and the larger props), which save the PN
 `tools/build-world-art.mjs` packs those PNGs into `js/world-art.js`. A test checks every
 pixel is a palette colour or clear, and that the packed copy matches the files.
 
+The scientist is drawn in layers (trousers, coat, skin, and five hair styles) and the
+pets (a cat, a dog and an axolotl) on their own sheet, `pets.png`, both by hand in
+`tools/art/v3p.py`, which also letters the SPLICE title sign. Character creation swaps
+each layer's colours for other Endesga 32 colours (`js/look.js`), so every look stays in
+the palette.
+
 The look follows a cosy top-down farm game Felix pointed to, and some lab pictures he
 shared for mood and colour. Nothing was copied or traced from any of them, and no image
 model was used. A CC0 tileset was planned for the floors and walls, but its site refused

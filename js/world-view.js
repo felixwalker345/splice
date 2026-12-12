@@ -50,6 +50,8 @@
   let ctx, light, lctx;
   let sheets = {};
   let player = W.newPlayer(room);
+  let look = S.look ? S.look.normalise(null) : null;
+  let walkIn = 0;              // seconds left of walking in through the door
   const held = new Set();
   let lastT = 0, blinkUntil = 0, nextBlink = 2;
   let away = false;            // the room has stepped aside for a screen of the old lab
@@ -133,7 +135,47 @@
     const sx = col * 16, sy = ROWS[player.facing] * 32;
     const x = Math.round(player.x) - 8, y = Math.round(player.y) - 31;
     oval(Math.round(player.x), Math.round(player.y), 7, 2);
-    blit(sheets.player, sx, sy, 16, 32, x, y);
+    blit(sheets.me || sheets.player, sx, sy, 16, 32, x, y);
+  }
+
+  /*
+   * The pet walks where you walked: it follows a trail of your footsteps a little way
+   * behind, faces the way it is going, and sits down when you stop.
+   */
+  const trail = [];
+  let pet = null;
+  const PET_GAP = 20;
+  function petReset() {
+    pet = { x: player.x - 14, y: player.y + 2, facing: player.facing, dist: 0, still: 1 };
+    trail.length = 0;
+  }
+  function petStep(dt) {
+    if (!pet) petReset();
+    const last = trail[trail.length - 1];
+    if (!last || Math.hypot(last.x - player.x, last.y - player.y) >= 1) trail.push({ x: player.x, y: player.y });
+    if (trail.length > 200) trail.splice(0, trail.length - 200);
+    // walk back along the trail until PET_GAP pixels from you
+    let need = PET_GAP, tx = player.x, ty = player.y;
+    for (let i = trail.length - 1; i > 0 && need > 0; i--) {
+      const a = trail[i], b = trail[i - 1];
+      const len = Math.hypot(a.x - b.x, a.y - b.y);
+      if (len >= need) { tx = a.x + (b.x - a.x) * need / len; ty = a.y + (b.y - a.y) * need / len; need = 0; }
+      else { need -= len; tx = b.x; ty = b.y; }
+    }
+    const dx = tx - pet.x, dy = ty - pet.y, d = Math.hypot(dx, dy);
+    if (d > 0.3 && need === 0) {
+      const mv = Math.min(d, W.SPEED * 1.15 * dt);
+      pet.x += dx / d * mv; pet.y += dy / d * mv;
+      pet.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+      pet.dist += mv; pet.still = 0;
+    } else pet.still += dt;
+  }
+  function drawPet() {
+    const L = S.look, row = L && sheets.pets ? L.petRow(look) : -1;
+    if (row < 0 || !pet) return;
+    const f = pet.still > 0.5 ? 2 : Math.floor(pet.dist / 6) % 2;
+    oval(Math.round(pet.x), Math.round(pet.y), 5, 1.5);
+    blit(sheets.pets, f * 16, (row + ROWS[pet.facing]) * 16, 16, 16, Math.round(pet.x) - 8, Math.round(pet.y) - 15);
   }
 
   function lights() {
@@ -300,6 +342,7 @@
       else floor.push({ y: W.sortY(p), draw: drawProp.bind(null, p) });
     }
     floor.push({ y: player.y, draw: function () { drawPlayer(t); } });
+    if (pet) floor.push({ y: pet.y, draw: drawPet });
     floor.sort(function (a, b) { return a.y - b.y; });
     for (const f of floor) f.draw();
     drawLight(t, lights());
@@ -309,8 +352,14 @@
   }
 
   /* Centre on the player, but never show past the room's edges. */
-  function follow() {
-    const cx = Math.round(player.x - view.w / 2), cy = Math.round(player.y - 16 - view.h / 2);
+  function follow(t) {
+    let cx = Math.round(player.x - view.w / 2), cy = Math.round(player.y - 16 - view.h / 2);
+    // behind the title the camera drifts slowly across the room instead
+    const title = doc.getElementById('title');
+    if (title && !title.hidden && !calm()) {
+      cx = Math.round((RW - view.w) / 2 + Math.sin(t * 0.12) * (RW - view.w) / 2);
+      cy = Math.round((RH - view.h) / 2 + Math.sin(t * 0.09) * (RH - view.h) / 3);
+    }
     cam.x = snap(view.w >= RW ? Math.round((RW - view.w) / 2) : Math.max(0, Math.min(RW - view.w, cx)));
     cam.y = snap(view.h >= RH ? Math.round((RH - view.h) / 2) : Math.max(0, Math.min(RH - view.h, cy)));
   }
@@ -329,15 +378,23 @@
     lastT = t;
     if (on() && !away && sheets.ready) {
       if (covered()) held.clear();
-      player = W.step(room, player, {
+      if (walkIn > 0) walkIn -= dt;
+      // behind the title, you stand on the rug facing out, your pet beside you
+      const title = doc.getElementById('title');
+      if (title && !title.hidden && !walkIn) {
+        player = Object.assign(player, { x: 192, y: 180, facing: 'down', moving: false });
+        if (pet) { pet.x = 212; pet.y = 182; pet.facing = 'down'; pet.still = 1; trail.length = 0; }
+      }
+      player = W.step(room, player, walkIn > 0 ? { up: true } : {
         up: held.has('up'), down: held.has('down'), left: held.has('left'), right: held.has('right'),
       }, dt);
+      petStep(dt);
       if (!player.moving && t > nextBlink) { blinkUntil = t + 0.15; nextBlink = t + 2.5 + Math.random() * 3; }
       const thing = W.usable(room, player);
       const exit = W.exitAt(room, player);
       target = thing;
       hint(thing ? thing.label : exit ? exit.label : '', !!thing);
-      follow();
+      follow(t);
       render(t, dt);
     }
     root.requestAnimationFrame(frame);
@@ -457,11 +514,13 @@
     light.width = RW * AS; light.height = RH * AS;
     lctx = light.getContext('2d');
 
-    let waiting = 3;
-    for (const name of ['tiles', 'props', 'player']) {
+    let waiting = 4;
+    for (const name of ['tiles', 'props', 'player', 'pets']) {
       sheets[name] = load(name);
       sheets[name].onload = function () { if (--waiting === 0) sheets.ready = true; };
     }
+    wear(S.look && S.look.load(storage()));
+    doc.addEventListener('splice:look', function (e) { wear(e.detail && e.detail.look); });
     el.back.addEventListener('click', back);
     el.canvas.addEventListener('click', function () { el.canvas.focus(); });
     root.addEventListener('keydown', onKey, true);
@@ -473,7 +532,26 @@
     root.requestAnimationFrame(frame);
   }
 
-  S.worldView = { use: use, back: back, leave: leave, player: function () { return player; } };
+  function storage() { try { return root.localStorage || null; } catch (e) { return null; } }
+
+  /* Put on a look (js/look.js): the sheet the player is drawn from, and the pet. */
+  function wear(next) {
+    if (!S.look) return;
+    look = S.look.normalise(next);
+    if (S.lookView) S.lookView.sheet(look, function (canvas) { sheets.me = canvas; });
+  }
+
+  /* A new arrival: start in the doorway and walk a few steps into the lab. */
+  function arrive() {
+    player = Object.assign(W.newPlayer(room), { y: room.tiles.length * TILE - 2, facing: 'up' });
+    walkIn = calm() ? 0 : 0.6;
+    if (!walkIn) player = W.newPlayer(room);
+    petReset();
+    pet.x = player.x; pet.y = player.y + 4;
+  }
+
+  S.worldView = { use: use, back: back, leave: leave, arrive: arrive, wear: wear,
+    player: function () { return player; }, pet: function () { return pet; } };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount);
   else mount();
 })();

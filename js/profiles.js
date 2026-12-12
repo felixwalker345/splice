@@ -56,6 +56,7 @@
     'splice.hat.v1',
     'splice.coins.v1',
     'splice.assistant.v1',
+    'splice.look.v1',
     'splice.battle.v1',
     'splice.evolution.v1',
     'splice.secrets.v1',
