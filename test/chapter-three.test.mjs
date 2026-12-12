@@ -85,11 +85,16 @@ test('chapter three holds five levels, all of them built', () => {
   }
 });
 
-test('chapter three grants the tags and the lambda pair, and nothing else', () => {
+test('chapter three grants the tags, the lambda pair, and the rest of the library', () => {
   const before = lessons.unlockedThrough(10);
   const after = lessons.unlockedThrough(15);
   const added = after.filter((id) => before.indexOf(id) === -1);
-  assert.deepEqual(added, ['LVA', 'AAV', 'ASV', 'cI', 'pLam']);
+  assert.deepEqual(added, [
+    'LVA', 'AAV', 'ASV', 'J23110', 'J23116', 'B0033', 'J23111', 'J23114', 'sfGFP', 'BFP',
+    'cI', 'pLam', 'B0011', 'PhlF', 'pPhlF', 'LuxR', 'pLux',
+  ]);
+  /* Nothing chapter three adds changes what its own levels ask for: they are all extra. */
+  for (const id of ['LVA', 'AAV', 'ASV', 'cI', 'pLam']) assert.ok(added.includes(id), id);
 });
 
 /* ------------------------------------------------------- the five levels */
