@@ -143,6 +143,55 @@
   }
 
 
+  /*
+   * Footsteps in the walk-around rooms: a short knock of filtered noise, pitched by
+   * what you are walking on. Quiet, and under the effects volume like every sound.
+   */
+  const SURFACES = { wood: [900, 0.06], tile: [2400, 0.045], stone: [1500, 0.05], grass: [520, 0.04], carpet: [320, 0.05] };
+  function step(surface) {
+    if (muted) return;
+    const spec = SURFACES[surface] || SURFACES.wood;
+    const audio = context();
+    if (!audio || audio.state === 'suspended') return;
+    const now = audio.currentTime;
+    const src = audio.createBufferSource();
+    src.buffer = noise(audio);
+    const band = audio.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = spec[0] * (0.9 + Math.random() * 0.2);
+    band.Q.value = 1.4;
+    const gain = audio.createGain();
+    gain.gain.setValueAtTime(spec[1], now);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.07);
+    src.connect(band); band.connect(gain); gain.connect(effectsBus(audio));
+    src.start(now); src.stop(now + 0.08);
+  }
+
+  /* Rain: a soft bed of filtered noise while it is raining and you can hear it. */
+  let rainNodes = null;
+  function rain(on, level) {
+    const audio = context();
+    if (!audio) return;
+    const want = on && !muted;
+    if (want && !rainNodes) {
+      const src = audio.createBufferSource();
+      src.buffer = noise(audio); src.loop = true;
+      const lo = audio.createBiquadFilter(); lo.type = 'lowpass'; lo.frequency.value = 1600;
+      const hi = audio.createBiquadFilter(); hi.type = 'highpass'; hi.frequency.value = 380;
+      const gain = audio.createGain(); gain.gain.value = 0;
+      src.connect(lo); lo.connect(hi); hi.connect(gain); gain.connect(effectsBus(audio));
+      src.start();
+      rainNodes = { src: src, gain: gain };
+    }
+    if (!rainNodes) return;
+    const target = want ? 0.018 * (level || 1) : 0;
+    rainNodes.gain.gain.setTargetAtTime(target, audio.currentTime, 0.4);
+    if (!want) {
+      const old = rainNodes; rainNodes = null;
+      globalThis.setTimeout(function () { try { old.src.stop(); } catch (e) { /* already stopped */ } }, 2000);
+    }
+  }
+
   /* ------------------------------------------------------ background music
 
    Not a loop. A small composer writes a whole song at a time, then the player hands
@@ -1547,6 +1596,8 @@
   return {
     init: init,
     play: play,
+    step: step,
+    rain: rain,
     isMuted: isMuted,
     setMuted: setMuted,
     toggle: toggle,

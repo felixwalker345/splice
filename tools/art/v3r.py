@@ -385,9 +385,10 @@ NEW = [
 
 def props(img, atlas, y0):
     """Shelf-pack the new sprites from art row y0; atlas entries in 16px room units."""
+    import v3d
     p = HPen(img)
     x, y, rowh = 0, y0, 0
-    for name, w, h, fn in NEW:
+    for name, w, h, fn in NEW + v3d.ITEMS:
         assert w % 3 == 0 and h % 3 == 0, name
         if x + w > img.width: x, y, rowh = 0, y + rowh, 0
         fn(p, x, y)
