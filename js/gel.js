@@ -52,6 +52,8 @@
     GFP: 720, RFP: 675, sfGFP: 717, BFP: 705, mCherry: 711, YFP: 717, CFP: 717,
     LacI: 1083, TetR: 621, cI: 714, PhlF: 582, LuxR: 753,
     motA: 888, amilCP: 681, luxI: 603, ccdB: 306, ccdA: 216, eforRed: 678,
+    /* dCas9 is an enormous gene, and a guide is barely a smear. */
+    dCas9: 4104, gAnderson: 102, gLac: 102, gTet: 102,
     BSMT1: 1092,
     /* Degradation tags: a few codons on the end of a gene. */
     LVA: 36, AAV: 36, ASV: 36, DAS: 36,

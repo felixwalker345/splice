@@ -49,6 +49,8 @@
     4: 'Light was only ever how you checked your work. Now somebody wants the cell to ' +
       'do the work: move, show itself, talk to its neighbours, and be safe to take ' +
       'out of the building.',
+    6: 'The drawer has a second shelf, and the tools on it do not care what a part was ' +
+      'built for. Point them at anything and they work.',
     5: 'The bottom drawer of the old cabinet has been stuck shut since before you ' +
       'arrived. Inside are three things with no paperwork, and three problems in ' +
       'somebody else\u2019s handwriting, each one asking for exactly one of them.',
@@ -120,6 +122,9 @@
       'catalogue and knows exactly what it wants. The conditions are the usual ones.',
     103: 'Someone from the funding body is coming round, with a list of three of your ' +
       'constructs and an afternoon to spend on them. Nobody is turning the incubator off.',
+    24: 'The standard marker goes in every strain the building makes, and the brief ' +
+      'says nobody is allowed to touch it. The microscope room would still like a way ' +
+      'of shutting it up for an afternoon.',
     104: 'A field trial, which means a clipboard. Three things have to be shown before ' +
       'anything of yours is allowed past the door, and the third one is the one they ' +
       'actually care about.',
@@ -223,6 +228,15 @@
         'A blocker your own circuit makes counts exactly like one the cell makes, so a ' +
         'construct can shut its own promoter, and how hard you drive it decides how far.',
       lab: 'repressor',
+    }),
+    Object.freeze({
+      id: 'crispr',
+      title: 'A tool for any starter',
+      line:
+        'A guide is written for whatever stretch of DNA you name, and the blunt scissors ' +
+        'sit wherever it sends them, so a starter nobody built a blocker for can still ' +
+        'be shut.',
+      lab: 'crispr',
     }),
     Object.freeze({
       id: 'noise',
@@ -408,6 +422,7 @@
     18: Object.freeze(['calling']),
     19: Object.freeze(['crowding']),
     20: Object.freeze(['containment']),
+    24: Object.freeze(['crispr']),
     21: Object.freeze(['headroom']),
     22: Object.freeze(['labelling']),
     23: Object.freeze(['turnover']),

@@ -14,6 +14,7 @@ import gel from '../js/gel.js';
 
 const { CONSTANTS, ENVIRONMENT, DEFAULT_ENVIRONMENT } = parts;
 
+const codes = (ids) => engine.validate(ids).warnings.map((w) => w.code);
 const lamp = (promoter) => [promoter, 'B0034', 'GFP', 'B0015'];
 const at = (ids, environment) =>
   engine.simulate(ids, { environment: environment || {} }).final.GFP;
@@ -138,4 +139,59 @@ test('the heat switch page says which way it turns and where', () => {
   const text = page.body.join(' ');
   assert.match(text, /climbs past 39\.5/);
   assert.match(text, /untouched dish sits at 37/);
+});
+
+/* --------------------------------------------------- scissors that cannot cut */
+
+const MARKER = ['J23119', 'B0034', 'GFP', 'B0015'];
+const SILENCER = MARKER.concat([
+  'J23119', 'B0034', 'dCas9', 'B0015',
+  'pLac', 'gAnderson', 'B0015',
+]);
+
+test('a guide needs no landing pad, and is never translated', () => {
+  const v = engine.validate(SILENCER);
+  assert.equal(v.errors.length, 0, JSON.stringify(v.errors));
+  const run = engine.simulate(SILENCER, { chemicals: { IPTG: 1 } });
+  assert.ok(run.guides.gAnderson > 0, 'the guide is made');
+  assert.equal(run.final.gAnderson, undefined, 'and it is not a protein');
+});
+
+test('a guide and the blunt scissors silence a starter nothing else can touch', () => {
+  const lit = engine.simulate(SILENCER, { chemicals: {} }).final.GFP;
+  const shut = engine.simulate(SILENCER, { chemicals: { IPTG: 1 } }).final.GFP;
+  assert.ok(lit > CONSTANTS.onAbove, 'lit with no IPTG: ' + lit);
+  assert.ok(shut < CONSTANTS.offBelow, 'silenced with IPTG: ' + shut);
+});
+
+test('neither half of CRISPR does anything on its own, and each says so', () => {
+  const guideOnly = MARKER.concat(['pLac', 'gAnderson', 'B0015']);
+  const scissorsOnly = MARKER.concat(['J23119', 'B0034', 'dCas9', 'B0015']);
+  assert.ok(
+    engine.simulate(guideOnly, { chemicals: { IPTG: 1 } }).final.GFP > CONSTANTS.onAbove,
+    'a guide with nothing to carry silences nothing'
+  );
+  assert.ok(
+    engine.simulate(scissorsOnly, {}).final.GFP > CONSTANTS.onAbove,
+    'scissors with nowhere to go silence nothing'
+  );
+  assert.ok(codes(guideOnly).includes('no-scissors'));
+  assert.ok(codes(scissorsOnly).includes('no-guide'));
+});
+
+test('a guide leaves every starter it does not name exactly as it was', () => {
+  const other = ['pTet', 'B0034', 'RFP', 'B0015'].concat(
+    ['J23119', 'B0034', 'dCas9', 'B0015', 'J23119', 'gAnderson', 'B0015']
+  );
+  const alone = engine.simulate(['pTet', 'B0034', 'RFP', 'B0015'], {}).final.RFP;
+  const beside = engine.simulate(other, {}).final.RFP;
+  assert.ok(Math.abs(alone - beside) < 1, 'the aTc switch is untouched: ' + alone + ' against ' + beside);
+});
+
+test('level 24 is answered by building around the marker, not by changing it', () => {
+  const level = lessons.lessonById(24);
+  assert.deepEqual(level.seed, MARKER);
+  const untouched = level.objectives.find((o) => o.id === 'untouched');
+  assert.equal(untouched.check({ construct: SILENCER }), true);
+  assert.equal(untouched.check({ construct: ['pLac', 'B0034', 'GFP', 'B0015'] }), false);
 });

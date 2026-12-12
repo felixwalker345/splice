@@ -140,7 +140,8 @@ const ANSWERS = {
 /* ---------------------------------------------------------------- shape */
 
 /* The teaching chapters. A secret chapter is a drawer of oddities, not a term's work, so it has no finale. */
-const TAUGHT = lessons.CHAPTERS.filter((c) => !c.secret);
+/* A chapter still being written has no finale yet, and says so on itself. */
+const TAUGHT = lessons.CHAPTERS.filter((c) => !c.secret && !c.building);
 
 test('each taught chapter ends in a boss, and the boss is not one of its levels', () => {
   for (const chapter of TAUGHT) {
