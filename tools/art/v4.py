@@ -34,11 +34,17 @@ MIDS = ['171717', '212121', '323232', '4d4d4d', '717171', '9d9d9d', 'dadada', 'e
         '263637', '3e4e3c', '5f7041', '8d9a4d', 'c0c164', 'e9e252', 'ccc43a', 'a49e32', '7d6f38']
 E128 = E64 + MIDS
 
+def snap(h):
+    """The nearest colour in the 128 palette, so a derived shade never leaves it."""
+    if h in E128: return h
+    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    return min(E128, key=lambda k: (int(k[0:2], 16) - r) ** 2 * 3 + (int(k[2:4], 16) - g) ** 2 * 4 + (int(k[4:6], 16) - b) ** 2 * 2)
+
 def between(r):
     """A ramp with the in-between shade slotted between each neighbour pair: 7 shades become 13."""
     out = []
     for a, b in zip(r, r[1:]):
-        out += [a, ''.join('%02x' % ((int(a[i:i + 2], 16) + int(b[i:i + 2], 16) + 1) // 2) for i in (0, 2, 4))]
+        out += [a, snap(''.join('%02x' % ((int(a[i:i + 2], 16) + int(b[i:i + 2], 16) + 1) // 2) for i in (0, 2, 4)))]
     return out + [r[-1]]
 
 def rgb(h): return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 255)
