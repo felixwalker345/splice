@@ -56,6 +56,9 @@
     18: 'Call and answer',
     19: 'Wait for a crowd',
     20: 'Nothing leaves the lab',
+    21: 'Flat out',
+    22: 'Red by day',
+    23: 'All work, nothing to show',
     101: 'The night shift',
     102: 'The commission',
     103: 'The inspection',
@@ -100,6 +103,19 @@
       levels: Object.freeze([16, 17, 18, 19, 20]),
       boss: 104,
       starsNeeded: 30,
+    }),
+    /*
+     * The bottom drawer. Marked secret, so the map leaves it off until an add-on says
+     * it is open: js/secrets-ui.js does that once all three secret parts are found.
+     * It asks for nothing else, because finding the parts was the price.
+     */
+    Object.freeze({
+      id: 5,
+      title: 'The bottom drawer',
+      blurb: 'Three parts nobody signed for, and three problems nobody set.',
+      levels: Object.freeze([21, 22, 23]),
+      secret: true,
+      starsNeeded: 0,
     }),
   ]);
 
@@ -1442,7 +1458,197 @@
         return 'Clear the stages in order. The one you are on is the first still open above.';
       },
     }),
+
+    /* ------------------------------------------------- the bottom drawer
+
+     Three levels nobody set, for three parts nobody sells. Each one is built so the
+     ordinary bench cannot reach it: the strongest promoter on the shelf stops short
+     of level twenty-one, there is no other red pigment for twenty-two, and no other
+     tag loses protein fast enough for twenty-three. Finding the parts is the lesson;
+     these are what they are for.
+    */
+
+    Object.freeze({
+      id: 21,
+      chapter: 5,
+      title: LESSON_TITLES[21],
+      goal: 'A green glow above 1500 AU, on a load no heavier than 1.2.',
+      intro:
+        'Two stretches would get you the light and work the cell twice as hard. This ' +
+        'asks for it on one. There is a promoter in the drawer that the whole family ' +
+        'is measured against, and a brighter green than the one you learned on.',
+      unlocks: Object.freeze(['J23100']),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['J23119', 'B0034', 'sfGFP', 'B0015']),
+      par: Object.freeze({ parts: 4, burden: 1.2 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'The bench\u2019s strongest promoter tops out around 1400 AU on the bright green. The drawer\u2019s goes further.',
+        'Bright green is sfGFP, from chapter three. Plain green will not reach it however hard you read.',
+        'One stretch only. A second one doubles the load and the load is half the problem.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'bright',
+          text: 'Any green above 1500 AU',
+          check: function (ctx) {
+            const final = ctx.result && ctx.result.final;
+            if (!final) return false;
+            return (final.GFP || 0) + (final.sfGFP || 0) > 1500;
+          },
+          progress: function (ctx) {
+            const final = ctx.result && ctx.result.final;
+            if (!final) return null;
+            return Math.round((final.GFP || 0) + (final.sfGFP || 0)) + ' AU';
+          },
+        }),
+        loadUnder(1.2),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const load = loadOf(ctx);
+        if (load > 1.2) return 'The light is one thing; the load is the other. You are at ' + load.toFixed(2) + ' and 1.2 is the ceiling.';
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 22,
+      chapter: 5,
+      title: LESSON_TITLES[22],
+      goal: 'A colony stained red to the eye, glowing green under the lamp.',
+      intro:
+        'A plate that reads one way across the room and another way under the lamp is ' +
+        'how you label a strain nobody can mix up. The blue pigment you know will not ' +
+        'do it. There is a red one in the drawer, out of a coral.',
+      unlocks: Object.freeze(['eforRed']),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['J23119', 'B0034', 'amilCP', 'B0015']),
+      par: Object.freeze({ parts: 8, burden: 2.1 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Two jobs, two stretches: one for the stain, one for the glow.',
+        'A full stain is 500 AU of pigment, so keep a strong Start here block in front of it.',
+        'Only one pigment shows at a time. Blue and red together is still one colour, and it will not be the one you want.',
+      ]),
+      objectives: Object.freeze([
+        outcomeObjective({
+          id: 'red',
+          text: 'Stained red, at full strength',
+          met: function (what) {
+            return !!what.stain && what.stain.colour === 'red' && what.stain.strength >= 0.95;
+          },
+          says: function (what) {
+            if (!what.stain) return 'no pigment';
+            return what.stain.colour + ', ' + Math.round(what.stain.level) + ' AU of pigment';
+          },
+        }),
+        Object.freeze({
+          id: 'green',
+          text: 'Green glow above 600 AU',
+          check: function (ctx) {
+            const final = ctx.result && ctx.result.final;
+            if (!final) return false;
+            return (final.GFP || 0) + (final.sfGFP || 0) > 600;
+          },
+          progress: function (ctx) {
+            const final = ctx.result && ctx.result.final;
+            if (!final) return null;
+            return Math.round((final.GFP || 0) + (final.sfGFP || 0)) + ' AU';
+          },
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const what = outcomeOf(ctx.result, ctx);
+        if (!what) return null;
+        if (!what.stain) return 'Nothing here makes a pigment yet. The red stain is a gene of its own.';
+        if (what.stain.colour !== 'red') {
+          return 'The colony is ' + what.stain.colour + '. Only one pigment shows at a time, so take the other one out.';
+        }
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 23,
+      chapter: 5,
+      title: LESSON_TITLES[23],
+      goal: 'A cell reading flat out, with under 50 AU of green to show for it.',
+      intro:
+        'Everything so far has been about keeping what the cell makes. This is the ' +
+        'other way round: read the gene as hard as the cell can bear and let the ' +
+        'protein go almost as fast as it arrives. There is a tag in the drawer that ' +
+        'does it; the three you know are all too gentle.',
+      unlocks: Object.freeze(['DAS']),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['J23119', 'B0034', 'GFP', 'LVA', 'B0015']),
+      par: Object.freeze({ parts: 5, burden: 1.2 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'The load follows the reading, not what survives it, so a weak Start here block will not do: it only reads less.',
+        'Spoils fast still leaves about 70 AU on the strongest promoter here. Something quicker is in the drawer.',
+        'The bench\u2019s strongest promoter reads at 1.0. The load has to be 1.1 or more.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'reading',
+          text: 'A load of 1.1 or more',
+          check: function (ctx) { return loadOf(ctx) >= 1.1; },
+          progress: function (ctx) { return loadOf(ctx).toFixed(2); },
+        }),
+        Object.freeze({
+          id: 'gone',
+          text: 'Green between 5 and 50 AU',
+          check: function (ctx) {
+            const final = ctx.result && ctx.result.final;
+            if (!final) return false;
+            const green = (final.GFP || 0) + (final.sfGFP || 0);
+            return green >= 5 && green < 50;
+          },
+          progress: function (ctx) {
+            const final = ctx.result && ctx.result.final;
+            if (!final) return null;
+            return Math.round((final.GFP || 0) + (final.sfGFP || 0)) + ' AU';
+          },
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const final = ctx.result && ctx.result.final;
+        if (!final) return null;
+        const green = (final.GFP || 0) + (final.sfGFP || 0);
+        if (green >= 50) return 'There is still ' + Math.round(green) + ' AU of it sitting about. It has to go faster than it is made.';
+        if (loadOf(ctx) < 1.1) return 'The cell is not working hard enough yet: the load is ' + loadOf(ctx).toFixed(2) + ' and 1.1 is the floor.';
+        return null;
+      },
+    }),
   ]);
+
+  /* ------------------------------------------- the load, as an objective
+
+   The load is read off the construct rather than the run, so it is the same before
+   and after a simulation and a level can ask for it either way round.
+  */
+
+  function loadOf(ctx) {
+    const ids = (ctx && ctx.construct) || [];
+    if (!ids.length) return 0;
+    try {
+      return engine.burdenOf(engine.parse(ids).units);
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function loadUnder(limit) {
+    return Object.freeze({
+      id: 'load',
+      text: 'A load no heavier than ' + limit,
+      check: function (ctx) { return loadOf(ctx) <= limit; },
+      progress: function (ctx) { return loadOf(ctx).toFixed(2); },
+    });
+  }
 
   /* ------------------------------------------------- bosses, shared checks
 

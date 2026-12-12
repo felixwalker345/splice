@@ -199,7 +199,7 @@
    */
   function unlockedFor(id) {
     const out = id === lessons.SANDBOX.id
-      ? new Set(PARTS.filter(function (p) { return p.shown && !p.collectable; }).map(function (p) { return p.id; }))
+      ? new Set(PARTS.filter(function (p) { return p.shown && !parts.isHidden(p); }).map(function (p) { return p.id; }))
       : new Set(lessons.unlockedThrough(id));
     for (const extra of extraUnlocked()) out.add(extra);
     return out;
@@ -281,6 +281,7 @@
     if (boss) return bossOpen(boss);
     const chapter = lessons.chapterOf(id);
     if (!chapter) return false;
+    if (!chapterShown(chapter)) return false;
     if (!lessons.chapterOpen(chapter, state.stars)) return false;
     const first = chapter.levels[0];
     if (id === first) return true;
@@ -356,6 +357,8 @@
                         engine.simulate, such as chaos events or mutations, or null.
                         Several add-ons can each set one: their events are joined and
                         their mutations multiplied together
+     setChapterGate(fn)  say that a chapter marked secret is open, so the map shows
+                        it; without one, a secret chapter stays off the map
      setExtraUnlocked(fn)  fn() returns part ids to add to the palette, such as
                         collected or bought parts; call refreshUnlocked() when it
                         changes. Several add-ons can each set one, and the palette gets
@@ -380,6 +383,7 @@
   /* Several add-ons can each contribute, so both of these are lists. */
   const simOptionsHooks = [];
   const extraUnlockedHooks = [];
+  const chapterGateHooks = [];
   let animationScale = 1;
 
   function emit(name, payload) {
@@ -394,6 +398,23 @@
       }
     }
     return out;
+  }
+
+  /*
+   * Whether a chapter the map would otherwise hide is open. A chapter marked secret
+   * is left off the map and cannot be entered until an add-on says it is open, so
+   * the game works exactly as before where no add-on is loaded.
+   */
+  function chapterShown(chapter) {
+    if (!chapter || !chapter.secret) return true;
+    for (const hook of chapterGateHooks) {
+      try {
+        if (hook(chapter)) return true;
+      } catch (e) {
+        /* An add-on failing leaves the chapter shut, which is the safe way round. */
+      }
+    }
+    return false;
   }
 
   function extraUnlocked() {
@@ -464,6 +485,14 @@
     },
     setSimOptions: function (fn) { if (typeof fn === 'function') simOptionsHooks.push(fn); },
     setExtraUnlocked: function (fn) { if (typeof fn === 'function') extraUnlockedHooks.push(fn); },
+    setChapterGate: function (fn) {
+      if (typeof fn !== 'function') return;
+      chapterGateHooks.push(fn);
+      /* An add-on can register after the map was first drawn, so draw it again. */
+      if (state.screen === 'map' && el.chapters) renderMap();
+    },
+    refreshMap: function () { if (state.screen === 'map' && el.chapters) renderMap(); },
+    chapterShown: chapterShown,
     xp: function () { return state.xp; },
     addXp: addXp,
     setAnimationScale: function (x) {
@@ -1006,9 +1035,12 @@
 
     for (const type of TYPE_ORDER) {
       const group = PARTS.filter(function (p) {
-        /* A collectable part shows once it is in the album, never as a padlock. */
+        /*
+         * A part the bench hides until it is held - a collectable or a secret - shows
+         * once it is owned, and never as a padlock.
+         */
         if (inCustom()) return p.type === type && UNLOCKED.has(p.id); /* only today's bench */
-        return p.type === type && p.shown && (!p.collectable || UNLOCKED.has(p.id));
+        return p.type === type && p.shown && (!parts.isHidden(p) || UNLOCKED.has(p.id));
       });
       if (!group.length) continue;
 
@@ -3742,6 +3774,8 @@
     host.textContent = '';
 
     for (const chapter of lessons.CHAPTERS) {
+      /* A secret chapter is not on the map at all until it has been found. */
+      if (!chapterShown(chapter)) continue;
       const open = lessons.chapterOpen(chapter, state.stars);
       const section = document.createElement('section');
       section.className = open ? 'panel chapter' : 'panel chapter is-locked';

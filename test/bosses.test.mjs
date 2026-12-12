@@ -139,8 +139,11 @@ const ANSWERS = {
 
 /* ---------------------------------------------------------------- shape */
 
-test('each chapter ends in a boss, and the boss is not one of its levels', () => {
-  for (const chapter of lessons.CHAPTERS) {
+/* The teaching chapters. A secret chapter is a drawer of oddities, not a term's work, so it has no finale. */
+const TAUGHT = lessons.CHAPTERS.filter((c) => !c.secret);
+
+test('each taught chapter ends in a boss, and the boss is not one of its levels', () => {
+  for (const chapter of TAUGHT) {
     const boss = lessons.bossOf(chapter.id);
     assert.ok(boss, 'chapter ' + chapter.id + ' has a finale');
     assert.ok(lessons.isBoss(boss));
@@ -150,7 +153,7 @@ test('each chapter ends in a boss, and the boss is not one of its levels', () =>
 });
 
 test('a boss has three stages, and every stage names objectives the boss has', () => {
-  for (const chapter of lessons.CHAPTERS) {
+  for (const chapter of TAUGHT) {
     const boss = lessons.bossOf(chapter.id);
     assert.equal(boss.stages.length, 3);
     const ids = boss.objectives.map(function (o) { return o.id; });
@@ -180,7 +183,7 @@ test('a boss grants only what its own chapter taught', () => {
 });
 
 test('a boss walks in with chaos on', () => {
-  for (const chapter of lessons.CHAPTERS) {
+  for (const chapter of TAUGHT) {
     assert.equal(lessons.bossOf(chapter.id).chaos, true);
   }
 });
@@ -200,7 +203,7 @@ test('the stage is the first whose objectives are not all met', () => {
 
 /* --------------------------------------------- the answers, calm and not */
 
-for (const chapter of lessons.CHAPTERS) {
+for (const chapter of TAUGHT) {
   const boss = lessons.bossOf(chapter.id);
   const answers = ANSWERS[boss.id];
 

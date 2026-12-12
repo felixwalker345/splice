@@ -2349,3 +2349,48 @@ html.calm .purse.is-paid { animation: none; }
 .gel-lengths li.is-backbone { border-top: 1px solid var(--slate); margin-top: 4px; padding-top: 4px; }
 .gel-bp { color: var(--gold); font-family: var(--font-label); font-size: 14px; }
 #gel-next { margin-top: 12px; }
+
+/* ------------------------------------------------- the bottom drawer
+
+ The secrets. The sign over the door tips when it is pressed, which is the only
+ hint that pressing it does anything at all.
+*/
+
+.wordmark { cursor: pointer; transform-origin: 20% 80%; }
+.wordmark.is-crooked { animation: lamp 3.2s steps(1) infinite, tip 420ms ease-out 1; }
+@keyframes tip {
+  0% { transform: rotate(0deg); }
+  35% { transform: rotate(-2.5deg) translateY(1px); }
+  70% { transform: rotate(1.5deg); }
+  100% { transform: rotate(0deg); }
+}
+html.calm .wordmark.is-crooked { animation: none; }
+
+.drawer-dialog { width: min(760px, calc(100vw - 40px)); }
+.drawer-body { display: grid; gap: 10px; }
+.drawer-note { margin: 0; color: var(--mist); font-family: var(--font-label); font-size: 13px; }
+.drawer-said {
+  margin: 0;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--gold) 20%, var(--panel));
+  border: 3px solid var(--gold);
+  color: var(--paper);
+}
+.drawer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.drawer-row {
+  padding: 8px 12px;
+  background: var(--panel);
+  border: 3px solid var(--ink);
+  border-left-width: 6px;
+}
+.drawer-row.is-found { border-left-color: var(--gold); }
+.drawer-name {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-label);
+  font-size: 13px;
+}
+.drawer-row.is-found .drawer-name { color: var(--gold); }
+.drawer-line { margin: 2px 0 0; color: var(--paper); font-size: 15px; }
+.drawer-row.is-found .drawer-line { color: var(--mist); }
+.drawer-prize { margin: 4px 0 0; color: var(--lemon); font-family: var(--font-label); font-size: 12px; }

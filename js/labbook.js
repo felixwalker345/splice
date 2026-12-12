@@ -32,6 +32,7 @@
   'use strict';
 
   const { CONSTANTS, HOST, INDUCERS, PARTS } = parts;
+  const PARTS_HIDDEN = parts.isHidden;
 
   /* Page groups, in the order the contents list shows them. */
   const SECTIONS = Object.freeze([
@@ -775,8 +776,11 @@
       return Object.freeze(Object.assign({ kind: 'concept' }, p));
     })
       .concat(PARTS.filter(function (p) {
-        /* Collectable parts have no lesson to unlock a page by; the parts album is their page. */
-        return p.shown !== false && !p.collectable;
+        /*
+         * Collectable parts have no lesson to unlock a page by; the parts album is
+         * their page. A secret part has no page either: finding it is the page.
+         */
+        return p.shown !== false && !PARTS_HIDDEN(p);
       }).map(function (p) {
         return Object.freeze(partPage(p));
       }))

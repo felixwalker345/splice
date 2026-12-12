@@ -81,6 +81,11 @@
         <canvas class="prop-art" data-prop="dish" width="32" height="20" aria-hidden="true"></canvas>
         <span class="prop-label">Glow-off</span>
       </button>
+      <button type="button" class="prop" id="drawer-open" aria-haspopup="dialog" hidden
+              title="The bottom drawer: what you have found that nobody mentioned">
+        <canvas class="prop-art" data-prop="drawer" width="32" height="20" aria-hidden="true"></canvas>
+        <span class="prop-label">The drawer</span>
+      </button>
       <button type="button" class="prop" id="board-open" aria-haspopup="dialog"
               title="The noticeboard: visitors, contracts, the incubator, gear and photos">
         <canvas class="prop-art" data-prop="board" width="32" height="20" aria-hidden="true"></canvas>
@@ -415,6 +420,15 @@
     <div class="battle-body" id="battle-body"></div>
   </dialog>
 
+  <!-- The bottom drawer: rumours, and what you have found. Filled in by js/secrets-ui.js. -->
+  <dialog class="prop-dialog panel drawer-dialog" id="drawer-dialog" aria-labelledby="drawer-h">
+    <header class="prop-dialog-head">
+      <h2 id="drawer-h">The bottom drawer</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="drawer-body" id="drawer-body"></div>
+  </dialog>
+
   <!-- The noticeboard: your corner of the lab, and who and what has come by. -->
   <!-- ------------------------------------------------------- the rooms of the lab
 
@@ -672,6 +686,7 @@
 <script src="js/coins.js"></script>
 <script src="js/evolution.js"></script>
 <script src="js/battle.js"></script>
+<script src="js/secrets.js"></script>
 <script src="js/assistant.js"></script>
 <script src="js/chaos.js"></script>
 <script src="js/challenges.js"></script>
@@ -693,6 +708,7 @@
 <script src="js/challenge-ui.js"></script>
 <script src="js/shop-ui.js"></script>
 <script src="js/battle-ui.js"></script>
+<script src="js/secrets-ui.js"></script>
 <script src="js/microscope-ui.js"></script>
 <script src="js/gel-ui.js"></script>
 <script src="js/profile-ui.js"></script>
