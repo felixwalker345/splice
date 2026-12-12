@@ -135,6 +135,37 @@ const ANSWERS = {
       chemicals: [{ IPTG: 0.5 }, {}],
     },
   ],
+  /*
+   * Chapter six hands the strain over. The guide names the always-on family, which
+   * includes the starter driving the scissors themselves, and that is fine: what
+   * matters is that the marker goes quiet. The cutter sits on the weak landing pad so
+   * that a sugar rush cannot retire the strain by accident.
+   */
+  105: [
+    {
+      construct: [
+        'J23119', 'B0034', 'GFP', 'B0015',
+        'pLac', 'gAnderson', 'B0015',
+        'J23119', 'B0034', 'dCas9', 'B0015',
+      ],
+      chemicals: [{}, { IPTG: 1 }],
+    },
+    {
+      construct: [
+        'J23119', 'B0034', 'GFP', 'B0015',
+        'J23119', 'B0034', 'RFP', 'B0015',
+        'J23119', 'B0034', 'BFP', 'B0015',
+      ],
+      chemicals: [{}],
+    },
+    {
+      construct: [
+        'attB', 'J23119', 'B0034', 'GFP', 'B0015', 'attP',
+        'pLac', 'B0032', 'Bxb1', 'B0015',
+      ],
+      chemicals: [{}, { IPTG: 1 }],
+    },
+  ],
 };
 
 /* ---------------------------------------------------------------- shape */

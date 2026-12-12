@@ -179,9 +179,10 @@ test('level 26 counts to two, and a quicker first cutter counts to one', () => {
 /* ------------------------------------------------- the load that bites */
 
 const LAMP = (promoter, rbs, gene) => [promoter, rbs, gene, 'B0015'];
+/* Four jobs at once, out of parts the lessons actually grant. */
 const FOUR = [
   ...LAMP('J23119', 'B0034', 'GFP'), ...LAMP('J23119', 'B0034', 'RFP'),
-  ...LAMP('J23119', 'B0034', 'YFP'), ...LAMP('J23119', 'B0034', 'CFP'),
+  ...LAMP('J23119', 'B0034', 'BFP'), ...LAMP('J23119', 'B0034', 'BSMT1'),
 ];
 
 test('under the limit nothing is slowed, and the run says so', () => {
@@ -194,7 +195,8 @@ test('past the limit the ribosomes are shared out', () => {
   const run = engine.simulate(FOUR, {});
   assert.ok(run.load > parts.CONSTANTS.loadLimit);
   assert.ok(run.squeeze < 0.8 && run.squeeze > 0.7);
-  for (const name of ['GFP', 'RFP', 'YFP', 'CFP']) assert.ok(run.final[name] > 650);
+  for (const name of ['GFP', 'RFP']) assert.ok(run.final[name] > 650);
+  assert.ok(run.final.BFP > 500, 'blue is dimmer for the same reading');
 });
 
 test('a gene that is held shut costs the others nothing', () => {
@@ -209,22 +211,29 @@ test('a gene that is held shut costs the others nothing', () => {
 test('one more gene takes its share from every colour', () => {
   const four = engine.simulate(FOUR, {});
   const five = engine.simulate([...FOUR, 'J23119', 'B0034', 'TetR', 'B0015'], {});
-  for (const name of ['GFP', 'RFP', 'YFP', 'CFP']) {
+  for (const name of ['GFP', 'RFP', 'BFP', 'BSMT1']) {
     assert.ok(five.final[name] < four.final[name] * 0.85, name + ' loses its share');
   }
+});
+
+test('level 27 asks only for parts a lesson grants', () => {
+  const granted = lessons.unlockedThrough(27);
+  for (const id of FOUR) assert.ok(granted.includes(id), id + ' is granted by level 27');
 });
 
 test('level 27 wants all four, and a spare gene costs it', () => {
   const level = lessons.lessonById(27);
   const ctxFor = (ids) => ({
     construct: ids, result: engine.simulate(ids, {}), validation: engine.validate(ids),
+    runs: [],
     onAbove: parts.CONSTANTS.onAbove, offBelow: parts.CONSTANTS.offBelow,
   });
   const good = ctxFor(FOUR);
   for (const objective of level.objectives) assert.ok(objective.check(good), objective.id);
   assert.equal(level.nudge(good), null);
   const spare = ctxFor([...FOUR, 'J23119', 'B0034', 'TetR', 'B0015']);
-  assert.ok(level.objectives.every((o) => !o.check(spare)));
+  const colours = level.objectives.filter((o) => o.id !== 'bananas');
+  assert.ok(colours.every((o) => !o.check(spare)), 'every colour loses its bar');
   assert.ok(level.nudge(spare).includes('share'));
 });
 

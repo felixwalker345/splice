@@ -52,7 +52,7 @@
     Object.freeze({
       id: 'postgrad',
       name: 'Postgrad',
-      at: 300,
+      at: 450,
       blurb: 'The bench is yours now, and it has your name on it.',
       unlocks: Object.freeze([
         Object.freeze({
