@@ -1,0 +1,30 @@
+/*
+ * The tutorial (js/tutorial.js): one bubble, pointing at one thing at a time.
+ * Above the bench, below dialogs, and never in the way of a click on its target.
+ */
+.tut {
+  position: fixed; z-index: 9; width: 320px;
+  padding: 10px 14px 12px;
+  background: var(--paper); color: var(--ink);
+  box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--lemon), 0 6px 0 6px var(--ink);
+  font-family: var(--font-read);
+}
+.tut[hidden] { display: none; }
+.tut-count {
+  margin: 0; font-family: var(--font-label); font-size: 13px; text-transform: uppercase;
+  color: var(--steel);
+}
+.tut-title { margin: 2px 0 6px; font-size: 20px; color: var(--ink); }
+.tut-text { margin: 0 0 10px; font-size: 18px; line-height: 1.25; }
+.tut-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.tut-ok[hidden] { display: none; }
+
+/* The thing the bubble is about: a pulsing lemon ring. */
+.tut-target {
+  outline: 3px solid var(--lemon);
+  outline-offset: 3px;
+  animation: tut-pulse 1.2s steps(2, jump-none) infinite;
+}
+@keyframes tut-pulse { 50% { outline-color: var(--gold); } }
+html.calm .tut-target, html.reduce-motion .tut-target { animation: none; }
+@media (prefers-reduced-motion: reduce) { .tut-target { animation: none; } }
