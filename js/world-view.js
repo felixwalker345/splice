@@ -1077,6 +1077,7 @@
     if (prop.use === 'shed') { shed(); return; }
     if (prop.use === 'grant-info') { grantInfo(prop); return; }
     if (prop.use === 'grants-open') { if (S.grantsUI && S.grantsUI.open) S.grantsUI.open(); return; }
+    if (prop.use === 'read') { if (lab && lab.toast) lab.toast(prop.label, prop.text); return; }
     if (prop.use === 'soon') { if (lab && lab.toast) lab.toast('Not open yet', prop.label); return; }
     if (prop.use === 'room-info') {
       if (S.roomsUI && S.roomsUI.open) S.roomsUI.open(room.id);

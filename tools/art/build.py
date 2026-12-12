@@ -24,7 +24,7 @@ def main():
     t.save(os.path.join(OUT, 'tiles.png'))
 
     img, atlas = props.build()
-    pr = Image.new('RGBA', (384, 1104), (0, 0, 0, 0))   # room below the old 16px layout
+    pr = Image.new('RGBA', (384, 1260), (0, 0, 0, 0))   # room below the old 16px layout
     pr.paste(up(img), (0, 0))
     v3.props(pr, atlas)
     from v3 import HPen
@@ -35,7 +35,7 @@ def main():
     root = os.path.join(os.path.dirname(__file__), '..', '..')
     campus = subprocess.check_output(['node', '-e', "process.stdout.write(JSON.stringify(require('./js/world.js').ROOMS.campus.tiles))"], cwd=root)
     open(os.path.join(os.path.dirname(__file__), 'campus.json'), 'wb').write(campus)
-    v4.build(OUT, pr, atlas)
+    end = v4.build(OUT, pr, atlas, end)
     assert end <= pr.height, end
     pr = pr.crop((0, 0, 384, end))
     pr.save(os.path.join(OUT, 'props.png'))

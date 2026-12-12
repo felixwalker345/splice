@@ -43,7 +43,7 @@
    * Outdoors (the campus):
    *   .  grass   =  path   ,  flowers   T  hedge (solid)   ~  water (solid)
    */
-  const SOLID_TILES = new Set(['#', 'w', 'T', '~']);
+  const SOLID_TILES = new Set(['#', 'w', 'T', '~', 'r']);
 
   /*
    * The main lab. 24 by 16 tiles = 384 by 256 room pixels; the camera follows you
@@ -258,21 +258,41 @@
 
   /* ------------------------------------------------------------ the campus */
 
+  /*
+   * The campus is 56 by 36 tiles. The old quad (the lab, library, greenhouse, pond) sits
+   * top left; the river runs down the east side with a footbridge on the main path; past
+   * it are the allotments, the founder's statue and the orchard; the long path south ends
+   * at the front gate and its bus stop, and a trail west of it leads to the Glow Stones.
+   * Extra tiles outdoors:  r  river (solid)   b  bridge planks   :  tilled soil
+   */
+  function riverX(y) { return 39 + Math.round(1.6 * Math.sin(y / 4.2)); }
+
   function campusTiles() {
-    const W = 34, H = 22;
+    const W = 56, H = 36;
     const g = [];
     for (let y = 0; y < H; y++) {
       let row = '';
       for (let x = 0; x < W; x++) {
         let c = '.';
+        const rx = riverX(y);
         if (y === 0 || y === H - 1 || x === 0 || x === W - 1) c = 'T';
         // the hidden garden behind the greenhouse: hedged in, one gap at its right end
-        else if ((y === 3 && x >= 24 && x <= 31) || (x === 23 && y >= 1 && y <= 3)) c = 'T';
-        else if ((y === 10 || y === 11) && x > 0 && x < W - 1) c = '=';
+        else if ((y === 3 && x >= 24 && x <= 31) || (x === 23 && y >= 1 && y <= 3) || (x === 33 && y >= 1 && y <= 3)) c = 'T';
+        else if (x >= rx - 1 && x <= rx + 1) c = (y === 10 || y === 11) ? 'b' : 'r';
+        else if ((y === 10 || y === 11) && x > 0 && x <= 48) c = '=';
+        else if (x >= 45 && x <= 48 && y >= 9 && y <= 12) c = '=';                 // the statue's square
+        else if ((x === 46 || x === 47) && ((y >= 3 && y < 9) || (y > 12 && y <= 24))) c = '=';
         else if ((x === 16 || x === 17) && y >= 8 && y < H - 1) c = '=';
         else if ((x === 6 || x === 7 || x === 26 || x === 27) && y === 10) c = '=';
+        // the trail to the Glow Stones winds west off the south path
+        else if (x >= 8 && x < 16 && (y === 28 || y === 29)) c = '=';
         else if (x >= 4 && x <= 8 && y >= 15 && y <= 17) c = '~';
         else if ((x >= 22 && x <= 25 && y === 14) || (x >= 10 && x <= 13 && y === 14) || (x >= 3 && x <= 9 && y === 18)) c = ',';
+        // allotment beds either side of the north path
+        else if (((x >= 42 && x <= 44) || (x >= 49 && x <= 51)) && ((y >= 3 && y <= 4) || (y >= 6 && y <= 7))) c = ':';
+        // wild meadow flowers in the south-west
+        else if (y >= 22 && x < 36 && (x * 7 + y * 13) % 23 === 0) c = ',';
+        else if ((x - 28) * (x - 28) + (y - 21) * (y - 21) * 3 < 9) c = ',';     // a wildflower bank
         row += c;
       }
       g.push(row);
@@ -312,10 +332,51 @@
       { id: 'garden-bench', art: 'parkbench', x: 25, y: 1, w: 2, h: 1, solid: [25, 1, 2, 1], use: null, label: null },
       { id: 'booth', x: 18, y: 15, w: 2, h: 2, solid: [18, 16, 2, 1], event: true, use: 'event-open', label: 'The stand' },
       { id: 'shed', x: 2, y: 18, w: 3, h: 2, solid: [2, 18, 3, 2], use: 'shed', label: "The groundskeeper's shed" },
+      // across the river
+      { id: 'statue', x: 46, y: 9, w: 2, h: 3, solid: [46, 11, 2, 1], use: 'read', label: "The founder's statue",
+        text: 'Dr Isobel Glenbrae, 1871 to 1949. She coaxed the first glowing yeast out of a whisky barrel in the cellar of this house, then left the house to anyone curious enough to keep going.' },
+      { id: 'shed2', art: 'shed', x: 52, y: 4, w: 3, h: 2, solid: [52, 4, 3, 2], use: 'read', label: 'The allotments',
+        text: 'Each bed belongs to whoever weeded it last. This year: radishes, a stubborn pumpkin, and a row of potatoes somebody is sure will glow.' },
+      { id: 'lamppost5', art: 'lamppost', x: 44, y: 9, w: 1, h: 1, solid: [44, 9, 1, 1], use: null, label: null },
+      { id: 'lamppost6', art: 'lamppost', x: 49, y: 12, w: 1, h: 1, solid: [49, 12, 1, 1], use: null, label: null },
+      { id: 'lamppost7', art: 'lamppost', x: 37, y: 9, w: 1, h: 1, solid: [37, 9, 1, 1], use: null, label: null },
+      { id: 'parkbench3', art: 'parkbench', x: 43, y: 12, w: 2, h: 1, solid: [43, 12, 2, 1], use: null, label: null },
+      { id: 'orchard1', art: 'tree', x: 42, y: 14, w: 2, h: 3, solid: [42, 16, 2, 1], use: null, label: null },
+      { id: 'orchard2', art: 'tree', x: 42, y: 18, w: 2, h: 3, solid: [42, 20, 2, 1], use: null, label: null },
+      { id: 'orchard3', art: 'tree', x: 42, y: 22, w: 2, h: 3, solid: [42, 24, 2, 1], use: null, label: null },
+      { id: 'orchard4', art: 'tree', x: 50, y: 14, w: 2, h: 3, solid: [50, 16, 2, 1], use: null, label: null },
+      { id: 'orchard5', art: 'tree', x: 50, y: 18, w: 2, h: 3, solid: [50, 20, 2, 1], use: null, label: null },
+      { id: 'orchard6', art: 'tree', x: 50, y: 22, w: 2, h: 3, solid: [50, 24, 2, 1], use: null, label: null },
+      { id: 'orchard7', art: 'tree', x: 53, y: 16, w: 2, h: 3, solid: [53, 18, 2, 1], use: null, label: null },
+      { id: 'orchard8', art: 'tree', x: 53, y: 20, w: 2, h: 3, solid: [53, 22, 2, 1], use: null, label: null },
+      { id: 'tree8', art: 'tree', x: 34, y: 4, w: 2, h: 3, solid: [34, 6, 2, 1], use: null, label: null },
+      { id: 'tree9', art: 'tree', x: 43, y: 28, w: 2, h: 3, solid: [43, 30, 2, 1], use: null, label: null },
+      { id: 'tree10', art: 'tree', x: 48, y: 30, w: 2, h: 3, solid: [48, 32, 2, 1], use: null, label: null },
+      { id: 'tree11', art: 'tree', x: 51, y: 26, w: 2, h: 3, solid: [51, 28, 2, 1], use: null, label: null },
+      // the long walk south
+      { id: 'tree12', art: 'tree', x: 30, y: 25, w: 2, h: 3, solid: [30, 27, 2, 1], use: null, label: null },
+      { id: 'tree13', art: 'tree', x: 24, y: 23, w: 2, h: 3, solid: [24, 25, 2, 1], use: null, label: null },
+      { id: 'tree14', art: 'tree', x: 8, y: 20, w: 2, h: 3, solid: [8, 22, 2, 1], use: null, label: null },
+      { id: 'tree15', art: 'tree', x: 26, y: 30, w: 2, h: 3, solid: [26, 32, 2, 1], use: null, label: null },
+      { id: 'lamppost8', art: 'lamppost', x: 15, y: 20, w: 1, h: 1, solid: [15, 20, 1, 1], use: null, label: null },
+      { id: 'lamppost9', art: 'lamppost', x: 18, y: 27, w: 1, h: 1, solid: [18, 27, 1, 1], use: null, label: null },
+      { id: 'parkbench4', art: 'parkbench', x: 13, y: 24, w: 2, h: 1, solid: [13, 24, 2, 1], use: null, label: null },
+      { id: 'parkbench5', art: 'parkbench', x: 18, y: 22, w: 2, h: 1, solid: [18, 22, 2, 1], use: null, label: null },
+      { id: 'busstop', x: 19, y: 31, w: 2, h: 2, solid: [19, 32, 2, 1], use: 'read', label: 'The bus stop',
+        text: 'The number 12 into town. Runs on the hour, give or take the sheep. Someone has scratched a tiny glowing fish into the timetable.' },
+      { id: 'gate', x: 15, y: 32, w: 4, h: 3, solid: [15, 34, 4, 1], use: 'read', label: 'The front gate',
+        text: 'Glenbrae Institute of Living Light. Founded 1911. Visitors welcome. Glowing samples are not to leave the grounds.' },
+      // the Glow Stones
+      { id: 'stone1', art: 'stone', x: 5, y: 25, w: 1, h: 2, solid: [5, 26, 1, 1], use: 'read', label: 'The Glow Stones',
+        text: 'Nobody knows who set these up. On the darkest night of the year, students swear the moss on them glows a faint green.' },
+      { id: 'stone2', art: 'stone', x: 2, y: 27, w: 1, h: 2, solid: [2, 28, 1, 1], use: null, label: null },
+      { id: 'stone3', art: 'stone', x: 8, y: 26, w: 1, h: 2, solid: [8, 27, 1, 1], use: null, label: null },
+      { id: 'stone4', art: 'stone', x: 3, y: 30, w: 1, h: 2, solid: [3, 31, 1, 1], use: null, label: null },
+      { id: 'stone5', art: 'stone', x: 7, y: 30, w: 1, h: 2, solid: [7, 31, 1, 1], use: null, label: null },
     ],
     exits: [{ x: 16, y: 8, w: 2, h: 1, to: 'hall', label: 'Into the lab building' }],
     entries: { hall: { x: 272, y: 158, facing: 'down' } },
-    lamps: [[248, 150], [296, 150], [184, 196], [376, 196]],
+    lamps: [[248, 150], [296, 150], [184, 196], [376, 196], [712, 150], [792, 198], [600, 150], [248, 326], [296, 438]],
   };
 
   /*
@@ -353,7 +414,7 @@
   function surfaceAt(room, x, y) {
     if (room.outdoor) {
       const c = tileAt(room, Math.floor(x / TILE), Math.floor((y - 1) / TILE));
-      return c === '=' ? 'stone' : 'grass';
+      return c === '=' ? 'stone' : c === 'b' ? 'wood' : 'grass';
     }
     return SURFACE_OF_LOOK[room.look] || 'wood';
   }

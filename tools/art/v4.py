@@ -34,6 +34,8 @@ MIDS = ['171717', '212121', '323232', '4d4d4d', '717171', '9d9d9d', 'dadada', 'e
         '263637', '3e4e3c', '5f7041', '8d9a4d', 'c0c164', 'e9e252', 'ccc43a', 'a49e32', '7d6f38']
 E128 = E64 + MIDS
 
+import functools
+@functools.lru_cache(maxsize=None)
 def snap(h):
     """The nearest colour in the 128 palette, so a derived shade never leaves it."""
     if h in E128: return h
@@ -94,7 +96,7 @@ class Canvas:
         self.img = Image.new('RGBA', (w, h), (0, 0, 0, 0)); self.w, self.h = w, h
         self.pix = self.img.load()
     def px(self, x, y, k):
-        if 0 <= x < self.w and 0 <= y < self.h: self.pix[x, y] = rgb(k)
+        if 0 <= x < self.w and 0 <= y < self.h: self.pix[x, y] = rgb(snap(k) if isinstance(k, str) else k)
     def get(self, x, y): return self.pix[x, y]
 
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
@@ -107,7 +109,7 @@ def ground_campus(tiles):
         return 'T'
     def kind(x, y):
         k = ch(x // T, y // T)
-        return 'grass' if k in '.,' else {'=': 'path', 'T': 'hedge', '~': 'water'}[k]
+        return 'grass' if k in '.,' else {'=': 'path', 'T': 'hedge', '~': 'water', 'r': 'river', 'b': 'bridge', ':': 'soil'}[k]
 
     # 1. grass: broad patches of three tones; the edges between them are jittered a
     #    pixel or two by fine noise, not dithered, so patches read as clean shapes
@@ -258,7 +260,112 @@ def ground_campus(tiles):
             for (dx, dy) in ((0, 0), (1, 0), (2, 0), (-1, 1), (0, 1), (1, 1), (2, 1), (3, 1), (0, 2), (1, 2), (2, 2)): c.px(x + dx, y + dy, LEAF[3])
             c.px(x + 1, y, LEAF[5]); c.px(x + 1, y + 1, LEAF[2]); c.px(x + 3, y + 2, LEAF[1])
             if i == 0: c.px(x + 2, y - 1, 'fdd2ed'); c.px(x + 3, y - 1, 'f389f5')
+    river_bridge_soil(c, W, H, ch, kind)
     return c.img
+
+def river_bridge_soil(c, W, H, ch, kind):
+    """The river (banks of mud and stones, deeper in its middle, current streaks, reeds), the
+    footbridge over it, and the allotment beds."""
+    under = lambda k: k in ('river', 'bridge')
+    raw = {}
+    for y in range(H):
+        xs = [x for x in range(W) if under(kind(x, y))]
+        if xs: raw[y] = (min(xs), max(xs))
+    def smooth(y, i):   # the tile-stepped banks, averaged over a tile up and down, so they curve
+        vals = [raw[yy][i] for yy in range(y - T, y + T + 1) if yy in raw]
+        return int(round(sum(vals) / len(vals)))
+    for y in range(H):
+        if y not in raw: continue
+        x0, x1 = smooth(y, 0), smooth(y, 1)
+        wob0 = int(noise(x0, y, 9, 71) * 4) - 1; wob1 = int(noise(x1, y, 9, 72) * 4) - 1
+        for x in range(x0 - 3, x1 + 4):
+            d = min(x - (x0 + wob0), (x1 - wob1) - x)
+            if d < -2: continue
+            if d < 0: c.px(x, y, WOOD[3] if d == -1 else LEAF[1]); continue      # wet earth bank
+            if d < 2: c.px(x, y, WOOD[2]); continue
+            if d < 3: c.px(x, y, WATER[1]); continue
+            mid = (x0 + x1) / 2; half = (x1 - x0) / 2
+            t = 1 - abs(x - mid) / half + BAYER[y % 4][x % 4] / 40
+            c.px(x, y, WATER[3] if t < 0.35 else WATER[2] if t < 0.75 else WATER[1])
+    for i in range(70):   # small ripples on the current, and a few glints
+        hh = h32(i, 313)
+        y = hh % H
+        if y not in raw: continue
+        x0, x1 = smooth(y, 0) + 6, smooth(y, 1) - 6
+        if x1 - x0 < 8: continue
+        x = x0 + (hh >> 12) % (x1 - x0 - 5)
+        ln = 3 + (hh >> 20) % 3
+        for j in range(ln): c.px(x + j, y, WATER[4] if 0 < j < ln - 1 else WATER[3])
+        c.px(x + 1, y + 1, WATER[1])
+        if i % 7 == 0: c.px(x + 1, y - 1, WATER[6])
+    for i in range(140):   # bank stones and reeds
+        hh = h32(i, 317)
+        y = hh % H; xs = [x for x in range(W) if kind(x, y) == 'river']
+        if not xs: continue
+        x = (min(xs) - 4 - (hh >> 10) % 4) if i % 2 else (max(xs) + 3 + (hh >> 10) % 4)
+        if kind(x, y) != 'grass' or kind(x, y + 6) == 'path': continue
+        if i % 3 == 0:
+            for (dx, dy, k) in ((0, 0, STONE[4]), (1, 0, STONE[5]), (2, 0, STONE[4]), (0, 1, STONE[3]), (1, 1, STONE[3]), (2, 1, STONE[2]), (3, 1, LEAF[1])):
+                c.px(x + dx, y + dy, k)
+        else:
+            for j in range(5 + hh % 4):
+                c.px(x, y - j, LEAF[3] if j % 2 else LEAF[4]); c.px(x + 1, y - j + 2, LEAF[2])
+            if hh & 16: c.px(x, y - 6 - hh % 4, WOOD[2]); c.px(x, y - 7 - hh % 4, WOOD[3])
+    # the footbridge: boards across the walkway, a rail of posts along each side
+    bx = [x for x in range(W) if kind(x, 10 * T + 2) == 'bridge']
+    by = [y for y in range(H) if kind(bx[0], y) == 'bridge'] if bx else []
+    if bx:
+        x0, x1, y0, y1 = min(bx) - 4, max(bx) + 4, min(by), max(by)
+        for y in range(y0 - 2, y1 + 4):        # shadow on the water
+            for x in range(x0, x1 + 1):
+                if y > y1 and kind(x, y) == 'river': c.px(x, y, WATER[0] if y < y1 + 3 else WATER[1])
+        for x in range(x0, x1 + 1):
+            b = (x - x0) // 4; i = 7 - (h32(b, 3) % 3)
+            for y in range(y0 + 2, y1 - 1):
+                k = WOOD13[i] if (x - x0) % 4 else WOOD13[2]
+                if (x - x0) % 4 == 1 and k != WOOD13[2]: k = WOOD13[i + 2]
+                if noise(x, y * 3, 5, b) > 0.8: k = WOOD13[i - 1]
+                c.px(x, y, k)
+            for (yy, ks) in ((y0 - 2, (4, 9, 11)), (y1 - 4, (4, 8, 10))):   # rails: shade, wood, lit top
+                c.px(x, yy + 2, WOOD13[ks[0]]); c.px(x, yy + 1, WOOD13[ks[1]]); c.px(x, yy, WOOD13[ks[2]])
+                c.px(x, yy + 3, WOOD13[1])
+            if (x - x0) % 12 == 0:
+                for (yy, top) in ((y0 - 4, 1), (y1 - 6, 1)):
+                    for j in range(7):
+                        c.px(x, yy + j, WOOD13[10 if j == 0 else 7]); c.px(x + 1, yy + j, WOOD13[5]); c.px(x + 2, yy + j, WOOD13[3])
+                    c.px(x + 1, yy + 2, STONE[4])   # a nail head
+        for y in range(y0, y1 + 1):              # mossy abutments on each bank
+            for x in (x0 - 1, x0 - 2, x1 + 1, x1 + 2):
+                if kind(x, y) != 'path': c.px(x, y, STONE[3] if (x + y) % 3 else MOSS[3])
+    # the allotment beds: ridges and furrows, sprouts, the odd pumpkin or cabbage
+    for y in range(H):
+        for x in range(W):
+            if kind(x, y) != 'soil': continue
+            r = (y // 4) % 2
+            k = WOOD[3] if r == 0 else WOOD[2]
+            if r == 0 and y % 4 == 0: k = WOOD[4]
+            if noise(x, y, 4, 91) > 0.82: k = WOOD[1] if r else WOOD[2]
+            edge = any(kind(x + dx, y + dy) != 'soil' for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            c.px(x, y, WOOD13[4] if edge else k)
+    tiles_h, tiles_w = H // T, W // T
+    for ty in range(tiles_h):
+        for tx in range(tiles_w):
+            if ch(tx, ty) != ':': continue
+            for i in range(6):
+                hh = h32(tx, ty, i, 97)
+                x = tx * T + 3 + (i % 3) * 7 + hh % 2; y = ty * T + (i // 3) * 12 + 4
+                crop = (hh >> 8) % 7
+                if crop == 0:     # a pumpkin
+                    for (dx, dy, k) in ((0, 0, 'e07438'), (1, 0, 'ffa214'), (2, 0, 'e07438'), (-1, 1, 'b33831'), (0, 1, 'e07438'),
+                                        (1, 1, 'ed7614'), (2, 1, 'e07438'), (3, 1, 'b33831'), (0, 2, 'b33831'), (1, 2, '8a4836'), (2, 2, 'b33831'), (1, -1, LEAF[2])):
+                        c.px(x + dx, y + dy, k)
+                elif crop == 1:   # a cabbage
+                    for (dx, dy, k) in ((0, 0, LEAF[4]), (1, 0, LEAF[5]), (2, 0, LEAF[4]), (-1, 1, LEAF[3]), (0, 1, LEAF[5]), (1, 1, LEAF[6]),
+                                        (2, 1, LEAF[4]), (3, 1, LEAF[3]), (0, 2, LEAF[2]), (1, 2, LEAF[3]), (2, 2, LEAF[2])):
+                        c.px(x + dx, y + dy, k)
+                else:             # sprouts
+                    c.px(x, y + 1, LEAF[3]); c.px(x, y, LEAF[4]); c.px(x - 1, y - 1, LEAF[5]); c.px(x + 1, y - 1, LEAF[4])
+                    c.px(x, y + 2, WOOD[1])
 
 # ------------------------------------------------------------------ the tree
 
@@ -332,7 +439,7 @@ def tree(img, ox, oy):
         for x in range(48):
             img.putpixel((ox + x, oy + y), c.get(x, y))
 
-def build(out_dir, props_img, atlas):
+def build(out_dir, props_img, atlas, end):
     here = os.path.dirname(__file__)
     tiles = json.load(open(os.path.join(here, 'campus.json')))
     ground_campus(tiles).save(os.path.join(out_dir, 'ground-campus.png'))
@@ -343,7 +450,15 @@ def build(out_dir, props_img, atlas):
         a = atlas[name]; fn(props_img, int(a[0] * 1.5), int(a[1] * 1.5))
     # Until each older prop is redrawn, it at least gets the coloured outline of the finishing layer.
     done = {'tree', 'labhouse', 'library', 'greenhouse', 'bench', 'scope', 'incubator', 'fountain', 'market', 'booth',
-            'shed', 'dome', 'note', 'parkbench', 'lamppost', 'signpost'}
+            'shed', 'dome', 'note', 'parkbench', 'lamppost', 'signpost', 'statue', 'gate', 'busstop', 'stone'}
+    # new campus pieces, in a row below everything else (1x units, even so art pixels land whole)
+    y1 = -(-end * 2 // 3); y1 += y1 % 2
+    x1 = 0
+    for name, fn, w, h in (('statue', statue, 32, 48), ('gate', gate, 64, 48), ('busstop', busstop, 32, 32), ('stone', stone, 16, 32)):
+        atlas[name] = [x1, y1, w, h]
+        fn(props_img, int(x1 * 1.5), int(y1 * 1.5))
+        x1 += w
+    end = int((y1 + 48) * 1.5)
     for name, a in atlas.items():
         if name in done: continue
         x0, y0, w, h = (int(v * 1.5) for v in a)
@@ -352,6 +467,7 @@ def build(out_dir, props_img, atlas):
             for x in range(w): c.pix[x, y] = props_img.getpixel((x0 + x, y0 + y))
         selout(c)
         put(props_img, c, x0, y0)
+    return end
 
 # ------------------------------------------------------------------ buildings
 
@@ -1788,3 +1904,156 @@ def finish_player(img):
                         for x in range(24):
                             if get(x, y) == K['tan'] and x % 3 == 1: put_(x, y, E32['sand'])
     return img
+
+
+# ------------------------------------------------------------------ the wider campus
+
+def statue(img, ox, oy):
+    """48x72: the founder in bronze gone green, holding up a flask, on a stone plinth with a plaque."""
+    c = Canvas(48, 72)
+    VERD = between(['1c121c', '134c4c', '1e6f50', '33984b', '8d9a4d' if False else '5ac54f', '99e65f'])
+    for x in range(6, 44):   # contact shadow
+        for y in (69, 70): c.px(x, y, CONTACT[0] if 9 < x < 41 else CONTACT[1])
+    # plinth: two steps and a block, lit top-left
+    for (x0, x1, y0, y1) in ((8, 40, 62, 69), (11, 37, 56, 62), (13, 35, 36, 56)):
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                k = STONE13[8] if x < x0 + 2 else STONE13[5] if x > x1 - 3 else STONE13[7]
+                if y == y0: k = STONE13[10]
+                if noise(x, y, 3, 207) > 0.84: k = STONE13[6]
+                if noise(x, y, 5, 208) > 0.86 and y > y0 + 1: k = MOSS[3] if (x + y) % 2 else MOSS[2]
+                c.px(x, y, k)
+    for x in range(16, 32):   # brass plaque with a line of text
+        for y in range(43, 50): c.px(x, y, BRASS[3] if 16 < x < 31 and 43 < y < 49 else BRASS[1])
+    tiny(c, 18, 45, 'II III IIII', BRASS[1]); tiny(c, 19, 47, 'III II II', BRASS[1]); c.px(17, 44, BRASS[5])
+    # the figure: a long coat, round head, one arm raised holding a flask
+    def body(x, y):
+        if 26 <= y <= 36: return abs(x - 24) <= 4 + (y - 26) // 3
+        if 14 <= y < 26: return abs(x - 24) <= 4
+        return False
+    for y in range(4, 37):
+        for x in range(10, 40):
+            inside = body(x, y) or ((x - 24) ** 2 + (y - 10) ** 2 <= 14)
+            arm = 27 <= x <= 29 and 6 <= y <= 18 or 19 <= x <= 21 and 15 <= y <= 25
+            if not (inside or arm): continue
+            lit = 0.55 - (x - 22) / 14 - (y - 4) / 70 + (noise(x, y, 4, 211) - 0.5) * 0.3
+            k = VERD[8] if lit > 0.55 else VERD[6] if lit > 0.2 else VERD[4] if lit > -0.2 else VERD[2]
+            c.px(x, y, k)
+    for y in range(20, 36): c.px(24, y, VERD[2])          # coat opening
+    for (x, y) in ((22, 9), (26, 9)): c.px(x, y, VERD[1])  # eyes worn smooth
+    for (x, y, k) in ((27, 3, VERD[6]), (28, 3, VERD[8]), (29, 3, VERD[6]), (27, 2, VERD[4]), (28, 1, VERD[8]), (28, 2, VERD[8]),
+                      (26, 4, VERD[4]), (27, 4, VERD[6]), (28, 4, VERD[8]), (29, 4, VERD[6]), (30, 4, VERD[4])):
+        c.px(x, y, k)
+    c.px(28, 0, 'd3fc7e')  # a glint of the old gilding
+    for (x, y) in ((20, 31), (29, 22), (23, 14)): c.px(x, y + 1, VERD[1]); c.px(x, y, '99e65f')   # streaks of verdigris
+    # flowers left at the foot, and a pigeon on the head
+    for (x, y, k) in ((14, 61, 'f5555d'), (15, 60, 'f68187'), (16, 61, 'ffeb57'), (15, 61, LEAF[3]), (33, 61, 'ffffff'), (34, 60, 'fdd2ed'), (34, 61, LEAF[3]),
+                      (22, 1, '657392'), (23, 1, '92a1b9'), (24, 1, '92a1b9'), (24, 0, '657392'), (25, 0, '424c6e'), (21, 2, '424c6e'), (23, 2, '657392'), (26, 0, 'ffa214')):
+        c.px(x, y, k)
+    selout(c); put(img, c, ox, oy)
+
+def gate(img, ox, oy):
+    """96x72: two stone gateposts with lamps, an iron arch with the Institute's name, gates swung open."""
+    c = Canvas(96, 72)
+    for x in range(0, 96):
+        for y in (69, 70): c.px(x, y, CONTACT[0] if 4 < x < 92 else CONTACT[1])
+    for (x0, x1) in ((2, 18), (78, 94)):
+        for y in range(22, 70):
+            for x in range(x0, x1):
+                k = STONE13[8] if x < x0 + 3 else STONE13[4] if x > x1 - 4 else STONE13[6]
+                if (y - 22) % 8 == 0 or ((x - x0 + (4 if (y - 22) // 8 % 2 else 0)) % 8 == 0): k = STONE13[3]
+                if noise(x, y, 4, 223) > 0.85: k = MOSS[3] if (x + y) % 2 else MOSS[4]
+                c.px(x, y, k)
+        for x in range(x0 - 2, x1 + 2):   # capstone
+            for y in range(18, 23): c.px(x, y, STONE13[11] if y == 18 else STONE13[8] if y < 21 else STONE13[3])
+        # a lantern on each cap, lit warm
+        cx = (x0 + x1) // 2
+        for y in range(8, 18):
+            for x in range(cx - 3, cx + 4):
+                k = NAVY[2] if abs(x - cx) == 3 or y in (8, 17) else ('ffeb57' if y < 12 else 'ffc825' if y < 15 else 'ffa214')
+                c.px(x, y, k)
+        c.px(cx, 6, NAVY[3]); c.px(cx, 7, NAVY[2]); c.px(cx - 1, 7, NAVY[2]); c.px(cx + 1, 7, NAVY[2]); c.px(cx - 1, 10, 'ffffff')
+    # the iron arch
+    import math as _m
+    for x in range(16, 80):
+        t = (x - 48) / 32.0
+        y = int(14 - 10 * (1 - t * t))
+        for dy in range(2): c.px(x, y + dy, NAVY[4] if dy == 0 else NAVY[1])
+        y2 = int(28 - 6 * (1 - t * t))
+        c.px(x, y2, NAVY[3]); c.px(x, y2 + 1, NAVY[1])
+        if x % 6 == 0:
+            for yy in range(y + 2, y2): c.px(x, yy, NAVY[2])
+    # the name board
+    for x in range(30, 66):
+        for y in range(9, 17): c.px(x, y, CREAMP[9] if 30 < x < 65 and 9 < y < 16 else BRASS[2])
+    tiny(c, 32, 11, 'IIII III IIIIII', NAVY[3]); tiny(c, 34, 13, 'II IIIIII II', NAVY[2])
+    # gates swung open against the posts: railings seen at an angle
+    for (x0, d) in ((18, 1), (77, -1)):
+        for i in range(10):
+            x = x0 + i * d
+            top = 34 + i
+            for y in range(top, 66 - i // 2): c.px(x, y, NAVY[3] if i % 2 == 0 else NAVY[1])
+            c.px(x, top - 1, BRASS[4] if i % 2 == 0 else NAVY[3])
+        for y in (40, 58):
+            for i in range(10): c.px(x0 + i * d, y + i // 2, NAVY[4])
+    # ivy up the left post, a poster on the right
+    for i in range(30):
+        hh = h32(i, 229)
+        x, y = 3 + hh % 6, 30 + (hh >> 8) % 38
+        c.px(x, y, LEAF[3]); c.px(x + 1, y, LEAF[4]); c.px(x, y + 1, LEAF[2])
+    for x in range(82, 90):
+        for y in range(36, 46): c.px(x, y, 'f9e6cf' if y > 37 else 'f5555d')
+    tiny(c, 83, 40, 'IIIII', '5d2c28'); tiny(c, 83, 42, 'III I', '8a4836')
+    selout(c); put(img, c, ox, oy)
+
+def busstop(img, ox, oy):
+    """48x48: a bus stop sign on a pole, a little timetable, a bench with a dropped glove."""
+    c = Canvas(48, 48)
+    for x in range(4, 46):
+        for y in (45, 46): c.px(x, y, CONTACT[0] if 7 < x < 43 else CONTACT[1])
+    for y in range(6, 46):   # the pole
+        c.px(8, y, IRON[6]); c.px(9, y, IRON[4]); c.px(10, y, IRON[2])
+    for x in range(2, 17):   # the round sign
+        for y in range(0, 15):
+            d = (x - 9) ** 2 + (y - 7) ** 2
+            if d <= 49: c.px(x, y, 'ffffff' if d <= 30 else 'c42430' if x + y < 18 else '891e2b')
+    for (x, y) in ((6, 5), (7, 5), (8, 5), (9, 5), (10, 5), (11, 5), (12, 5), (6, 6), (12, 6), (6, 7), (7, 7), (8, 7), (9, 7), (10, 7), (11, 7), (12, 7), (7, 8), (11, 8)):
+        c.px(x, y, '00396d')
+    for x in range(11, 17):   # timetable
+        for y in range(18, 27): c.px(x, y, 'f9e6cf' if 11 < x < 16 and 18 < y < 26 else IRON[3])
+    tiny(c, 12, 20, 'III', IRON[3]); tiny(c, 12, 22, 'I II', IRON[3]); tiny(c, 12, 24, 'II', IRON[3])
+    # the bench
+    for x in range(18, 46):
+        for y in (32, 33): c.px(x, y, WOOD13[10] if y == 32 else WOOD13[7])
+        for y in (26, 27, 29): c.px(x, y, WOOD13[9] if y != 29 else WOOD13[6])
+        if x in (20, 43):
+            for y in range(26, 45): c.px(x, y, IRON[5]); c.px(x + 1, y, IRON[2])
+    for (x, y, k) in ((36, 31, 'ea323c'), (37, 31, 'f5555d'), (38, 31, 'ea323c'), (37, 30, 'c42430'), (36, 30, 'c42430')):
+        c.px(x, y, k)   # a dropped red glove
+    for (x, y, k) in ((25, 44, LEAF[3]), (26, 43, LEAF[4]), (26, 44, LEAF[2]), (40, 44, LEAF[3]), (5, 44, LEAF[4]), (6, 43, 'ffeb57')):
+        c.px(x, y, k)
+    selout(c); put(img, c, ox, oy)
+
+def stone(img, ox, oy):
+    """24x48: a weathered standing stone, lichen and moss on it, carved with a faint ring."""
+    c = Canvas(24, 48)
+    for x in range(1, 23):
+        for y in (44, 45): c.px(x, y, CONTACT[0] if 3 < x < 21 else CONTACT[1])
+    for y in range(4, 45):
+        half = 7 - max(0, 10 - y) * 0.45 + (y - 4) * 0.04
+        for x in range(24):
+            if abs(x - 11.5 + (y - 25) * 0.03) > half: continue
+            if y < 3 + x * 0.55 + (noise(x, 0, 3, 244) - 0.5) * 3: continue   # a broken, slanting top
+            lit = 0.5 - (x - 8) / 12 + (noise(x, y, 4, 241) - 0.5) * 0.5
+            k = STONE13[9] if lit > 0.55 else STONE13[7] if lit > 0.15 else STONE13[5] if lit > -0.3 else STONE13[3]
+            if noise(x, y, 3, 242) > 0.8: k = 'c0c164' if lit > 0 else '8d9a4d'   # lichen
+            if y > 36 and noise(x, y, 4, 243) > 0.55: k = MOSS[3] if lit > 0 else MOSS[2]
+            c.px(x, y, k)
+    for a in range(16):   # the carved ring
+        import math as _m
+        x, y = int(11.5 + 4 * _m.cos(a / 16 * _m.tau)), int(20 + 5 * _m.sin(a / 16 * _m.tau))
+        c.px(x, y, STONE13[2])
+        if a % 4 == 0: c.px(x, y, '5ac54f')   # the moss in the carving that might glow
+    for (x, y, k) in ((4, 43, LEAF[4]), (5, 42, LEAF[3]), (19, 43, LEAF[3]), (20, 42, 'ffffff'), (18, 42, LEAF[4])):
+        c.px(x, y, k)
+    selout(c); put(img, c, ox, oy)
