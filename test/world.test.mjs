@@ -110,7 +110,7 @@ test('standing still resets the walk cycle; walking cycles four frames', () => {
 test('every prop that does something points at a real control of the lab', () => {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
   for (const p of room.props) {
-    if (!p.use || ['bench', 'scope', 'incubator'].includes(p.use)) continue;
+    if (!p.use || ['bench', 'scope', 'incubator', 'lamp'].includes(p.use)) continue;
     assert.ok(html.includes('id="' + p.use + '"'), p.id + ' uses #' + p.use);
     assert.ok(p.label, p.id + ' has a hint');
   }
@@ -198,7 +198,7 @@ test('the corridor has a door for each rank room, and shut ones are solid', () =
 
 test('what each prop does is something the room view knows', () => {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
-  const own = new Set(['bench', 'scope', 'incubator', 'door', 'soon', 'room-info']);
+  const own = new Set(['bench', 'scope', 'incubator', 'door', 'soon', 'room-info', 'lamp']);
   for (const r of Object.values(world.ROOMS)) {
     for (const p of r.props) {
       if (!p.use) continue;
@@ -207,4 +207,19 @@ test('what each prop does is something the room view knows', () => {
       if (p.use === 'door') assert.ok(world.ROOMS[p.to], p.id + ' opens onto a room');
     }
   }
+});
+
+test('the weather is decided by the hour, the same for everyone, and it does rain', () => {
+  assert.equal(world.weather('2026-12-12', 9), world.weather('2026-12-12', 9));
+  let wet = 0;
+  for (let d = 1; d <= 28; d++) for (let h = 0; h < 24; h++) if (world.weather('2026-2-' + d, h) === 'rain') wet++;
+  assert.ok(wet > 28 * 24 * 0.08 && wet < 28 * 24 * 0.3, 'some hours rain, most do not: ' + wet);
+});
+
+test('footsteps know wood from tile, and path from grass', () => {
+  assert.equal(world.surfaceAt(world.ROOMS.main, 100, 100), 'wood');
+  assert.equal(world.surfaceAt(world.ROOMS.hall, 100, 100), 'tile');
+  assert.equal(world.surfaceAt(world.ROOMS['corner-office'], 100, 100), 'carpet');
+  assert.equal(world.surfaceAt(world.ROOMS.campus, 16 * 16 + 4, 10 * 16 + 8), 'stone');
+  assert.equal(world.surfaceAt(world.ROOMS.campus, 3 * 16, 3 * 16), 'grass');
 });

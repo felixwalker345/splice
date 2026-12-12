@@ -106,7 +106,7 @@
       { id: 'tv',         x: 21, y: 7, w: 2, h: 2, solid: [21, 7, 2, 2], use: 'battle-open', label: 'The glow-off' },
       { id: 'tank',       x: 21, y: 11, w: 2, h: 2, solid: [21, 11, 2, 2], use: 'gel-open', label: 'Gel tank' },
       { id: 'armchair',   x: 16, y: 12, w: 2, h: 1, solid: [16, 12, 2, 1], use: null,     label: null },
-      { id: 'floorlamp',  x: 19, y: 12, w: 1, h: 1, solid: [19, 12, 1, 1], use: null,     label: null },
+      { id: 'floorlamp',  x: 19, y: 12, w: 1, h: 1, solid: [19, 12, 1, 1], use: 'lamp',   label: 'The lamp' },
       { id: 'boxes',      x: 1,  y: 13, w: 2, h: 2, solid: [1, 14, 2, 1], use: null,       label: null },
     ],
     exits: [
@@ -202,7 +202,7 @@
     { id: 'bench', x: 5, y: 6, w: 6, h: 2, solid: [5, 6, 6, 2], use: 'bench', label: 'Build a circuit at your own bench' },
     { id: 'stool', x: 4, y: 7, w: 1, h: 1, solid: null, use: null, label: null },
     { id: 'bigplant', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
-    { id: 'floorlamp', x: 1, y: 8, w: 1, h: 1, solid: [1, 8, 1, 1], use: null, label: null },
+    { id: 'floorlamp', x: 1, y: 8, w: 1, h: 1, solid: [1, 8, 1, 1], use: 'lamp', label: 'The lamp' },
   ], [[40, 140], [128, 100]]);
 
   const COLD_ROOM = rankRoom('cold-room', 'The cold room', 'cold', [], [
@@ -234,7 +234,7 @@
     { id: 'culturetank3', x: 10, y: 3, w: 2, h: 2, solid: [10, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
     { id: 'culturetank4', art: 'culturetank', x: 13, y: 3, w: 2, h: 2, solid: [13, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
     { id: 'armchair', x: 6, y: 8, w: 2, h: 1, solid: [6, 8, 2, 1], use: null, label: null },
-    { id: 'floorlamp', x: 9, y: 8, w: 1, h: 1, solid: [9, 8, 1, 1], use: null, label: null },
+    { id: 'floorlamp', x: 9, y: 8, w: 1, h: 1, solid: [9, 8, 1, 1], use: 'lamp', label: 'The lamp' },
     { id: 'bigplant', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
   ], [[152, 136]]);
 
@@ -246,7 +246,7 @@
     { id: 'bigdesk', x: 5, y: 5, w: 6, h: 3, solid: [5, 6, 6, 2], use: INFO, label: 'Your desk, Professor' },
     { id: 'armchair', x: 12, y: 8, w: 2, h: 1, solid: [12, 8, 2, 1], use: null, label: null },
     { id: 'bigplant', x: 1, y: 8, w: 1, h: 2, solid: [1, 9, 1, 1], use: null, label: null },
-    { id: 'floorlamp', x: 14, y: 8, w: 1, h: 1, solid: [14, 8, 1, 1], use: null, label: null },
+    { id: 'floorlamp', x: 14, y: 8, w: 1, h: 1, solid: [14, 8, 1, 1], use: 'lamp', label: 'The lamp' },
   ], [[128, 110], [220, 140]]);
 
   /* ------------------------------------------------------------ the campus */
@@ -307,6 +307,27 @@
     main: MAIN_LAB, hall: HALL, campus: CAMPUS, 'own-bench': OWN_BENCH, 'cold-room': COLD_ROOM,
     'teaching-room': TEACHING_ROOM, 'culture-room': CULTURE_ROOM, 'corner-office': CORNER_OFFICE,
   };
+
+  /*
+   * The weather: rain for some hours, the same for every player at that hour. FNV-1a
+   * over the date and hour, so it is decided ahead and needs no saving.
+   */
+  function weather(dateKey, hour) {
+    let h = 0x811c9dc5;
+    const text = String(dateKey) + ':' + hour;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h % 6 === 0 ? 'rain' : 'clear';
+  }
+
+  /* What your feet are on, for the sound of your steps. */
+  const SURFACE_OF_LOOK = { warm: 'wood', mint: 'wood', school: 'wood', culture: 'wood', hall: 'tile', cold: 'tile', office: 'carpet' };
+  function surfaceAt(room, x, y) {
+    if (room.outdoor) {
+      const c = tileAt(room, Math.floor(x / TILE), Math.floor((y - 1) / TILE));
+      return c === '=' ? 'stone' : 'grass';
+    }
+    return SURFACE_OF_LOOK[room.look] || 'wood';
+  }
 
   /* Where you appear in `room` coming from room `from`. */
   function entry(room, from) {
@@ -441,6 +462,6 @@
 
   return {
     TILE, SPEED, FEET, DIRS, ROOMS, MAIN_LAB, DOORS,
-    tileAt, blocked, collides, newPlayer, entry, step, lookPoint, facingProp, exitAt, usable, sortY,
+    tileAt, blocked, collides, newPlayer, entry, weather, surfaceAt, step, lookPoint, facingProp, exitAt, usable, sortY,
   };
 });

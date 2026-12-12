@@ -268,5 +268,83 @@
   488,
   128,
   80
+ ],
+ "deco-poster-palette": [
+  0,
+  576,
+  16,
+  28
+ ],
+ "deco-poster-cell": [
+  16,
+  576,
+  16,
+  28
+ ],
+ "deco-poster-creature": [
+  32,
+  576,
+  16,
+  28
+ ],
+ "deco-plant-spider": [
+  48,
+  576,
+  16,
+  20
+ ],
+ "deco-plant-cactus": [
+  64,
+  576,
+  16,
+  20
+ ],
+ "deco-mug": [
+  80,
+  576,
+  16,
+  20
+ ],
+ "deco-lamp-desk": [
+  96,
+  576,
+  16,
+  24
+ ],
+ "deco-lamp-lava": [
+  112,
+  576,
+  12,
+  24
+ ],
+ "deco-meteorite": [
+  124,
+  576,
+  16,
+  24
+ ],
+ "deco-trophy-wall": [
+  140,
+  576,
+  32,
+  32
+ ],
+ "deco-lamp-neon": [
+  172,
+  576,
+  32,
+  12
+ ],
+ "deco-photo-ode": [
+  204,
+  576,
+  16,
+  20
+ ],
+ "deco-rug": [
+  0,
+  608,
+  48,
+  32
  ]
 }

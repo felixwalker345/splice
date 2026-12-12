@@ -31,3 +31,11 @@
   font-size: 18px; display: flex; gap: 8px; align-items: center;
 }
 .world-back[hidden] { display: none; }
+
+/* Decorating: the pieces in your pocket, under the hint. */
+.world-decor { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+  font-family: var(--font-read); font-size: 18px; color: var(--paper); }
+.world-decor[hidden] { display: none; }
+.world-decor-item { font-family: var(--font-label); font-size: 14px; color: var(--ink);
+  background: var(--sand); border: 0; padding: 4px 8px; box-shadow: 0 2px 0 var(--umber); cursor: pointer; }
+.world-decor-item.is-picked { background: var(--lemon); box-shadow: 0 2px 0 var(--gold); }

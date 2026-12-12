@@ -50,6 +50,7 @@
     ['tv', 14, 10, 30, 'green'], ['floorlamp', 6, 2, 30, 'gold'],
     ['culturetank', 16, 18, 36, 'green'], ['culturetank2', 16, 18, 36, 'cyan'], ['culturetank3', 16, 18, 36, 'orchid'],
     ['lamppost', 6, 5, 40, 'gold'], ['freezer', 16, 10, 24, 'cyan'], ['bigdesk', 9, 4, 26, 'gold'],
+    ['deco-lamp-desk', 8, 5, 28, 'gold'], ['deco-lamp-lava', 6, 9, 22, 'orange'], ['deco-lamp-neon', 16, 6, 34, 'orchid'],
   ];
   const HEX = { cyan: '#2ce8f5', green: '#63c74d', lemon: '#fee761', sky: '#0099db', gold: '#feae34',
     paper: '#c0cbdc', orchid: '#b55088', navy: '#124e89', ink: '#181425', sand: '#ead4aa', orange: '#f77622', white: '#ffffff', umber: '#733e39' };
@@ -219,6 +220,7 @@
     for (const g of GLOWS) {
       for (const prop of room.props) {
         if ((prop.art || prop.id) !== g[0] && prop.id !== g[0]) continue;
+        if (prop.use === 'lamp' && lampsOff.has(room.id + ':' + prop.id)) continue;
         const s = spritePos(prop);
         if (s) out.push({ x: s.x + g[1], y: s.y + g[2], r: g[3], c: HEX[g[4]] });
       }
@@ -258,11 +260,12 @@
   const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   let lightKey = '';
   function bakeLight(L) {
-    const key = room.id + ':' + night() + ':' + L.length;
+    const key = room.id + ':' + night() + ':' + L.length + ':' + raining;
     if (key === lightKey) return;
     lightKey = key;
     // outdoors the day is bright; the culture room is kept dim for the tanks
-    const dark = room.outdoor ? (night() ? 0.66 : 0.06) : room.id === 'culture-room' ? 0.62 : night() ? 0.62 : 0.44;
+    let dark = room.outdoor ? (night() ? 0.66 : 0.06) : room.id === 'culture-room' ? 0.62 : night() ? 0.62 : 0.44;
+    if (raining) dark = Math.min(0.75, dark + (room.outdoor ? 0.22 : 0.06));     // grey skies
     // worked out per art pixel, so the dither where bands meet is as fine as the art
     const LW = RW * AS, LH = RH * AS;
     const img = lctx.createImageData(LW, LH);
@@ -385,10 +388,77 @@
     floor.sort(function (a, b) { return a.y - b.y; });
     for (const f of floor) f.draw();
     drawLight(t, lights());
+    drawRain(t, dt);
     drawMotes(t, dt);
     if (target) drawBadge(t, target);
+    if (deco) drawGhost(t);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     drawFade(t);
+  }
+
+  /* ---- weather, steps and lamps ---- */
+
+  let raining = false, rainAt = 0, rainHeard = null;
+  const lampsOff = new Set();
+  function dateKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function checkWeather(t) {
+    if (t < rainAt) return;
+    rainAt = t + 20;
+    raining = W.weather(dateKey(), new Date().getHours()) === 'rain';
+  }
+  function hearRain() {
+    const want = raining && on() && !away ? (room.outdoor ? 1 : 0.45) : 0;
+    if (want === rainHeard || !S.audio || !S.audio.rain) return;
+    rainHeard = want;
+    S.audio.rain(want > 0, want);
+  }
+
+  // Rain: streaks falling across the campus; indoors, drops running down the glass.
+  const drops = [];
+  function drawRain(t, dt) {
+    if (!raining) return;
+    ctx.fillStyle = HEX.paper;
+    if (room.outdoor) {
+      const want = calm() ? 40 : 160;
+      while (drops.length < want) drops.push({ x: Math.random() * RW, y: Math.random() * RH, v: 170 + Math.random() * 60 });
+      ctx.globalAlpha = 0.45;
+      for (const d of drops) {
+        if (!calm()) { d.y += d.v * dt; d.x -= d.v * dt * 0.15; }
+        if (d.y > RH || d.x < 0) { d.y = -6; d.x = Math.random() * (RW + 40); }
+        for (let k = 0; k < 4; k++) ctx.fillRect(snap(d.x + k * 0.6), snap(d.y - k * 2) , 1 / AS, 2 / AS);
+      }
+      // rings where it lands, on the path and the grass
+      ctx.globalAlpha = 0.35;
+      for (let i = 0; i < 10; i++) {
+        const ph = (t * 1.3 + i * 0.37) % 1, x = (i * 97 + Math.floor(t * 1.3 + i * 0.37) * 53) % RW, y = (i * 61 + Math.floor(t * 1.3 + i * 0.37) * 89) % RH;
+        const r = 1 + ph * 3;
+        ctx.fillRect(snap(x - r), snap(y), 1 / AS, 1 / AS); ctx.fillRect(snap(x + r), snap(y), 1 / AS, 1 / AS);
+      }
+      ctx.globalAlpha = 1;
+      return;
+    }
+    // indoors: over each window's glass
+    ctx.globalAlpha = 0.55;
+    const rows = room.tiles;
+    for (let x = 0; x < rows[1].length; x++) {
+      if (rows[1][x] !== 'w' || rows[1][x - 1] === 'w') continue;
+      const gx = x * TILE - 8 + 14 / AS, gy = TILE - 4 + 9 / AS, gw = 44 / AS, gh = 52 / AS;
+      for (let i = 0; i < 7; i++) {
+        const dx = (i * 37 + x * 11) % Math.floor(gw);
+        const fall = calm() ? 0.5 : (t * (0.35 + (i % 3) * 0.12) + i * 0.29) % 1;
+        const dy = fall * (gh - 4);
+        ctx.fillRect(snap(gx + dx), snap(gy + dy), 1 / AS, 3 / AS);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  let lastStepFrame = 0;
+  function footsteps() {
+    if (!player.moving) { lastStepFrame = 0; return; }
+    if (player.frame === lastStepFrame) return;
+    lastStepFrame = player.frame;
+    if ((player.frame === 1 || player.frame === 3) && S.audio && S.audio.step) S.audio.step(W.surfaceAt(room, player.x, player.y));
   }
 
   /* ---- rooms and doors ---- */
@@ -431,7 +501,9 @@
     if (k >= 1) fade = null;
   }
   function enter(to, from, quiet) {
-    room = W.ROOMS[to];
+    room = dress(to);
+    deco = null; decoStrip();
+    drops.length = 0;
     measure();
     light.width = RW * AS; light.height = RH * AS;
     lightKey = '';
@@ -472,25 +544,30 @@
       if (walkIn > 0) walkIn -= dt;
       // behind the title, you stand on the rug facing out, your pet beside you
       const title = doc.getElementById('title');
-      if (title && !title.hidden && room !== W.MAIN_LAB) enter('main', null, true);
+      if (title && !title.hidden && room.id !== 'main') enter('main', null, true);
       if (title && !title.hidden && !walkIn) {
         player = Object.assign(player, { x: 192, y: 180, facing: 'down', moving: false });
         if (pet) { pet.x = 212; pet.y = 182; pet.facing = 'down'; pet.still = 1; trail.length = 0; }
       }
       if (t > shutAt) { shutAt = t + 1; refreshShut(); }
+      checkWeather(t);
+      hearRain();
       if (!fade) {
         player = W.step(room, player, walkIn > 0 ? { up: true } : {
           up: held.has('up'), down: held.has('down'), left: held.has('left'), right: held.has('right'),
         }, dt, shut);
         petStep(dt);
+        if (!walkIn) footsteps();
         const out = W.exitAt(room, player);
         if (out && out.to && !(out.lock && shut.has(out.lock))) go(out.to);
       }
       if (!player.moving && t > nextBlink) { blinkUntil = t + 0.15; nextBlink = t + 2.5 + Math.random() * 3; }
-      const thing = fade ? null : W.usable(room, player);
+      const thing = fade || deco ? null : W.usable(room, player);
       const exit = W.exitAt(room, player);
       target = thing;
-      hint(thing ? labelOf(thing) : exit ? exit.label : '', !!thing);
+      if (deco) hint(decoHint(), true, 'F');
+      else if (thing || exit) hint(thing ? labelOf(thing) : exit.label, !!thing);
+      else hint(canDecorate() && pocket().length ? 'Decorate the room' : '', true, 'F');
       follow(t);
       render(t, dt);
     }
@@ -498,13 +575,154 @@
   }
 
   let lastHint = null;
-  function hint(text, usable) {
-    const key = text + usable;
+  function hint(text, usable, letter) {
+    const key = text + usable + letter;
     if (key === lastHint) return;
     lastHint = key;
     el.hint.hidden = !text;
     el.hintKey.hidden = !usable;
+    el.hintKey.textContent = letter || 'E';
     el.hintText.textContent = text;
+  }
+
+  /* ---- decorating (js/decor.js) ---- */
+
+  let deco = null;             // {pick, why} while you are decorating; pick is an item id or null
+  function decorRec() { return S.decor ? S.decor.load(storage()) : null; }
+  /* A room with your decorations in it. */
+  function dress(id) {
+    const base = W.ROOMS[id];
+    if (!S.decor) return base;
+    return Object.assign({}, base, { props: base.props.concat(S.decor.propsFor(decorRec(), id)) });
+  }
+  function canDecorate() {
+    return !!S.decor && S.decor.ROOMS.indexOf(room.id) >= 0 && !shut.has(room.id);
+  }
+  function owned() {
+    const out = {};
+    const w = S.wallet;
+    if (S.decor && w && w.owns) for (const id of S.decor.ORDER) if (w.owns(id)) out[id] = true;
+    return out;
+  }
+  function pocket() { return S.decor ? S.decor.pocket(decorRec(), owned()) : []; }
+  function nameOf(id) {
+    const c = S.coins && S.coins.item ? S.coins.item(id) : null;
+    return (c && c.name) || id.replace(/-/g, ' ');
+  }
+  /* Where the piece in hand would go: the tile in front of you, or the wall above it. */
+  function cursor(id) {
+    const p = W.lookPoint(player);
+    const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE);
+    const it = id ? S.decor.ITEMS[id] : null;
+    if (!it) return { x: tx, y: ty };
+    if (it.kind === 'wall') return { x: tx - (it.w > 1 && p.x % TILE < TILE / 2 ? 1 : 0), y: 1 };
+    if (it.kind === 'decal') return { x: tx - 1, y: player.facing === 'up' ? ty - 1 : ty };
+    return { x: tx, y: ty };
+  }
+  function decoHint() {
+    if (deco.why) return deco.why;
+    if (deco.pick) return nameOf(deco.pick) + ': E puts it down, Q swaps, F is done';
+    const c = cursor(null);
+    const here = S.decor.at(decorRec(), room, c.x, c.y);
+    if (here) return nameOf(here) + ': E picks it up, F is done';
+    return 'Decorating: face a piece to pick it up, F is done';
+  }
+  function decoStrip() {
+    if (!el.decor) return;
+    el.decor.hidden = !deco;
+    if (!deco) return;
+    el.decor.textContent = '';
+    const list = pocket();
+    if (!list.length) {
+      const p = doc.createElement('span');
+      p.textContent = 'Nothing in your pocket. The shop sells decorations.';
+      el.decor.appendChild(p);
+    }
+    for (const id of list) {
+      const b = doc.createElement('button');
+      b.type = 'button';
+      b.className = 'world-decor-item' + (id === deco.pick ? ' is-picked' : '');
+      b.textContent = nameOf(id);
+      b.addEventListener('click', function () { deco.pick = id; deco.why = ''; decoStrip(); el.canvas.focus(); });
+      el.decor.appendChild(b);
+    }
+  }
+  function redress() {
+    room = dress(room.id);
+    lightKey = '';
+    decoStrip();
+  }
+  function decoKey(e) {
+    const k = e.key;
+    if (!deco) {
+      if ((k === 'f' || k === 'F') && !e.repeat) {
+        if (!canDecorate()) { if (S.lab && S.lab.toast) S.lab.toast('Not here', 'You can decorate the lab and your own rooms'); return true; }
+        deco = { pick: pocket()[0] || null, why: '' };
+        held.clear();
+        decoStrip();
+        return true;
+      }
+      return false;
+    }
+    if (k === 'f' || k === 'F' || k === 'Escape') { deco = null; decoStrip(); lastHint = null; return true; }
+    deco.why = '';
+    const audio = S.audio;
+    if (k === 'q' || k === 'Q' || k === 'Tab') {
+      const list = pocket();
+      deco.pick = list.length ? list[(list.indexOf(deco.pick) + 1) % list.length] : null;
+      decoStrip();
+      return true;
+    }
+    const up = k === 'x' || k === 'X' || k === 'Backspace';
+    if (USE_KEYS.has(k) || up) {
+      if (e.repeat) return true;
+      const rec = decorRec();
+      if (deco.pick && !up) {
+        const c = cursor(deco.pick);
+        const r = S.decor.place(room, rec, deco.pick, c.x, c.y);
+        if (!r.ok) { deco.why = r.why; if (audio && audio.play) audio.play('error'); return true; }
+        S.decor.save(storage(), r.record);
+        deco.pick = pocket()[0] || null;
+        if (audio && audio.play) audio.play('success');
+        redress();
+        return true;
+      }
+      const c = cursor(null);
+      const here = S.decor.at(rec, room, c.x, c.y);
+      if (here) {
+        S.decor.save(storage(), S.decor.remove(rec, here));
+        deco.pick = here;
+        if (audio && audio.play) audio.play('press');
+        redress();
+      }
+      return true;
+    }
+    return false;
+  }
+  /* The piece in hand, faint, where it would go: green if it fits, red if not. */
+  function drawGhost(t) {
+    if (!deco.pick) {
+      const c = cursor(null);
+      const here = S.decor.at(decorRec(), room, c.x, c.y);
+      const p = here && room.props.find(function (q) { return q.decor === here; });
+      if (p) box(p.x, p.y, p.w, p.wall ? (room.wallRows || p.y + p.h) - p.y : p.h, HEX.lemon);
+      return;
+    }
+    const c = cursor(deco.pick);
+    const p = S.decor.propOf(deco.pick, c);
+    const ok = S.decor.check(room, decorRec(), deco.pick, c.x, c.y).ok;
+    box(p.x, p.y, p.w, p.h, ok ? HEX.green : '#e43b44');
+    ctx.globalAlpha = 0.55 + 0.15 * Math.sin(t * 6);
+    drawProp(p);
+    ctx.globalAlpha = 1;
+  }
+  function box(tx, ty, w, h, colour) {
+    ctx.fillStyle = hexA(colour, 0.22);
+    ctx.fillRect(tx * TILE, ty * TILE, w * TILE, h * TILE);
+    ctx.fillStyle = colour;
+    const x0 = tx * TILE, y0 = ty * TILE, x1 = x0 + w * TILE, y1 = y0 + h * TILE;
+    ctx.fillRect(x0, y0, x1 - x0, 1); ctx.fillRect(x0, y1 - 1, x1 - x0, 1);
+    ctx.fillRect(x0, y0, 1, y1 - y0); ctx.fillRect(x1 - 1, y0, 1, y1 - y0);
   }
 
   /* ---- using things ---- */
@@ -516,6 +734,13 @@
     if (prop.use === 'door') {
       if (prop.lock && shut.has(prop.lock)) { if (lab && lab.toast) lab.toast('Locked', lockOf(prop.lock)); }
       else go(prop.to);
+      return;
+    }
+    if (prop.use === 'lamp') {
+      const k = room.id + ':' + prop.id;
+      if (lampsOff.has(k)) lampsOff.delete(k); else lampsOff.add(k);
+      lightKey = '';
+      if (audio && audio.play) audio.play('press');
       return;
     }
     if (prop.use === 'soon') { if (lab && lab.toast) lab.toast('Not open yet', prop.label); return; }
@@ -553,6 +778,7 @@
     el.root.hidden = !show || away;
     el.back.hidden = !show || !away;
     doc.documentElement.classList.toggle('in-room', show && !away);
+    hearRain();
     fit();
   }
 
@@ -589,6 +815,7 @@
     if (covered()) return;
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (decoKey(e)) { e.preventDefault(); e.stopPropagation(); return; }
     const dir = MOVE[e.key];
     if (dir) {
       held.add(dir);
@@ -627,6 +854,9 @@
       sheets[name] = load(name);
       sheets[name].onload = function () { if (--waiting === 0) sheets.ready = true; };
     }
+    el.decor = doc.getElementById('world-decor');
+    room = dress(room.id);
+    doc.addEventListener('splice:coins', function () { if (deco) decoStrip(); });
     wear(S.look && S.look.load(storage()));
     doc.addEventListener('splice:look', function (e) { wear(e.detail && e.detail.look); });
     el.back.addEventListener('click', back);
@@ -651,7 +881,7 @@
 
   /* A new arrival: start in the doorway and walk a few steps into the lab. */
   function arrive() {
-    if (room !== W.MAIN_LAB) enter('main', null, true);
+    if (room.id !== 'main') enter('main', null, true);
     player = Object.assign(W.newPlayer(room), { y: room.tiles.length * TILE - 2, facing: 'up' });
     walkIn = calm() ? 0 : 0.6;
     if (!walkIn) player = W.newPlayer(room);

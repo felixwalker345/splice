@@ -1,0 +1,96 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+
+const require = createRequire(import.meta.url);
+const W = require('../js/world.js');
+const D = require('../js/decor.js');
+const coins = require('../js/coins.js');
+const ART = readFileSync(new URL('../js/world-art.js', import.meta.url), 'utf8');
+
+const main = W.ROOMS.main;
+
+test('decor is pure: no window or document', () => {
+  const src = readFileSync(new URL('../js/decor.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(src, /\bwindow\b|\bdocument\b/);
+});
+
+test('every shop decoration can be placed, and has art', () => {
+  for (const item of coins.itemsOfKind('decoration')) {
+    assert.ok(D.ITEMS[item.id], item.id + ' has no place in decor.js');
+    assert.ok(ART.includes('"' + D.ITEMS[item.id].art + '"'), item.id + ' has no sprite');
+  }
+  for (const r of D.ROOMS) assert.ok(W.ROOMS[r], r);
+});
+
+test('a plant goes on clear floor and stands in the way', () => {
+  const r = D.place(main, null, 'plant-cactus', 4, 12);
+  assert.equal(r.ok, true, r.why);
+  const props = D.propsFor(r.record, 'main');
+  assert.equal(props.length, 1);
+  assert.deepEqual(props[0].solid, [4, 12, 1, 1]);
+  assert.equal(D.at(r.record, main, 4, 12), 'plant-cactus');
+  assert.equal(D.propsFor(r.record, 'hall').length, 0);
+});
+
+test('not on walls, other things, or the door', () => {
+  assert.equal(D.check(main, null, 'mug', 4, 2).ok, false);           // the back wall
+  assert.equal(D.check(main, null, 'mug', 10, 7).ok, false);          // the bench
+  assert.equal(D.check(main, null, 'mug', 11, 15).ok, false);         // the doorway
+  assert.equal(D.check(main, null, 'mug', 0, 8).ok, false);           // the side wall
+});
+
+test('wall pieces hang on bare wall, not windows or other frames', () => {
+  assert.equal(D.check(main, null, 'poster-cell', 9, 1).ok, true);
+  assert.equal(D.check(main, null, 'poster-cell', 3, 1).ok, false);   // a window
+  assert.equal(D.check(main, null, 'poster-cell', 5, 1).ok, false);   // the map
+  assert.equal(D.check(main, null, 'poster-cell', 9, 8).ok, false);   // the floor
+  assert.equal(D.check(main, null, 'lamp-neon', 17, 1).ok, true);
+});
+
+test('the rug lies on floor but not over another rug', () => {
+  assert.equal(D.check(main, null, 'rug', 3, 6).ok, true);
+  assert.equal(D.check(main, null, 'rug', 9, 9).ok, false);
+});
+
+test('a piece that would wall off something you use is refused, and so is the way in', () => {
+  // the radio (1, 7) is reached from above, below or its right
+  let r = D.place(main, null, 'plant-spider', 1, 6);
+  assert.equal(r.ok, true, r.why);
+  r = D.place(main, r.record, 'plant-cactus', 1, 8);
+  assert.equal(r.ok, true, r.why);
+  const shut = D.check(main, r.record, 'mug', 2, 7);
+  assert.equal(shut.ok, false);
+  assert.equal(shut.why, 'That would block the way');
+  assert.equal(D.check(main, null, 'mug', 12, 13).why, 'That is where you walk in');
+});
+
+test('a stool does not block, so it may stand anywhere free', () => {
+  const r = D.place(main, null, 'stool', 11, 14);
+  assert.equal(r.ok, true, r.why);
+  assert.equal(D.propsFor(r.record, 'main')[0].solid, null);
+});
+
+test('moving a piece ignores its own old place; remove puts it back in the pocket', () => {
+  let r = D.place(main, null, 'mug', 4, 12);
+  r = D.place(main, r.record, 'mug', 4, 13);
+  assert.equal(r.ok, true);
+  assert.deepEqual(D.where(r.record, 'mug'), { room: 'main', x: 4, y: 13 });
+  assert.deepEqual(D.pocket(r.record, { mug: true, rug: true }), ['rug']);
+  const back = D.remove(r.record, 'mug');
+  assert.deepEqual(D.pocket(back, { mug: true, rug: true }), ['mug', 'rug']);
+  assert.notEqual(back, r.record);
+});
+
+test('only the lab and rank rooms can be decorated', () => {
+  assert.equal(D.check(W.ROOMS.hall, null, 'mug', 4, 6).ok, false);
+  assert.equal(D.check(W.ROOMS.campus, null, 'mug', 4, 6).ok, false);
+});
+
+test('sanitise drops junk, and lamps can be switched', () => {
+  const rec = D.sanitise({ placed: { mug: { room: 'main', x: '4', y: 12 }, nope: { room: 'main', x: 1, y: 1 }, rug: { room: 'moon', x: 1, y: 1 } } });
+  assert.deepEqual(rec.placed, { mug: { room: 'main', x: 4, y: 12 } });
+  assert.equal(D.propOf('lamp-desk', { x: 4, y: 12 }).use, 'lamp');
+  assert.equal(D.propOf('lamp-neon', { x: 4, y: 1 }).wall, true);
+});

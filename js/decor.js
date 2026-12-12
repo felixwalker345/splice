@@ -1,0 +1,251 @@
+/*
+ * Splice: free decorating. Plain data and pure functions, no DOM; depends only on
+ * js/world.js.
+ *
+ * Decorations you buy in the shop (js/coins.js) can be put down anywhere sensible in
+ * the lab and in the rank rooms you have opened: posters and the trophy shelf hang on
+ * the back wall, plants, lamps and the stool stand on the floor, the rug lies under
+ * everything. Each piece goes in one place at a time; picking it up puts it back in
+ * your pocket.
+ *
+ * Where a piece may go is checked here, so the room can never be blocked: a floor
+ * piece must sit on plain free floor, off the doors, and once it is down every door
+ * and every thing you can use must still be reachable from where you come in.
+ *
+ * Store: splice.decor.v1 = { v: 1, placed: { itemId: { room, x, y } } }, in tiles.
+ */
+(function (factory) {
+  'use strict';
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory(require('./world.js'));
+  } else {
+    const ns = (globalThis.Splice = globalThis.Splice || {});
+    ns.decor = factory(ns.world);
+  }
+})(function (world) {
+  'use strict';
+
+  const KEY = 'splice.decor.v1';
+
+  /* The rooms you may decorate: the lab, and every rank room once it is yours. */
+  const ROOMS = ['main', 'own-bench', 'cold-room', 'teaching-room', 'culture-room', 'corner-office'];
+
+  /*
+   * Every shop decoration, as it stands in a room. Sizes are in tiles. `art` is the
+   * sprite in js/world-art.js; `lamp` pieces can be switched on and off with E.
+   */
+  const ITEMS = {
+    'poster-palette':  { kind: 'wall',  w: 1, h: 2, art: 'deco-poster-palette' },
+    'poster-cell':     { kind: 'wall',  w: 1, h: 2, art: 'deco-poster-cell' },
+    'poster-creature': { kind: 'wall',  w: 1, h: 2, art: 'deco-poster-creature' },
+    'photo-ode':       { kind: 'wall',  w: 1, h: 2, art: 'deco-photo-ode' },
+    'trophy-wall':     { kind: 'wall',  w: 2, h: 2, art: 'deco-trophy-wall' },
+    'lamp-neon':       { kind: 'wall',  w: 2, h: 1, art: 'deco-lamp-neon', lamp: true },
+    'plant-spider':    { kind: 'floor', w: 1, h: 1, art: 'deco-plant-spider' },
+    'plant-cactus':    { kind: 'floor', w: 1, h: 1, art: 'deco-plant-cactus' },
+    'mug':             { kind: 'floor', w: 1, h: 1, art: 'deco-mug' },
+    'meteorite':       { kind: 'floor', w: 1, h: 1, art: 'deco-meteorite' },
+    'lamp-desk':       { kind: 'floor', w: 1, h: 1, art: 'deco-lamp-desk', lamp: true },
+    'lamp-lava':       { kind: 'floor', w: 1, h: 1, art: 'deco-lamp-lava', lamp: true },
+    'stool':           { kind: 'floor', w: 1, h: 1, art: 'stool', walkable: true },
+    'rug':             { kind: 'decal', w: 3, h: 2, art: 'deco-rug' },
+  };
+  const ORDER = Object.keys(ITEMS);
+
+  function empty() { return { v: 1, placed: {} }; }
+
+  /* Read whatever was stored, dropping anything that no longer makes sense. */
+  function sanitise(raw) {
+    const out = empty();
+    const placed = raw && typeof raw === 'object' && raw.placed;
+    if (!placed || typeof placed !== 'object') return out;
+    for (const id of ORDER) {
+      const p = placed[id];
+      if (!p || ROOMS.indexOf(p.room) < 0) continue;
+      const x = Math.floor(Number(p.x)), y = Math.floor(Number(p.y));
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      out.placed[id] = { room: p.room, x: x, y: y };
+    }
+    return out;
+  }
+
+  function where(record, id) {
+    return (record && record.placed && record.placed[id]) || null;
+  }
+
+  /* A placed piece as a room prop, the same shape as the props in js/world.js. */
+  function propOf(id, at) {
+    const it = ITEMS[id];
+    const p = { id: 'decor-' + id, art: it.art, decor: id, x: at.x, y: at.y, w: it.w, h: it.h,
+      use: it.lamp ? 'lamp' : null, label: it.lamp ? 'The lamp' : null, solid: null };
+    if (it.kind === 'wall') p.wall = true;
+    else if (it.kind === 'decal') p.decal = true;
+    else if (!it.walkable) p.solid = [at.x, at.y, it.w, it.h];
+    return p;
+  }
+
+  /* The pieces placed in one room, as props, in a steady order. */
+  function propsFor(record, roomId) {
+    const out = [];
+    for (const id of ORDER) {
+      const at = where(record, id);
+      if (at && at.room === roomId) out.push(propOf(id, at));
+    }
+    return out;
+  }
+
+  /* The placed piece covering tile (tx, ty) of a room, or null. Wall pieces count the whole wall below them. */
+  function at(record, room, tx, ty) {
+    let decal = null;
+    for (const p of propsFor(record, room.id)) {
+      if (tx < p.x || tx >= p.x + p.w) continue;
+      const y1 = p.wall ? (room.wallRows || p.y + p.h) : p.y + p.h;
+      if (ty < p.y || ty >= y1) continue;
+      if (p.decal) decal = decal || p.decor; else return p.decor;
+    }
+    return decal;
+  }
+
+  function overlaps(a, b) {
+    return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  }
+
+  function onExit(room, x, y, w, h) {
+    for (const e of room.exits || []) if (overlaps({ x: x, y: y, w: w, h: h }, e)) return true;
+    return false;
+  }
+
+  /* Would this box sit where you appear, coming in by any door (your feet box, in tiles)? */
+  function onArrival(room, box) {
+    const T = world.TILE, F = world.FEET;
+    const spots = [room.start].concat(Object.keys(room.entries || {}).map(function (k) { return room.entries[k]; }));
+    for (const s of spots) {
+      const x0 = Math.floor((s.x - F.w / 2) / T), x1 = Math.floor((s.x + F.w / 2 - 0.001) / T);
+      const y0 = Math.floor((s.y - F.h) / T), y1 = Math.floor((s.y - 0.001) / T);
+      if (overlaps(box, { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 })) return true;
+    }
+    return false;
+  }
+
+  /*
+   * Can every door and everything you use still be reached, from where you come in,
+   * with these props in the room? A flood fill over the tiles.
+   */
+  function reachable(room, props) {
+    const r = Object.assign({}, room, { props: props });
+    const H = room.tiles.length, Wd = room.tiles[0].length;
+    const seen = new Uint8Array(Wd * H);
+    // fill out from the way in, so the doors and everything else must join up to it
+    const e0 = (room.exits || [])[0];
+    const sx = e0 ? e0.x : Math.floor(room.start.x / world.TILE);
+    const sy = e0 ? e0.y : Math.floor((room.start.y - 1) / world.TILE);
+    const queue = [[sx, sy]];
+    seen[sy * Wd + sx] = 1;
+    while (queue.length) {
+      const c = queue.pop();
+      for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x = c[0] + d[0], y = c[1] + d[1];
+        if (x < 0 || y < 0 || x >= Wd || y >= H || seen[y * Wd + x]) continue;
+        if (world.blocked(r, x, y)) continue;
+        seen[y * Wd + x] = 1;
+        queue.push([x, y]);
+      }
+    }
+    const ok = function (x, y) { return x >= 0 && y >= 0 && x < Wd && y < H && seen[y * Wd + x] === 1; };
+    for (const e of room.exits || []) {
+      let any = false;
+      for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) any = any || ok(x, y);
+      if (!any) return false;
+    }
+    for (const p of props) {
+      if (!p.use || p.decal) continue;
+      let any = false;
+      if (p.wall) {
+        const foot = room.wallRows || p.y + p.h;
+        for (let x = p.x; x < p.x + p.w; x++) any = any || ok(x, foot) || ok(x, foot + 1);
+      } else {
+        const b = p.solid ? { x: p.solid[0], y: p.solid[1], w: p.solid[2], h: p.solid[3] } : p;
+        for (let x = b.x - 1; x <= b.x + b.w; x++) {
+          for (let y = b.y - 1; y <= b.y + b.h; y++) {
+            const inside = x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
+            if (!inside && (x === b.x - 1 || x === b.x + b.w) !== (y === b.y - 1 || y === b.y + b.h)) any = any || ok(x, y);
+          }
+        }
+      }
+      if (!any) return false;
+    }
+    return true;
+  }
+
+  /*
+   * May piece `id` go at tile (x, y) of `room`? Returns {ok, why}; `why` is a short
+   * reason fit to show the player. The piece's own current place is ignored, so this
+   * also answers "may I move it there?".
+   */
+  function check(room, record, id, x, y) {
+    const it = ITEMS[id];
+    if (!it) return { ok: false, why: 'That is not a decoration' };
+    if (!room || ROOMS.indexOf(room.id) < 0) return { ok: false, why: 'You can only decorate the lab and your own rooms' };
+    const mine = { x: x, y: y, w: it.w, h: it.h };
+    const others = propsFor(record, room.id).filter(function (p) { return p.decor !== id; });
+    const all = room.props.concat(others);
+    const wallRows = room.wallRows || 0;
+    for (let ty = y; ty < y + it.h; ty++) {
+      for (let tx = x; tx < x + it.w; tx++) {
+        const c = world.tileAt(room, tx, ty);
+        if (it.kind === 'wall') {
+          if (ty < 1 || ty >= wallRows - 1 || c !== '#' || tx < 1 || tx >= room.tiles[0].length - 1) {
+            return { ok: false, why: 'Hang it on a bare stretch of wall' };
+          }
+        } else if (ty < wallRows || c !== '.') {
+          return { ok: false, why: 'It needs clear floor' };
+        }
+      }
+    }
+    if (it.kind !== 'wall' && onExit(room, x, y, it.w, it.h)) return { ok: false, why: 'That would block the door' };
+    if (it.kind === 'floor' && !it.walkable && onArrival(room, mine)) return { ok: false, why: 'That is where you walk in' };
+    for (const p of all) {
+      if (it.kind === 'wall' ? !p.wall : p.wall) continue;
+      if (it.kind === 'decal' ? !p.decal : p.decal) continue;
+      if (overlaps(mine, p)) return { ok: false, why: 'Something is already there' };
+      if (it.kind === 'floor' && p.solid && overlaps(mine, { x: p.solid[0], y: p.solid[1], w: p.solid[2], h: p.solid[3] })) {
+        return { ok: false, why: 'Something is already there' };
+      }
+    }
+    if (it.kind === 'floor' && !it.walkable) {
+      const props = all.concat([propOf(id, { x: x, y: y })]);
+      if (!reachable(room, props)) return { ok: false, why: 'That would block the way' };
+    }
+    return { ok: true, why: '' };
+  }
+
+  /* Put piece `id` at (x, y) of `room`. Returns {ok, why, record}; a NEW record when it went down. */
+  function place(room, record, id, x, y) {
+    const rec = sanitise(record);
+    const c = check(room, rec, id, x, y);
+    if (!c.ok) return { ok: false, why: c.why, record: rec };
+    rec.placed[id] = { room: room.id, x: x, y: y };
+    return { ok: true, why: '', record: rec };
+  }
+
+  /* Pick piece `id` back up. Returns a NEW record. */
+  function remove(record, id) {
+    const rec = sanitise(record);
+    delete rec.placed[id];
+    return rec;
+  }
+
+  /* The pieces you own and have not put down anywhere, in shop order. */
+  function pocket(record, owned) {
+    return ORDER.filter(function (id) { return owned && owned[id] && !where(record, id); });
+  }
+
+  function load(storage) {
+    try { return sanitise(JSON.parse((storage && storage.getItem(KEY)) || 'null')); } catch (e) { return empty(); }
+  }
+  function save(storage, record) {
+    try { if (storage) storage.setItem(KEY, JSON.stringify(sanitise(record))); } catch (e) { /* private mode */ }
+  }
+
+  return { KEY, ROOMS, ITEMS, ORDER, sanitise, where, propOf, propsFor, at, reachable, check, place, remove, pocket, load, save };
+});
