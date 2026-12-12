@@ -15,9 +15,13 @@
  * toggle, separate from the effects, and is off until asked for.
  *
  * Other screens steer it through a few hooks, all safe to call at any time:
- * setScene('title' | 'map' | 'level' | 'study', { chapter }), cue('success' | 'star' |
- * 'unlock' | 'chapter'), nowPlaying(), and setMusicVolume and setEffectsVolume. The
- * README's music section says what each one does.
+ * setScene('title' | 'map' | 'level' | 'study' | 'battle', { chapter }), cue('success' |
+ * 'star' | 'unlock' | 'chapter' | 'levelup' | 'victory' | 'alarm'), nowPlaying(), and
+ * setMusicVolume and setEffectsVolume. The README's music section says what each does.
+ *
+ * The music is written in the style of the old handheld monster-collecting RPGs: two
+ * pulse leads, a wavetable bass, noise drums, bright town and route tunes, fast minor
+ * battles, and short fanfares. The style only: every note is original to this game.
  *
  * Nothing here runs until the first click, because a browser will not start audio
  * before a gesture.
@@ -249,9 +253,67 @@
   ];
   const SECTION_BARS = { intro: 4, verse: 8, chorus: 8, bridge: 8, break: 4, outro: 4 };
 
-  const LEAD_WAVES = ['pulse25', 'pulse25', 'square', 'triangle', 'pulse12', 'sawtooth'];
-  const ARP_WAVES = ['square', 'pulse25', 'triangle', 'pulse12'];
-  const PAD_WAVES = ['triangle', 'pulse25', 'square'];
+  /*
+   * The handheld sound. Old handheld consoles had two pulse channels, one small
+   * wavetable channel, and a noise channel, and the monster-collecting RPGs written
+   * for them leaned on exactly that: a bright pulse lead, a thinner pulse answering
+   * it a third below or running fast arpeggios, a bouncing wavetable bass, and
+   * noise for drums. The music here is written for the same four voices. It borrows
+   * the sound and the habits of that era, never a tune from it.
+   */
+  const LEAD_WAVES = ['square', 'pulse25', 'pulse25', 'square'];
+  const ARP_WAVES = ['pulse12', 'pulse25', 'pulse12'];
+  const PAD_WAVES = ['pulse12', 'pulse25'];
+  const HARM_WAVES = ['pulse12', 'pulse25'];
+
+  /*
+   * Melody rhythms, one bar each. A positive number is a note that many sixteenths
+   * long, a negative one a rest. Bouncy, dotted, and syncopated, the way a town or a
+   * route tune skips along, and each hook keeps one rhythm so it is easy to hum.
+   */
+  const RHYTHMS_CALM = [
+    [4, 2, 2, 4, 4], [6, 2, 4, 4], [4, 4, 8], [3, 3, 2, 8], [8, 4, 4], [4, 2, 2, 8], [-2, 2, 4, 4, 4],
+  ];
+  const RHYTHMS_BUSY = [
+    [3, 3, 2, 4, 4], [2, 2, 2, 2, 4, 4], [-2, 2, 2, 2, 4, 4], [3, 3, 2, 2, 2, 4], [2, 2, 4, 2, 2, 4],
+    [4, 2, 2, 2, 2, 4], [1, 1, 2, 4, 2, 2, 4], [3, 3, 4, 2, 4], [2, 4, 2, 4, 4],
+  ];
+
+  /* Chord progressions for the bright map and route songs, as scale degrees. */
+  const PROGRESSIONS_BRIGHT = [
+    [0, 3, 4, 0], [0, 5, 3, 4], [3, 4, 2, 5], [0, 4, 5, 3], [0, 3, 0, 4], [0, 6, 3, 0],
+    [0, 2, 3, 4], [5, 3, 4, 0], [0, 3, 5, 4], [3, 0, 4, 0], [0, 4, 3, 4], [0, 5, 1, 4],
+  ];
+  /* And for the battles: minor, with the five chord turned major to drive home. */
+  const PROGRESSIONS_BATTLE = [
+    [0, 5, 6, 0], [0, 3, 4, 0], [0, 6, 5, 4], [0, 0, 5, 6], [0, 3, 6, 4], [5, 6, 0, 0], [0, 5, 3, 4],
+  ];
+
+  /* Bass lines for the wavetable channel, the bounce under every handheld tune. */
+  const BASS_BOUNCE = [
+    [[0, 2, 'r'], [2, 2, 'o'], [4, 2, 'r'], [6, 2, 'o'], [8, 2, 'r'], [10, 2, 'o'], [12, 2, 'r'], [14, 2, 'o']],
+    [[0, 2, 'r'], [2, 2, 'f'], [4, 2, 'o'], [6, 2, 'f'], [8, 2, 'r'], [10, 2, 'f'], [12, 2, 'o'], [14, 2, 'a']],
+    [[0, 3, 'r'], [3, 1, 'r'], [4, 2, 'o'], [6, 2, 'f'], [8, 3, 'r'], [11, 1, 'r'], [12, 2, 'o'], [14, 2, 'a']],
+    [[0, 2, 'r'], [2, 2, 'r'], [4, 2, 'f'], [6, 2, 'r'], [8, 2, 'o'], [10, 2, 'r'], [12, 2, 'f'], [14, 2, 't']],
+    [[0, 4, 'r'], [4, 2, 'f'], [6, 2, 'o'], [8, 4, 'r'], [12, 2, 'f'], [14, 2, 'a']],
+  ];
+  /* A battle bass: running sixteenths, the engine under the fight. */
+  const BASS_BATTLE = [
+    [[0, 1, 'r'], [1, 1, 'r'], [2, 1, 'o'], [3, 1, 'r'], [4, 1, 'r'], [5, 1, 'r'], [6, 1, 'o'], [7, 1, 'r'],
+      [8, 1, 'r'], [9, 1, 'r'], [10, 1, 'o'], [11, 1, 'r'], [12, 1, 'f'], [13, 1, 'f'], [14, 1, 'o'], [15, 1, 'a']],
+    [[0, 1, 'r'], [1, 1, 'o'], [2, 1, 'r'], [3, 1, 'o'], [4, 1, 'r'], [5, 1, 'o'], [6, 1, 'r'], [7, 1, 'o'],
+      [8, 1, 'f'], [9, 1, 'o'], [10, 1, 'f'], [11, 1, 'o'], [12, 1, 'r'], [13, 1, 'o'], [14, 1, 't'], [15, 1, 'a']],
+    [[0, 2, 'r'], [2, 1, 'r'], [3, 1, 'r'], [4, 2, 'o'], [6, 1, 'r'], [7, 1, 'r'], [8, 2, 'f'], [10, 1, 'r'],
+      [11, 1, 'r'], [12, 2, 'o'], [14, 2, 'a']],
+  ];
+
+  /* Noise-channel grooves for the faster songs. */
+  Object.assign(GROOVES, {
+    march: { kick: 'x.......x.......', snare: '....x.......x.xx', hat: 'x.x.x.x.x.x.x.x.' },
+    route: { kick: 'x.....x.x.......', snare: '....x.......x...', hat: 'x.xxx.xxx.xxx.xx' },
+    battle: { kick: 'x..x..x.x..x..x.', snare: '....x..x....x.xx', hat: 'oxxxoxxxoxxxoxxx' },
+    charge: { kick: 'x.x.x.x.x.x.x.x.', snare: '....x.......x.x.', hat: 'xxxxxxxxxxxxxxxx' },
+  });
 
   /* The pitch, as a MIDI note number, of a scale degree. Degrees run past 7 upwards. */
   function degreeMidi(key, degree, octave) {
@@ -297,13 +359,14 @@
     const notes = [];
     let t = 0;
     let deg = lo + Math.floor(rng() * (hi - lo + 1));
-    const lengths = density > 0.6 ? [1, 2, 2, 2, 3, 4] : [2, 2, 3, 4, 4, 6];
-    while (t < STEPS_PER_BAR) {
-      const strong = t % 4 === 0;
-      const rest = rng() < (strong ? 0.08 : 0.28) * (1.6 - density);
-      const len = Math.min(pick(rng, lengths), STEPS_PER_BAR - t);
-      if (!rest) notes.push({ t: t, len: len, deg: deg });
-      deg = bounce(deg + pick(rng, [-2, -1, -1, 0, 1, 1, 2, 3, -3]), lo, hi);
+    /* A rhythm from the table: the bar's shape is set first, then the pitches walk it. */
+    const rhythm = pick(rng, density > 0.6 ? RHYTHMS_BUSY : RHYTHMS_CALM);
+    for (const step of rhythm) {
+      const len = Math.min(Math.abs(step), STEPS_PER_BAR - t);
+      if (len <= 0) break;
+      if (step > 0) notes.push({ t: t, len: len, deg: deg });
+      /* Small steps mostly, and now and then a leap up, as a hook likes to. */
+      deg = bounce(deg + pick(rng, [-2, -1, -1, 1, 1, 2, 2, 4, -3]), lo, hi);
       t += len;
     }
     if (!notes.length) notes.push({ t: 0, len: 8, deg: lo + 2 });
@@ -361,8 +424,9 @@
   }
 
   /* Everything one kind of section needs: chords, two melody ideas, and its grooves. */
-  function makeMaterial(rng, key, density, range) {
-    const prog = sanitise(key, pick(rng, PROGRESSIONS));
+  function makeMaterial(rng, key, density, range, style) {
+    const st = style || {};
+    const prog = sanitise(key, pick(rng, st.progressions || PROGRESSIONS_BRIGHT));
     let second = prog.slice();
     if (rng() < 0.6) {
       second[3] = pick(rng, [4, 0, 6, 3]);
@@ -379,10 +443,10 @@
       shape: pick(rng, [['A', 'A2', 'B', 'C'], ['A', 'B', 'A2', 'C'], ['A', 'A2', 'A', 'C'], ['A', 'B', 'B2', 'C']]),
       range: range,
       density: density,
-      bass: pick(rng, BASS_PATTERNS),
+      bass: pick(rng, st.bass || BASS_BOUNCE),
       arp: pick(rng, ARP_PATTERNS),
-      padStyle: pick(rng, ['hold', 'hold', 'stab', 'pulse']),
-      colour: pick(rng, ['plain', 'seventh', 'plain', 'sus']),
+      padStyle: pick(rng, st.padStyles || ['off', 'off', 'stab', 'pulse']),
+      colour: pick(rng, st.colours || ['plain', 'plain', 'plain', 'sus']),
     };
   }
 
@@ -476,7 +540,9 @@
         });
         padPrev = voiced;
         const style = opts.outroHold && lastBar ? 'hold' : mat.padStyle;
-        const hits = style === 'stab' ? [[0, 3], [6, 3], [10, 4]] : style === 'pulse' ? [[0, 6], [8, 6]] : [[0, 16]];
+        /* 'off' is the off-beat chop of a town tune: a short chord on every 'and'. */
+        const hits = style === 'stab' ? [[0, 2], [6, 2], [10, 3]] : style === 'pulse' ? [[0, 3], [4, 3], [8, 3], [12, 3]]
+          : style === 'off' ? [[2, 1], [6, 1], [10, 1], [14, 1]] : [[0, 16]];
         for (const h of hits) {
           for (const m of voiced) {
             notes.push({ voice: 'pad', midi: m, t: h[0], len: h[1], vel: 0.6 * fade * opts.pad });
@@ -532,6 +598,13 @@
           let midi = degreeMidi(key, d, 1);
           while (midi > 86) midi -= 12;
           notes.push({ voice: 'lead', midi: midi, t: n.t, len: n.len, vel: opts.lead * fade });
+          /* The second pulse channel shadows the tune a third below, in the key, the
+             twin-lead sound of a handheld chorus. Short notes stay single. */
+          if (opts.harm && n.len >= 2) {
+            let h = degreeMidi(key, d - 2, 1);
+            while (h > midi) h -= 12;
+            if (h >= 48) notes.push({ voice: 'harm', midi: h, t: n.t, len: n.len, vel: opts.harm * fade });
+          }
         }
       }
 
@@ -555,28 +628,35 @@
 
   /* ------------------------------------------------------------ profiles
 
-   What the composer is asked to write depends on where the player is. A scene and,
-   for a level, a chapter number pick a profile: the keys, tempos, grooves, sounds,
-   and how much energy a song has. Early chapters are slower and sparser, and each
-   chapter after adds pace, busier drums, brighter sounds, and a likelier lift into
-   the last chorus, so the music grows with the player. Map songs open by quoting
-   the title's theme; study, for reading, has no drums at all.
+   What the composer is asked to write depends on where the player is, the way a
+   handheld monster RPG gives every place its own tune. A scene and, for a level or
+   a battle, a chapter number pick a profile: the keys, tempos, grooves, sounds, and
+   how much energy a song has.
+
+     map     a bright, bouncing town tune that opens by quoting the title's theme
+     level   a route tune: brisk, major, skipping along, and quicker each chapter
+     battle  a chapter's boss, or any level with chaos on: minor, fast, a running
+             bass, and an intro that climbs into the fight
+     study   a quiet rest-stop tune for reading the lab book, with no drums at all
   */
 
-  const SCENES = ['title', 'map', 'level', 'study'];
+  const SCENES = ['title', 'map', 'level', 'study', 'battle'];
   const MAX_CHAPTER = 8;
+  const MIN_SECONDS = 126; /* a song runs at least this long before the next is written */
 
-  /* The profile the composer used before scenes existed. composeSong(rng) gets this. */
+  /* The route-tune profile. composeSong(rng) with no profile gets this. */
   const DEFAULT_PROFILE = {
     scene: null, chapter: 0,
-    modes: MODE_NAMES, roots: [50, 52, 53, 55, 57], bpms: [86, 90, 94, 98, 102, 108],
-    swings: [0, 0, 0, 0.1, 0.16],
-    leadWaves: LEAD_WAVES, arpWaves: ARP_WAVES, padWaves: PAD_WAVES,
-    verseGrooves: ['light', 'half', 'skip', 'light'],
-    chorusGroovesA: ['groove', 'four', 'shuffle'],
-    chorusGroovesB: ['busy', 'skip', 'groove', 'four'],
-    bridgeGrooves: ['half', 'shuffle', 'light'],
-    introGroove: 0.4, forms: FORMS, energy: 1, arp: 1, lift: 0.75, quote: false,
+    modes: ['ionian', 'ionian', 'ionian', 'mixolydian'], roots: [48, 50, 52, 53, 55],
+    bpms: [116, 120, 124, 128], swings: [0, 0, 0, 0.08],
+    leadWaves: LEAD_WAVES, arpWaves: ARP_WAVES, padWaves: PAD_WAVES, harmWaves: HARM_WAVES,
+    verseGrooves: ['route', 'half', 'skip'],
+    chorusGroovesA: ['groove', 'four', 'route'],
+    chorusGroovesB: ['busy', 'skip', 'route', 'march'],
+    bridgeGrooves: ['half', 'march', 'light'],
+    introGroove: 0.6, forms: FORMS, energy: 1, arp: 1, harm: 0.75, lift: 0.6, quote: false,
+    style: { progressions: PROGRESSIONS_BRIGHT, bass: BASS_BOUNCE, padStyles: ['off', 'off', 'stab', 'pulse'] },
+    battleIntro: false,
   };
 
   function chapterOf(n) {
@@ -584,29 +664,30 @@
     return isFinite(c) ? clamp(c, 1, MAX_CHAPTER) : 1;
   }
 
-  /* The profile for a scene, and for a level its chapter. Unknown scenes play as levels. */
+  /* The profile for a scene, and for a level or battle its chapter. Unknown scenes play as levels. */
   function profileFor(scene, chapter) {
     const p = Object.assign({}, DEFAULT_PROFILE);
     const s = SCENES.indexOf(scene) >= 0 ? scene : 'level';
     p.scene = s;
     if (s === 'map') {
-      p.modes = ['mixolydian', 'dorian', 'ionian'];
-      p.bpms = [80, 84, 88];
-      p.swings = [0, 0.08];
-      p.verseGrooves = ['light', 'light', 'half'];
+      p.modes = ['ionian', 'ionian', 'mixolydian'];
+      p.bpms = [104, 108, 112];
+      p.swings = [0, 0.1];
+      p.verseGrooves = ['light', 'half'];
       p.chorusGroovesA = ['half', 'shuffle'];
       p.chorusGroovesB = ['groove', 'shuffle'];
       p.bridgeGrooves = ['light', 'half'];
       p.energy = 0.7;
       p.arp = 0.8;
+      p.harm = 0.6;
       p.lift = 0.3;
       p.quote = true;
     } else if (s === 'study') {
-      p.modes = ['dorian', 'ionian', 'mixolydian', 'aeolian'];
+      p.modes = ['ionian', 'mixolydian', 'dorian'];
       p.bpms = [72, 76, 80];
       p.swings = [0];
-      p.leadWaves = ['triangle', 'triangle', 'pulse25'];
-      p.arpWaves = ['triangle', 'pulse25'];
+      p.leadWaves = ['triangle', 'pulse25', 'pulse12'];
+      p.arpWaves = ['pulse12'];
       p.verseGrooves = [null];
       p.chorusGroovesA = [null];
       p.chorusGroovesB = [null];
@@ -614,27 +695,48 @@
       p.introGroove = 0;
       p.energy = 0;
       p.arp = 0.6;
+      p.harm = 0.4;
       p.lift = 0;
+      p.style = { progressions: PROGRESSIONS_BRIGHT, bass: [BASS_PATTERNS[1], BASS_PATTERNS[6], BASS_PATTERNS[7]], padStyles: ['pulse', 'stab'] };
+    } else if (s === 'battle') {
+      const c = chapterOf(chapter);
+      p.chapter = c;
+      p.modes = ['aeolian', 'aeolian', 'dorian'];
+      p.roots = [45, 47, 48, 50, 52];
+      p.bpms = [150, 156, 162].map(function (b) { return Math.min(176, b + 2 * (c - 1)); });
+      p.swings = [0];
+      p.leadWaves = ['square', 'pulse25'];
+      p.verseGrooves = ['battle', 'busy'];
+      p.chorusGroovesA = ['battle', 'charge'];
+      p.chorusGroovesB = ['charge', 'battle'];
+      p.bridgeGrooves = ['march', 'busy'];
+      p.introGroove = 1;
+      p.energy = 1;
+      p.arp = 1;
+      p.harm = 0.8;
+      p.lift = 0.85;
+      p.style = { progressions: PROGRESSIONS_BATTLE, bass: BASS_BATTLE, padStyles: ['stab', 'pulse'], colours: ['leading'] };
+      p.battleIntro = true;
     } else if (s === 'level' || s === 'title') {
       const c = chapterOf(chapter);
       p.chapter = c;
-      p.bpms = [84, 88, 92].map(function (b) { return Math.min(110, b + 4 * (c - 1)); /* past 110 a song would run under two minutes */ });
-      p.swings = c < 3 ? [0, 0, 0.1] : DEFAULT_PROFILE.swings;
+      /* Each chapter a little quicker, from a stroll to a run. */
+      p.bpms = [112, 116, 120].map(function (b) { return Math.min(144, b + 4 * (c - 1)); });
+      p.swings = c < 3 ? [0, 0, 0.08] : DEFAULT_PROFILE.swings;
       if (c === 1) {
-        p.leadWaves = ['triangle', 'pulse25', 'pulse25'];
+        p.leadWaves = ['pulse25', 'square'];
         p.verseGrooves = ['light', 'light', 'half'];
         p.chorusGroovesA = ['half', 'groove'];
         p.chorusGroovesB = ['groove', 'four'];
         p.bridgeGrooves = ['light', 'half'];
       } else if (c === 2) {
-        p.leadWaves = ['triangle', 'pulse25', 'square'];
-        p.verseGrooves = ['light', 'half', 'skip'];
-        p.chorusGroovesA = ['groove', 'four', 'shuffle'];
-        p.chorusGroovesB = ['skip', 'groove', 'four', 'busy'];
+        p.verseGrooves = ['light', 'half', 'route'];
+        p.chorusGroovesA = ['groove', 'four', 'route'];
+        p.chorusGroovesB = ['skip', 'groove', 'route', 'busy'];
       } else {
-        p.verseGrooves = ['half', 'skip', 'groove'];
-        p.chorusGroovesA = ['groove', 'four', 'shuffle', 'busy'];
-        p.chorusGroovesB = ['busy', 'busy', 'skip', 'four'];
+        p.verseGrooves = ['route', 'skip', 'groove'];
+        p.chorusGroovesA = ['groove', 'route', 'march', 'busy'];
+        p.chorusGroovesB = ['busy', 'busy', 'skip', 'march'];
       }
       p.energy = Math.min(1, 0.6 + 0.1 * (c - 1));
       p.arp = Math.min(1, 0.7 + 0.1 * (c - 1));
@@ -644,9 +746,61 @@
   }
 
   /*
+   * The climb into a battle: two bars of minor arpeggios stepping up a semitone a
+   * beat over a rolling snare, then two bars of the band hammering the home chord.
+   * Written for this game, in the spirit of the moment a fight starts on a handheld.
+   */
+  function battleIntro(key) {
+    const bars = [];
+    const root = key.root + 12;
+    for (let b = 0; b < 2; b++) {
+      const notes = [];
+      const drums = [];
+      for (let beat = 0; beat < 4; beat++) {
+        const r = root + 4 * b + beat;
+        [0, 3, 7, 12].forEach(function (iv, i) {
+          notes.push({ voice: 'arp', midi: r + iv, t: beat * 4 + i, len: 1, vel: 0.7 + 0.1 * b });
+        });
+        notes.push({ voice: 'bass', midi: r - 12, t: beat * 4, len: 2, vel: 0.8 });
+      }
+      for (let t = 0; t < STEPS_PER_BAR; t += b ? 1 : 2) {
+        drums.push({ kind: 'snare', t: t, vel: 0.2 + 0.4 * ((b * 16 + t) / 32) });
+      }
+      bars.push({ section: 'intro', deg: 0, root: key.root, mode: key.mode, notes: notes, drums: drums });
+    }
+    const home = chordMidis(key, 0, 'plain');
+    for (let b = 0; b < 2; b++) {
+      const notes = [];
+      const drums = [];
+      for (const h of [[0, 2], [3, 2], [6, 2], [8, 4], [12, 2], [14, 2]]) {
+        for (const m of home) notes.push({ voice: 'pad', midi: m + 12, t: h[0], len: h[1], vel: 0.8 });
+        drums.push({ kind: 'kick', t: h[0], vel: 1 });
+      }
+      for (const n of BASS_BATTLE[0]) {
+        const m = n[2] === 'o' ? key.root - 12 + 12 : n[2] === 'f' ? key.root - 12 + 7 : key.root - 12;
+        notes.push({ voice: 'bass', midi: m, t: n[0], len: n[1], vel: 1 });
+      }
+      for (let t = 0; t < STEPS_PER_BAR; t += 2) drums.push({ kind: 'hat', t: t, vel: 0.8 });
+      if (b === 1) for (const t of [12, 13, 14, 15]) drums.push({ kind: 'snare', t: t, vel: 1 });
+      bars.push({ section: 'intro', deg: 0, root: key.root, mode: key.mode, notes: notes, drums: drums });
+    }
+    return bars;
+  }
+
+  /* Lengthen a form with another verse and chorus until it runs long enough at its tempo. */
+  function longEnough(form, bpm) {
+    const out = form.slice();
+    const length = function () {
+      return out.reduce(function (n, s) { return n + SECTION_BARS[s]; }, 0) * 240 / bpm;
+    };
+    for (let i = 0; i < 8 && length() < MIN_SECONDS; i++) out.splice(out.length - 1, 0, 'verse', 'chorus');
+    return out;
+  }
+
+  /*
    * Write one whole song. Returns { bpm, swing, voices, key, form, bars, scene,
    * chapter }. rng is any function returning numbers in [0, 1). Without a
-   * profile, it writes as it always has.
+   * profile, it writes a route tune.
    */
   function composeSong(rng, profile) {
     const p = profile || DEFAULT_PROFILE;
@@ -658,19 +812,21 @@
       lead: pick(rng, p.leadWaves),
       arp: pick(rng, p.arpWaves),
       pad: pick(rng, p.padWaves),
+      harm: pick(rng, p.harmWaves),
     };
     const arpLevel = function (v) { return v * p.arp; };
+    const st = p.style;
 
-    const verse = makeMaterial(rng, key, 0.4, [2, 9]);
-    const chorus = makeMaterial(rng, key, 0.7, [4, 11]);
+    const verse = makeMaterial(rng, key, 0.45, [2, 9], st);
+    const chorus = makeMaterial(rng, key, 0.75, [4, 11], st);
     const bridgeKey = { root: key.root + pick(rng, [0, 5, -2, 3]), scale: key.scale, mode: mode };
-    const bridge = makeMaterial(rng, bridgeKey, 0.55, [3, 10]);
+    const bridge = makeMaterial(rng, bridgeKey, 0.55, [3, 10], st);
 
     /* Grooves per section, so the verse and the chorus feel different. */
     const verseGroove = pick(rng, p.verseGrooves);
     const chorusGrooves = [pick(rng, p.chorusGroovesA), pick(rng, p.chorusGroovesB)];
 
-    const form = pick(rng, p.forms);
+    const form = longEnough(pick(rng, p.forms), bpm);
     const choruses = form.filter(function (s) { return s === 'chorus'; }).length;
     const seen = Object.create(null);
     const bars = [];
@@ -682,11 +838,13 @@
       const len = SECTION_BARS[type];
       let section;
 
-      if (type === 'intro') {
+      if (type === 'intro' && p.battleIntro) {
+        section = battleIntro(key);
+      } else if (type === 'intro') {
         const mat = rng() < 0.5 ? chorus : verse;
         section = renderSection(rng, type, mat, key, len, ({
-          pad: 1, arp: arpLevel(0.7), arpFrom: pick(rng, [0, 1, 2]), bass: rng() < 0.5 ? 0.8 : 0,
-          bassPattern: BASS_PATTERNS[0], groove: rng() < p.introGroove ? 'light' : null,
+          pad: 0.8, arp: arpLevel(0.7), arpFrom: pick(rng, [0, 1, 2]), bass: rng() < 0.6 ? 0.8 : 0,
+          groove: rng() < p.introGroove ? 'light' : null, energy: p.energy,
         }));
         /* A map song opens by quoting the head of the signature theme. */
         if (p.quote) {
@@ -697,8 +855,8 @@
         }
       } else if (type === 'verse') {
         section = renderSection(rng, type, verse, key, len, ({
-          pad: 0.8, arp: arpLevel(n > 1 ? 0.6 : 0.45), bass: 1, lead: 0.8,
-          bassPattern: n > 1 ? pick(rng, BASS_PATTERNS) : verse.bass,
+          pad: 0.7, arp: arpLevel(n > 1 ? 0.45 : 0), bass: 1, lead: 0.85,
+          bassPattern: n > 1 ? pick(rng, st.bass) : verse.bass,
           arpPattern: n > 1 ? pick(rng, ARP_PATTERNS) : verse.arp,
           groove: n > 1 && verseGroove === 'light' ? 'half' : verseGroove,
           variation: n > 1 ? 0.35 : 0, fill: nextType === 'chorus', energy: p.energy,
@@ -708,15 +866,15 @@
         const lift = final && rng() < p.lift ? 2 : 0;
         const k = { root: key.root + lift, scale: key.scale, mode: mode };
         section = renderSection(rng, type, chorus, k, len, ({
-          pad: 0.6, arp: arpLevel(1), bass: 1, lead: 1,
+          pad: 0.45, arp: arpLevel(0.7), bass: 1, lead: 1, harm: p.harm,
           arpPattern: n > 1 ? pick(rng, ARP_PATTERNS) : chorus.arp,
           arpUp: n > 1 && rng() < 0.4,
-          groove: chorusGrooves[n > 1 ? 1 : 0], variation: n > 1 ? 0.2 : 0,
+          groove: chorusGrooves[n > 1 ? 1 : 0], variation: n > 1 ? 0.2 + 0.05 * n : 0,
           fill: !last && nextType !== 'break' && nextType !== 'outro', energy: p.energy,
         }));
       } else if (type === 'bridge') {
         section = renderSection(rng, type, bridge, bridgeKey, len, ({
-          pad: 1, arp: arpLevel(0.7), bass: 1, lead: 0.8, groove: pick(rng, p.bridgeGrooves),
+          pad: 0.8, arp: arpLevel(0.8), bass: 1, lead: 0.8, groove: pick(rng, p.bridgeGrooves),
           fill: true, energy: p.energy,
         }));
       } else if (type === 'break') {
@@ -745,53 +903,73 @@
   }
 
   /*
-   * The title music: the pad swells in, the lead plays the signature theme over
-   * held chords, then plays it again with the band under it, and the last chord
-   * rings on. The harmony, the bass, the arpeggio, and the sounds are chosen fresh
-   * each time round.
+   * The title music, a heroic march: a snare roll and a rising arpeggio, then the
+   * signature theme over a bouncing bass and off-beat chops, then the theme again
+   * with the whole band and the second pulse a third under it, and a last chord
+   * with a final drum hit. The harmony, the bass, the arpeggio, and the sounds are
+   * chosen fresh each time round.
    */
   function composeTitle(rng) {
     const key = TITLE_KEY;
     const bars = [];
     const harmony = makeMaterial(rng, key, 0.5, [0, 7]);
-    const arp = pick(rng, ARP_PATTERNS.filter(function (a) { return a.rate >= 2; }));
-    const bassPat = pick(rng, [BASS_PATTERNS[0], BASS_PATTERNS[1], BASS_PATTERNS[6], BASS_PATTERNS[7]]);
-    const groove = pick(rng, ['light', 'half', null]);
+    const arp = pick(rng, ARP_PATTERNS.filter(function (a) { return a.rate <= 2; }));
+    const bassPat = pick(rng, BASS_BOUNCE);
     const matFor = function (b) {
       const prog = [THEME_CHORDS[b], 0, 0, 0];
-      return Object.assign({}, harmony, { prog: prog, second: prog, bass: bassPat, arp: arp, padStyle: 'hold' });
+      return Object.assign({}, harmony, { prog: prog, second: prog, bass: bassPat, arp: arp, padStyle: 'off', colour: 'plain' });
     };
 
-    /* Two bars of the home chord swelling in. */
+    /* Two bars: a snare roll that grows, under an arpeggio climbing the home chord. */
+    const home = chordMidis(key, 0, 'plain');
     for (let b = 0; b < 2; b++) {
-      const bar = renderSection(rng, 'intro', matFor(7), key, 1, { pad: 0.5 + 0.4 * b })[0];
-      bars.push(bar);
+      const notes = [];
+      const drums = [];
+      for (let i = 0; i < 8; i++) {
+        const m = home[i % 3] + 12 * (1 + b + Math.floor(i / 3) - (b ? 1 : 0));
+        notes.push({ voice: 'arp', midi: Math.min(86, m), t: i * 2, len: 2, vel: 0.6 + 0.2 * b });
+      }
+      notes.push({ voice: 'bass', midi: key.root - 12, t: 0, len: b ? 12 : 16, vel: 0.7 });
+      for (let t = 0; t < STEPS_PER_BAR; t++) drums.push({ kind: 'snare', t: t, vel: 0.2 + 0.6 * ((b * 16 + t) / 32) });
+      if (b) drums.push({ kind: 'kick', t: 12, vel: 1 }, { kind: 'kick', t: 14, vel: 1 });
+      bars.push({ section: 'intro', deg: 0, root: key.root, mode: key.mode, notes: notes, drums: drums });
     }
 
-    /* The theme over held chords alone, then with the band. */
+    /* The theme with the bass and chops, then with the whole band. */
     for (const pass of [0, 1]) {
       const lead = themeBars(key, 0, 8, pass ? 1 : 0.9);
       lead.forEach(function (line, b) {
         const opts = pass
-          ? { pad: 0.8, arp: b < 4 ? 0.5 : 0.8, bass: 0.9, groove: b < 4 ? null : groove, energy: 0.6 }
-          : { pad: 0.7, bass: b >= 4 ? 0.6 : 0, bassPattern: BASS_PATTERNS[0] };
+          ? { pad: 0.6, arp: 0.6, bass: 1, groove: 'march', energy: 0.8 }
+          : { pad: 0.7, bass: 0.9, groove: b < 4 ? 'light' : 'half', energy: 0.6 };
         const bar = renderSection(rng, pass ? 'chorus' : 'verse', matFor(b), key, 1, opts)[0];
         bar.notes = bar.notes.concat(line);
+        /* The second time round, the second pulse sings a third under the theme. */
+        if (pass) {
+          for (const n of THEME[b]) {
+            if (n[1] < 2) continue;
+            let h = degreeMidi(key, n[2] - 2, 1);
+            bar.notes.push({ voice: 'harm', midi: h, t: n[0], len: n[1], vel: 0.7 });
+          }
+        }
         bars.push(bar);
       });
     }
 
-    /* The home chord rings on, then fades. */
-    bars.push({ section: 'outro', deg: 0, root: key.root, mode: key.mode, drums: [], notes: [
-      { voice: 'pad', midi: key.root + 12, t: 0, len: 16, vel: 0.5 },
-      { voice: 'pad', midi: key.root + 16, t: 0, len: 16, vel: 0.5 },
-      { voice: 'pad', midi: key.root + 19, t: 0, len: 16, vel: 0.5 },
-      { voice: 'bass', midi: key.root - 12, t: 0, len: 16, vel: 0.6 },
-    ] });
+    /* The home chord rings on over a last hit. */
+    bars.push({ section: 'outro', deg: 0, root: key.root, mode: key.mode,
+      drums: [{ kind: 'kick', t: 0, vel: 1 }, { kind: 'snare', t: 0, vel: 1 }],
+      notes: [
+        { voice: 'pad', midi: key.root + 12, t: 0, len: 16, vel: 0.5 },
+        { voice: 'pad', midi: key.root + 16, t: 0, len: 16, vel: 0.5 },
+        { voice: 'pad', midi: key.root + 19, t: 0, len: 16, vel: 0.5 },
+        { voice: 'lead', midi: key.root + 24, t: 0, len: 16, vel: 0.8 },
+        { voice: 'bass', midi: key.root - 12, t: 0, len: 16, vel: 0.6 },
+      ] });
 
     return {
-      bpm: pick(rng, [72, 76]), swing: 0, key: key,
-      voices: { lead: pick(rng, ['triangle', 'pulse25']), arp: pick(rng, ['triangle', 'pulse25']), pad: pick(rng, ['triangle', 'pulse25']) },
+      bpm: pick(rng, [104, 108, 112]), swing: 0, key: key,
+      voices: { lead: pick(rng, ['square', 'pulse25']), arp: 'pulse12', pad: 'pulse12', harm: pick(rng, HARM_WAVES) },
       form: ['intro', 'verse', 'chorus', 'outro'], bars: bars, scene: 'title', chapter: 0,
     };
   }
@@ -809,41 +987,82 @@
    while a cue sounds. Each note: { voice, midi, t, len, vel } in sixteenths.
   */
 
-  const CUES = ['success', 'star', 'unlock', 'chapter'];
+  const CUES = ['success', 'star', 'unlock', 'chapter', 'levelup', 'victory', 'alarm'];
+
+  /*
+   * Fanfares in the handheld manner: a few bright notes in a pattern, the second
+   * pulse a third under the top line, chords chopped short, and the wavetable bass
+   * on the roots. Every one is written for this game and is in the key it is given.
+   * A line: [step, length, degree]. Chords: [degree, step, length].
+   */
+  const FANFARES = {
+    /* A run earns experience: a little hop up to the octave. */
+    success: { line: [[0, 2, 4], [2, 1, 4], [3, 1, 5], [4, 6, 7]], chords: [[0, 4, 6]] },
+    /* Something opens: a call of three, a climb, and home on top. */
+    unlock: {
+      line: [[0, 2, 4], [2, 1, 4], [3, 1, 4], [4, 4, 7], [8, 2, 5], [10, 2, 6], [12, 4, 4], [16, 12, 7]],
+      chords: [[0, 0, 4], [3, 4, 4], [4, 8, 8], [0, 16, 12]],
+    },
+    /* A promotion: three arpeggios stepping up, then a long top note. */
+    levelup: {
+      line: [[0, 1, 0], [1, 1, 2], [2, 1, 4], [3, 3, 7], [6, 1, 1], [7, 1, 3], [8, 1, 5], [9, 3, 8],
+        [12, 1, 4], [13, 1, 6], [14, 1, 8], [15, 9, 7]],
+      chords: [[0, 0, 6], [1, 6, 6], [4, 12, 3], [0, 15, 9]],
+    },
+    /* A boss stage beaten: the longest, a proper victory flourish. */
+    victory: {
+      line: [[0, 3, 4], [3, 1, 4], [4, 4, 7], [8, 3, 6], [11, 1, 5], [12, 4, 6], [16, 3, 4], [19, 1, 5],
+        [20, 4, 6], [24, 8, 7]],
+      chords: [[0, 0, 8], [3, 8, 4], [4, 12, 4], [0, 16, 4], [4, 20, 4], [0, 24, 8]],
+    },
+    /* Chaos strikes: a siren, two high notes back and forth. */
+    alarm: { line: [[0, 2, 9], [2, 2, 8], [4, 2, 9], [6, 2, 8]], chords: [] },
+  };
 
   function composeCue(name, key) {
     const k = key || TITLE_KEY;
-    const lead = function (deg, t, len, vel) {
-      let midi = degreeMidi(k, deg, 1);
+    const high = function (midi) {
       while (midi > 88) midi -= 12;
-      return { voice: 'lead', midi: midi, t: t, len: len, vel: vel || 1 };
+      return midi;
+    };
+    const lead = function (deg, t, len, vel) {
+      return { voice: 'lead', midi: high(degreeMidi(k, deg, 1)), t: t, len: len, vel: vel || 1 };
     };
     const pad = function (deg, t, len) {
       return chordMidis(k, deg, 'plain').map(function (m) {
-        return { voice: 'pad', midi: m + 12, t: t, len: len, vel: 0.7 };
+        return { voice: 'pad', midi: m + 12, t: t, len: Math.min(len, 3), vel: 0.7 };
       });
     };
-    let notes;
-    if (name === 'success') {
-      /* A rising answer that lands on the home note above. */
-      notes = [lead(0, 0, 2), lead(2, 2, 2), lead(4, 4, 2), lead(7, 6, 6)].concat(pad(0, 6, 6));
+    const bass = function (deg, t, len) {
+      let midi = degreeMidi(k, deg, -1);
+      while (midi > 52) midi -= 12;
+      while (midi < 36) midi += 12;
+      return { voice: 'bass', midi: midi, t: t, len: len, vel: 0.8 };
+    };
+    let notes = [];
+    if (FANFARES[name]) {
+      const f = FANFARES[name];
+      for (const n of f.line) {
+        const top = lead(n[2], n[0], n[1], name === 'alarm' ? 0.8 : 1);
+        notes.push(top);
+        if (n[1] >= 2 && name !== 'alarm') {
+          let h = degreeMidi(k, n[2] - 2, 1);
+          while (h > top.midi) h -= 12;
+          notes.push({ voice: 'harm', midi: h, t: n[0], len: n[1], vel: 0.8 });
+        }
+      }
+      for (const c of f.chords) notes = notes.concat(pad(c[0], c[1], c[2]), [bass(c[0], c[1], c[2])]);
     } else if (name === 'star') {
       /* A quick sparkle up the home chord, high and light. */
-      notes = [4, 7, 9, 11].map(function (d, i) {
-        let midi = degreeMidi(k, d, 1);
-        while (midi > 88) midi -= 12;
-        return { voice: 'arp', midi: midi, t: i, len: i === 3 ? 6 : 1, vel: 1 };
+      notes = [4, 7, 9, 11, 14].map(function (d, i) {
+        return { voice: 'arp', midi: high(degreeMidi(k, d, 1)), t: i, len: i === 4 ? 6 : 1, vel: 1 };
       });
-    } else if (name === 'unlock') {
-      /* The head of the signature theme: something new has opened up. */
-      notes = THEME[0].map(function (n) { return lead(n[2], n[0], n[1], 0.9); }).concat(pad(0, 0, 16));
     } else if (name === 'chapter') {
       /* The theme's last two bars, home, with the chords under them. */
-      notes = [];
       [6, 7].forEach(function (b, i) {
         for (const n of THEME[b]) notes.push(lead(n[2], n[0] + 16 * i, n[1], 1));
         notes = notes.concat(pad(THEME_CHORDS[b], 16 * i, 16));
-        notes.push({ voice: 'bass', midi: degreeMidi(k, THEME_CHORDS[b], -1), t: 16 * i, len: 16, vel: 0.8 });
+        notes.push(bass(THEME_CHORDS[b], 16 * i, 16));
       });
     } else {
       return null;
@@ -894,6 +1113,7 @@
     pad: [0.022, 0.2, 0.3],
     arp: [0.022, 0.004, 0.04],
     lead: [0.034, 0.01, 0.08],
+    harm: [0.02, 0.006, 0.05],
   };
   const DUCK = 0.45; /* how far the bed dips under a cue */
 
@@ -971,7 +1191,8 @@
     musicDuck.connect(musicMaster);
     musicTonal = audio.createBiquadFilter();
     musicTonal.type = 'lowpass';
-    musicTonal.frequency.setValueAtTime(2600, t);
+    /* Open enough for the bright handheld edge, low enough to take the fizz off. */
+    musicTonal.frequency.setValueAtTime(4200, t);
     musicTonal.connect(musicDuck);
     cueBus = audio.createBiquadFilter();
     cueBus.type = 'lowpass';
@@ -995,8 +1216,44 @@
     return pulseWaves[duty];
   }
 
+  /*
+   * The wavetable channel's bass: a triangle held at sixteen levels over 32 steps,
+   * the slightly gritty, woody bass of an old handheld. Built as harmonics of that
+   * stepped shape, so the grit is in the sound itself. Cached.
+   */
+  let gritWave = null;
+  function waveTable(audio) {
+    if (gritWave) return gritWave;
+    const steps = 32;
+    const over = 32;
+    const n = steps * over;
+    const samples = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const s = Math.floor(i / over);
+      const tri = s < 16 ? s : 31 - s; /* 0..15..0 */
+      samples[i] = (tri / 7.5) - 1;
+    }
+    const harmonics = 64;
+    const real = new Float32Array(harmonics);
+    const imag = new Float32Array(harmonics);
+    for (let k = 1; k < harmonics; k++) {
+      let re = 0;
+      let im = 0;
+      for (let i = 0; i < n; i++) {
+        const a = (2 * Math.PI * k * i) / n;
+        re += samples[i] * Math.cos(a);
+        im += samples[i] * Math.sin(a);
+      }
+      real[k] = (2 * re) / n;
+      imag[k] = (2 * im) / n;
+    }
+    gritWave = audio.createPeriodicWave(real, imag);
+    return gritWave;
+  }
+
   function setWave(audio, osc, wave) {
-    if (wave === 'pulse25') osc.setPeriodicWave(pulseWave(audio, 0.25));
+    if (wave === 'wave') osc.setPeriodicWave(waveTable(audio));
+    else if (wave === 'pulse25') osc.setPeriodicWave(pulseWave(audio, 0.25));
     else if (wave === 'pulse12') osc.setPeriodicWave(pulseWave(audio, 0.125));
     else osc.type = wave;
   }
@@ -1007,7 +1264,7 @@
 
   function musicNote(audio, voice, wave, midi, start, length, vel, dest) {
     const spec = VOICE[voice];
-    const level = spec[0] * vel * (wave === 'triangle' ? 1.6 : wave === 'sawtooth' ? 0.7 : 1);
+    const level = spec[0] * vel * (wave === 'triangle' || wave === 'wave' ? 1.6 : wave === 'sawtooth' ? 0.7 : 1);
     const attack = Math.min(spec[1], length * 0.4);
     const release = Math.min(spec[2], length * 0.5);
     const osc = audio.createOscillator();
@@ -1028,7 +1285,9 @@
     }
     gain.gain.setValueAtTime(0, start);
     gain.gain.linearRampToValueAtTime(level, start + attack);
-    gain.gain.setValueAtTime(level, start + Math.max(attack, length - release));
+    /* Leads and harmony sag a little as they hold, like a handheld's volume envelope. */
+    const sag = voice === 'lead' || voice === 'harm' ? 0.75 : 1;
+    gain.gain.linearRampToValueAtTime(level * sag, start + Math.max(attack, length - release));
     gain.gain.linearRampToValueAtTime(0, start + length);
     osc.connect(gain);
     gain.connect(dest || musicTonal);
@@ -1064,10 +1323,12 @@
     src.buffer = noise(audio);
     const filter = audio.createBiquadFilter();
     const hat = kind === 'hat';
-    filter.type = hat ? 'highpass' : 'bandpass';
-    filter.frequency.setValueAtTime(hat ? 7000 : 1800, start);
+    /* Raw noise, as a handheld's noise channel gives it: a hiss for the hat, a
+       broad crack for the snare. */
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(hat ? 7000 : 1200, start);
     const length = hat ? 0.04 : 0.13;
-    gain.gain.setValueAtTime((hat ? 0.028 : 0.06) * vel, start);
+    gain.gain.setValueAtTime((hat ? 0.022 : 0.042) * vel, start);
     gain.gain.exponentialRampToValueAtTime(0.001, start + length);
     src.connect(filter);
     filter.connect(gain);
@@ -1080,7 +1341,7 @@
     const bar = song.bars[songBar];
     for (const n of bar.notes) {
       if (n.t !== songStep) continue;
-      const wave = n.voice === 'bass' ? 'triangle' : song.voices[n.voice];
+      const wave = n.voice === 'bass' ? 'wave' : song.voices[n.voice] || 'pulse12';
       musicNote(audio, n.voice, wave, n.midi, when, n.len * stepLen * 0.95, n.vel);
     }
     for (const d of bar.drums) {
@@ -1185,7 +1446,7 @@
   function setScene(name, opts) {
     const next = SCENES.indexOf(name) >= 0 ? name : 'level';
     const nextChapter = opts && opts.chapter !== undefined ? chapterOf(opts.chapter) : chapter;
-    const changed = next !== scene || (next === 'level' && nextChapter !== chapter);
+    const changed = next !== scene || ((next === 'level' || next === 'battle') && nextChapter !== chapter);
     scene = next;
     chapter = nextChapter;
     if (changed && song) sceneChanged = true;
@@ -1215,8 +1476,8 @@
   }
 
   /*
-   * Play a short musical cue in the key of the music: 'success', 'star', 'unlock', or
-   * 'chapter'. The bed dips under it. Returns true when it played, and false when the
+   * Play a short musical cue in the key of the music: 'success', 'star', 'unlock',
+   * 'chapter', 'levelup', 'victory', or 'alarm'. The bed dips under it. Returns true when it played, and false when the
    * music is off or the cue is unknown, so a caller can fall back to a sound effect:
    *
    *   if (!Splice.audio.cue('star')) Splice.audio.play('success');
@@ -1235,7 +1496,7 @@
     musicDuck.gain.setTargetAtTime(DUCK, start - 0.05, 0.03);
     musicDuck.gain.setTargetAtTime(1, end, 0.2);
     for (const n of spec.notes) {
-      const wave = n.voice === 'bass' ? 'triangle' : song.voices[n.voice] || 'pulse25';
+      const wave = n.voice === 'bass' ? 'wave' : song.voices[n.voice] || 'pulse12';
       musicNote(audio, n.voice, wave, n.midi, start + n.t * stepLen, n.len * stepLen * 0.95, n.vel, cueBus);
     }
     return true;

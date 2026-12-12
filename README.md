@@ -34,6 +34,7 @@ index.html          markup and layout
 css/splice.css      all styling
 js/parts.js         the parts library, as plain data
 js/engine.js        parse, validate, simulate. Pure functions
+js/editor.js        selections, stretch edits, undo and redo, cassettes. Pure
 js/lessons.js       lesson definitions and the gamification config
 js/labbook.js       the lab book: reference pages, as data
 js/app.js           everything that touches the DOM
@@ -48,11 +49,14 @@ js/challenge-ui.js  the challenge panel, the album and the daily puzzle, on app.
 js/daily.js         the daily puzzle: made from the date, streaks, share text. Pure
 js/story.js         the storyline and the one-sentence briefings. Plain data
 js/shelf.js         kept constructs. Plain data and pure helpers
+js/profiles.js      player profiles and save files. Pure; takes the store as an argument
+js/profile-ui.js    the profile panel, as a dialog or mounted in a container
 js/ranks.js         the rank ladder and what each one unlocks. Plain data
 js/achievements.js  the achievements, their counters and their notes. Pure
 js/microscope.js    the microscope slide: specks, stains and scoring. Pure
 js/microscope-ui.js draws the slide and plays the rounds, on app.js's hooks
 test/engine.test.mjs
+test/editor.test.mjs
 test/lessons.test.mjs
 test/labbook.test.mjs
 test/music.test.mjs
@@ -97,13 +101,19 @@ a time, so it never settles into a loop. It is off until you turn it on, from th
 from the Sound button in the top bar, which holds both on and off switches and a volume
 for the music and the sound effects, each remembered between visits.
 
+It is written in the style of the classic handheld monster-collecting RPGs: a bright
+pulse lead, a second pulse a third under it or running fast arpeggios, a gritty
+wavetable bass bouncing in octaves, and noise drums. Only the style is borrowed. Every
+tune is original to this game, and none quotes or imitates an existing melody.
+
 What it writes depends on where you are:
 
 | Scene | What it sounds like |
 |---|---|
-| `title` | The signature theme, an eight bar slow air written for this game, over held chords and then with the band under it |
-| `map` | Calm songs that open by quoting the theme |
-| `level` | Grows level by level: level 1 is slow and sparse, and each level after adds pace, busier drums, brighter sounds, and a likelier lift into the last chorus |
+| `title` | A heroic march: a snare roll, then the signature theme over a bouncing bass, then again with the whole band and a harmony line |
+| `map` | Bright, bouncing town tunes that open by quoting the theme |
+| `level` | Brisk major route tunes that quicken level by level, with busier drums and a likelier lift into the last chorus |
+| `battle` | A chapter's boss, or any level with chaos on: fast and minor, a running sixteenth-note bass, and an intro that climbs into the fight |
 | `study` | Quiet and slow with no drums, for reading the lab book |
 
 Good news in the game is answered in the music's own key, and the music dips under it:
@@ -114,6 +124,9 @@ Good news in the game is answered in the music's own key, and the music dips und
 | `star` | A run earns a star or a badge |
 | `unlock` | A run passes the level, opening the next one |
 | `chapter` | The player moves on to the next level |
+| `levelup` | A run earns a promotion to the next lab rank |
+| `victory` | A run beats a chapter's boss |
+| `alarm` | A chaos event strikes during a run |
 
 With the music off, the plain sound effects play instead.
 
@@ -124,6 +137,7 @@ Everything is on `Splice.audio`, safe to call at any time, music on or off:
 ```js
 Splice.audio.setScene('title');                  // or 'map', 'study'
 Splice.audio.setScene('level', { chapter: 3 });  // chapters 1 to 8; later ones hold at 8
+Splice.audio.setScene('battle', { chapter: 3 }); // a boss, or chaos on
 Splice.audio.cue('star');                        // true if it played, false if the music is off
 if (!Splice.audio.cue('unlock')) Splice.audio.play('success');
 Splice.audio.nowPlaying();                       // scene, chapter, key, section, or null
@@ -187,6 +201,18 @@ Activated promoters, where `S` is the concentration of the signal:
 regulation = (S / Ks) ^ n / (1 + (S / Ks) ^ n)
 ```
 
+Coactivated promoters need two things at once: a helper protein the circuit makes, `A`,
+and the signal that makes that helper able to open the promoter. The signal activates
+the helper, and the active helper opens the promoter:
+
+```
+A*         = A * (S / Ks) ^ n / (1 + (S / Ks) ^ n)
+regulation = (A* / Ka) ^ n / (1 + (A* / Ka) ^ n)
+```
+
+Neither one does anything alone, which is what makes the quorum switch pLux a two part
+problem rather than another button.
+
 `R` is the host background plus anything the circuit itself is making, so a circuit that
 expresses its own blocker shuts its own promoter. That coupling is live in the
 integrator, not bolted on afterwards.
@@ -195,11 +221,15 @@ integrator, not bolted on afterwards.
 
 ```
 dm/dt = A_gene - kdm * m
-dp/dt = ktl * rbs * m - loss * p
+dp/dt = ktl * rbs * brightness * m - loss * p
 ```
 
 One mRNA per gene. `loss` is the gene's own protein loss rate: `kdp` for an untagged
-gene, and `ln 2 / halfLife` for one carrying a degradation tag.
+gene, and `ln 2 / halfLife` for one carrying a degradation tag. `brightness` is the
+light a reporter gives for the same reading, against the original GFP at 1.00; every
+part without one counts as 1.00, so it changes nothing that was here before. It is
+light rather than weight: burden is still `Pmax * rbs`, so a brighter reporter is a way
+of reaching a target without leaning harder on the cell.
 
 Protein is held in pools rather than one lump per species: a pool is one protein at one
 loss rate, and the level reported for a species is the sum of its pools. Two copies of
@@ -240,18 +270,38 @@ tag is what makes the inverter, the latch and the blinker of chapter three possi
 | Promoter | Pmax | Regulation |
 |---|---|---|
 | J23119 | 1.00 | constitutive |
+| J23111 | 0.58 | constitutive |
 | J23106 | 0.40 | constitutive |
+| J23110 | 0.33 | constitutive |
+| J23116 | 0.16 | constitutive |
+| J23114 | 0.10 | constitutive |
 | J23117 | 0.06 | constitutive |
 | pLac | 1.00 | repressed by LacI, K = 0.15, n = 2 |
 | pTet | 1.20 | repressed by TetR, K = 0.10, n = 2 |
 | pBAD | 0.90 | activated by arabinose, Ks = 0.20, n = 2 |
 | pLam | 1.10 | repressed by cI, K = 0.10, n = 2 |
+| pPhlF | 1.00 | repressed by PhlF, K = 0.12, n = 2 |
+| pLux | 0.95 | coactivated by LuxR with 3OC6-HSL, Ka = 0.30, Ks = 0.20, n = 2 |
+
+The always-on promoters are the Anderson family, on the scale that puts J23119 at 1.00.
+Two more of them, J23104 and J23105, and the near-silent J23113, come from the parts
+album rather than from a lesson.
 
 | Ribosome entry site | Strength |
 |---|---|
 | B0034 | 1.00 |
 | B0032 | 0.30 |
 | B0031 | 0.07 |
+| B0033 | 0.02 |
+
+| Reporter | Brightness |
+|---|---|
+| GFP | 1.00 |
+| RFP | 1.00 |
+| sfGFP | 1.50 |
+| mCherry | 1.40, from the album |
+| BFP | 0.80 |
+| YFP, CFP | 1.00, from the album |
 
 | Degradation tag | Half life |
 |---|---|
@@ -262,6 +312,7 @@ tag is what makes the inverter, the latch and the blinker of chapter three possi
 | Terminator | Readthrough |
 |---|---|
 | B0015 | 0.02 |
+| B0011 | 0.08 |
 | B0010 | 0.15 |
 
 Readthrough is live in the model: see "Readthrough" above. The strong terminator B0015
@@ -273,6 +324,8 @@ still lets 2 percent through, which is why two copies of the same gene in a row 
 | IPTG | Ki = 0.10 mM |
 | aTc | Ki = 0.05 ug/mL |
 | arabinose | Ks = 0.20 % w/v, an activator, so it uses Ks rather than Ki |
+| DAPG | Ki = 0.08 uM |
+| 3OC6-HSL | Ks = 0.20 nM on pLux, and it needs LuxR as well as the signal |
 
 ### The host
 
@@ -283,12 +336,20 @@ LacI  1.0 AU
 AraC  present, so pBAD responds to arabinose with no AraC part needed
 TetR  0.0
 cI    0.0
+PhlF  0.0
+LuxR  0.0
 ```
 
 The absence of TetR is deliberate and is stated in the interface. It means pTet sits
 fully on until the user expresses TetR themselves, which is the job of lesson five.
 It is not a bug and it has not been papered over. cI is absent for the same reason, so
-pLam also starts wide open and only closes once the circuit makes its own cI.
+pLam also starts wide open and only closes once the circuit makes its own cI, and so is
+PhlF, so the DAPG switch starts open too.
+
+LuxR is the other way round. The quorum promoter pLux needs it, the host makes none, and
+no chemical can stand in for it, so pLux is shut until the circuit builds its own helper.
+A construct that uses pLux and makes no LuxR earns a warning (`no-activator`) saying so,
+because the promoter looks perfectly healthy and the signal alone does nothing.
 
 ### Integration
 
@@ -372,7 +433,7 @@ each trait reads off the run, so the creature says something true about the circ
 | Trait | Comes from |
 |---|---|
 | Glow | the reporter proteins, full at 900 AU |
-| Colour | green, red, yellow or cyan from one reporter. Amber from green with red, as red and green light look yellow-orange. Any other blend is worn as stripes. A reporter counts once it gives a quarter of the light. Dark below 100 AU |
+| Colour | green, red, yellow, cyan or blue from one reporter. Amber from green with red, as red and green light look yellow-orange. Any other blend is worn as stripes. A reporter counts once it gives a quarter of the light. Dark below 100 AU |
 | Freckles | one dark spot per 150 AU of blocker the circuit makes itself, up to six. The host's own LacI does not count |
 | Swimming | the load: `1 - burden / 2.0`. A light load leaves energy to swim, a heavy one drifts |
 | Tails | one per transcription unit, up to three |
@@ -459,6 +520,43 @@ out from any position, and the keyboard still works on a focused block: the arro
 move it and Delete removes it. The marker and the selection are plain state, not the
 DOM, so the strip is always redrawn from the construct.
 
+### Stretches
+
+Nothing in a circuit is one block long. A selection is therefore a stretch: an anchor
+and a head, made by shift-clicking a second block or by holding Shift with the arrow
+keys, and every edit works on the whole of it. Copy, cut, paste, duplicate and delete
+sit on the bar under the strip, and on the keys every editor uses:
+
+| Keys | What it does |
+| --- | --- |
+| Shift and click, or Shift and arrows | Take in a stretch |
+| Ctrl or Cmd with C, X, V | Copy, cut, paste at the marker |
+| Ctrl or Cmd with D | Duplicate the stretch, in place |
+| Ctrl or Cmd with A | Take in the whole construct |
+| Ctrl or Cmd with Z, and with Shift | Step back, and step forward again |
+
+A block can also be dragged to another gap, and dragging any block of a selected
+stretch takes the stretch with it. `js/editor.js` holds all of it as pure functions
+from one list of part ids to another, the step-back and step-forward stacks included,
+so `js/app.js` is left with the pointers, the keys and the paint.
+
+### Cassettes
+
+A stretch worth having again is saved as a cassette: a name and a list of part ids,
+under `splice.cassettes.v1`, apart from both the progress payload and the shelf.
+Cassettes show in a drawer under the parts and go in whole at the marker. A cassette
+holding a part this level has not granted is shown but cannot be used, so a cassette
+built in the sandbox is a thing to look forward to on a level rather than a way round
+the lesson. Twenty-four are kept, newest first.
+
+### The inspector
+
+Under the strip, the block in hand is described from the model rather than from a
+second copy of the rules: which stretch it belongs to, what drives it, what it makes,
+how fast it is lost, and any error or warning the checker has pinned to that block.
+`editor.inspect` builds it from `engine.parse` and `engine.validate`, so the panel
+cannot drift from the maths behind the Run button.
+
 ## Challenges
 
 The Challenges panel, under the achievements, holds three things to do once a level is
@@ -543,11 +641,15 @@ Every part needs `id`, `type`, `plain`, `lab`, `desc`, `unlockedIn`, and `shown`
 rest depends on the type:
 
 - `promoter` needs `pmax` and a `regulation` block, whose `kind` is `constitutive`,
-  `repressed` (with `blocker`, `K`, and `n`), or `activated` (with `inducer`, `Ks`,
-  and `n`).
+  `repressed` (with `blocker`, `K`, and `n`), `activated` (with `inducer`, `Ks`, and
+  `n`), or `coactivated` (with `activator`, `inducer`, `Ka`, `Ks`, and `n`). A new
+  blocker or opener also needs its protein listed in `HOST.regulators`, at 0.0 where
+  the host makes none, so the model tracks it.
 - `rbs` needs `strength`, relative to B0034.
 - `cds` needs `protein` and `colour`, and sets `reporter: true` if its level should be
-  shown on the counter, or `blocks` if it is a blocker.
+  shown on the counter, `blocks` if it is a blocker, or `activates` if it is an opener.
+  A reporter may carry `brightness`, the light it gives per unit of reading against the
+  original GFP at 1.00.
 - `terminator` needs `readthrough`.
 - `tag` needs `halfLife`, in minutes.
 
@@ -801,6 +903,27 @@ earned once and never lost, so a later scruffier run cannot take one back.
 
 The three badges that came before kept their ids, so a save made before this carries
 its badges straight over.
+
+## Profiles and save files
+
+The Profile button (or Y) opens who is playing: their name, rank, experience, stars,
+achievements, creatures and shelf, with their most-grown creature in its hat. Up to six
+players can share one computer, each with their own bench. The title card says who is
+playing, with a Change button.
+
+`js/profiles.js` is pure and does the bookkeeping. The player being played lives in the
+same storage keys as always (progress, shelf, bestiary, challenges, daily puzzle, hat),
+so nothing else in the game knows profiles exist, and a save from before profiles simply
+becomes Player 1. Other players are parked as a copy of those keys under
+`splice.profile.<id>`, and switching parks one, unparks the other and reloads. Sound,
+music, volume and settings belong to the computer and never move. A test fails if any
+file stores a key that profiles.js does not list as one or the other, so a new saved
+thing has to be placed on purpose.
+
+Download save writes a `.json` file (`format: 'splice-save'`); Load save reads one back as
+a new player or over the current one, after checking it hard. `js/profile-ui.js` draws
+the panel as a dialog, or inside any container passed to `Splice.profileUI.mount()`, and
+anything with a `data-open-profile` attribute opens it.
 
 ## What this pass does not do
 

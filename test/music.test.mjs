@@ -247,5 +247,68 @@ test('the hooks are safe to call without a browser', () => {
   assert.equal(audio.setMusicVolume(-1), 0);
   assert.equal(audio.setEffectsVolume(0.5), 0.5);
   assert.deepEqual(audio.getVolume(), { music: 0, effects: 0.5 });
-  assert.deepEqual(audio.scenes, ['title', 'map', 'level', 'study']);
+  assert.deepEqual(audio.scenes, ['title', 'map', 'level', 'study', 'battle']);
+  assert.deepEqual(audio.setScene('battle', { chapter: 2 }), { scene: 'battle', chapter: 2 });
+});
+
+/* ------------------------------------------------- the handheld monster-RPG sound */
+
+test('the music is written for a handheld: pulse leads, a wavetable bass, noise drums', () => {
+  const songs = ['map', 'level', 'battle'].flatMap(function (scene) { return songsFor(scene, 4, SEEDS); })
+    .concat(SEEDS.map(function (seed) { return composeTitle(makeRng(seed)); }));
+  for (const s of songs) {
+    assert.ok(['square', 'pulse25', 'pulse12'].includes(s.voices.lead), s.scene + ' lead ' + s.voices.lead);
+    assert.ok(['pulse12', 'pulse25'].includes(s.voices.harm), s.scene + ' harmony ' + s.voices.harm);
+    assert.ok(['pulse12', 'pulse25'].includes(s.voices.pad), s.scene + ' chords ' + s.voices.pad);
+  }
+  /* Choruses carry a second pulse a third under the tune. */
+  for (const s of songsFor('level', 3, SEEDS)) {
+    const harm = s.bars.filter(function (b) { return b.section === 'chorus'; })
+      .flatMap(function (b) { return b.notes.filter(function (n) { return n.voice === 'harm'; }); });
+    assert.ok(harm.length > 8, 'only ' + harm.length + ' harmony notes');
+  }
+});
+
+test('route tunes are brisk and bright, and quicken with the chapters', () => {
+  for (const s of songsFor('level', 1)) {
+    assert.ok(s.bpm >= 110, 'chapter 1 at ' + s.bpm);
+    assert.ok(['ionian', 'mixolydian'].includes(s.key.mode), s.key.mode);
+  }
+  for (const s of songsFor('level', 8)) assert.ok(s.bpm <= 144 && s.bpm >= 130, 'chapter 8 at ' + s.bpm);
+});
+
+test('battles are fast, minor, driven, and open with a climb into the fight', () => {
+  const battles = songsFor('battle', 3);
+  const routes = songsFor('level', 3);
+  const hits = function (list) {
+    let h = 0;
+    let n = 0;
+    for (const s of list) for (const b of s.bars) { h += b.drums.length; n += 1; }
+    return h / n;
+  };
+  assert.ok(hits(battles) > hits(routes), 'battle drums ' + hits(battles) + ' vs ' + hits(routes));
+  for (const s of battles) {
+    assert.equal(s.scene, 'battle');
+    assert.ok(s.bpm >= 150, 'battle at ' + s.bpm);
+    assert.ok(['aeolian', 'dorian'].includes(s.key.mode));
+    assert.ok((s.bars.length * 4 * 60) / s.bpm >= 120);
+    /* The intro's arpeggios climb a semitone a beat. */
+    const arp = s.bars[0].notes.filter(function (n) { return n.voice === 'arp' && n.t % 4 === 0; }).map(function (n) { return n.midi; });
+    assert.deepEqual(arp.map(function (m) { return m - arp[0]; }), [0, 1, 2, 3]);
+    /* The bass runs in sixteenths somewhere in every battle. */
+    const sixteenths = s.bars.some(function (b) {
+      return b.notes.filter(function (n) { return n.voice === 'bass' && n.len === 1; }).length >= 8;
+    });
+    assert.ok(sixteenths);
+  }
+});
+
+test('the fanfares are short, in key, and one plays for each big moment', () => {
+  for (const name of ['levelup', 'victory', 'alarm']) assert.ok(audio.cues.includes(name), name);
+  const victory = composeCue('victory', TITLE_KEY);
+  const success = composeCue('success', TITLE_KEY);
+  assert.ok(victory.steps > success.steps, 'a victory is grander than a success');
+  const last = victory.notes.filter(function (n) { return n.voice === 'lead'; }).pop();
+  assert.equal(((last.midi - TITLE_KEY.root) % 12 + 12) % 12, 0, 'the victory lands home');
+  assert.ok(victory.notes.some(function (n) { return n.voice === 'harm'; }), 'with the second pulse under it');
 });

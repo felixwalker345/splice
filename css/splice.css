@@ -61,6 +61,7 @@
   --reporter-red:    #f6757a;
   --reporter-yellow: #fee761;
   --reporter-cyan:   #2ce8f5;
+  --reporter-blue:   #0099db;
 
   /* ---- part colours by type ---- */
   --promoter:   var(--gold);
@@ -554,6 +555,93 @@ ul { margin: 0; padding: 0; list-style: none; }
 .block-cds        .block-glyph { color: var(--cds);        background-image: var(--glow-green, none); }
 .block-tag        .block-glyph { color: var(--tag);        background-image: var(--glow-red, none); }
 .block-terminator .block-glyph { color: var(--terminator); background-image: var(--glow-red, none); }
+
+/* The head of the selection: the block the keys act from. */
+.block.is-head.is-selected {
+  box-shadow: inset 0 3px 0 var(--sky), inset 0 -3px 0 var(--ink), 0 0 0 3px var(--white);
+}
+
+/* A block being dragged lifts off the strip, and its landing gap lights up. */
+.strip.is-dragging { cursor: grabbing; }
+.strip.is-dragging .block { cursor: grabbing; }
+.block.is-lifted {
+  opacity: 0.55;
+  transform: translateY(-4px);
+}
+.gap.is-drop {
+  width: 22px;
+}
+.gap.is-drop .gap-mark {
+  background: repeating-linear-gradient(var(--lemon) 0 6px, var(--gold) 6px 9px);
+  box-shadow: 0 0 0 3px var(--ink);
+  width: 10px;
+}
+
+/* ----------------------------------------------------- the blocks in hand */
+
+.selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px 8px;
+  background: color-mix(in srgb, var(--cyan) 10%, var(--panel));
+  border: 2px solid var(--ink);
+}
+.selection-count { color: var(--sky); font-size: 13px; margin-right: 2px; }
+.cassette-make { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.cassette-make .keep-name { width: 170px; }
+
+.cassette-group .cassette-row { position: relative; display: flex; }
+.part-cassette { flex: 1 1 auto; }
+.part-cassette .name-big { color: var(--lemon); }
+.cassette-bin {
+  position: absolute;
+  top: -2px; right: -2px;
+  width: 21px; height: 21px;
+  padding: 0;
+  font: inherit; font-size: 15px; line-height: 15px;
+  color: var(--paper);
+  background: var(--slate);
+  border: 3px solid var(--ink);
+  cursor: pointer;
+  opacity: 0;
+}
+.cassette-row:hover .cassette-bin,
+.cassette-row:focus-within .cassette-bin,
+.cassette-bin:focus-visible { opacity: 1; }
+.cassette-bin:hover { background: var(--red); color: var(--white); }
+
+/* ---------------------------------------------------------- the inspector */
+
+.inspector {
+  margin-top: 6px;
+  padding: 6px 8px;
+  background: var(--panel) var(--tex-sunk, none) 0 0 / calc(32 * var(--px)) repeat;
+  border: 2px solid var(--ink);
+  min-height: 74px;
+}
+.inspector-head { margin: 0 0 4px; display: flex; align-items: baseline; gap: 6px; }
+.inspector-title { color: var(--paper); font-size: 14px; }
+.inspector-other { color: var(--muted); font-size: 12px; }
+.inspector-empty { margin: 0; color: var(--steel); font-size: 13px; }
+.inspector-lines, .inspector-notes { margin: 0; padding: 0; list-style: none; }
+.inspector-lines li { color: var(--muted); font-size: 13px; padding: 1px 0; }
+.inspector-note { font-size: 13px; padding: 2px 0; }
+.inspector-note.is-error { color: var(--coral); }
+.inspector-note.is-warning { color: var(--gold); }
+.inspector-note .note-mark { font-weight: bold; }
+
+/* Text only a screen reader needs. */
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 .controls {
   display: flex;
@@ -1544,6 +1632,7 @@ html.colour-safe {
   --reporter-red:    #f77622;
   --reporter-yellow: #fee761;
   --reporter-cyan:   #ffffff;
+  --reporter-blue:   #68386c;
 }
 
 .settings { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; }
@@ -1585,6 +1674,7 @@ html.colour-safe {
 .swatch-red    { background: var(--reporter-red); }
 .swatch-yellow { background: var(--reporter-yellow); }
 .swatch-cyan   { background: var(--reporter-cyan); }
+.swatch-blue   { background: var(--reporter-blue); }
 
 /* A hard-edged, pixel slider: a sunk track and a square lit knob. */
 input[type="range"] {
@@ -1757,3 +1847,98 @@ html.no-shortcuts .part[data-key]::after { display: none; }
 }
 .micro-field { font-size: 13px; color: var(--muted); }
 .micro-controls .btn:last-child { margin-left: auto; }
+/* ===================================================================== profile
+
+   Who is playing, the other players on this computer, and the save file. Built by
+   js/profile-ui.js: a dialog over the game, or drawn inline in whatever container a
+   lab scene hands it (.profile-body.is-inline).
+*/
+.profile { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; }
+.profile[hidden] { display: none; }
+.profile .labbook-veil { position: absolute; inset: 0; }
+.profile-dialog {
+  position: relative;
+  width: min(860px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 8px 16px 16px;
+}
+.profile-body { display: grid; gap: 10px; }
+.profile-body h3 { margin: 6px 0 8px; color: var(--heading); }
+
+.prof-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: start;
+  padding: 10px;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 3px var(--slate);
+}
+.prof-card.is-me { box-shadow: inset 0 0 0 3px var(--gold), 0 0 14px -4px var(--gold); }
+
+.prof-portrait {
+  position: relative;
+  width: 120px;
+  height: 56px;
+  box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--slate);
+  margin: 3px;
+}
+.prof-portrait.is-big { width: 180px; height: 84px; }
+.prof-portrait canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+.prof-none {
+  position: absolute;
+  inset: auto 0 4px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--mist);
+}
+
+.prof-words { display: grid; gap: 8px; min-width: 0; }
+.prof-name-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.prof-label { color: var(--muted); font-size: 14px; }
+.prof-name {
+  font: inherit;
+  font-family: 'Pixelify Sans', monospace;
+  font-size: 20px;
+  color: var(--lemon);
+  background: var(--panel);
+  border: 0;
+  box-shadow: inset 0 0 0 3px var(--slate);
+  padding: 4px 8px;
+  min-width: 0;
+  width: 14em;
+}
+.prof-name:focus { outline: 0; box-shadow: inset 0 0 0 3px var(--gold); }
+.prof-add .prof-name { font-size: 16px; color: var(--paper); }
+.prof-who { margin: 0; font-size: 18px; color: var(--lemon); }
+
+.prof-stats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+}
+.prof-stat { background: var(--panel); padding: 4px 6px; min-width: 0; box-shadow: inset 0 -3px 0 var(--ink); }
+.prof-stat dt { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prof-stat dd { margin: 0; font-size: 16px; color: var(--sand); white-space: nowrap; }
+
+.prof-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.prof-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.prof-list .prof-card { padding: 8px; gap: 8px; grid-template-columns: 1fr; }
+.prof-list .prof-portrait { width: auto; height: 36px; }
+.prof-list .prof-portrait canvas { object-fit: cover; }
+.prof-list .prof-who { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prof-list .prof-words { gap: 2px; }
+.prof-list .prof-row { margin-top: 4px; }
+.prof-list .btn { font-size: 12px; padding: 4px 8px; }
+.btn.is-go { color: var(--ink); background: var(--gold); }
+.prof-list .hint-line { margin: 0; }
+.prof-pending { padding: 10px; background: var(--sunk); box-shadow: inset 0 0 0 3px var(--sky); }
+.prof-pending p { margin: 0 0 8px; }
+.prof-notice { margin: 0; min-height: 1.2em; color: var(--gold); }
+.btn.is-danger { color: var(--white); background: var(--wine); }
+
+/* "Playing as" on the title card. */
+.title-player { margin: 0; color: var(--sand); display: flex; gap: 10px; align-items: center; justify-content: center; }
+.title-switch { font-size: 12px; padding: 2px 10px; }
