@@ -260,9 +260,11 @@
   }
 
   /* A valve radio, its dial lit. Sound, colours and keys live behind it. */
-  function drawRadio() {
+  function drawRadio(o) {
     const s = Sprite(32, 20);
-    s.line(23, 6, 29, 0, 'mist'); s.px(29, 0, 'lemon');
+    /* The aerial's tip blinks while the set is idling (o.blink). */
+    s.line(23, 6, 29, 0, 'mist'); s.px(29, 0, o && o.blink ? 'gold' : 'lemon');
+    if (o && o.blink) s.px(28, 0, 'orange');
     s.rect(2, 6, 28, 14, 'ink');
     s.rect(3, 7, 26, 12, 'clay');
     s.rect(3, 7, 26, 1, 'tan');
@@ -740,6 +742,22 @@
         if (draw) toCanvas(canvas, kind === 'clock' ? draw(clockState) : draw());
       }
     }
+    /*
+     * The room idles: the wall clock keeps real time a second at a time, and the
+     * radio's aerial blinks. Calm effects, or a hidden tab, hold everything still.
+     */
+    let idleBeat = 0;
+    function idle() {
+      if (doc.hidden || doc.documentElement.classList.contains('calm')) return;
+      idleBeat++;
+      if (!clockState.running) {
+        clockState.angle = ((Date.now() / 1000) % 60) / 60 * Math.PI * 2;
+        paintClock();
+      }
+      const radio = doc.querySelector('canvas[data-prop="radio"]');
+      if (radio) toCanvas(radio, drawRadio({ blink: idleBeat % 4 === 0 }));
+    }
+
     function paintClock() {
       const canvas = doc.querySelector('canvas[data-prop="clock"]');
       if (canvas) toCanvas(canvas, drawClock(clockState));
@@ -1122,6 +1140,7 @@
       wireDialog('board-open', 'board-dialog');
       mirror();
       wireRoomGlow();
+      root.setInterval(idle, 1000);
       /* The bench coming into view (from the map, or past the title) is when a
          level's box can show. */
       const watch = new root.MutationObserver(function () { root.setTimeout(maybeBrief, 60); });

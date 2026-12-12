@@ -136,7 +136,7 @@
     return n;
   }
 
-  function portrait(c, label) {
+  function portrait(c, label, shadow) {
     const view = ns.creatureView;
     const canvas = document.createElement('canvas');
     canvas.width = (view && view.PORTRAIT ? view.PORTRAIT.w : 120);
@@ -147,11 +147,71 @@
     if (view && typeof view.drawPortrait === 'function') {
       try {
         view.drawPortrait(canvas, c, 0, { still: true, hat: null });
+        if (shadow && c) silhouette(canvas, view);
       } catch (e) {
         /* A portrait is never worth breaking the panel over. */
       }
     }
     return canvas;
+  }
+
+  /*
+   * Turn a drawn creature into its shadow: every pixel the creature changed from the
+   * empty water is painted in the darkest ink, so only its outline gives it away.
+   */
+  function silhouette(canvas, view) {
+    const ctx = canvas.getContext('2d');
+    const water = document.createElement('canvas');
+    water.width = canvas.width;
+    water.height = canvas.height;
+    view.drawPortrait(water, null, 0, { still: true, hat: null });
+    const a = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const b = water.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
+    const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(ink) || [0, '00', '00', '00'];
+    const rgb = [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+    const d = a.data;
+    const w = canvas.width;
+    const h = canvas.height;
+    const mask = new Uint8Array(w * h);
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+      mask[p] = (d[i] !== b[i] || d[i + 1] !== b[i + 1] || d[i + 2] !== b[i + 2]) ? 1 : 0;
+    }
+    /* A lit rim one pixel wide, so the shape reads against the dark water. */
+    const rim = getComputedStyle(document.documentElement).getPropertyValue('--steel').trim();
+    const r = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(rim) || [0, '5a', '69', '88'];
+    const edge = [parseInt(r[1], 16), parseInt(r[2], 16), parseInt(r[3], 16)];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const p = y * w + x;
+        if (!mask[p]) continue;
+        const out = x === 0 || y === 0 || x === w - 1 || y === h - 1 ||
+          !mask[p - 1] || !mask[p + 1] || !mask[p - w] || !mask[p + w];
+        const c = out ? edge : rgb;
+        d[p * 4] = c[0]; d[p * 4 + 1] = c[1]; d[p * 4 + 2] = c[2];
+      }
+    }
+    ctx.putImageData(a, 0, 0);
+  }
+
+  /*
+   * What a rival's own circuit grows, worked out once, the same way the player's
+   * creature is: so each rival has a face in the corridor and on the dish.
+   */
+  const rivalLooks = Object.create(null);
+  function rivalCreature(rival) {
+    if (!(rival.id in rivalLooks)) {
+      let look = null;
+      try {
+        const ids = rival.construct.slice();
+        const result = engine.simulate(ids, { chemicals: Object.assign({}, rival.chemicals) });
+        look = creature.describe(result, ids);
+      } catch (e) {
+        look = null;
+      }
+      rivalLooks[rival.id] = look;
+    }
+    return rivalLooks[rival.id];
   }
 
   /* A bar: what a creature has, as a line the length of the thing it measures. */
@@ -316,6 +376,9 @@
 
   function rivalRow(row) {
     const li = node('li', 'battle-rival' + (row.beaten ? ' is-beaten' : '') + (row.open ? '' : ' is-shut'));
+    /* A rival not reached yet is only a shape on a dark dish. */
+    li.appendChild(portrait(rivalCreature(row.rival),
+      row.open ? row.rival.name + "'s creature." : 'A rival not met yet.', !row.open));
     const about = node('div');
     about.append(node('p', 'battle-rival-name', row.rival.name));
     about.append(node('p', 'battle-rival-who', row.rival.who));
@@ -340,6 +403,15 @@
     const box = node('section', 'battle-bout');
     const rival = playing.rival;
     box.append(node('h3', null, myName() + ' against ' + rival.name));
+
+    /* The two dishes, face to face. */
+    const stage = node('div', 'battle-faceoff');
+    const left = node('div', 'battle-side is-you');
+    left.append(portrait(mine.creature, 'Your creature.'), node('span', 'battle-side-name', myName()));
+    const right = node('div', 'battle-side is-rival');
+    right.append(portrait(rivalCreature(rival), rival.name + "'s creature."), node('span', 'battle-side-name', rival.name));
+    stage.append(left, node('span', 'battle-vs', 'vs'), right);
+    box.appendChild(stage);
 
     const bars = node('div', 'battle-bars');
     const rounds = playing.out.rounds.slice(0, Math.max(1, playing.shown || 1));

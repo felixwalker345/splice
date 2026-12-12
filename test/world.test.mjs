@@ -1,0 +1,137 @@
+/*
+ * Tests for the walkable lab: js/world.js (pure) and the sprite sheets it draws with.
+ * Run with:  node --test
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import world from '../js/world.js';
+import art from '../js/world-art.js';
+import pixel from '../js/pixelart.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '..');
+const room = world.MAIN_LAB;
+const still = { up: false, down: false, left: false, right: false };
+
+function walk(state, dir, seconds) {
+  let s = state;
+  for (let t = 0; t < seconds; t += 1 / 60) s = world.step(room, s, Object.assign({}, still, { [dir]: true }), 1 / 60);
+  return s;
+}
+
+/* A small PNG reader: 8 bit RGBA or RGB, not interlaced, which is what the art tools write. */
+function readPng(buf) {
+  let pos = 8, w = 0, h = 0, type = 0;
+  const idat = [];
+  while (pos < buf.length) {
+    const len = buf.readUInt32BE(pos), kind = buf.toString('ascii', pos + 4, pos + 8);
+    const data = buf.subarray(pos + 8, pos + 8 + len);
+    if (kind === 'IHDR') {
+      w = data.readUInt32BE(0); h = data.readUInt32BE(4); type = data[9];
+      assert.equal(data[8], 8, '8 bits a channel'); assert.equal(data[12], 0, 'not interlaced');
+    }
+    if (kind === 'IDAT') idat.push(data);
+    pos += 12 + len;
+  }
+  const bpp = type === 6 ? 4 : type === 2 ? 3 : assert.fail('colour type ' + type);
+  const raw = inflateSync(Buffer.concat(idat));
+  const stride = w * bpp, out = Buffer.alloc(h * stride);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)];
+    for (let x = 0; x < stride; x++) {
+      const v = raw[y * (stride + 1) + 1 + x];
+      const a = x >= bpp ? out[y * stride + x - bpp] : 0;
+      const b = y > 0 ? out[(y - 1) * stride + x] : 0;
+      const c = x >= bpp && y > 0 ? out[(y - 1) * stride + x - bpp] : 0;
+      let p = 0;
+      if (f === 1) p = a; else if (f === 2) p = b; else if (f === 3) p = (a + b) >> 1;
+      else if (f === 4) { const q = a + b - c, pa = Math.abs(q - a), pb = Math.abs(q - b), pc = Math.abs(q - c); p = pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+      out[y * stride + x] = (v + p) & 255;
+    }
+  }
+  return { w, h, bpp, data: out };
+}
+
+test('the room is a rectangle with walls all round and a way out', () => {
+  const w = room.tiles[0].length;
+  for (const row of room.tiles) assert.equal(row.length, w);
+  for (let y = 0; y < room.tiles.length; y++) {
+    assert.ok(world.blocked(room, 0, y) && world.blocked(room, w - 1, y), 'side walls on row ' + y);
+  }
+  assert.ok(room.exits.length >= 1);
+  assert.ok(!world.collides(room, room.start.x, room.start.y), 'you start on open floor');
+});
+
+test('walking moves you at a steady speed and walls stop you', () => {
+  const s = walk(world.newPlayer(room), 'down', 0.25);
+  assert.ok(Math.abs(s.y - (room.start.y + world.SPEED * 0.25)) < 2, 'moved about a quarter second of walking');
+  assert.equal(s.facing, 'down');
+  const far = walk(world.newPlayer(room), 'down', 5);
+  assert.ok(far.y <= room.tiles.length * world.TILE, 'stays inside the room');
+  const left = walk(world.newPlayer(room), 'left', 10);
+  assert.ok(left.x - world.FEET.w / 2 >= world.TILE, 'the left wall stops you');
+});
+
+test('diagonals are no faster than straight lines', () => {
+  const p = Object.assign(world.newPlayer(room), { x: 150, y: 150 });
+  const s = world.step(room, p, { up: false, down: true, left: false, right: true }, 0.05);
+  assert.ok(Math.abs(Math.hypot(s.x - 150, s.y - 150) - world.SPEED * 0.05) < 1e-6);
+});
+
+test('you cannot walk through the bench, and facing it offers the circuit editor', () => {
+  const s = walk(world.newPlayer(room), 'up', 3);
+  const bench = room.props.find((p) => p.id === 'bench');
+  assert.ok(s.y >= (bench.solid[1] + bench.solid[3]) * world.TILE, 'stopped at the bench front');
+  assert.equal(world.facingProp(room, s).id, 'bench');
+  assert.equal(world.facingProp(room, walk(s, 'down', 0.5)), null, 'turning away offers nothing');
+});
+
+test('standing still resets the walk cycle; walking cycles four frames', () => {
+  const frames = new Set();
+  let s = world.newPlayer(room);
+  for (let i = 0; i < 60; i++) { s = world.step(room, s, Object.assign({}, still, { left: true }), 1 / 60); frames.add(s.frame); }
+  assert.deepEqual([...frames].sort(), [0, 1, 2, 3]);
+  s = world.step(room, s, still, 1 / 60);
+  assert.equal(s.frame, 0); assert.equal(s.moving, false);
+});
+
+test('every prop that does something points at a real control of the lab', () => {
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  for (const p of room.props) {
+    if (!p.use || ['bench', 'scope', 'incubator'].includes(p.use)) continue;
+    assert.ok(html.includes('id="' + p.use + '"'), p.id + ' uses #' + p.use);
+    assert.ok(p.label, p.id + ' has a hint');
+  }
+  for (const p of room.props) assert.ok(art.atlas[p.id], p.id + ' has a sprite');
+});
+
+test('the packed sprites match the PNGs in assets/world', () => {
+  for (const name of ['tiles', 'props', 'player']) {
+    const file = readFileSync(join(root, 'assets', 'world', name + '.png')).toString('base64');
+    assert.equal(art.sheets[name], 'data:image/png;base64,' + file, name + ': run node tools/build-world-art.mjs');
+  }
+  assert.deepEqual(art.atlas, JSON.parse(readFileSync(join(root, 'assets', 'world', 'props.json'), 'utf8')));
+});
+
+test('every sprite pixel is an Endesga 32 colour or fully clear', () => {
+  const ok = new Set(Object.values(pixel.ENDESGA32).map((h) => h.toLowerCase()));
+  for (const name of ['tiles', 'props', 'player']) {
+    const png = readPng(readFileSync(join(root, 'assets', 'world', name + '.png')));
+    for (let i = 0; i < png.data.length; i += png.bpp) {
+      if (png.bpp === 4 && png.data[i + 3] === 0) continue;
+      if (png.bpp === 4) assert.equal(png.data[i + 3], 255, name + ': no half-clear pixels');
+      const hex = '#' + [0, 1, 2].map((k) => png.data[i + k].toString(16).padStart(2, '0')).join('');
+      assert.ok(ok.has(hex), name + ' uses ' + hex);
+    }
+  }
+});
+
+test('the player sheet is five 16x32 frames by four directions', () => {
+  const png = readPng(readFileSync(join(root, 'assets', 'world', 'player.png')));
+  assert.equal(png.w, 80); assert.equal(png.h, 128);
+});

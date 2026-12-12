@@ -1056,3 +1056,129 @@ html.calm .columns.lab::after, html.calm .scope { transition: none; }
 .battle-stage, .battle-meter-name, .battle-meter-note, .battle-move-from,
 .battle-rival-who, .battle-rival-blurb { font-size: 16px; }
 .battle-rival-who, .battle-rival-blurb, .battle-stage { line-height: 1.1; }
+
+/* ---------------------------------------------------------------- the glow-off */
+
+/* Each rival has a face in the corridor; one not reached yet is a dark shape. */
+.battle-rival { grid-template-columns: 96px 1fr 150px; }
+.battle-rival .battle-portrait { width: 96px; }
+.battle-rival.is-shut { opacity: 1; }
+.battle-rival.is-shut > div { opacity: 0.55; }
+.battle-rival.is-shut .battle-portrait { filter: grayscale(0.6); }
+.battle-rival .battle-portrait, .battle-side .battle-portrait { background: var(--ink); }
+
+/* The bout opens on the two dishes, face to face. */
+.battle-faceoff {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 10px;
+  background: var(--ink);
+  border: 3px solid var(--slate);
+}
+.battle-side { display: grid; justify-items: center; gap: 4px; }
+.battle-side .battle-portrait { width: 200px; }
+.battle-side.is-you .battle-portrait {
+  border-color: var(--green);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--reporter-green) 45%, transparent);
+}
+.battle-side.is-rival .battle-portrait {
+  border-color: var(--coral);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--coral) 45%, transparent);
+  transform: scaleX(-1);
+}
+.battle-side-name { font-family: var(--font-label); font-size: 14px; text-transform: uppercase; color: var(--paper); }
+.battle-vs {
+  font-family: var(--font-label);
+  font-size: 32px;
+  text-transform: uppercase;
+  color: var(--lemon);
+  text-shadow: 3px 3px 0 var(--rust), 0 0 12px color-mix(in srgb, var(--gold) 60%, transparent);
+}
+
+/* Meters are lit segments, like a readout, rather than flat bars. */
+.battle-meter-bar, .battle-hp-bar {
+  height: 14px;
+  padding: 2px;
+  background: var(--ink);
+  border: 2px solid var(--slate);
+  box-sizing: border-box;
+}
+.battle-meter-fill, .battle-hp-fill {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 8px, var(--ink) 8px 10px),
+    linear-gradient(color-mix(in srgb, var(--green) 55%, var(--lemon)) 0 35%, var(--green) 35%);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--green) 55%, transparent);
+}
+.battle-hp.is-rival .battle-hp-fill {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 8px, var(--ink) 8px 10px),
+    linear-gradient(var(--coral) 0 35%, var(--red) 35%);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--coral) 55%, transparent);
+}
+.battle-hp-bar { height: 18px; }
+
+/* ------------------------------------------------------------- idle motion */
+
+/* Bubbles rise up the incubator's back wall, a pixel step at a time. */
+.incubator { position: relative; }
+.incubator::after {
+  content: '';
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  width: 4px;
+  height: 4px;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--green) 50%, var(--paper));
+  box-shadow:
+    -10px -18px 0 -1px color-mix(in srgb, var(--green) 40%, var(--paper)),
+    -4px -40px 0 0 color-mix(in srgb, var(--green) 35%, var(--paper)),
+    -14px -64px 0 -1px color-mix(in srgb, var(--green) 30%, var(--paper));
+  opacity: 0.55;
+  animation: bubbles 3.6s steps(18, end) infinite;
+}
+@keyframes bubbles {
+  from { transform: translateY(0); opacity: 0.6; }
+  80% { opacity: 0.45; }
+  to { transform: translateY(-72px); opacity: 0; }
+}
+html.calm .incubator::after { animation: none; opacity: 0; }
+
+/* The current level on the map breathes, so the eye finds where to go next. */
+.corkboard .node.is-here { animation: here-pulse 1.6s steps(2, end) infinite; }
+@keyframes here-pulse {
+  50% { box-shadow: inset 0 -2px 0 var(--fawn), 0 0 0 3px var(--sky); }
+}
+html.calm .corkboard .node.is-here { animation: none; }
+
+/* ------------------------------------------------- part tiles, by family colour */
+
+/*
+ * Every tile carries its family's colour: a tinted face and a bar down its left
+ * edge in the drawer, a tinted face and a cap along the top on the bench. A
+ * construct reads promoter-orange, RBS-cyan, gene-green, stop-red at a glance.
+ */
+.part-promoter, .block-promoter { --family: var(--promoter); }
+.part-rbs, .block-rbs { --family: var(--rbs); }
+.part-cds, .block-cds { --family: var(--cds); }
+.part-tag, .block-tag { --family: var(--tag); }
+.part-terminator, .block-terminator { --family: var(--terminator); }
+
+.drawer .part[class*="part-"]:not(.part-cassette) {
+  background-color: color-mix(in srgb, var(--family, var(--slate)) 16%, var(--slate));
+  box-shadow: inset 4px 0 0 color-mix(in srgb, var(--family, var(--slate)) 75%, var(--ink));
+}
+.drawer .part[class*="part-"]:not(.part-cassette):disabled {
+  background-color: color-mix(in srgb, var(--family, var(--panel)) 6%, var(--panel));
+  box-shadow: inset 4px 0 0 color-mix(in srgb, var(--family, var(--panel)) 30%, var(--panel));
+}
+.bench .block[class*="block-"] {
+  background-color: color-mix(in srgb, var(--family, var(--panel)) 14%, var(--panel));
+  box-shadow: inset 0 4px 0 color-mix(in srgb, var(--family, var(--slate)) 80%, var(--ink)), inset 0 -3px 0 var(--ink);
+}
+.bench .block[class*="block-"]:hover {
+  box-shadow: inset 0 4px 0 var(--family, var(--steel)), inset 0 -3px 0 var(--ink), 0 0 0 3px var(--slate);
+}

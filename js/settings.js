@@ -23,6 +23,7 @@
     colourSafe: false,
     calm: false,
     shortcuts: true,
+    rooms: true,
   });
 
   /* Keep only known keys, of the right type. Anything else falls back to the default. */
@@ -134,6 +135,7 @@
     html.classList.toggle('colour-safe', current.colourSafe);
     html.classList.toggle('calm', current.calm);
     html.classList.toggle('no-shortcuts', !current.shortcuts);
+    html.classList.toggle('one-screen-lab', !current.rooms);
     const pixel = root.Splice && root.Splice.pixel;
     if (pixel && pixel.setColourSafe) pixel.setColourSafe(current.colourSafe);
     if (pixel && pixel.setCalm) pixel.setCalm(current.calm);
@@ -156,6 +158,10 @@
     el.shortcuts.setAttribute('aria-pressed', String(current.shortcuts));
     el.shortcuts.querySelector('.toggle-state').textContent = current.shortcuts ? 'On' : 'Off';
     el.keys.classList.toggle('is-off', !current.shortcuts);
+    if (el.rooms) {
+      el.rooms.setAttribute('aria-pressed', String(current.rooms));
+      el.rooms.querySelector('.toggle-state').textContent = current.rooms ? 'On' : 'Off';
+    }
   }
 
   function renderKeys() {
@@ -249,7 +255,7 @@
       root: id('settings'), dialog: id('settings-dialog'), veil: id('settings-veil'),
       button: id('settings-open'), close: id('settings-close'),
       colourSafe: id('set-colour-safe'), calm: id('set-calm'), shortcuts: id('set-shortcuts'),
-      keys: id('set-keys'),
+      rooms: id('set-rooms'), keys: id('set-keys'),
     };
     if (!el.root) return;
 
@@ -263,6 +269,7 @@
     el.colourSafe.addEventListener('click', function () { set('colourSafe', !current.colourSafe); });
     el.calm.addEventListener('click', function () { set('calm', !current.calm); });
     el.shortcuts.addEventListener('click', function () { set('shortcuts', !current.shortcuts); });
+    if (el.rooms) el.rooms.addEventListener('click', function () { set('rooms', !current.rooms); });
 
     doc.addEventListener('keydown', onKey);
     render();

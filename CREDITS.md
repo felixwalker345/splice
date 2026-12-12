@@ -106,6 +106,21 @@ image files for any of it. It is original to this project and carries the same t
 the rest of the repository. The reference that set the mood was a picture Felix shared;
 nothing was copied or traced from it, and no image model was used.
 
+## The walkable lab
+
+The room tiles, the lab props and the player's sprite sheet in `assets/world/`
+(`tiles.png`, `props.png`, `player.png`) are drawn by hand for this project, a pixel at
+a time, in the Endesga 32 palette. The pixel layouts are written out in
+`tools/art/*.py` (character grids for the player, the clock, the radio and the plant;
+placed shapes and details for the tiles and the larger props), which save the PNGs.
+`tools/build-world-art.mjs` packs those PNGs into `js/world-art.js`. A test checks every
+pixel is a palette colour or clear, and that the packed copy matches the files.
+
+The look follows a cosy top-down farm game Felix pointed to, and some lab pictures he
+shared for mood and colour. Nothing was copied or traced from any of them, and no image
+model was used. A CC0 tileset was planned for the floors and walls, but its site refused
+the download, so those are hand-drawn too. Same terms as the rest of the repository.
+
 ## Fonts
 
 **Jersey 10**, by Sarah Cadigan-Fried. Copyright 2023 The Soft Type Project Authors
@@ -209,3 +224,4 @@ is no longer needed. It is not declared any more.
 | Kenney Interface Sounds | CC0 | Not read, site returned 403 | No |
 | Kenney Digital Audio | CC0 | Not read, site returned 403 | No |
 | Sprites, sounds, and music | Same terms as this repository | Written for this project | Yes |
+| Walkable lab tiles, props, player | Same terms as this repository | Drawn by hand for this project | Yes |
