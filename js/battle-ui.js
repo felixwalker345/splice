@@ -325,6 +325,19 @@
       }
     }
     if (typeof app.note === 'function') app.note('battles-won', record.won);
+    /* A bout with the professor is time spent together, win or lose. */
+    if (playing.rival.id === 'professor') {
+      const seam = globalThis.Splice && globalThis.Splice.friendship;
+      const friends = globalThis.Splice && globalThis.Splice.friends;
+      if (seam && typeof seam.note === 'function') {
+        try {
+          seam.note('ode', (friends && friends.WORTH && friends.WORTH.bout) || 2,
+            'a bout at the dish');
+        } catch (e) {
+          /* Never at the cost of the bout. */
+        }
+      }
+    }
     if (audio) audio.play(playing.out.winner === 'you' ? 'success' : 'press');
   }
 

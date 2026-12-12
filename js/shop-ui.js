@@ -35,6 +35,18 @@
   let stall = null; /* the stall of the day, rebuilt whenever the purse changes */
   let saidTimer = null;
 
+  /* Priya is a person as well as a price list: js/friends-ui.js keeps that side of it. */
+  function tellFriends(who, fact) {
+    const seam = globalThis.Splice && globalThis.Splice.friendship;
+    const worth = globalThis.Splice && globalThis.Splice.friends;
+    if (!seam || typeof seam.note !== 'function') return;
+    try {
+      seam.note(who, (worth && worth.WORTH && worth.WORTH.hint) || 1, fact);
+    } catch (e) {
+      /* A friendship is never worth breaking a sale over. */
+    }
+  }
+
   function store() {
     try {
       return globalThis.localStorage || null;
@@ -908,6 +920,7 @@
     if (!paid.ok) return;
     purse = paid.record;
     priya = assistant.recordHint(priya, level.id, price);
+    tellFriends('priya', 'a hint on level ' + level.id);
     save();
     shown = shown.concat([text]);
     renderPurse();
@@ -933,6 +946,7 @@
     });
     purse = paid.record;
     priya = assistant.recordRead(priya, price);
+    tellFriends('priya', 'a read of the bench');
     save();
     shown = shown.concat(lines);
     renderPurse();
