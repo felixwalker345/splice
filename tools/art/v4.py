@@ -1337,6 +1337,393 @@ def note(img, ox, oy):
     selout(c)
     put(img, c, ox, oy)
 
+# ------------------------------------------------------------------ finishing passes
+
+def shade(k, f, shift=(0.0, -0.02, 0.06)):
+    """A darker (f < 1) or lighter (f > 1) palette colour, pulled cool in shadow and warm in light."""
+    r, g, b = k[:3]
+    if f < 1: r, g, b = r * f + 255 * shift[0], g * f + 255 * shift[1], b * f + 255 * shift[2]
+    else: r, g, b = r + (255 - r) * (f - 1), g + (255 - g) * (f - 1) * 0.9, b + (255 - b) * (f - 1) * 0.6
+    h = '%02x%02x%02x' % tuple(max(0, min(255, int(v))) for v in (r, g, b))
+    return snap(h)
+
+def selout(c):
+    """A coloured outline: each edge pixel takes a darker shade of its own colour, softer on the lit top left."""
+    edge = []
+    for y in range(c.h):
+        for x in range(c.w):
+            k = c.get(x, y)
+            if k[3] == 0: continue
+            out = [(dx, dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                   if not (0 <= x + dx < c.w and 0 <= y + dy < c.h) or c.get(x + dx, y + dy)[3] == 0]
+            if out: edge.append((x, y, k, out))
+    for (x, y, k, out) in edge:
+        lit = all(d in ((-1, 0), (0, -1)) for d in out)
+        c.px(x, y, shade(k, 0.72 if lit else 0.45))
+
+def cast(c, region, base, dx=2, dy=1):
+    """Shadows thrown down-right onto a surface by anything standing on it. base: the surface pixels before."""
+    x0, y0, x1, y1 = region
+    before = {k: c.get(*k) for k in base}
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if before.get((x, y)) != base.get((x, y)): continue
+            sx, sy = x - dx, y - dy
+            if (sx, sy) in base and before[(sx, sy)] != base[(sx, sy)]:
+                c.px(x, y, shade(c.get(x, y), 0.6))
+
+def tiny(c, x, y, text, k):
+    """A 1-pixel-high scribble standing for printed text: dashes of varying length."""
+    for i, ch in enumerate(text):
+        if ch != ' ': c.px(x + i, y, k)
+
+def glass_plants(c, W, H, fy):
+    """Plants crowding up behind the panes, then the glazing bars over them."""
+    for n in range(14):
+        hh = h32(n, 909)
+        bush(c, 6 + hh % (W - 12), H - 10 - (hh >> 8) % 26, 6 + (hh >> 16) % 6, 5 + (hh >> 20) % 4, n * 3 + 1)
+    for y in range(fy + 2, H - 6):
+        for x in range(W):
+            if x % 16 == 0: c.px(x, y, TRIM[3]); c.px(x + 1, y, TRIM[1])
+            elif (y - fy) % 16 == 0: c.px(x, y, TRIM[2])
+            elif (x + (y - fy)) % 29 == 0: c.px(x, y, WATER[6])
+
+def bush(c, cx, cy, rx, ry, seed):
+    """A leafy shrub: a dark bed, then small lit leaves, densest and brightest at the top left."""
+    def inside(x, y):
+        return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1 - (noise(x, y, 3, seed) - 0.5) * 0.5
+    for y in range(cy - ry - 1, cy + ry + 1):
+        for x in range(cx - rx - 1, cx + rx + 2):
+            if inside(x, y): c.px(x, y, FOLIAGE[1][0] if y > cy else FOLIAGE[2][0])
+    for n in range(int(rx * ry * 1.6)):
+        hh = h32(n, seed, 77)
+        x, y = cx - rx + hh % (2 * rx), cy - ry + (hh >> 8) % (2 * ry)
+        if not inside(x, y): continue
+        v = 0.75 - (x - cx) / rx * 0.25 - (y - cy) / ry * 0.45 + ((hh >> 16) % 100 - 50) / 300
+        lv = max(1, min(8, int(v * 7.5)))
+        top, under = LEAVES[(hh >> 20) % len(LEAVES)]
+        alt = (hh >> 24) % 5 == 0
+        for (sx, sy) in top: c.px(x + sx, y + sy, FOLIAGE[lv][alt])
+        for (sx, sy) in under: c.px(x + sx, y + sy, FOLIAGE[lv - 1][alt])
+    if seed % 2:  # a few blossoms
+        for n in range(4):
+            hh = h32(n, seed, 78); x, y = cx - rx // 2 + hh % rx, cy - ry // 2 + (hh >> 8) % ry
+            if inside(x, y): c.px(x, y, ('fdd2ed', 'ffffff', 'f389f5', 'ffeb57')[n]); c.px(x + 1, y + 1, 'db3ffd' if n % 2 else 'edab50')
+    for x in range(cx - rx, cx + rx + 1): c.px(x, cy + ry, CONTACT[0])
+
+CURTAIN = {'cream': ('ea323c', 'c42430'), 'brick': ('ffc825', 'e07438'), 'glass': ('5ac54f', '33984b')}
+
+def dress(c, W, H, fy, wall, roof, dx, dw, windows, glass, brick):
+    """The finishing layer for a building: weathered boards, moss on the roof, curtains, a drainpipe,
+    a lamp by the door, a letterbox and number, ivy, and the shade low on the wall."""
+    top = 6
+    # roof: moss and lichen on the tiles, heavier toward the bottom and the shaded right
+    if not glass:
+        for y in range(top + 1, fy - 1):
+            for x in range(W):
+                m = noise(x, y, 4, 401) + (y - top) / 120.0 + x / W * 0.08
+                if m > 0.97: c.px(x, y, MOSS[4] if noise(x, y, 2, 402) > 0.55 else MOSS[3])
+                elif m > 0.94 and h32(x, y, 403) % 3 == 0: c.px(x, y, MOSS[3])
+        for x in range(0, W, 2): c.px(x, top, roof[4] if x % 4 else roof[3])
+    # wall: some boards a touch lighter or darker, the odd nail, weather staining, shade low down
+    if not glass:
+        for y in range(fy + 3, H - 6):
+            for x in range(1, W - 1):
+                k = c.get(x, y)
+                if not brick and (y - fy) % 5 in (1, 2) and h32(x // 14, (y - fy) // 5, 9) % 5 == 0: c.px(x, y, shade(k, 1.06))
+                if y > H - 14 and (x + y) % 2 == 0 and c.get(x, y) in (rgb(wall[3]), rgb(wall[4]), rgb(wall[2])): c.px(x, y, shade(k, 0.88))
+    # curtains in every window, tied back, and a pot plant on one sill inside
+    kind = 'glass' if glass else 'brick' if brick else 'cream'
+    a, b = CURTAIN[kind]
+    for n, wx in enumerate(windows):
+        y0 = fy + 12
+        for y in range(y0, y0 + 18):
+            w = 3 if y < y0 + 10 else 2
+            for i in range(w):
+                c.px(wx + 2 + i, y, a if i == 0 else b); c.px(wx + 19 - i, y, a if i == w - 1 else b)
+        c.px(wx + 4, y0 + 9, BRASS[4]); c.px(wx + 17, y0 + 9, BRASS[4])
+        if n % 2 == 0:
+            box(c, wx + 9, y0 + 15, 4, 3, 'c64524'); c.px(wx + 9, y0 + 15, 'e07438')
+            for (px_, py_) in ((10, 13), (11, 12), (12, 13), (9, 14), (11, 14), (13, 14)): c.px(wx + px_, y0 + py_, '33984b' if py_ > 12 else '5ac54f')
+    # drainpipe at the right corner with brackets, a hopper at the top and a shoe at the foot
+    px0 = W - 7
+    for y in range(fy - 1, H - 2):
+        c.px(px0, y, STONE13[9]); c.px(px0 + 1, y, STONE13[6]); c.px(px0 + 2, y, STONE13[3])
+        if (y - fy) % 16 == 8: c.px(px0 - 1, y, STONE13[4]); c.px(px0 + 3, y, STONE13[2])
+    box(c, px0 - 1, fy - 2, 5, 3, STONE13[6]); c.px(px0 - 1, fy - 2, STONE13[10])
+    c.px(px0 + 3, H - 3, STONE13[5]); c.px(px0 + 4, H - 3, STONE13[3])
+    # a lamp beside the door: brass bracket, warm glass
+    lx, ly = dx + dw + 8, H - 58
+    if lx + 5 < W - 8:
+        c.px(lx, ly + 3, BRASS[2]); c.px(lx + 1, ly + 3, BRASS[3])
+        box(c, lx + 2, ly, 4, 7, BRASS[2]); box(c, lx + 3, ly + 1, 2, 5, 'ffeb57'); c.px(lx + 3, ly + 1, 'ffffff')
+        c.px(lx + 3, ly - 1, BRASS[4]); c.px(lx + 4, ly - 1, BRASS[3])
+    # door: a brass letterbox, a house number, a kick plate, a doormat on the step
+    dt = max(fy + 4, H - 64)
+    box(c, dx + 3, dt + 36, 10, 2, BRASS[3]); c.px(dx + 3, dt + 36, BRASS[5]); box(c, dx + 4, dt + 37, 8, 1, BRASS[1])
+    box(c, dx + dw // 2 + 6, dt + 22, 5, 5, BRASS[3]); c.px(dx + dw // 2 + 6, dt + 22, BRASS[5]); c.px(dx + dw // 2 + 8, dt + 23, BRASS[1]); c.px(dx + dw // 2 + 8, dt + 24, BRASS[1]); c.px(dx + dw // 2 + 8, dt + 25, BRASS[1])
+    for half in (0, 1):
+        box(c, dx + 2 + half * (dw // 2), H - 8, dw // 2 - 4, 3, BRASS[2]); c.px(dx + 2 + half * (dw // 2), H - 8, BRASS[4])
+    for y in range(H - 3, H):
+        for x in range(dx + 4, dx + dw - 4): c.px(x, y, ('891e2b', 'c42430')[(x // 2 + y) % 2] if y < H - 1 else '571c27')
+    # ivy up the left corner
+    for n in range(40):
+        hh = h32(n, W, 501)
+        x, y = 1 + hh % 14, H - 7 - (hh >> 8) % max(8, (H - fy) - 10)
+        if x > 12 - (H - y) // 8: continue
+        top_, under = LEAVES[(hh >> 20) % len(LEAVES)]
+        for (sx, sy) in top_: c.px(x + sx, y + sy, ('33984b', '5ac54f', '1e6f50')[(hh >> 16) % 3])
+        for (sx, sy) in under: c.px(x + sx, y + sy, '134c4c')
+    selout(c)
+
+# ------------------------------------------------------------------ campus pieces
+
+def ellipse_fill(c, cx, cy, rx, ry, fn):
+    for y in range(int(cy - ry) - 1, int(cy + ry) + 2):
+        for x in range(int(cx - rx) - 1, int(cx + rx) + 2):
+            d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+            if d <= 1: fn(x, y, d)
+
+def fountain(img, ox, oy):
+    """72x60: a stone basin with clear water, a carved column, an upper bowl spilling over, coins and a pigeon."""
+    c = Canvas(72, 60)
+    ellipse_fill(c, 36, 50, 34, 9, lambda x, y, d: c.px(x, y, CONTACT[0] if d > 0.8 else CONTACT[1]))
+    # the basin wall (front face), then its rim seen from above, then the water inside
+    ellipse_fill(c, 36, 44, 33, 12, lambda x, y, d: c.px(x, y, STONE13[7] if x < 30 else STONE13[5] if x < 56 else STONE13[3]))
+    for x in range(3, 70):
+        for y in range(44, 52):
+            if ((x - 36) / 33) ** 2 + ((y - 44) / 12) ** 2 <= 1 and y > 44 + 7 * (1 - ((x - 36) / 33) ** 2) ** 0.5 - 1:
+                k = STONE13[6] if x < 30 else STONE13[4] if x < 56 else STONE13[2]
+                if (x // 6 + y // 3) % 2 == 0 and y % 3 == 0: k = STONE13[3]
+                c.px(x, y, k)
+    ellipse_fill(c, 36, 40, 33, 11, lambda x, y, d: c.px(x, y, STONE13[11] if y < 36 and x < 40 else STONE13[9] if d > 0.82 else STONE13[8]))
+    def water(x, y, d):
+        k = WATER[2] if d > 0.8 else WATER[3]
+        if y < 37 and d > 0.7: k = WATER[1]  # the inner wall's shadow on the water
+        if (y % 3 == 0) and h32(x // 3, y, 21) % 4 == 0: k = WATER[4]
+        if (x - 2 * y) % 17 == 0 and d < 0.7: k = WATER[5]
+        c.px(x, y, k)
+    ellipse_fill(c, 36, 41, 29, 8, water)
+    for (x, y) in ((18, 42), (47, 44), (28, 45)): c.px(x, y, BRASS[4]); c.px(x + 1, y, BRASS[2])  # wishes
+    for (x, y) in ((52, 39), (53, 39), (54, 40), (52, 40), (53, 40)): c.px(x, y, '33984b')
+    c.px(53, 39, '5ac54f'); c.px(52, 39, 'fdd2ed')  # lily pad and flower
+    ellipse_fill(c, 36, 43, 8, 2.5, lambda x, y, d: c.px(x, y, WATER[5] if d > 0.6 else WATER[4]))  # ripples at the column's foot
+    # column with carved bands
+    for y in range(14, 44):
+        for x, k in ((33, STONE13[11]), (34, STONE13[9]), (35, STONE13[8]), (36, STONE13[7]), (37, STONE13[6]), (38, STONE13[4]), (39, STONE13[3])):
+            if y in (24, 25, 34) and x != 39: k = STONE13[4] if y == 25 else STONE13[10]
+            c.px(x, y, k)
+    # upper bowl
+    ellipse_fill(c, 36, 15, 13, 4, lambda x, y, d: c.px(x, y, STONE13[11] if x < 33 and y < 15 else STONE13[8] if d > 0.6 else WATER[4]))
+    for x in range(23, 50):
+        c.px(x, 18, STONE13[5] if x < 44 else STONE13[3]); c.px(x, 19, STONE13[3])
+    # jets and falling water, splashes where it lands
+    for y in range(3, 14): c.px(36, y, WATER[5] if y % 3 else WATER[6]); c.px(35, y + 1, WATER[4] if y > 6 else WATER[5])
+    c.px(36, 2, WATER[6]); c.px(35, 3, WATER[5]); c.px(37, 3, WATER[5])
+    for side in (-1, 1):
+        for i in range(18):
+            x = 36 + side * (12 + i // 5); y = 18 + i
+            c.px(x, y, WATER[6] if i % 4 == 0 else WATER[5] if i % 2 else WATER[4])
+        for (dx_, dy_) in ((0, 0), (1, -1), (-1, -1), (2, 0)): c.px(36 + side * 15 + dx_, 37 + dy_, WATER[6])
+    # a pigeon on the rim
+    for (x, y, k) in ((8, 34, '657392'), (9, 34, '92a1b9'), (10, 34, '92a1b9'), (9, 33, '657392'), (8, 33, '424c6e'),
+                      (7, 33, 'edab50'), (11, 34, '424c6e'), (9, 35, 'e07438'), (10, 35, 'e07438'), (8, 32, '424c6e'), (9, 32, '33984b')):
+        c.px(x, y, k)
+    # moss at the foot
+    for n in range(14):
+        hh = h32(n, 333); x = 8 + hh % 56
+        if ((x - 36) / 33) ** 2 < 0.9: c.px(x, 53 + (hh >> 8) % 2, ('33984b', '5ac54f', '1e6f50')[n % 3])
+    selout(c)
+    put(img, c, ox, oy)
+
+def market(img, ox, oy):
+    """72x60: a striped awning over crates of fruit, a chalk price board, a brass scale and strings of garlic."""
+    c = Canvas(72, 60)
+    for x in range(4, 68): c.px(x, 58, CONTACT[0]); c.px(x, 59, CONTACT[1])
+    # posts
+    for x0 in (6, 64):
+        for y in range(10, 58): c.px(x0, y, WOOD13[8]); c.px(x0 + 1, y, WOOD13[5]); c.px(x0 + 2, y, WOOD13[3])
+    # awning: stripes, lit along the top, shaded underside and a scalloped hem
+    for y in range(2, 16):
+        for x in range(2, 70):
+            red = (x // 6) % 2 == 0
+            r = REDPAINT if red else CREAMP
+            i = 9 if y < 4 else 7 if y < 10 else 5
+            if not red: i = min(11, i + 1)
+            if y == 2: i = 10
+            c.px(x, y, r[min(i, len(r) - 1)])
+    for x in range(2, 70):
+        red = (x // 6) % 2 == 0
+        dip = 2 if x % 6 in (2, 3) else 1 if x % 6 in (1, 4) else 0
+        for y in range(16, 17 + dip): c.px(x, y, (REDPAINT if red else CREAMP)[5 if red else 7])
+        c.px(x, 17 + dip, (REDPAINT if red else CREAMP)[2])
+    for x in range(8, 64): c.px(x, 20, WOOD13[2]); c.px(x, 21, WOOD13[1])  # shade under the awning
+    # garlic strings
+    for x0 in (10, 58):
+        for y in range(19, 30):
+            c.px(x0, y, 'f9e6cf' if y % 3 else 'e69c69'); c.px(x0 + 1, y, 'c7cfdd' if y % 3 else '92a1b9')
+    # chalk price board
+    box(c, 26, 22, 20, 12, WOOD13[6]); box(c, 27, 23, 18, 10, '1e6f50')
+    tiny(c, 29, 25, 'APPLES 2', 'ffffff'); tiny(c, 29, 27, 'PEARS  3', 'f9e6cf'); tiny(c, 29, 29, 'CARROT 1', 'ffffff'); c.px(41, 31, 'ffeb57')
+    # the table and its oak front
+    for x in range(4, 68): c.px(x, 36, WOOD13[10]); c.px(x, 37, WOOD13[8])
+    oak_front(c, 4, 46, 64, 9, 61)
+    for x in range(4, 68): c.px(x, 55, WOOD13[2])
+    # crates of produce, each fruit lit on its top left
+    crops = (('ea323c', 'c42430', 'f5555d'), ('99e65f', '5ac54f', 'd3fc7e'), ('ed7614', 'e07438', 'ffa214'), ('ffeb57', 'ffc825', 'ffffff'))
+    for n, (k, d, l) in enumerate(crops):
+        x0 = 6 + n * 15
+        for y in range(38, 46):
+            for x in range(x0, x0 + 14):
+                c.px(x, y, WOOD13[9] if y == 38 else WOOD13[7] if (y - 38) % 3 else WOOD13[4])
+        for i in range(10):
+            hh = h32(n, i, 71); fx, fy_ = x0 + 1 + hh % 11, 34 + (hh >> 8) % 4
+            c.px(fx, fy_, l); c.px(fx + 1, fy_, k); c.px(fx, fy_ + 1, k); c.px(fx + 1, fy_ + 1, d)
+            if n < 2 and i % 3 == 0: c.px(fx + 1, fy_ - 1, '1e6f50')
+    # brass scale at the right end
+    box(c, 60, 32, 6, 4, BRASS[3]); c.px(60, 32, BRASS[5]); box(c, 62, 28, 2, 4, BRASS[2]); box(c, 59, 27, 8, 1, BRASS[4])
+    selout(c)
+    put(img, c, ox, oy)
+
+def booth(img, ox, oy):
+    """72x66: the event stand: bunting, a painted banner, a red-and-white counter with a trophy, flyers and a balloon."""
+    c = Canvas(72, 66)
+    for x in range(4, 68): c.px(x, 64, CONTACT[0]); c.px(x, 65, CONTACT[1])
+    for x0 in (4, 65):
+        for y in range(4, 64): c.px(x0, y, WOOD13[8]); c.px(x0 + 1, y, WOOD13[5]); c.px(x0 + 2, y, WOOD13[3])
+        c.px(x0, 3, WOOD13[10]); c.px(x0 + 1, 3, WOOD13[8])
+    # bunting on a sagging line
+    for x in range(6, 66):
+        y = 6 + int(4 * (1 - ((x - 36) / 30) ** 2))
+        c.px(x, y, WOOD13[3])
+        if x % 7 == 3:
+            col = (('ea323c', 'c42430'), ('ffc825', 'ed7614'), ('0098dc', '00396d'), ('5ac54f', '1e6f50'), ('f389f5', '93388f'))[(x // 7) % 5]
+            for j in range(5):
+                for i in range(-2 + j // 2, 3 - (j + 1) // 2): c.px(x + i, y + 1 + j, col[0] if i < 1 else col[1])
+    # painted banner
+    box(c, 14, 16, 44, 12, BLUEPAINT[3])
+    for x in range(14, 58): c.px(x, 16, BLUEPAINT[6]); c.px(x, 27, BLUEPAINT[1])
+    for i, ch in enumerate('FAIR'):
+        for r, row in enumerate(FONT.get(ch, FONT['A'])):
+            for q, v in enumerate(row):
+                if v == '#': c.px(28 + i * 5 + q, 19 + r, 'ffeb57'); c.px(28 + i * 5 + q, 20 + r, BLUEPAINT[1]) if r == 4 else None
+    for (x, y) in ((16, 18), (55, 18), (16, 25), (55, 25)): c.px(x, y, STONE13[9])
+    # counter top and striped front
+    for x in range(6, 66): c.px(x, 40, 'ffffff'); c.px(x, 41, 'c7cfdd'); c.px(x, 42, '92a1b9')
+    for y in range(43, 62):
+        for x in range(6, 66):
+            red = (x // 6) % 2 == 0
+            c.px(x, y, (REDPAINT[7] if x % 6 == 0 else REDPAINT[6] if y < 58 else REDPAINT[4]) if red else ('ffffff' if y < 50 else 'c7cfdd' if y < 58 else '92a1b9'))
+    for x in range(6, 66): c.px(x, 62, REDPAINT[2]); c.px(x, 43, REDPAINT[3] if (x // 6) % 2 == 0 else '92a1b9')
+    # a gold trophy, a stack of flyers, a flask, a balloon on a string
+    for (y, a, b) in ((30, 30, 37), (31, 30, 37), (32, 31, 36), (33, 32, 35), (34, 33, 34), (35, 33, 34), (36, 32, 35), (37, 31, 36)):
+        for x in range(a, b + 1): c.px(x, y, BRASS[5] if x == a else BRASS[4] if x < (a + b) // 2 + 1 else BRASS[2])
+    c.px(29, 31, BRASS[3]); c.px(38, 31, BRASS[2]); c.px(31, 30, 'ffffff')
+    for i in range(4): box(c, 14 + i, 37 - i, 10, 1, ('f9e6cf', 'ffffff', 'fdd2ed', 'ffffff')[i])
+    tiny(c, 16, 34, 'OPEN', 'c42430')
+    for y in range(31, 40): c.px(48, y, GLASS[0] if y < 35 else '00cdf9'); c.px(49, y, GLASS[2] if y < 35 else '0098dc')
+    box(c, 46, 37, 6, 3, '00cdf9'); c.px(46, 37, '94fdff')
+    ellipse_fill(c, 60, 6, 4, 5, lambda x, y, d: c.px(x, y, 'f5555d' if x < 59 and y < 5 else 'ea323c' if d < 0.7 else 'c42430'))
+    c.px(58, 3, 'ffffff')
+    for y in range(11, 40): c.px(60 - (y > 20) + (y > 30), y, 'c7cfdd')
+    selout(c)
+    put(img, c, ox, oy)
+
+def shed(img, ox, oy):
+    """72x60: a plank shed with a mossy slate roof, a cobwebbed window, a braced door with a padlock, tools and pots."""
+    c = Canvas(72, 60)
+    for x in range(2, 70): c.px(x, 58, CONTACT[0]); c.px(x, 59, CONTACT[1])
+    # walls: vertical planks with grain and the odd lighter board
+    for y in range(20, 58):
+        for x in range(6, 66):
+            p_ = (x - 6) // 5
+            i = 6 if (x - 6) % 5 else 3
+            if (x - 6) % 5 == 1: i = 8
+            if h32(p_, 41) % 4 == 0 and (x - 6) % 5: i += 1
+            if noise(x * 4, y, 5, 42 + p_) > 0.75: i -= 1
+            if y > 52: i -= 1
+            c.px(x, y, WOOD13[max(1, i)])
+    # roof: slate rows, moss, a lit front edge
+    for y in range(4, 22):
+        w = 6 + (21 - y) // 6
+        for x in range(2 + (21 - y) // 3, 70 - (21 - y) // 3):
+            row = (y - 4) // 4
+            k = STONE13[5] if (x + row * 3) % 9 else STONE13[2]
+            if (y - 4) % 4 == 0: k = STONE13[7]
+            if noise(x, y, 4, 77) > 0.8: k = MOSS[3] if (x + y) % 2 else MOSS[4]
+            c.px(x, y, k)
+    for x in range(2, 70): c.px(x, 21, WOOD13[9]); c.px(x, 22, WOOD13[5]); c.px(x, 23, WOOD13[2])
+    # window with a cobweb and a pot on the sill
+    box(c, 12, 28, 16, 12, WOOD13[3]); box(c, 13, 29, 14, 10, '0c2e44')
+    for x in range(13, 27): c.px(x, 33, WOOD13[5])
+    c.px(20, 29, WOOD13[5]); [c.px(20, y, WOOD13[5]) for y in range(29, 39)]
+    for (x, y) in ((14, 30), (15, 31), (16, 32), (14, 32), (16, 30), (15, 30)): c.px(x, y, 'c7cfdd')
+    for x in range(11, 30): c.px(x, 40, WOOD13[9]); c.px(x, 41, WOOD13[4])
+    box(c, 23, 37, 4, 3, 'c64524'); c.px(23, 37, 'e07438'); c.px(24, 35, '5ac54f'); c.px(25, 36, '33984b'); c.px(25, 34, 'ea323c')
+    # the door: planks, a Z brace, black hinges, a brass padlock
+    for y in range(26, 58):
+        for x in range(36, 54):
+            i = 7 if (x - 36) % 6 else 4
+            if (x - 36) % 6 == 1: i = 9
+            c.px(x, y, WOOD13[i])
+    for i in range(18):
+        c.px(36 + i, 30, WOOD13[10]); c.px(36 + i, 31, WOOD13[5]); c.px(36 + i, 52, WOOD13[10]); c.px(36 + i, 53, WOOD13[5])
+        y = 52 - int(i * 21 / 17); c.px(36 + i, y, WOOD13[10]); c.px(36 + i, y + 1, WOOD13[5])
+    for y in (30, 52): box(c, 36, y, 5, 2, '1a1932')
+    box(c, 50, 40, 3, 4, BRASS[3]); c.px(50, 40, BRASS[5]); c.px(51, 39, STONE13[8]); c.px(51, 38, STONE13[8]); c.px(52, 39, STONE13[5])
+    # a bird box under the eaves
+    box(c, 58, 26, 5, 6, WOOD13[7]); c.px(60, 28, '1c121c'); c.px(60, 30, WOOD13[4]); c.px(58, 25, WOOD13[10]); c.px(62, 25, WOOD13[4])
+    # a rake leaning on the wall, a watering can and stacked pots
+    for i in range(30): c.px(31 + i // 10, 27 + i, WOOD13[8] if i % 2 else WOOD13[6])
+    for x in range(28, 36): c.px(x, 25 + (x - 28) // 4, STONE13[7]);
+    for x in range(28, 36, 2): c.px(x, 24 + (x - 28) // 4, STONE13[5])
+    box(c, 57, 49, 8, 8, '33984b'); box(c, 58, 50, 6, 1, '5ac54f'); c.px(64, 50, '1e6f50')
+    for i in range(5): c.px(65 + i // 2, 48 - i, '1e6f50')
+    box(c, 7, 50, 7, 4, 'c64524'); box(c, 8, 46, 6, 4, 'e07438'); box(c, 9, 42, 5, 4, 'c64524'); c.px(8, 46, 'edab50'); c.px(7, 50, 'e07438')
+    selout(c)
+    put(img, c, ox, oy)
+
+def dome(img, ox, oy):
+    """48x42: the observatory dome, ribbed copper gone green, an open slit and a brass telescope peeping out."""
+    c = Canvas(48, 42)
+    # drum: white render with a ring of portholes
+    for y in range(28, 41):
+        for x in range(4, 44): c.px(x, y, 'f9e6cf' if x < 12 else CREAMP[9] if x < 34 else CREAMP[7])
+    for x in range(4, 44): c.px(x, 28, CREAMP[11]); c.px(x, 40, CREAMP[4])
+    for x0 in (9, 17, 25, 33):
+        box(c, x0, 32, 4, 4, '0069aa'); c.px(x0, 32, '94fdff'); c.px(x0 + 3, 35, '00396d')
+        box(c, x0 - 1, 31, 6, 1, BRASS[3])
+    # dome: verdigris copper, ribs, lit top left
+    def dome_px(x, y, d):
+        if y > 28: return
+        lx = (x - 17) ** 2 + (y - 10) ** 2
+        k = 'd3fc7e' if lx < 16 else '99e65f' if lx < 60 else '5ac54f' if lx < 160 else '33984b' if lx < 300 else '1e6f50'
+        if (x - 24) % 6 == 0 and k not in ('d3fc7e',): k = '1e6f50' if lx > 160 else '33984b'
+        c.px(x, y, k)
+    ellipse_fill(c, 24, 28, 19, 24, dome_px)
+    # the slit and the telescope
+    for y in range(6, 28):
+        for x in range(26, 31): c.px(x, y, '0e071b' if x > 26 else '1a1932')
+    for i in range(14):
+        x, y = 27 + i // 2, 14 - i
+        c.px(x, y, BRASS[4]); c.px(x + 1, y, BRASS[2]); c.px(x + 2, y, BRASS[1])
+    c.px(34, 0, BRASS[5]); c.px(35, 0, BRASS[3]); c.px(34, 1, '94fdff')
+    # a weather vane
+    for y in range(0, 6): c.px(14, y, '1a1932')
+    c.px(12, 1, '1a1932'); c.px(13, 1, '1a1932'); c.px(15, 1, '1a1932'); c.px(16, 1, '1a1932'); c.px(17, 2, '1a1932')
+    selout(c)
+    put(img, c, ox, oy)
+
+def note(img, ox, oy):
+    """12x9: a scribbled note with a red pin and a curled corner."""
+    c = Canvas(12, 9)
+    box(c, 1, 1, 10, 7, 'f9e6cf'); box(c, 1, 1, 10, 1, 'ffffff')
+    for y in (3, 5): tiny(c, 2, y, 'xx xxx x'[:8].replace('x', '#'), '424c6e')
+    c.px(10, 7, CREAMP[6]); c.px(9, 7, CREAMP[8]); c.px(10, 6, CREAMP[8])
+    c.px(5, 0, 'ea323c'); c.px(6, 0, 'c42430'); c.px(5, 1, 'f5555d')
+    selout(c)
+    put(img, c, ox, oy)
+
 # ------------------------------------------------------------------ people
 
 E32 = {'ink': '181425', 'slate': '3a4466', 'umber': '733e39', 'leather': 'b86f50', 'tan': 'e4a672', 'sand': 'ead4aa',

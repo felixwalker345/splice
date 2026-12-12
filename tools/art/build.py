@@ -42,7 +42,7 @@ def main():
     with open(os.path.join(OUT, 'props.json'), 'w') as f:
         json.dump(atlas, f, indent=1)
 
-    v4.finish_player(v3p.player()).save(os.path.join(OUT, 'player.png'))
+    import v4p; v4p.player().save(os.path.join(OUT, 'player.png'))
     v3p.pets().save(os.path.join(OUT, 'pets.png'))
     print('built tiles, props, player, pets')
 
