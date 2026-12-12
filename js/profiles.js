@@ -68,6 +68,7 @@
     'splice.grants.v1',
     'splice.days.v1',
     'splice.cultures.v1',
+    'splice.tutorial.v1',
   ]);
 
   /* What the computer owns, listed so a test can prove the two lists never overlap. */
