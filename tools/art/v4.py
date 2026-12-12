@@ -459,6 +459,8 @@ def build(out_dir, props_img, atlas, end):
                         ('culturetank3', between(['3b1443', '6b3e75', '905ea9', 'a884f3', 'eaaded']))):
         a = atlas[name]; culturetank(props_img, int(a[0] * 1.5), int(a[1] * 1.5), paint)
         done.add(name)
+    for name, fn in (('boxes', boxes), ('bin', labbin), ('radio', radio)):
+        a = atlas[name]; fn(props_img, int(a[0] * 1.5), int(a[1] * 1.5)); done.add(name)
     for name, fn, w, h in (('statue', statue, 32, 48), ('gate', gate, 64, 48), ('busstop', busstop, 32, 32), ('stone', stone, 16, 32)):
         atlas[name] = [x1, y1, w, h]
         fn(props_img, int(x1 * 1.5), int(y1 * 1.5))
@@ -2148,3 +2150,78 @@ def floor_tiles(img):
                 c.px(kx, ky, WOOD13[2]); c.px(kx + 1, ky, WOOD13[3]); c.px(kx, ky - 1, WOOD13[5]); c.px(kx + 1, ky + 1, WOOD13[5])
                 c.px(kx - 1, ky - 1, WOOD13[6]); c.px(kx + 2, ky + 1, WOOD13[6])
         put(img, c, v * 24, 0)
+
+# ------------------------------------------------------------------ lab: small things
+
+CARD = between(['5d2c28', '8a4836', 'bf6f4a', 'e69c69', 'f6ca9f'])
+
+def carton(c, x0, y0, w, h, seed):
+    """A cardboard box seen from the front and a little above: lit top flaps, tape, a label."""
+    top = 5
+    for y in range(y0, y0 + h):
+        for x in range(x0, x0 + w):
+            if y < y0 + top: k = CARD[7] if x < x0 + w // 2 else CARD[6]
+            else: k = CARD[5] if x > x0 + 2 else CARD[6]
+            if noise(x, y, 3, seed) > 0.85: k = CARD[4]
+            c.px(x, y, k)
+    for x in range(x0, x0 + w): c.px(x, y0 + top, CARD[2])
+    for y in range(y0, y0 + top): c.px(x0 + w // 2, y, CARD[3])
+    for y in range(y0, y0 + h):    # tape down the middle
+        c.px(x0 + w // 2 - 1, y, 'c7cfdd' if y < y0 + top else '92a1b9'); c.px(x0 + w // 2, y, 'ffffff' if y < y0 + top else 'c7cfdd')
+    lx, ly = x0 + 3, y0 + top + 4
+    for x in range(lx, lx + 7):
+        for y in range(ly, ly + 5): c.px(x, y, 'f9e6cf')
+    tiny(c, lx + 1, ly + 1, 'IIII', '391f21'); tiny(c, lx + 1, ly + 3, 'II I', '8a4836')
+
+def boxes(img, ox, oy):
+    """42x45: a stack of three cartons, one marked fragile with a red cross, a mug left on top."""
+    c = Canvas(42, 45)
+    for x in range(0, 42):
+        for y in (43, 44): c.px(x, y, CONTACT[0] if 2 < x < 40 else CONTACT[1])
+    carton(c, 1, 24, 20, 19, 411); carton(c, 21, 26, 19, 17, 412); carton(c, 6, 6, 19, 18, 413)
+    for (dx, dy) in ((0, 1), (1, 0), (1, 1), (1, 2), (2, 1)): c.px(29 + dx, 33 + dy, 'c42430')   # fragile cross
+    for x in range(12, 17):   # a mug on top
+        for y in range(1, 6): c.px(x, y, 'ffffff' if x < 14 else 'c7cfdd')
+    c.px(17, 2, 'c7cfdd'); c.px(17, 3, 'c7cfdd'); c.px(13, 1, '5d2c28'); c.px(14, 1, '391f21'); c.px(13, 3, 'ea323c')
+    selout(c); put(img, c, ox, oy)
+
+def labbin(img, ox, oy):
+    """18x21: a mesh bin, a screwed-up page poking out of it."""
+    c = Canvas(18, 21)
+    for x in range(1, 17): c.px(x, 19, CONTACT[0]); c.px(x, 20, CONTACT[1])
+    for y in range(4, 19):
+        inset = (y - 4) // 8
+        for x in range(2 + inset, 16 - inset):
+            k = IRON[5] if (x + y) % 3 else IRON[3]
+            if x < 4 + inset: k = IRON[7] if (x + y) % 3 else IRON[5]
+            c.px(x, y, k)
+    for x in range(1, 17): c.px(x, 4, IRON[8]); c.px(x, 5, IRON[4])
+    for (x, y, k) in ((6, 1, 'ffffff'), (7, 1, 'f9e6cf'), (8, 2, 'ffffff'), (5, 2, 'c7cfdd'), (6, 3, 'f9e6cf'), (7, 3, 'ffffff'), (9, 3, 'c7cfdd'),
+                      (11, 2, 'ffc825'), (12, 3, 'ffa214'), (11, 3, 'ffeb57')):
+        c.px(x, y, k)
+    selout(c); put(img, c, ox, oy)
+
+def radio(img, ox, oy):
+    """24x30: a walnut valve radio on a shelf bracket: cloth grille, a glowing dial, two knobs."""
+    c = Canvas(24, 30)
+    for y in range(4, 22):
+        for x in range(1, 23):
+            k = WOOD13[7] if x > 2 else WOOD13[9]
+            if y == 4: k = WOOD13[10]
+            if noise(x * 0.4, y * 2, 3, 421) > 0.75: k = WOOD13[6]
+            c.px(x, y, k)
+    for y in range(7, 19):    # cloth grille, an arch
+        for x in range(3, 13):
+            if y < 9 and (x < 4 or x > 11): continue
+            c.px(x, y, CREAMP[7] if (x + y) % 2 else CREAMP[5])
+    for x in range(14, 21):   # the dial, lit
+        for y in range(7, 12): c.px(x, y, 'ffc825' if 14 < x < 20 and 7 < y < 11 else WOOD13[3])
+    c.px(17, 9, 'c42430'); c.px(15, 9, 'e07438'); c.px(19, 9, 'e07438')
+    for kx in (15, 19):
+        c.px(kx, 15, BRASS[4]); c.px(kx + 1, 15, BRASS[2]); c.px(kx, 16, BRASS[2]); c.px(kx + 1, 16, BRASS[1])
+    for (x, y) in ((11, 0), (12, 1), (13, 2), (14, 3)): c.px(x, y, IRON[4])   # an aerial
+    c.px(10, 0, IRON[7])
+    for x in range(0, 24): c.px(x, 22, WOOD13[11]); c.px(x, 23, WOOD13[5])   # the shelf
+    for (x, y) in ((4, 24), (5, 25), (5, 24), (18, 24), (18, 25), (19, 24)): c.px(x, y, IRON[3])
+    for (x, y, k) in ((21, 3, 'f5555d'), (22, 3, 'f68187'), (21, 2, 'ea323c')): c.px(x, y, k)   # a note on top
+    selout(c); put(img, c, ox, oy)
