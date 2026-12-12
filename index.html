@@ -185,6 +185,9 @@
         </svg>
         </div>
         <p class="cutaway-note" id="cutaway-note"></p>
+        <button type="button" class="btn btn-quiet micro-open" id="microscope-open" disabled>
+          Microscope
+        </button>
       </div>
 
       <!-- Filled in by js/creature-view.js: the creature a run grows, and its petri dish. -->
@@ -275,6 +278,26 @@
     </section>
 
   </main>
+
+  <!-- Filled in by js/microscope-ui.js: the slide, the stain key and the score. -->
+  <dialog class="microscope panel" id="microscope" aria-labelledby="microscope-h">
+    <h2 id="microscope-h">Under the microscope</h2>
+    <p class="micro-headline" id="microscope-headline" aria-live="polite"></p>
+    <div class="micro-stage">
+      <canvas class="micro-slide" id="microscope-slide" width="180" height="180"
+              role="img" aria-label="The stained cell, zoomed in. Tap a speck to tag it."></canvas>
+      <div class="micro-side">
+        <p class="micro-tally" id="microscope-tally" aria-live="polite"></p>
+        <ul class="micro-key" id="microscope-key" aria-label="What the stains show"></ul>
+      </div>
+    </div>
+    <div class="micro-controls">
+      <button type="button" class="btn btn-quiet" id="microscope-prev">&#9664; Field</button>
+      <output class="micro-field" id="microscope-field">Field 1 of 4</output>
+      <button type="button" class="btn btn-quiet" id="microscope-next">Field &#9654;</button>
+      <button type="button" class="btn" id="microscope-close">Close</button>
+    </div>
+  </dialog>
 
   <dialog class="album panel" id="album" aria-labelledby="album-h">
     <h2 id="album-h">Parts album</h2>
@@ -400,6 +423,8 @@
 <script src="js/app.js"></script>
 <script src="js/creature.js"></script>
 <script src="js/creature-view.js"></script>
+<script src="js/microscope.js"></script>
 <script src="js/challenge-ui.js"></script>
+<script src="js/microscope-ui.js"></script>
 </body>
 </html>
