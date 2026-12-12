@@ -70,6 +70,7 @@
   --terminator: var(--coral);
   --tag:        var(--orchid);
   --guide:      var(--lemon);
+  --site:       var(--orchid);
 
   /* one art pixel of interface chrome, in CSS pixels */
   --px: 3px;

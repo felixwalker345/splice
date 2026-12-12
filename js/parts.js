@@ -44,6 +44,8 @@
     crisprK: 25, //     AU of guided dCas9 at which a promoter is half blocked
     guideGain: 20, //   guide RNA made per unit of promoter output per minute
     kdGuide: 0.05, //   per minute, guide RNA lost. Steadier than mRNA, short of a protein
+    kFlip: 0.05, //     per minute, how fast a recombinase cuts its stretch out at full tilt
+    flipK: 60, //       AU of recombinase at which it cuts at half speed
   });
 
   /*
@@ -199,6 +201,9 @@
    *   tag         halfLife in minutes for the protein of the gene it follows
    *   guide       a short piece of RNA naming the promoters it parks dCas9 on. It is
    *               never translated, so it needs no landing pad in front of it
+   *   site        family, the recombinase that works on it. Two sites of one family
+   *               mark a stretch that recombinase cuts out for good; a site is
+   *               punctuation in the DNA, so it is neither read nor translated
    *   terminator  readthrough, the fraction of polymerases that carry on past it
    *               and transcribe whatever stretch comes next
    *
@@ -504,6 +509,43 @@
     },
 
     {
+      id: 'Bxb1', type: 'cds', plain: 'Scissors and glue', lab: 'Bxb1 integrase',
+      desc: 'The recipe for a cutter that finds its own two landing sites, joins them, and throws away everything in between. There is no undoing it.',
+      protein: 'Bxb1', colour: 'blocker', reporter: false, flips: 'bxb1',
+      unlockedIn: 25, shown: true,
+    },
+    {
+      id: 'attB', type: 'site', plain: 'Landing site, left', lab: 'attB (Bxb1)',
+      desc: 'Marks where the cutter may take hold. Put one here and one further along, and the stretch between them is what goes.',
+      family: 'bxb1',
+      unlockedIn: 25, shown: true,
+    },
+    {
+      id: 'attP', type: 'site', plain: 'Landing site, right', lab: 'attP (Bxb1)',
+      desc: 'The partner to the left-hand site. The cutter needs both, facing the same way, before anything happens.',
+      family: 'bxb1',
+      unlockedIn: 25, shown: true,
+    },
+    {
+      id: 'phiC31', type: 'cds', plain: 'Scissors and glue, second set', lab: 'phiC31 integrase',
+      desc: 'A second cutter that ignores the first one’s sites and works only on its own.',
+      protein: 'phiC31', colour: 'blocker', reporter: false, flips: 'phic31',
+      unlockedIn: null, shown: false,
+    },
+    {
+      id: 'attB31', type: 'site', plain: 'Second landing site, left', lab: 'attB (phiC31)',
+      desc: 'The left-hand site of the second family.',
+      family: 'phic31',
+      unlockedIn: null, shown: false,
+    },
+    {
+      id: 'attP31', type: 'site', plain: 'Second landing site, right', lab: 'attP (phiC31)',
+      desc: 'The right-hand site of the second family.',
+      family: 'phic31',
+      unlockedIn: null, shown: false,
+    },
+
+    {
       id: 'luxI', type: 'cds', plain: 'Call out', lab: 'luxI',
       desc: 'The recipe for a protein that makes the crowd signal, which the cell leaks out to its neighbours.',
       protein: 'LuxI', colour: 'signal', reporter: false,
@@ -674,13 +716,14 @@
   }
 
   /* Type order, used for the palette and for the Fix order button. */
-  const TYPE_ORDER = Object.freeze(['promoter', 'rbs', 'cds', 'guide', 'tag', 'terminator']);
+  const TYPE_ORDER = Object.freeze(['promoter', 'rbs', 'cds', 'guide', 'site', 'tag', 'terminator']);
 
   const TYPE_LABELS = Object.freeze({
     promoter: { plain: 'Starters', lab: 'Promoters' },
     rbs: { plain: 'Start here', lab: 'Ribosome entry sites' },
     cds: { plain: 'Recipes', lab: 'Coding sequences' },
     guide: { plain: 'Guides', lab: 'Guide RNAs' },
+    site: { plain: 'Landing sites', lab: 'Recombinase sites' },
     tag: { plain: 'Spoil quickly', lab: 'Degradation tags' },
     terminator: { plain: 'Stoppers', lab: 'Terminators' },
   });

@@ -353,6 +353,21 @@ problem rather than another button.
 expresses its own blocker shuts its own promoter. That coupling is live in the
 integrator, not bolted on afterwards.
 
+### Recombinases
+
+Two sites of one family, in the order they are placed, mark the stretch between them.
+The matching recombinase cuts that stretch out, and `f`, the share of it that has gone,
+only ever rises:
+
+```
+df/dt = kFlip * (R ^ 4 / (R ^ 4 + flipK ^ 4)) * (1 - f)
+```
+
+A promoter inside a cut stretch drives nothing and a gene inside it is not there to be
+read, each scaled by `1 - f`. Fourth power and deliberately steep, so the trickle a
+resting switch leaves behind does not fire it over an afternoon. Nothing in the model
+ever brings `f` back down: it is the one change to a cell the player cannot undo.
+
 ### Per gene
 
 ```
@@ -909,6 +924,9 @@ rest depends on the type:
   original GFP at 1.00.
 - `terminator` needs `readthrough`.
 - `tag` needs `halfLife`, in minutes.
+- `guide` needs `target`, one promoter id or a list of them.
+- `site` needs `family`, naming the recombinase that works on it. A `cds` that carries
+  `flips` with the same family name is that recombinase.
 
 `shown: false` keeps a part in the model but out of the interface. `unlockedIn` names the lesson that grants the part;
 anything the current lesson has not granted appears with a padlock saying which lesson

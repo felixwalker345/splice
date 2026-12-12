@@ -51,6 +51,7 @@
 
     const units = [];
     const orphans = [];
+    const sites = [];
     let unit = null;
     let pendingRbs = null;
 
@@ -85,6 +86,15 @@
           terminator: null,
           end: null,
         };
+        continue;
+      }
+
+      /*
+       * A landing site is a piece of punctuation in the DNA rather than something the
+       * cell reads, so it belongs to no unit: it marks a place a recombinase can cut.
+       */
+      if (part.type === 'site') {
+        sites.push(block);
         continue;
       }
 
@@ -158,7 +168,41 @@
       for (const gene of units[k].genes) gene.sources = sources;
     }
 
-    return { units: units, orphans: orphans, blocks: blocks };
+    /*
+     * Pair the sites up. A recombinase works on two sites of its own family facing the
+     * same way: it joins them and throws away everything in between, for good. Sites
+     * pair in the order they are placed, first with second, third with fourth, so a
+     * lone site at the end is left unpaired and does nothing.
+     */
+    const regions = [];
+    const waiting = Object.create(null);
+    for (const block of sites) {
+      const family = block.part.family;
+      if (waiting[family]) {
+        regions.push({
+          family: family,
+          from: waiting[family].index,
+          to: block.index,
+          sites: [waiting[family].index, block.index],
+        });
+        waiting[family] = null;
+      } else {
+        waiting[family] = block;
+      }
+    }
+    const loneSites = [];
+    for (const family of Object.keys(waiting)) {
+      if (waiting[family]) loneSites.push(waiting[family]);
+    }
+
+    return {
+      units: units,
+      orphans: orphans,
+      blocks: blocks,
+      sites: sites,
+      regions: regions,
+      loneSites: loneSites,
+    };
   }
 
   /* The rate a gene is transcribed at, summed over every unit that drives it. */
@@ -453,6 +497,52 @@
       });
     }
 
+    /*
+     * Recombinase and sites. A site on its own has nothing to pair with, a pair with
+     * no enzyme is never cut, and an enzyme with no pair has nowhere to work.
+     */
+    if ((tree.loneSites || []).length) {
+      warnings.push({
+        code: 'lone-site',
+        message:
+          'A landing site needs a second one of the same family to pair with, or there is ' +
+          'no stretch to cut. Add its partner on the other side of what you want removed.',
+        indices: tree.loneSites.map(function (b) { return b.index; }),
+      });
+    }
+    const flippers = [];
+    for (const unit of tree.units) {
+      for (const gene of unit.genes) {
+        if (gene.cds.flips) flippers.push(gene);
+      }
+    }
+    for (const region of tree.regions || []) {
+      const has = flippers.some(function (gene) { return gene.cds.flips === region.family; });
+      if (!has) {
+        warnings.push({
+          code: 'no-flipper',
+          message:
+            'These two sites are a pair, but nothing here makes the recombinase that works ' +
+            'on them, so the stretch between them stays exactly where it is.',
+          indices: region.sites,
+        });
+      }
+    }
+    for (const gene of flippers) {
+      const pair = (tree.regions || []).some(function (region) {
+        return region.family === gene.cds.flips;
+      });
+      if (!pair) {
+        warnings.push({
+          code: 'no-sites',
+          message:
+            'This recombinase is being made with no pair of its own sites to work on, so it ' +
+            'has nothing to cut. Put a matching site either side of the stretch to remove.',
+          indices: [gene.cdsIndex],
+        });
+      }
+    }
+
     const seen = Object.create(null);
     for (const unit of tree.units) {
       for (const gene of unit.genes) {
@@ -627,8 +717,47 @@
       }
     }
 
+    /*
+     * Flip regions. Each pair of sites gets a slot in the state after the guides,
+     * holding how much of that stretch has been cut out, from 0 to 1. It only ever
+     * rises: a recombinase that has run cannot be talked out of it, which is the whole
+     * point of writing a decision into the DNA rather than into a protein.
+     */
+    const regions = (tree.regions || []).map(function (region) {
+      const makers = [];
+      for (const gene of genes) {
+        if (gene.cds.flips === region.family && makers.indexOf(gene.protein) === -1) {
+          makers.push(gene.protein);
+        }
+      }
+      return {
+        family: region.family,
+        from: region.from,
+        to: region.to,
+        sites: region.sites,
+        makers: makers,
+      };
+    });
+    /* Which regions cover each promoter and each gene, worked out once. */
+    const inside = function (index) {
+      const list = [];
+      regions.forEach(function (region, r) {
+        if (index > region.from && index < region.to) list.push(r);
+      });
+      return list;
+    };
+    const unitRegions = tree.units.map(function (unit) { return inside(unit.promoterIndex); });
+    const geneRegions = genes.map(function (gene) { return inside(gene.cdsIndex); });
+
     return {
-      genes: genes, species: species, pools: pools, signals: signals, guides: guides,
+      genes: genes,
+      species: species,
+      pools: pools,
+      signals: signals,
+      guides: guides,
+      regions: regions,
+      unitRegions: unitRegions,
+      geneRegions: geneRegions,
     };
   }
 
@@ -749,14 +878,32 @@
       withSignals[name] = (chem[name] || 0) + state[n + pools.length + g];
     }
 
+    /*
+     * How much of each flip region is still there. A stretch that has been cut out
+     * carries nothing: a promoter inside it drives nothing, and a gene inside it is
+     * not there to be read.
+     */
+    const regions = plan.regions || [];
+    const base = n + pools.length + signals.length + guides.length;
+    const left = regions.map(function (region, r) {
+      const f = state[base + r];
+      return 1 - (f < 0 ? 0 : f > 1 ? 1 : f);
+    });
+    const shareOf = function (list) {
+      let factor = 1;
+      for (const r of list) factor *= left[r];
+      return factor;
+    };
+
     const unitActivity = plan.units.map(function (unit, u) {
-      return c.pmax * plan.unitScale[u] * activity(unit.promoter, withSignals, levels);
+      return c.pmax * plan.unitScale[u] * shareOf(plan.unitRegions[u]) *
+        activity(unit.promoter, withSignals, levels);
     });
 
     const d = new Array(state.length).fill(0);
     for (let i = 0; i < n; i++) {
       const gene = genes[i];
-      d[i] = transcription(gene, unitActivity) - kdm * state[i];
+      d[i] = shareOf(plan.geneRegions[i]) * transcription(gene, unitActivity) - kdm * state[i];
     }
     for (let s = 0; s < pools.length; s++) {
       const pool = pools[s];
@@ -783,6 +930,27 @@
       const slot = n + pools.length + signals.length + g;
       d[slot] = CONSTANTS.guideGain * made -
         CONSTANTS.kdGuide * (kdp / CONSTANTS.kdp) * state[slot];
+    }
+
+    /*
+     * Cutting. A recombinase finds its two sites and joins them, and the stretch
+     * between is gone. The rate rises with how much of the enzyme there is and falls
+     * away as there is less left to cut; nothing in the equations brings f back down,
+     * so once the cell has done it the cell has done it.
+     *
+     *   df/dt = kFlip * (R ^ 4 / (R ^ 4 + Kf ^ 4)) * (1 - f)
+   *
+   * Fourth power, and deliberately steep: four copies of the enzyme have to meet on
+   * the two sites at once before anything is cut, so the trickle a resting switch
+   * leaves behind is not enough to fire it by accident over an afternoon.
+     */
+    for (let r = 0; r < regions.length; r++) {
+      let enzyme = 0;
+      for (const maker of regions[r].makers) enzyme += proteins[maker] || 0;
+      if (!enzyme) continue;
+      const hill = Math.pow(enzyme, 4) /
+        (Math.pow(enzyme, 4) + Math.pow(CONSTANTS.flipK, 4));
+      d[base + r] = CONSTANTS.kFlip * hill * left[r];
     }
 
     const density = typeof crowd === 'number' && crowd >= 0 ? crowd : 1;
@@ -854,7 +1022,8 @@
 
     const n = plan.genes.length;
     let state = new Array(
-      n + plan.pools.length + plan.signals.length + plan.guides.length
+      n + plan.pools.length + plan.signals.length + plan.guides.length +
+        plan.regions.length
     ).fill(0);
 
     const steps = Math.round(tEnd / dt);
@@ -908,11 +1077,27 @@
         }
       }
     }
+    /*
+     * How much of each flip region has been cut out by the end, by family, from 0 to
+     * 1. A level can ask for 1: a decision written into the DNA and not taken back.
+     */
+    const flipBase = n + plan.pools.length + plan.signals.length + plan.guides.length;
+    const flips = Object.create(null);
+    const regionLeft = plan.regions.map(function (region, r) {
+      const f = state[flipBase + r];
+      const cut = f < 0 ? 0 : f > 1 ? 1 : f;
+      flips[region.family] = Math.max(flips[region.family] || 0, cut);
+      return 1 - cut;
+    });
+
     /* Promoter output in the last moment of the run, so an event still live counts. */
     const last = conditionsAt(events, tEnd - dt / 2);
     const lastChem = chemicalsWith(conditions, last.add, last.set);
     const unitActivity = tree.units.map(function (unit, u) {
-      return last.pmax * plan.unitScale[u] * activity(unit.promoter, lastChem, levels);
+      let share = 1;
+      for (const r of plan.unitRegions[u]) share *= regionLeft[r];
+      return last.pmax * plan.unitScale[u] * share *
+        activity(unit.promoter, lastChem, levels);
     });
 
     const finalMrna = plan.genes.map(function (gene, i) {
@@ -932,6 +1117,7 @@
       signalSeries: signalSeries,
       signals: signals,
       guides: guides,
+      flips: flips,
       mrna: mrna,
       finalMrna: finalMrna,
       final: final,

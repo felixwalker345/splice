@@ -125,6 +125,9 @@
     24: 'The standard marker goes in every strain the building makes, and the brief ' +
       'says nobody is allowed to touch it. The microscope room would still like a way ' +
       'of shutting it up for an afternoon.',
+    25: 'The collection wants a strain it can retire. Something that glows on the ' +
+      'shelf, and that one afternoon puts out for good, with no way of talking it back ' +
+      'into glowing afterwards.',
     104: 'A field trial, which means a clipboard. Three things have to be shown before ' +
       'anything of yours is allowed past the door, and the third one is the one they ' +
       'actually care about.',
@@ -237,6 +240,14 @@
         'sit wherever it sends them, so a starter nobody built a blocker for can still ' +
         'be shut.',
       lab: 'crispr',
+    }),
+    Object.freeze({
+      id: 'recombinase',
+      title: 'A decision you cannot take back',
+      line:
+        'Two marked places in the DNA and the right enzyme, and the stretch between ' +
+        'them is cut out and gone: a memory nothing washes out, and nothing undoes.',
+      lab: 'recombinase',
     }),
     Object.freeze({
       id: 'noise',
@@ -423,6 +434,7 @@
     19: Object.freeze(['crowding']),
     20: Object.freeze(['containment']),
     24: Object.freeze(['crispr']),
+    25: Object.freeze(['recombinase']),
     21: Object.freeze(['headroom']),
     22: Object.freeze(['labelling']),
     23: Object.freeze(['turnover']),

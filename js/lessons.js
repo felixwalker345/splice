@@ -60,6 +60,7 @@
     22: 'Red by day',
     23: 'All work, nothing to show',
     24: 'Silence it',
+    25: 'No way back',
     101: 'The night shift',
     102: 'The commission',
     103: 'The inspection',
@@ -126,7 +127,7 @@
       id: 6,
       title: 'Finer tools',
       blurb: 'Instruments that work on anything, not only on what they were built for.',
-      levels: Object.freeze([24]),
+      levels: Object.freeze([24, 25]),
       starsNeeded: 36,
       /* Still being written. Its finale is written once its levels are all in. */
       building: true,
@@ -1321,6 +1322,89 @@
       },
     }),
 
+    /*
+     A recombinase is the other kind of memory. The latch in chapter thirteen remembers
+     in protein, which is why a wash can be argued with at all; this remembers in the
+     DNA, by throwing a stretch of it away. Nothing brings it back, so the lesson is as
+     much about when NOT to use one.
+    */
+
+    Object.freeze({
+      id: 25,
+      chapter: 6,
+      title: LESSON_TITLES[25],
+      goal: 'Make a marker that one splash of sugar puts out for good.',
+      intro:
+        'The culture collection wants a strain that can be retired. It glows on the ' +
+        'shelf, and when a splash of arabinose says so it stops glowing and never ' +
+        'starts again, however long it is grown on afterwards. A blocker will not do ' +
+        'it: blockers wash out. Two landing sites and the cutter between them take the ' +
+        'glowing stretch out of the DNA altogether. The splash comes at the first hour ' +
+        'and is gone by the second.',
+      unlocks: Object.freeze(['Bxb1', 'attB', 'attP']),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      /* The brief’s own splash: an hour of arabinose, then the dish is back to plain. */
+      events: Object.freeze([
+        Object.freeze({ from: 60, to: 120, add: Object.freeze({ arabinose: 1 }) }),
+      ]),
+      par: Object.freeze({ parts: 10, burden: 2.0 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'The two sites go either side of what you want gone: the whole glowing stretch, starter and all.',
+        'A landing site is punctuation, not a recipe. It needs no Start here block and makes nothing.',
+        'The cutter must be quiet until the splash arrives, so put it behind the sugar switch.',
+        'Build the cutter off the always-on starter and it cuts before you ever see the glow.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'lit-first',
+          text: 'Glowing before the splash: green above 300 AU at the first hour',
+          check: function (ctx) {
+            return levelAt(ctx.result, 'GFP', 50) > ctx.onAbove;
+          },
+          progress: function (ctx) {
+            return Math.round(levelAt(ctx.result, 'GFP', 50)) + ' AU';
+          },
+        }),
+        Object.freeze({
+          id: 'cut',
+          text: 'The glowing stretch is cut out of the DNA, not just switched off',
+          check: function (ctx) {
+            return flipShare(ctx.result, 'bxb1') >= 0.9;
+          },
+          progress: function (ctx) {
+            return Math.round(flipShare(ctx.result, 'bxb1') * 100) + '% cut';
+          },
+        }),
+        Object.freeze({
+          id: 'dark-after',
+          text: 'Dark long after the splash has gone: green below 100 AU at the end',
+          check: function (ctx) {
+            return reporterLevel(ctx.result, 'GFP') < ctx.offBelow;
+          },
+          progress: function (ctx) {
+            const v = reporterLevel(ctx.result, 'GFP');
+            return v === undefined ? 'nothing' : Math.round(v) + ' AU';
+          },
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const codes = ctx.validation.warnings.map(function (w) { return w.code; });
+        if (codes.indexOf('lone-site') !== -1) return 'One landing site on its own has nothing to pair with. Add its partner on the far side of the glowing stretch.';
+        if (codes.indexOf('no-flipper') !== -1) return 'The sites are a pair, but nothing makes the cutter. Add a stretch that makes it.';
+        if (codes.indexOf('no-sites') !== -1) return 'The cutter is being made with nothing to cut. Put a site either side of what should go.';
+        const early = levelAt(r, 'GFP', 50);
+        const cut = flipShare(r, 'bxb1');
+        if (early <= ctx.onAbove && cut >= 0.9) return 'It was cut before you ever saw it glow, so the cutter is being made with nothing added. Drive it from the sugar switch.';
+        if (early <= ctx.onAbove) return 'Nothing is glowing in the first hour. Start with a marker bright on its own, then put the sites around it.';
+        if (cut < 0.9) return 'The splash came and went and the stretch is still there. More cutter during that hour: a stronger Start here block, or a stronger switch.';
+        return null;
+      },
+    }),
+
     Object.freeze({
       id: 101,
       chapter: 1,
@@ -1995,6 +2079,15 @@
     const dt = run.dt || 1;
     const i = Math.max(0, Math.min(line.length - 1, Math.round(minute / dt)));
     return line[i];
+  }
+
+  /*
+   * How much of a flip region has been cut out by the end of a run, from 0 to 1. A
+   * recombinase level asks for 1: the stretch is gone, and no later run brings it back.
+   */
+  function flipShare(run, family) {
+    if (!run || !run.flips) return 0;
+    return run.flips[family] || 0;
   }
 
   /* Whether a construct still holds these blocks, in this order, side by side. */
