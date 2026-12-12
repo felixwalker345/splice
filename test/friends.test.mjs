@@ -154,9 +154,13 @@ test('a record from somewhere else is read as far as it makes sense and no furth
   assert.equal(record.people.morag.heard, 2);
 });
 
-test('somebody you have never worked with introduces themselves', () => {
+test('somebody you have never worked with introduces themselves, in their own voice', () => {
   const line = friends.greetingFor(friends.sanitise(null), 'morag');
-  assert.equal(line, friends.GREETINGS.first);
-  const after = friends.note(friends.sanitise(null), 'morag', 4, 'the sugar alarm');
-  assert.match(friends.greetingFor(after, 'morag'), /sugar alarm/);
+  assert.match(line, /Morag Bain/, 'she should say who she is: ' + line);
+  /*
+   * At `met` she is still being polite and the greeting stands alone; once she has
+   * warmed up she brings up what you last did together.
+   */
+  const warm = friends.note(friends.sanitise(null), 'morag', 8, 'the sugar alarm');
+  assert.match(friends.greetingFor(warm, 'morag'), /sugar alarm/i);
 });

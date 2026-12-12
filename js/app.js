@@ -4439,6 +4439,9 @@
     return node;
   }
 
+  /* The chapter the map is showing; null picks the chapter of the level in play. */
+  let mapChapter = null;
+
   function renderMap() {
     renderRankPanel();
     el['opening'].textContent = story.OPENING.lines.join(' ');
@@ -4449,9 +4452,44 @@
     const host = el.chapters;
     host.textContent = '';
 
-    for (const chapter of lessons.CHAPTERS) {
-      /* A secret chapter is not on the map at all until it has been found. */
-      if (!chapterShown(chapter)) continue;
+    /*
+     * One chapter at a time. Every chapter's card at once was a wall: five boards of
+     * levels, most of them locked. Now a row of tabs names the chapters, and the board
+     * below shows the one picked: by default the chapter of the level in play.
+     */
+    const shownChapters = lessons.CHAPTERS.filter(chapterShown);
+    const here = shownChapters.find(function (c) {
+      return c.levels.indexOf(state.lessonId) >= 0 || c.boss === state.lessonId;
+    }) || shownChapters[0];
+    if (!shownChapters.some(function (c) { return c.id === mapChapter; })) mapChapter = here ? here.id : null;
+    const tabs = document.createElement('div');
+    tabs.className = 'chapter-tabs';
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', 'Chapters');
+    for (const chapter of shownChapters) {
+      const open = lessons.chapterOpen(chapter, state.stars);
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'chapter-tab' + (open ? '' : ' is-locked') + (chapter.id === mapChapter ? ' is-on' : '');
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', chapter.id === mapChapter ? 'true' : 'false');
+      const ids = chapter.levels.concat(chapter.boss ? [chapter.boss] : []);
+      const got = ids.reduce(function (n, id) { return n + (state.stars[id] || 0); }, 0);
+      tab.textContent = 'Chapter ' + chapter.id + (open ? ' \u00b7 ' + got + '/' + ids.length * lessons.STARS_PER_LESSON + ' \u2605' : ' \u00b7 locked');
+      tab.title = chapter.title;
+      tab.addEventListener('click', function () {
+        mapChapter = chapter.id;
+        audio.play('press');
+        renderMap();
+        const again = host.querySelector('.chapter-tab.is-on');
+        if (again) again.focus();
+      });
+      tabs.appendChild(tab);
+    }
+    host.appendChild(tabs);
+
+    for (const chapter of shownChapters) {
+      if (chapter.id !== mapChapter) continue;
       const open = lessons.chapterOpen(chapter, state.stars);
       const section = document.createElement('section');
       section.className = open ? 'panel chapter' : 'panel chapter is-locked';

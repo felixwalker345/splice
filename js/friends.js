@@ -16,14 +16,17 @@
 (function (factory) {
   'use strict';
   const inNode = typeof module === 'object' && module.exports;
-  const api = factory(inNode ? require('./clients.js') : globalThis.Splice.clients);
+  const api = factory(
+    inNode ? require('./clients.js') : globalThis.Splice.clients,
+    inNode ? require('./voices.js') : globalThis.Splice.voices
+  );
   if (typeof module === 'object' && module.exports) {
     module.exports = api;
   } else {
     const ns = (globalThis.Splice = globalThis.Splice || {});
     ns.friends = api;
   }
-})(function (clients) {
+})(function (clients, voices) {
   'use strict';
 
   /*
@@ -280,6 +283,7 @@
         room: place.room || 'main',
         look: place.look || null,
         client: !!client,
+        style: styleOf(id),
         after: (person && person.after) || null,
       };
     });
@@ -342,6 +346,7 @@
         facts: facts,
         given: given,
         heard: typeof row.heard === 'number' && row.heard > 0 ? Math.floor(row.heard) : 0,
+        said: typeof row.said === 'number' && row.said > 0 ? Math.floor(row.said) : 0,
       };
     }
     return out;
@@ -349,7 +354,7 @@
 
   function rowFor(record, id) {
     const r = sanitise(record);
-    return r.people[id] || { points: 0, facts: [], given: Object.create(null), heard: 0 };
+    return r.people[id] || { points: 0, facts: [], given: Object.create(null), heard: 0, said: 0 };
   }
 
   /*
@@ -359,7 +364,7 @@
   function note(record, id, points, fact) {
     const next = sanitise(record);
     if (!STORIES[id]) return next;
-    const row = next.people[id] || { points: 0, facts: [], given: Object.create(null), heard: 0 };
+    const row = next.people[id] || { points: 0, facts: [], given: Object.create(null), heard: 0, said: 0 };
     row.points += Math.max(0, Math.floor(points || 0));
     if (fact && row.facts[row.facts.length - 1] !== fact) {
       row.facts = row.facts.concat([fact]).slice(-MEMORY);
@@ -404,7 +409,7 @@
 
   function claim(record, id, gift) {
     const next = sanitise(record);
-    const row = next.people[id] || { points: 0, facts: [], given: Object.create(null), heard: 0 };
+    const row = next.people[id] || { points: 0, facts: [], given: Object.create(null), heard: 0, said: 0 };
     row.given[gift.id || gift.part] = true;
     next.people[id] = row;
     return next;
@@ -444,12 +449,51 @@
     const row = rowFor(record, id);
     const level = levelAt(row.points);
     const last = row.facts[row.facts.length - 1];
+    const said = row.said || 0;
+    const own = voices && voices.voiceOf ? voices.voiceOf(id) : null;
     /* Nothing done together yet, so this is a first meeting rather than a greeting. */
-    if (!last && !row.points) return GREETINGS.first;
-    const hello = GREETINGS[level.id] || GREETINGS.met;
+    if (!last && !row.points) return own ? voices.firstLine(id) : GREETINGS.first;
+    if (!own) {
+      /* No voice written for them: the old shared greetings, so nobody goes silent. */
+      const hello = GREETINGS[level.id] || GREETINGS.met;
+      if (!last) return hello;
+      if (level.id === 'met') return hello + ' Still ' + last + ', then.';
+      return hello + ' I was just thinking about ' + last + '.';
+    }
+    const hello = voices.greeting(id, level.id, said);
     if (!last) return hello;
-    if (level.id === 'met') return hello + ' Still ' + last + ', then.';
-    return hello + ' I was just thinking about ' + last + '.';
+    /*
+     * Past the first stage they bring up what you last did together, in their own
+     * words. At `met` they are still being polite, so the greeting stands alone.
+     */
+    if (level.id === 'met') return hello;
+    const back = voices.recall(id, last, said);
+    return back ? hello + ' ' + back : hello;
+  }
+
+  /*
+   * Mark a greeting as given, so the next one is a different line. The caller does
+   * this after showing what `speak` returned, the same way `hear` settles a story.
+   */
+  function greeted(record, id) {
+    const next = sanitise(record);
+    if (!STORIES[id]) return next;
+    const row = next.people[id]
+      || { points: 0, facts: [], given: Object.create(null), heard: 0, said: 0 };
+    row.said = (row.said || 0) + 1;
+    next.people[id] = row;
+    return next;
+  }
+
+  /* Something to say when they are only stood there, for the walkable rooms. */
+  function remarkFor(record, id) {
+    const row = rowFor(record, id);
+    return voices && voices.remark ? voices.remark(id, row.said || 0) : '';
+  }
+
+  /* How this person talks, in a line. */
+  function styleOf(id) {
+    return voices && voices.styleOf ? voices.styleOf(id) : '';
   }
 
   /* Mark the newest story as heard, so they do not tell it twice. */
@@ -535,6 +579,9 @@
     characterById: characterById,
     speak: speak,
     greetingFor: greetingFor,
+    greeted: greeted,
+    remarkFor: remarkFor,
+    styleOf: styleOf,
     hear: hear,
     storiesOf: storiesOf,
     giftsOf: giftsOf,
