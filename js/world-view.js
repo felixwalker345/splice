@@ -94,6 +94,8 @@
   function hash(x, y) { return ((x * 73856093) ^ (y * 19349663)) >>> 0; }
 
   function drawOutdoors() {
+    const painted = sheets['ground-' + room.id];
+    if (painted && painted.complete && painted.width) { blit(painted, 0, 0, RW, RH, 0, 0); return; }
     const rows = room.tiles;
     for (let y = 0; y < rows.length; y++) {
       for (let x = 0; x < rows[y].length; x++) {
@@ -1106,6 +1108,8 @@
       sheets[name] = load(name);
       sheets[name].onload = function () { if (--waiting === 0) sheets.ready = true; };
     }
+    // painted grounds (tools/art/v4.py): used once they have loaded, tiles until then
+    for (const name of Object.keys(ART.sheets)) if (name.indexOf('ground-') === 0) sheets[name] = load(name);
     el.decor = doc.getElementById('world-decor');
     room = dress(room.id);
     doc.addEventListener('splice:coins', function () { if (deco) decoStrip(); });

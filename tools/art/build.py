@@ -31,6 +31,11 @@ def main():
     v3p.sign(HPen(pr), 0, 384)
     atlas['sign'] = [0, 256, 112, 34]
     end = v3r.props(pr, atlas, 438)
+    import subprocess, v4
+    root = os.path.join(os.path.dirname(__file__), '..', '..')
+    campus = subprocess.check_output(['node', '-e', "process.stdout.write(JSON.stringify(require('./js/world.js').ROOMS.campus.tiles))"], cwd=root)
+    open(os.path.join(os.path.dirname(__file__), 'campus.json'), 'wb').write(campus)
+    v4.build(OUT, pr, atlas)
     assert end <= pr.height, end
     pr = pr.crop((0, 0, 384, end))
     pr.save(os.path.join(OUT, 'props.png'))

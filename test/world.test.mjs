@@ -126,9 +126,15 @@ test('the packed sprites match the PNGs in assets/world', () => {
   assert.deepEqual(art.atlas, JSON.parse(readFileSync(join(root, 'assets', 'world', 'props.json'), 'utf8')));
 });
 
-test('every sprite pixel is an Endesga 32 colour or fully clear', () => {
-  const ok = new Set(Object.values(pixel.ENDESGA32).map((h) => h.toLowerCase()));
-  for (const name of ['tiles', 'props', 'player', 'pets']) {
+// The world art is moving from Endesga 32 to Endesga 64 (tools/art/v4.py); until every
+// sheet is redrawn, either palette is allowed in them, and nothing else.
+const ENDESGA64 = readFileSync(join(root, 'tools', 'art', 'v4.py'), 'utf8').match(/E64 = \[([^\]]*)\]/)[1]
+  .match(/'([0-9a-f]{6})'/g).map((h) => '#' + h.slice(1, 7));
+
+test('every sprite pixel is an Endesga 32 or 64 colour, or fully clear', () => {
+  assert.equal(ENDESGA64.length, 64);
+  const ok = new Set(Object.values(pixel.ENDESGA32).map((h) => h.toLowerCase()).concat(ENDESGA64));
+  for (const name of ['tiles', 'props', 'player', 'pets', 'ground-campus']) {
     const png = readPng(readFileSync(join(root, 'assets', 'world', name + '.png')));
     for (let i = 0; i < png.data.length; i += png.bpp) {
       if (png.bpp === 4 && png.data[i + 3] === 0) continue;
