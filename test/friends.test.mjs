@@ -153,3 +153,10 @@ test('a record from somewhere else is read as far as it makes sense and no furth
   assert.deepEqual(record.people.morag.facts, ['a job']);
   assert.equal(record.people.morag.heard, 2);
 });
+
+test('somebody you have never worked with introduces themselves', () => {
+  const line = friends.greetingFor(friends.sanitise(null), 'morag');
+  assert.equal(line, friends.GREETINGS.first);
+  const after = friends.note(friends.sanitise(null), 'morag', 4, 'the sugar alarm');
+  assert.match(friends.greetingFor(after, 'morag'), /sugar alarm/);
+});

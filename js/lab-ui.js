@@ -725,6 +725,9 @@
         save();
         note('contracts-done', Object.keys(record.contracts.done).length);
         befriend(c.who, friendWorth('contract'), c.title.toLowerCase());
+        document.dispatchEvent(new CustomEvent('splice:contract', {
+          detail: { contract: c.id, who: c.who, title: c.title },
+        }));
         if (clients) note('client-regular', bestClient());
         app.refreshUnlocked();
         const paid = payCoins(out.coins, 'contract: ' + c.title);

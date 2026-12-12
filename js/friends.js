@@ -231,6 +231,7 @@
 
   /* What they say when there is nothing new: one per level, warmer as it goes. */
   const GREETINGS = Object.freeze({
+    first: 'We have not met. I hear you are the one who does the thing with the cells.',
     met: 'Hello again.',
     warm: 'There you are.',
     friend: 'I was hoping you would be in.',
@@ -442,8 +443,10 @@
   function greetingFor(record, id) {
     const row = rowFor(record, id);
     const level = levelAt(row.points);
-    const hello = GREETINGS[level.id] || GREETINGS.met;
     const last = row.facts[row.facts.length - 1];
+    /* Nothing done together yet, so this is a first meeting rather than a greeting. */
+    if (!last && !row.points) return GREETINGS.first;
+    const hello = GREETINGS[level.id] || GREETINGS.met;
     if (!last) return hello;
     if (level.id === 'met') return hello + ' Still ' + last + ', then.';
     return hello + ' I was just thinking about ' + last + '.';

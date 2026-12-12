@@ -139,7 +139,12 @@
   }
 
   function speak(id) {
-    return friends.speak(record, id);
+    const said = friends.speak(record, id);
+    /* Talking to somebody is a thing that happened; the noticeboard listens. */
+    document.dispatchEvent(new CustomEvent('splice:spoke', {
+      detail: { who: id, kind: said.kind, name: said.name },
+    }));
+    return said;
   }
 
   function hear(id) {
