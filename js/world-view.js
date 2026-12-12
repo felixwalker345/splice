@@ -598,7 +598,9 @@
   /* Props a grant pays for appear once it has; the library and greenhouse open. */
   function built(props) {
     const out = [];
+    const on = S.eventsUI && S.eventsUI.current ? S.eventsUI.current() : null;
     for (const p of props) {
+      if (p.event) { if (on) out.push(Object.assign({}, p, { label: on.event.name + ': the stand' })); continue; }
       if (!p.grant) { out.push(p); continue; }
       const has = owns(p.grant);
       if (!has && !p.always) continue;
@@ -988,6 +990,8 @@
     }
     if (prop.use === 'talk') { talk(prop); return; }
     if (prop.use === 'note') { readNote(prop); return; }
+    if (prop.use === 'event-open') { if (S.eventsUI) S.eventsUI.open(); return; }
+    if (prop.use === 'events-info') { if (S.eventsUI) S.eventsUI.calendar(); return; }
     if (prop.use === 'shed') { shed(); return; }
     if (prop.use === 'grant-info') { grantInfo(prop); return; }
     if (prop.use === 'grants-open') { if (S.grantsUI && S.grantsUI.open) S.grantsUI.open(); return; }
