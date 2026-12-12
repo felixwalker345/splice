@@ -60,6 +60,8 @@
     'splice.battle.v1',
     'splice.evolution.v1',
     'splice.secrets.v1',
+    'splice.days.v1',
+    'splice.cultures.v1',
   ]);
 
   /* What the computer owns, listed so a test can prove the two lists never overlap. */
