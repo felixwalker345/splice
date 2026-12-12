@@ -793,7 +793,7 @@
   function grab() {
     for (const id of [
       'purse', 'purse-wrap', 'shop', 'shop-open', 'shop-close', 'shop-veil', 'shop-tabs',
-      'shop-list', 'shop-purse', 'shop-said', 'lab-panel', 'assistant',
+      'shop-list', 'shop-purse', 'shop-said', 'corner-panel', 'assistant',
     ]) {
       el[id] = document.getElementById(id);
     }
@@ -801,7 +801,7 @@
 
   function init() {
     grab();
-    if (!el.shop || !el['lab-panel']) return;
+    if (!el.shop || !el['corner-panel']) return;
     load();
     registerHats();
 
@@ -818,7 +818,7 @@
       }
     });
 
-    mountLab(el['lab-panel']);
+    mountLab(el['corner-panel']);
     if (el.assistant) mountAssistant(el.assistant);
     renderPurse();
 
