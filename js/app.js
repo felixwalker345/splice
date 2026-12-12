@@ -353,6 +353,7 @@
                         engine.simulate, such as chaos events, or null
      setExtraUnlocked(fn)  fn() returns part ids to add to the palette, such as
                         collected parts; call refreshUnlocked() when it changes
+     naming()           'plain' or 'lab', the names the player has asked for
      note(id, value)    record a fact only the add-on knows, for the achievements
                         that ask for it: 'chaos-survived', 'chaos-all-survived',
                         'chaos-survived-leanest' (blocks), 'cells-lit',
@@ -416,6 +417,8 @@
     enterCustom: enterCustom,
     inCustom: inCustom,
     level: function () { return LESSON; },
+    /* 'plain' or 'lab': which set of names an add-on should show. */
+    naming: function () { return state.naming; },
     isRunning: function () { return state.running; },
     /* How long a run's animation lasts, in ms, so timed effects can line up with it. */
     animationMs: function () { return reducedMotion() ? 0 : DURATION; },
@@ -1644,6 +1647,7 @@
     const ns = globalThis.Splice || {};
     if (name === 'chaos') return !!ns.chaos;
     if (name === 'creatures') return !!ns.creature;
+    if (name === 'microscope') return !!ns.microscope;
     return false;
   }
 

@@ -305,7 +305,7 @@ test('every achievement says what it is and what it wants', () => {
     assert.equal(typeof item.xp, 'number');
     assert.ok(item.xp > 0 && item.xp % 25 === 0, item.id + ' pays a round amount');
     assert.equal(typeof item.check, 'function');
-    if (item.needs) assert.ok(['chaos', 'creatures'].includes(item.needs));
+    if (item.needs) assert.ok(['chaos', 'creatures', 'microscope'].includes(item.needs));
     assert.equal(achievements.byId(item.id), item);
   }
   assert.equal(achievements.byId('nothing-like-this'), null);

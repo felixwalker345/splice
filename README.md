@@ -53,6 +53,8 @@ js/profiles.js      player profiles and save files. Pure; takes the store as an 
 js/profile-ui.js    the profile panel, as a dialog or mounted in a container
 js/ranks.js         the rank ladder and what each one unlocks. Plain data
 js/achievements.js  the achievements, their counters and their notes. Pure
+js/microscope.js    the microscope slide: specks, stains and scoring. Pure
+js/microscope-ui.js draws the slide and plays the rounds, on app.js's hooks
 test/engine.test.mjs
 test/editor.test.mjs
 test/lessons.test.mjs
@@ -70,6 +72,7 @@ test/story.test.mjs
 test/shelf.test.mjs
 test/ranks.test.mjs
 test/achievements.test.mjs
+test/microscope.test.mjs
 assets/glyphs/      SBOL Visual glyphs, recoloured
 assets/ui/          the three hand drawn sprites
 assets/sfx/         see CREDITS.md
@@ -480,6 +483,33 @@ many are lit, and the minutes gone.
 `js/app.js` fires a `splice:run` event on `document` after every run, with the run, the
 validation, the construct, and the chemicals in `detail`. The creature panel listens for
 it, and anything else can too.
+
+## The microscope
+
+A run that makes something can be put under the microscope, from the button under the
+cell. The cell is stained, the view zooms in, and each round names one protein to tag:
+click every speck of it and leave the rest alone.
+
+The slide is honest about where its colours come from. A reporter glows its own colour,
+because it needs no stain. A blocker is invisible in a real cell, so it takes the colour
+of the stain used on it: violet, then magenta, then silver, handed out brightest protein
+first so the key never shuffles between slides. Reporters are round specks; blockers are
+short rods. The clutter is ribosomes and loose mRNA, small and grey, and a tap that
+catches one counts against you.
+
+| What the slide does | How |
+|---|---|
+| Which proteins appear | every protein above 25 AU at the end of the run |
+| How many specks each one gets | one per 60 AU, from 4 to 14 |
+| Where the specks sit | one to a cell of a 12 by 12 grid, scattered from a seed built out of the construct and the chemicals, so the same run always gives the same slide |
+| What a round asks for | one protein per round, up to three, faintest asked for first |
+| The score | the share of the asked-for specks tagged, each wrong tap costing one find. Three stars for a clean sweep, two above 80 per cent, one above half |
+
+`js/microscope.js` is pure and depends only on `js/parts.js`, like the engine, and
+`test/microscope.test.mjs` plays a slide through. The drawing and the storage live in
+`js/microscope-ui.js`, which follows the game through the hooks on `Splice.app` and
+keeps its own record under `splice.microscope.v1`. Two achievements come from it: a
+clean slide, and a hundred proteins tagged.
 
 ## Editing the construct
 
