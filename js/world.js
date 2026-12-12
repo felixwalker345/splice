@@ -102,7 +102,7 @@
       { id: 'till',       x: 1,  y: 10, w: 2, h: 2, solid: [1, 10, 2, 2], use: 'shop-open', label: 'The shop' },
       { id: 'tv',         x: 21, y: 7, w: 2, h: 2, solid: [21, 7, 2, 2], use: 'battle-open', label: 'The glow-off' },
       { id: 'tank',       x: 21, y: 11, w: 2, h: 2, solid: [21, 11, 2, 2], use: 'gel-open', label: 'Gel tank' },
-      { id: 'armchair',   x: 17, y: 12, w: 2, h: 1, solid: [17, 12, 2, 1], use: null,     label: null },
+      { id: 'armchair',   x: 16, y: 12, w: 2, h: 1, solid: [16, 12, 2, 1], use: null,     label: null },
       { id: 'floorlamp',  x: 19, y: 12, w: 1, h: 1, solid: [19, 12, 1, 1], use: null,     label: null },
       { id: 'boxes',      x: 1,  y: 13, w: 2, h: 2, solid: [1, 14, 2, 1], use: null,       label: null },
     ],
@@ -110,7 +110,7 @@
       { x: 11, y: 15, w: 2, h: 1, to: null, use: 'rooms-open', label: 'Your rooms (the campus is coming)' },
     ],
     // warm lamp light pools hanging over the room, in room pixels
-    lamps: [[96, 120], [288, 110], [192, 200], [312, 176]],
+    lamps: [[96, 120], [288, 110], [312, 176]],
   };
 
   const ROOMS = { main: MAIN_LAB };

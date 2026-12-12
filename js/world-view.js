@@ -92,7 +92,7 @@
         else if (ch === 'd') tile(T.mat, px, py);
         else if (ch === '#' && y === h - 1) tile(T.front, px, py);
         else if (edge >= 0) tile(edge, px, py);
-        else tile(T.floor[[0, 1, 0, 2, 0, 0, 1, 0, 2][(x * 7 + y * 5 + ((x * y) % 3)) % 9]], px, py);
+        else { const hsh = ((x * 73856093) ^ (y * 19349663)) >>> 0; tile(T.floor[hsh % 10 < 6 ? 0 : hsh % 10 < 8 ? 1 : 2], px, py); }
       }
     }
     // windows go on after the wall: 48x48 with curtains, the glass over the 'w' tiles
@@ -123,12 +123,6 @@
   function drawProp(prop) {
     const s = spritePos(prop);
     if (!s) return;
-    if (!prop.wall && !prop.decal) {
-      // a contact shadow on the floor, so things sit in the room instead of floating
-      ctx.fillStyle = 'rgba(24,20,37,0.3)';
-      ctx.fillRect(s.x + 1, s.y + s.a[3] - 2, s.a[2] - 2, 3);
-      ctx.fillRect(s.x + 3, s.y + s.a[3] + 1, s.a[2] - 6, 1);
-    }
     blit(sheets.props, s.a[0], s.a[1], s.a[2], s.a[3], s.x, s.y);
   }
 
@@ -137,9 +131,7 @@
     if (!player.moving && t < blinkUntil) col = 4;
     const sx = col * 16, sy = ROWS[player.facing] * 32;
     const x = Math.round(player.x) - 8, y = Math.round(player.y) - 31;
-    ctx.fillStyle = 'rgba(24,20,37,0.35)';
-    ctx.fillRect(x + 3, y + 30, 10, 2);
-    ctx.fillRect(x + 4, y + 32, 8, 1);
+    oval(Math.round(player.x), Math.round(player.y), 7, 2);
     blit(sheets.player, sx, sy, 16, 32, x, y);
   }
 
@@ -159,34 +151,77 @@
     return out;
   }
 
+  /*
+   * Contact shadow: a flat oval at something's feet, one flat tone with a dithered rim,
+   * drawn in art pixels.
+   */
+  function oval(cx, cy, rx, ry) {
+    ctx.fillStyle = 'rgba(24,20,37,0.32)';
+    const ax = rx * AS, ay = ry * AS;
+    for (let j = -ay; j <= ay; j++) {
+      for (let i = -ax; i <= ax; i++) {
+        const d = (i * i) / (ax * ax) + (j * j) / (ay * ay);
+        if (d > 1) continue;
+        if (d > 0.6 && ((i + j) & 1)) continue;                 // dithered rim
+        ctx.fillRect(cx + i / AS, cy + j / AS, 1 / AS, 1 / AS);
+      }
+    }
+  }
+
+  /*
+   * Light, drawn the pixel-art way: the room is dark, and each light cuts stepped bands
+   * out of the dark, two or three levels with an ordered dither where they meet, never
+   * a smooth gradient. Coloured glows are stepped the same way. The light is static, so
+   * it is worked out once per room and per day or night, at one cell per room pixel.
+   */
+  const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  let lightKey = '';
+  function bakeLight(L) {
+    const key = night() + ':' + L.length;
+    if (key === lightKey) return;
+    lightKey = key;
+    const dark = night() ? 0.62 : 0.44;
+    // worked out per art pixel, so the dither where bands meet is as fine as the art
+    const LW = RW * AS, LH = RH * AS;
+    const img = lctx.createImageData(LW, LH);
+    const d = img.data;
+    for (let ay = 0; ay < LH; ay++) {
+      for (let ax = 0; ax < LW; ax++) {
+        const x = ax / AS, y = ay / AS;
+        let lit = 0, cr = 0, cg = 0, cb = 0, ca = 0;
+        for (const l of L) {
+          const dist = Math.hypot(x - l.x, y - l.y) / l.r;
+          if (dist >= 1) continue;
+          const v = (1 - dist) * (l.soft ? 0.7 : 1);
+          lit = Math.max(lit, v);
+          if (!l.soft || l.warm) {
+            const n = parseInt(l.c.slice(1), 16);
+            const w = v * (l.warm ? 0.6 : 1);
+            if (w > ca) { ca = w; cr = n >> 16; cg = (n >> 8) & 255; cb = n & 255; }
+          }
+        }
+        const t = (BAYER4[(ay & 3) * 4 + (ax & 3)] + 0.5) / 16 * 0.08 - 0.04;
+        const band = lit + t > 0.55 ? 2 : lit + t > 0.22 ? 1 : 0;
+        const alphaDark = dark * [1, 0.55, 0.15][band];
+        const glowBand = ca + t > 0.6 ? 0.2 : ca + t > 0.3 ? 0.1 : 0;
+        // one pixel = dark ink over, then the glow colour blended in
+        const i = (ay * LW + ax) * 4;
+        if (glowBand > 0) {
+          const g = glowBand / (alphaDark + glowBand);
+          d[i] = Math.round(24 * (1 - g) + cr * g); d[i + 1] = Math.round(20 * (1 - g) + cg * g); d[i + 2] = Math.round(37 * (1 - g) + cb * g);
+          d[i + 3] = Math.round(Math.min(1, alphaDark + glowBand) * 255);
+        } else {
+          d[i] = 24; d[i + 1] = 20; d[i + 2] = 37; d[i + 3] = Math.round(alphaDark * 255);
+        }
+      }
+    }
+    lctx.putImageData(img, 0, 0);
+  }
+
   function drawLight(t, L) {
-    const dark = night() ? 0.6 : 0.42;
-    lctx.globalCompositeOperation = 'source-over';
-    lctx.clearRect(0, 0, RW, RH);
-    lctx.fillStyle = 'rgba(24,20,37,' + dark + ')';
-    lctx.fillRect(0, 0, RW, RH);
-    const flick = calm() ? 1 : 0.94 + 0.06 * Math.sin(t * 7.3);
-    lctx.globalCompositeOperation = 'destination-out';
-    for (const l of L) {
-      const g = lctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
-      g.addColorStop(0, 'rgba(0,0,0,' + (l.soft ? 0.65 : 0.95) + ')');
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      lctx.fillStyle = g;
-      lctx.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
-    }
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(light, 0, 0);
+    bakeLight(L);
     ctx.imageSmoothingEnabled = false;
-    ctx.globalCompositeOperation = 'lighter';
-    for (const l of L) {
-      const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
-      const a = (l.warm ? 0.1 : l.soft ? 0.12 : 0.24) * (l.warm ? 1 : flick);
-      g.addColorStop(0, hexA(l.c, a));
-      g.addColorStop(1, hexA(l.c, 0));
-      ctx.fillStyle = g;
-      ctx.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
-    }
-    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(light, 0, 0, RW, RH);
   }
 
   /* Dust drifting in the window light: single pixels, slow, only where the light is. */
@@ -253,6 +288,11 @@
     drawRoom();
     const floor = [];
     for (const p of room.props) if (p.decal) drawProp(p);
+    for (const p of room.props) {
+      if (p.wall || p.decal) continue;
+      const sp = spritePos(p);
+      if (sp) oval(sp.x + sp.a[2] / 2, sp.y + sp.a[3] - 1, sp.a[2] / 2 - 1, 2.5);
+    }
     for (const p of room.props) {
       if (p.decal) continue;
       if (p.wall) drawProp(p);
@@ -412,7 +452,7 @@
     el.back = doc.getElementById('world-back');
     ctx = el.canvas.getContext('2d');
     light = doc.createElement('canvas');
-    light.width = RW; light.height = RH;
+    light.width = RW * AS; light.height = RH * AS;
     lctx = light.getContext('2d');
 
     let waiting = 3;

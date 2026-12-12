@@ -512,7 +512,7 @@ def armchair(p, ox, oy):
         ".kk................kk.",
     ])
     p.grid(ox + 6, oy + 8, ["kkkkkk", "kCzzCk", "kzCCzk", "kkkkkk"])   # a cushion
-    return 22, 17
+    return 32, 28
 
 def floorlamp(p, ox, oy):
     p.grid(ox, oy, [
