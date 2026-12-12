@@ -108,3 +108,64 @@ test('chapter seven asks only for parts its levels grant by then', () => {
     assert.ok(lessons.unlockedThrough(30).includes(id), id + ' is in hand by chapter seven');
   }
 });
+
+/* ------------------------------------------------- the second channel */
+
+const ROUND_TRIP = [
+  'pBAD', 'B0034', 'luxI', 'B0015',
+  'J23119', 'B0034', 'RhlR', 'B0015',
+  'pRhl', 'B0034', 'GFP', 'B0015',
+];
+const SPLIT = [
+  'J23119', 'B0034', 'BFP', 'B0015',
+  'J23119', 'B0034', 'YFP', 'B0015',
+  'J23119', 'B0034', 'BSMT1', 'B0015',
+];
+
+test('the two channels cannot hear each other', () => {
+  const luxOnly = ['J23119', 'B0034', 'LuxR', 'B0015', 'pLux', 'B0034', 'GFP', 'B0015'];
+  const rhlOnly = ['J23119', 'B0034', 'RhlR', 'B0015', 'pRhl', 'B0034', 'GFP', 'B0015'];
+  assert.ok(engine.simulate(luxOnly, { chemicals: { AHL: 1 } }).final.GFP > 600, 'lux hears its own');
+  assert.ok(engine.simulate(luxOnly, { chemicals: { C4: 1 } }).final.GFP < 100, 'lux is deaf to the second');
+  assert.ok(engine.simulate(rhlOnly, { chemicals: { C4: 1 } }).final.GFP > 600, 'rhl hears its own');
+  assert.ok(engine.simulate(rhlOnly, { chemicals: { AHL: 1 } }).final.GFP < 100, 'rhl is deaf to the crowd signal');
+});
+
+test('level 33 takes a call out and an answer back, and does nothing on its own', () => {
+  const level = lessons.LESSONS.find((l) => l.id === 33);
+  const { met } = clear(level, ROUND_TRIP, [{ arabinose: 1 }, {}]);
+  for (const objective of level.objectives) {
+    assert.ok(met[objective.id], objective.id + ' is met by the round trip');
+  }
+  /* Half a round trip is not a round trip: listening without calling never lights up. */
+  const listenOnly = ROUND_TRIP.slice(4);
+  const half = clear(level, listenOnly, [{ arabinose: 1 }, {}]);
+  assert.ok(!half.met['round-trip'], 'nothing answers a cell that never called');
+  /* Nor is answering yourself: that one lights up alone, which the brief forbids. */
+  const selfTalk = ['J23119', 'B0034', 'rhlI', 'B0015'].concat(ROUND_TRIP.slice(4));
+  const alone = clear(level, selfTalk, [{ arabinose: 1 }]);
+  assert.ok(!alone.met['nobody-home'], 'a cell that answers itself glows in an empty flask');
+});
+
+test('level 34 is only passed by leaving the other strain its half', () => {
+  const level = lessons.LESSONS.find((l) => l.id === 34);
+  const { met } = clear(level, SPLIT, [{}]);
+  for (const objective of level.objectives) {
+    assert.ok(met[objective.id], objective.id + ' is met by the split');
+  }
+  /* All five in one cell: the ribosomes run out and nothing is bright enough. */
+  const greedy = ['J23119', 'B0034', 'GFP', 'B0015', 'J23119', 'B0034', 'RFP', 'B0015'].concat(SPLIT);
+  const one = engine.simulate(greedy, { chemicals: {} });
+  assert.ok(one.squeeze < 0.7, 'five strong genes squeeze the cell');
+  const greedyRun = clear(level, greedy, [{}]);
+  assert.ok(!greedyRun.met.blue || !greedyRun.met.yellow, 'and at least one colour falls short');
+});
+
+test('the second channel reaches the player on the level that needs it', () => {
+  for (const id of ['pRhl', 'RhlR', 'rhlI']) {
+    assert.ok(lessons.unlockedThrough(33).includes(id), id + ' is in hand by level 33');
+    assert.ok(!lessons.unlockedThrough(32).includes(id), id + ' is not in hand before it');
+  }
+  const level = lessons.LESSONS.find((l) => l.id === 33);
+  assert.ok(level.chemicals.includes('C4'), 'and the bottle comes with them');
+});

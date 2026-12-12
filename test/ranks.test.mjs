@@ -173,16 +173,27 @@ test('a rank can be looked up by id', () => {
 /* -------------------------------------------------------- reachability */
 
 test('Professor is reachable from what the game can actually pay out', () => {
-  /* Stars are the bulk of it: every level, three stars each. */
-  const fromStars = lessons.LESSONS.length * lessons.STARS_PER_LESSON * lessons.XP_PER_STAR;
+  /*
+   * The ranks are drawn against the main campaign, chapters one to four, which is
+   * where docs/economy.md puts the last promotion. Later chapters are played past
+   * Professor, so counting their stars here would push the top rank up every time a
+   * level is added and march it off the curve the economy test holds it to.
+   */
+  const main = lessons.CHAPTERS.filter(function (c) { return c.id <= 4 && !c.secret; });
+  const campaign = main.reduce(function (n, c) {
+    return n + c.levels.length + (c.boss ? 1 : 0);
+  }, 0);
+  const fromStars = campaign * lessons.STARS_PER_LESSON * lessons.XP_PER_STAR;
+  const everyStar = lessons.LESSONS.length * lessons.STARS_PER_LESSON * lessons.XP_PER_STAR;
   const fromAchievements = achievements.totalXp();
   const top = ranks.RANKS[ranks.RANKS.length - 1];
   assert.ok(
     fromStars < top.at,
-    'the top rank asks for more than stars alone, so the achievements matter'
+    'the top rank asks for more than the campaign\u2019s stars alone, so the achievements matter'
   );
   assert.ok(
     top.at <= fromStars + fromAchievements,
-    'but it can be reached by taking every star and every achievement'
+    'but it can be reached by the end of the campaign, on every star and every achievement'
   );
+  assert.ok(top.at < everyStar, 'and nobody who has played all of it is left short of it');
 });

@@ -147,6 +147,12 @@
       'and the listener has never heard of a rack.',
     32: 'A strain that lights up on its own was never waiting for anybody. The test ' +
       'is what it does in an empty flask, not a full one.',
+    33: 'The relay strain in the back fridge answers on a channel nobody else in the '
+      + 'building uses, and it has been answering nobody for two years.',
+    34: 'Five things on one order form, and the person who wrote it has never had to '
+      + 'build any of it. There is a second strain in the flask, which helps.',
+    106: 'The reference strain has been in that flask for years, glowing red at '
+      + 'anything that knew how to ask, and most years nothing does.',
     105: 'The collection is taking the strain off your hands, and there is a form. ' +
       'Three boxes on it, and the last one is about how it ends.',
     104: 'A field trial, which means a clipboard. Three things have to be shown before ' +
@@ -325,6 +331,22 @@
         'A circuit meant to work with neighbours is tested twice: once in the flask, ' +
         'and once on its own, where it had better do nothing.',
       lab: 'quorum',
+    }),
+    Object.freeze({
+      id: 'roundtrip',
+      title: 'There and back',
+      line:
+        'A round trip needs both halves in one cell: something that calls out on one ' +
+        'channel, and something that hears the answer come back on another.',
+      lab: 'roundtrip',
+    }),
+    Object.freeze({
+      id: 'division',
+      title: 'Share out the work',
+      line:
+        'When an order asks for more than one cell\u2019s ribosomes will carry, the way ' +
+        'through is two strains each doing part of it rather than one doing all of it badly.',
+      lab: 'coculture',
     }),
     Object.freeze({
       id: 'noise',
@@ -519,6 +541,8 @@
     30: Object.freeze(['channels']),
     31: Object.freeze(['relay']),
     32: Object.freeze(['company']),
+    33: Object.freeze(['roundtrip']),
+    34: Object.freeze(['division']),
     21: Object.freeze(['headroom']),
     22: Object.freeze(['labelling']),
     23: Object.freeze(['turnover']),

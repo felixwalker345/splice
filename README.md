@@ -378,6 +378,20 @@ what is there. It returns `{ cells: [runA, runB], signals, signalSeries, time }`
 A level with a `partner` construct runs the player's construct beside it and reports
 the flask under `result.flask`; the cell drawn on the page is still the player's own.
 
+### A second channel
+
+Two strains in one flask need more than one thing to say. C4-HSL is a second quorum
+signal with its own receiver and its own switch: rhlI makes it, RhlR hears it, pRhl
+answers to the pair of them, all on the same numbers as the lux channel and none of
+them able to hear the other's molecule. Nothing in the engine changed for it. Signals
+are keyed by name throughout, and the dish's pool holds every signal either strain can
+make, so a second channel is parts data and no more.
+
+That is what a round trip is built from: a cell that calls on one channel, a cell that
+answers on the other, and a receiver for the answer rather than for its own call. A
+cell that can hear itself lights up in an empty flask, which is the test every level
+of chapter seven ends on.
+
 ### The two dials
 
 `simulate` takes `copies`, how many of the construct the cell carries as a multiple of
@@ -1238,6 +1252,11 @@ on a calm day cannot get in.
 
 *The night shift* ends chapter one, *The commission* chapter two, and *The inspection*
 chapter three: a gate that says no, a cell that picks a side, and a stop that holds.
+
+*Nobody works alone* ends chapter seven, and it is the first finale judged in a flask:
+it carries a `partner` as its levels do, and `tEnd` of 360 rather than 240, because a
+round trip across two cells is three steps of protein and a heat shock knocks all three
+down at once. At four hours the last stage is still climbing back when the run ends.
 
 A boss grants what its chapter taught and nothing from the chapter after, which is what
 `grantsThrough` is for. Its stars are measured where every level's are, on the construct
