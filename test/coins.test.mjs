@@ -273,3 +273,138 @@ test('she greets you differently as the lab gets used to you', () => {
   assert.notEqual(early, late);
   assert.ok(assistant.greeting(999).length > 0, 'she has something to say at any level');
 });
+
+/* ------------------------------------------------- the stall, and the sets */
+
+test('the stall is worked out from the date alone, so two players see the same one', () => {
+  const purse = coins.sanitise(null);
+  const a = coins.stallFor('2026-12-12', purse);
+  const b = coins.stallFor('2026-12-12', purse);
+  assert.deepEqual(a.offered, b.offered);
+  const other = coins.stallFor('2026-12-13', purse);
+  assert.notDeepEqual(a.offered, other.offered, 'and tomorrow it has turned over');
+});
+
+test('the stall takes a quarter off, and never offers what you already own', () => {
+  let purse = coins.sanitise(null);
+  const stall = coins.stallFor('2026-12-12', purse);
+  assert.ok(stall.deals.length > 0);
+  for (const deal of stall.deals) {
+    assert.equal(deal.price, Math.max(1, Math.round(deal.was * (1 - coins.STALL_OFF))));
+    assert.ok(deal.price < deal.was);
+  }
+  const first = stall.deals[0].id;
+  purse = coins.earn(purse, 9000);
+  purse = coins.buy(purse, first, stall).record;
+  const later = coins.stallFor('2026-12-12', purse);
+  assert.ok(later.offered.indexOf(first) === -1, 'what you own is off the stall');
+});
+
+test('a limited piece can only be bought on a day it is out', () => {
+  const limited = coins.limitedItems();
+  assert.ok(limited.length >= 3, 'there are some rare things to want');
+  let purse = coins.earn(coins.sanitise(null), 9000);
+
+  /* Find the day each piece is in, and prove it cannot be had on any other. */
+  let found = null;
+  for (let day = 0; day < 40 && !found; day++) {
+    const key = '2026-12-' + String(day + 1).padStart(2, '0');
+    const stall = coins.stallFor(key, purse);
+    if (stall.rare) found = { key: key, stall: stall };
+  }
+  assert.ok(found, 'a limited piece turns up within the month');
+  const id = found.stall.rare.id;
+  assert.ok(coins.isLimited(id));
+  assert.equal(coins.buy(purse, id, null).reason, 'not-today');
+  const shut = coins.stallFor('2026-12-13', purse);
+  if (shut.rare === null || shut.rare.id !== id) {
+    assert.equal(coins.buy(purse, id, shut).reason, 'not-today');
+  }
+  const done = coins.buy(purse, id, found.stall);
+  assert.equal(done.ok, true);
+  assert.equal(done.paid, coins.item(id).price, 'rare things are not discounted');
+});
+
+test('the limited pieces take it in turns, so a missed one comes round again', () => {
+  const purse = coins.sanitise(null);
+  const seen = new Set();
+  for (let day = 1; day <= 60; day++) {
+    const key = '2027-01-' + String(((day - 1) % 28) + 1).padStart(2, '0');
+    const stall = coins.stallFor(key, purse);
+    if (stall.rare) seen.add(stall.rare.id);
+  }
+  for (const spec of coins.limitedItems()) {
+    assert.ok(seen.has(spec.id), spec.id + ' comes round');
+  }
+});
+
+test('finishing a set pays its bonus, and an unfinished one pays nothing', () => {
+  let purse = coins.earn(coins.sanitise(null), 9000);
+  const papers = coins.setById('papers');
+  assert.equal(coins.bonusFor(purse, 'coins'), 0);
+  for (let i = 0; i < papers.items.length; i++) {
+    const before = coins.setProgress(purse, 'papers');
+    assert.equal(before.held, i);
+    assert.equal(before.complete, false);
+    const done = coins.buy(purse, papers.items[i], null);
+    assert.equal(done.ok, true);
+    purse = done.record;
+    if (i < papers.items.length - 1) {
+      assert.equal(coins.bonusFor(purse, 'coins'), 0, 'part of a set is worth nothing');
+      assert.equal(done.finished.length, 0);
+    } else {
+      assert.deepEqual(done.finished.map((s) => s.id), ['papers'], 'the last one says so');
+    }
+  }
+  assert.equal(coins.setProgress(purse, 'papers').complete, true);
+  assert.equal(coins.bonusFor(purse, 'coins'), papers.bonus.value);
+});
+
+test('the plants set makes Priya cheaper, and stacks with her retainer', () => {
+  let purse = coins.earn(coins.sanitise(null), 9000);
+  assert.equal(coins.hintDiscount(purse), 1);
+  for (const id of coins.setById('greenery').items) purse = coins.buy(purse, id, null).record;
+  const plants = coins.hintDiscount(purse);
+  assert.equal(plants, 0.75);
+  purse = coins.buy(purse, 'assistant-retainer', null).record;
+  assert.equal(coins.hintDiscount(purse), 0.375, 'both together, not one or the other');
+});
+
+test('the lamps set puts one more thing on the stall', () => {
+  let purse = coins.earn(coins.sanitise(null), 9000);
+  const plain = coins.stallFor('2026-12-14', purse).size;
+  assert.equal(plain, coins.STALL_SIZE);
+  for (const id of coins.setById('nightshift').items) purse = coins.buy(purse, id, null).record;
+  assert.equal(coins.stallFor('2026-12-14', purse).size, coins.STALL_SIZE + 1);
+});
+
+test('every set asks only for things the shop sells, and every bonus has a kind', () => {
+  const kinds = new Set(['coins', 'hints', 'stall', 'vigour']);
+  for (const set of coins.SETS) {
+    assert.ok(set.name && set.note, set.id + ' says what it is');
+    assert.ok(kinds.has(set.bonus.kind), set.id + ' has a bonus anything can read');
+    assert.ok(set.bonus.value > 0);
+    for (const id of set.items) {
+      const spec = coins.item(id);
+      assert.ok(spec, set.id + ' wants ' + id + ', which is on sale');
+      assert.ok(!spec.limited, set.id + ' does not hang on a rare piece');
+    }
+  }
+  assert.deepEqual(coins.setsFor(coins.sanitise(null)).map((r) => r.set.id),
+    coins.SETS.map((s) => s.id));
+});
+
+test('a stall price is only for what is out, and buying on it saves coins', () => {
+  const purse = coins.earn(coins.sanitise(null), 9000);
+  const stall = coins.stallFor('2026-12-12', purse);
+  const deal = stall.deals[0];
+  const off = coins.itemsOfKind('decoration').find((i) => !i.limited &&
+    stall.offered.indexOf(i.id) === -1);
+  assert.equal(coins.priceFor(purse, deal.id, stall), deal.price);
+  assert.equal(coins.priceFor(purse, off.id, stall), off.price, 'not on the stall, full price');
+  assert.equal(coins.priceFor(purse, deal.id, null), coins.item(deal.id).price);
+  const done = coins.buy(purse, deal.id, stall);
+  assert.equal(done.paid, deal.price);
+  assert.equal(done.saved, deal.was - deal.price);
+  assert.equal(done.record.coins, purse.coins - deal.price);
+});
