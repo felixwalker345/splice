@@ -1225,32 +1225,46 @@ ul { margin: 0; padding: 0; list-style: none; }
 .slider-row label { font-size: 18px; color: var(--muted); }
 .slider-row input[type="range"] { width: 100%; accent-color: var(--orange); }
 
-.badges li {
+.badge-wall {
+  list-style: none;
   display: grid;
-  grid-template-columns: 24px 1fr;
-  gap: 8px;
-  padding: 5px 0;
-  font-size: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 10px;
+  margin: 12px 0 8px;
+  padding: 0;
+  max-height: 380px;
+  overflow-y: auto;
 }
-.badge-mark { text-align: center; color: var(--steel); }
-.badges li.is-earned .badge-mark { color: var(--gold); text-shadow: 0 0 0 var(--gold), 2px 2px 0 var(--rust); }
-.badges li.is-earned .badge-name { color: var(--gold); }
-.badge-desc { color: var(--muted); font-size: 17px; display: block; }
-
-/* ------------------------------------------------------------ boss stages */
-
-.stage-row { display: grid; grid-template-columns: 24px 1fr; gap: 8px; padding: 10px 0 4px; }
-.stage-name { display: block; color: var(--gold); letter-spacing: 0.04em; }
-.stage-row.is-done .stage-name { color: var(--steel); }
-.stage-brief { display: block; color: var(--muted); font-size: 17px; margin-top: 2px; }
-/* The finale sits across the full width of its chapter, with a word for a number. */
-.node-boss { grid-column: 1 / -1; grid-template-columns: 90px 1fr; border-color: var(--gold); }
-.node-boss .node-number { font-size: 15px; padding: 6px 0; letter-spacing: 0.08em; }
-.node-boss:disabled .node-number { color: var(--faint); }
-
-/* The board is long, so it scrolls inside its panel rather than pushing the column. */
-.achievements { max-height: 320px; overflow-y: auto; padding-right: 4px; }
-.achievements li:not(.is-earned) .badge-desc { color: var(--steel); font-style: italic; }
+.badge-frame {
+  /* An empty frame on the wall, with a hook above it. */
+  border: 3px solid var(--steel);
+  background: color-mix(in srgb, var(--ink) 70%, var(--slate));
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.badge-frame.is-earned {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--slate) 80%, var(--rust));
+}
+.badge-plaque {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 92px;
+  padding: 8px 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  align-content: center;
+}
+.badge-plaque:hover, .badge-plaque:focus-visible { color: var(--paper); outline: none; }
+.badge-frame.is-earned .badge-plaque { color: var(--gold); }
+.badge-mark { font-size: 22px; line-height: 1; color: var(--steel); }
+.badge-frame.is-earned .badge-mark { color: var(--gold); text-shadow: 2px 2px 0 var(--rust); }
+.badge-name { font-size: 13px; }
+.badge-note { min-height: 2.4em; color: var(--sand); }
 .ach-count { color: var(--muted); font-size: 17px; font-weight: normal; }
 
 /* ------------------------------------------------------------ challenges */

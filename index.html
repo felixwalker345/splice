@@ -60,7 +60,7 @@
         <canvas class="prop-art" data-prop="shelf" width="32" height="20" aria-hidden="true"></canvas>
         <span class="prop-label">Shelf</span>
       </button>
-      <button type="button" class="prop" id="ach-open" aria-haspopup="dialog" title="Certificates on the wall: your achievements">
+      <button type="button" class="prop" id="ach-open" aria-haspopup="dialog" title="The badge wall: every badge, earned or still to earn">
         <canvas class="prop-art" data-prop="frames" width="32" height="20" aria-hidden="true"></canvas>
         <span class="prop-label">Awards <span class="prop-count" id="ach-prop-count"></span></span>
       </button>
@@ -373,13 +373,14 @@
 
   </div>
 
-  <!-- The certificates on the wall: every achievement, earned or still to come. -->
+  <!-- The badge wall: every achievement as a plaque, earned ones in brass. -->
   <dialog class="prop-dialog panel" id="ach-dialog" aria-labelledby="ach-h">
     <header class="prop-dialog-head">
-      <h2 id="ach-h">Achievements <span class="ach-count" id="ach-count"></span></h2>
+      <h2 id="ach-h">The badge wall <span class="ach-count" id="ach-count"></span></h2>
       <button type="button" class="btn btn-quiet" data-close>Close</button>
     </header>
-    <ul class="badges achievements" id="achievements"></ul>
+    <ul class="badge-wall" id="achievements"></ul>
+    <p class="hint-line badge-note" id="ach-note" aria-live="polite"></p>
   </dialog>
 
   <!-- The lab clock: chaos, speedruns and the daily puzzle. -->

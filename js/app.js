@@ -1017,7 +1017,7 @@
   function grab() {
     const ids = [
       'palette', 'strip', 'strip-empty', 'run', 'undo', 'fix', 'clear', 'messages',
-      'objectives', 'achievements', 'ach-count', 'chemicals', 'sliders', 'fine', 'hint', 'hint-text',
+      'objectives', 'achievements', 'ach-count', 'ach-note', 'chemicals', 'sliders', 'fine', 'hint', 'hint-text',
       'counter', 'cutaway', 'cutaway-note', 'chassis', 'cell-panel', 'xp-fill',
       'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'music',
       'lesson-goal', 'lesson-intro', 'eyebrow', 'objectives-h', 'mission-h', 'advance',
@@ -1757,9 +1757,15 @@
    * because one nobody can aim at is only a surprise. The ones that need a module
    * that is not on the page are left out rather than shown as unreachable.
    */
+  /*
+   * The badge wall: every achievement as a plaque on the lab wall, earned ones in
+   * brass and the rest as empty frames with a hook. Picking one reads it out below,
+   * so the wall stays a wall rather than turning back into a list.
+   */
   function renderAchievements() {
     const host = el.achievements;
     host.textContent = '';
+    const note = el['ach-note'];
     const shown = achievements.ACHIEVEMENTS.filter(function (a) {
       return !a.needs || moduleLoaded(a.needs);
     });
@@ -1769,31 +1775,37 @@
       const earned = !!state.badges[item.id];
       if (earned) held += 1;
       const li = document.createElement('li');
-      if (earned) li.classList.add('is-earned');
+      li.className = 'badge-frame' + (earned ? ' is-earned' : '');
+
+      const plaque = document.createElement('button');
+      plaque.type = 'button';
+      plaque.className = 'badge-plaque';
       const mark = document.createElement('span');
       mark.className = 'badge-mark';
       mark.setAttribute('aria-hidden', 'true');
       mark.textContent = earned ? '★' : '☆';
-      const body = document.createElement('span');
       const name = document.createElement('span');
       name.className = 'badge-name';
-      name.textContent = item.name + ' (' + item.xp + ' XP)';
-      const desc = document.createElement('span');
-      desc.className = 'badge-desc';
-      /* Earned, it says what you did. Unearned, it says what to go and do. */
-      desc.textContent = earned ? item.desc : item.wants;
-      body.appendChild(name);
-      body.appendChild(desc);
-      li.appendChild(mark);
-      li.appendChild(body);
-      li.setAttribute(
+      name.textContent = item.name;
+      plaque.append(mark, name);
+      plaque.setAttribute(
         'aria-label',
         item.name + (earned ? ', earned. ' + item.desc : ', not earned yet. ' + item.wants)
       );
+      plaque.title = earned ? item.desc : item.wants;
+      plaque.addEventListener('click', function () {
+        if (!note) return;
+        note.textContent = item.name + ' (' + item.xp + ' XP). ' +
+          (earned ? item.desc : item.wants);
+      });
+      li.appendChild(plaque);
       host.appendChild(li);
     }
 
     el['ach-count'].textContent = held + ' of ' + shown.length;
+    if (note && !note.textContent) {
+      note.textContent = 'Pick a badge to read it. The empty frames are the ones still to earn.';
+    }
   }
 
   /* Whether an add-on an achievement depends on is actually on the page. */
