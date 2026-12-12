@@ -69,6 +69,7 @@
     102: 'The commission',
     103: 'The inspection',
     104: 'The field trial',
+    105: 'The hand-over',
   });
 
   /*
@@ -133,8 +134,7 @@
       blurb: 'Instruments that work on anything, not only on what they were built for.',
       levels: Object.freeze([24, 25, 26, 27, 28, 29]),
       starsNeeded: 36,
-      /* Still being written. Its finale is written once its levels are all in. */
-      building: true,
+      boss: 105,
     }),
   ]);
 
@@ -1508,46 +1508,57 @@
       id: 27,
       chapter: 6,
       title: LESSON_TITLES[27],
-      goal: 'All four colours, all of them bright, in the one cell.',
+      goal: 'Four jobs at once, out of one cell, with all four done well.',
       intro:
-        'The imaging course wants a slide with four colours on it: green, red, yellow ' +
-        'and cyan, each one bright enough to photograph. Four stretches at full ' +
-        'strength is more than this cell has ribosomes for, so they are shared out and ' +
-        'everything comes out slower. There is no trick that makes more of them. The ' +
-        'only thing you can do is make sure nothing else in the cell is taking a share.',
+        'The open day wants one cell doing four things at the same time: green, red ' +
+        'and blue on the slide, and a flask that smells of bananas. Four stretches at ' +
+        'full strength is more than this cell has ribosomes for, so they are shared ' +
+        'out and everything comes out slower. There is no trick that makes more of ' +
+        'them. The only thing you can do is make sure nothing else is taking a share.',
       unlocks: Object.freeze([]),
       chemicals: Object.freeze([]),
       seed: Object.freeze([]),
       par: Object.freeze({ parts: 16, burden: 4.1 }),
       hintAfter: 3,
       hints: Object.freeze([
-        'Four stretches, one per colour, and the strongest starter and landing pad on each.',
+        'Four stretches, one per job, and the strongest starter and landing pad on each.',
         'Watch the line under the run: it says how much of the cell is being shared out.',
         'Anything else being made, a blocker or a cutter or a spare copy, takes its share too.',
-        'Cyan is CFP and yellow is YFP. Both want the same treatment as green.',
+        'Blue is dimmer than the others for the same amount of reading, so its bar is lower.',
       ]),
       objectives: Object.freeze([
         bandObjective('green', 'GFP', 650, 100000, 'Green above 650 AU'),
         bandObjective('red', 'RFP', 650, 100000, 'Red above 650 AU'),
-        bandObjective('yellow', 'YFP', 650, 100000, 'Yellow above 650 AU'),
-        bandObjective('cyan', 'CFP', 650, 100000, 'Cyan above 650 AU'),
+        bandObjective('blue', 'BFP', 500, 100000, 'Blue above 500 AU'),
+        acrossRuns({
+          id: 'bananas',
+          text: 'And the flask smells of bananas',
+          when: function () { return true; },
+          met: function (run, what) { return !!what.scent && what.scent.strength >= 1; },
+          says: function (run, what) {
+            return what.scent
+              ? Math.round(what.scent.strength * 100) + '% of a full smell'
+              : 'nothing made';
+          },
+        }),
       ]),
       nudge: function (ctx) {
         const r = ctx.result;
         if (!r) return null;
-        const colours = ['GFP', 'RFP', 'YFP', 'CFP'];
-        if (colours.every(function (name) { return reporterLevel(r, name) >= 650; })) return null;
-        const missing = colours.filter(function (name) {
+        const jobs = ['GFP', 'RFP', 'BFP', 'BSMT1'];
+        const bars = { GFP: 650, RFP: 650, BFP: 500, BSMT1: 500 };
+        if (jobs.every(function (name) { return reporterLevel(r, name) >= bars[name]; })) return null;
+        const missing = jobs.filter(function (name) {
           return !(reporterLevel(r, name) > 0);
         });
-        if (missing.length) return 'Nothing here makes ' + missing.length +
-          ' of the four colours yet. One stretch each.';
+        if (missing.length) return 'Nothing here does ' + missing.length +
+          ' of the four jobs yet. One stretch each.';
         if (r.squeeze < 0.995 && r.load > 4.3) {
-          return 'The ribosomes are stretched further than four colours needs. Something ' +
+          return 'The ribosomes are stretched further than four jobs needs. Something ' +
             'else in here is taking a share: take it out and the four get it back.';
         }
         if (r.squeeze < 0.995) {
-          return 'The ribosomes are shared out, which is simply what four colours costs. ' +
+          return 'The ribosomes are shared out, which is simply what four jobs costs. ' +
             'Make sure each of the four is on the strongest starter and landing pad you have.';
         }
         return null;
@@ -1672,6 +1683,152 @@
             'pad in front of the caller, or more copies of it.';
         }
         if (!cold) return 'Dark on the bench, which is half of it. Now run the same construct in the cold room.';
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 105,
+      chapter: 6,
+      boss: true,
+      grantsThrough: 29,
+      /*
+       * Chaos on, as every finale has it. Each stage holds under all three events,
+       * which is why the cutter in the last one sits behind the weak landing pad: a
+       * sugar rush must not be able to retire the strain by accident.
+       */
+      chaos: true,
+      eyebrow: 'Chapter six finale',
+      title: LESSON_TITLES[105],
+      goal: 'Hand the strain over: quiet on request, every colour on one slide, and a way to retire it.',
+      intro:
+        'The collection is taking the strain off your hands, and the form has three ' +
+        'boxes on it. It has to go quiet when the microscope room asks. It has to show ' +
+        'every colour the imaging course wants, out of the one cell. And there has to ' +
+        'be a way of retiring it that nobody can argue back out of.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 12, burden: 3.0 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Each stage wants its own construct, and an objective met is kept while you build the next.',
+        'The first stage is level twenty-four: a guide behind the IPTG switch, and the scissors made all the time.',
+        'The middle stage is level twenty-seven with one colour fewer, so there is room to spare.',
+        'The last stage is level twenty-five with IPTG in place of sugar, and the cutter on the weak Start here block so a sugar rush cannot fire it.',
+      ]),
+      stages: Object.freeze([
+        Object.freeze({
+          title: 'Quiet on request',
+          brief:
+            'A marker on an always-on starter, and a way of shutting it up with IPTG ' +
+            'that does not touch the marker itself.',
+          objectives: Object.freeze(['lit', 'hushed', 'by-guide']),
+        }),
+        Object.freeze({
+          title: 'Every colour on one slide',
+          brief: 'Green, red and blue, all three out of the one cell, all three bright.',
+          objectives: Object.freeze(['three-colours']),
+        }),
+        Object.freeze({
+          title: 'A way to retire it',
+          brief:
+            'Bright on the shelf, and when IPTG goes in the glowing stretch leaves the ' +
+            'DNA for good rather than simply switching off.',
+          objectives: Object.freeze(['on-the-shelf', 'retired', 'for-good']),
+        }),
+      ]),
+      objectives: Object.freeze([
+        conditionObjective({
+          id: 'lit',
+          name: 'GFP',
+          chemicals: { IPTG: 'off' },
+          want: 'on',
+          text: 'With no IPTG: green above 300 AU',
+        }),
+        conditionObjective({
+          id: 'hushed',
+          name: 'GFP',
+          chemicals: { IPTG: 'on' },
+          want: 'off',
+          text: 'With IPTG in: green below 100 AU',
+        }),
+        Object.freeze({
+          id: 'by-guide',
+          text: 'Shut by a guide and the blunt scissors, not by a blocker',
+          check: function (ctx) {
+            const held = ctx.construct || [];
+            return held.indexOf('dCas9') !== -1 &&
+              held.some(function (id) { return GUIDE_IDS.indexOf(id) !== -1; });
+          },
+          progress: function (ctx) {
+            const held = ctx.construct || [];
+            if (held.indexOf('dCas9') === -1) return 'no scissors';
+            return held.some(function (id) { return GUIDE_IDS.indexOf(id) !== -1; })
+              ? 'guided' : 'no guide';
+          },
+        }),
+        Object.freeze({
+          id: 'three-colours',
+          text: 'Green, red and blue all above 400 AU at once',
+          check: function (ctx) {
+            return ['GFP', 'RFP', 'BFP'].every(function (name) {
+              return reporterLevel(ctx.result, name) > 400;
+            });
+          },
+          progress: function (ctx) {
+            return ['GFP', 'RFP', 'BFP'].map(function (name) {
+              const v = reporterLevel(ctx.result, name);
+              return v === undefined ? '—' : Math.round(v);
+            }).join(' / ') + ' AU';
+          },
+        }),
+        conditionObjective({
+          id: 'on-the-shelf',
+          name: 'GFP',
+          chemicals: { IPTG: 'off' },
+          want: 'on',
+          text: 'On the shelf, with nothing added: green above 300 AU',
+        }),
+        conditionObjective({
+          id: 'retired',
+          name: 'GFP',
+          chemicals: { IPTG: 'on' },
+          want: 'off',
+          text: 'With IPTG in: green below 100 AU',
+        }),
+        Object.freeze({
+          id: 'for-good',
+          text: 'And the stretch is cut out of the DNA, so it cannot come back',
+          check: function (ctx) {
+            /* The live run only: a kept run remembers its levels, not its DNA. */
+            return chemLevel(ctx.result, 'IPTG') > 0 && flipOf(ctx.result) >= 0.9;
+          },
+          progress: function (ctx) {
+            return Math.round(flipOf(ctx.result) * 100) + '% cut';
+          },
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const held = ctx.construct || [];
+        const sites = held.indexOf('attB') !== -1 && held.indexOf('attP') !== -1;
+        const colours = ['GFP', 'RFP', 'BFP'].filter(function (name) {
+          return reporterLevel(r, name) > 400;
+        });
+        if (colours.length >= 2 && colours.length < 3) {
+          return 'Two colours of the three are up. Anything else being made is taking ' +
+            'a share of the cell away from the rest.';
+        }
+        if (sites && chemLevel(r, 'IPTG') > 0 && flipOf(r) < 0.9) {
+          return 'The cutter has not finished. More of it while the IPTG is in, or ' +
+            'leave the sites around the whole glowing stretch.';
+        }
+        if (!sites && held.indexOf('dCas9') === -1) {
+          return 'Clear the stages in order. The first one wants the scissors and a ' +
+            'guide: no blocker was ever built for an always-on starter.';
+        }
         return null;
       },
     }),
@@ -2359,6 +2516,17 @@
   function flipShare(run, family) {
     if (!run || !run.flips) return 0;
     return run.flips[family] || 0;
+  }
+
+  /* The guides in the drawer, for a check that something is doing the silencing. */
+  const GUIDE_IDS = Object.freeze(['gAnderson', 'gLac', 'gTet']);
+
+  /* How much of any flip region a run cut out: the most of any family. */
+  function flipOf(run) {
+    if (!run || !run.flips) return 0;
+    let most = 0;
+    for (const family of Object.keys(run.flips)) most = Math.max(most, run.flips[family]);
+    return most;
   }
 
   /* Whether a construct still holds these blocks, in this order, side by side. */
