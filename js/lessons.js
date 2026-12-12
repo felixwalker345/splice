@@ -3694,7 +3694,7 @@
   function unlockedThrough(lessonId) {
     const out = [];
     for (const lesson of LESSONS) {
-      if (lesson.id > lessonId) continue;
+      if (!grantsInto(lesson, lessonId)) continue;
       for (const id of lesson.unlocks || []) {
         if (out.indexOf(id) === -1) out.push(id);
       }
@@ -3702,11 +3702,23 @@
     return out;
   }
 
+  /*
+   * Whether a lesson's grants reach the bench at `lessonId`. Ids mostly follow play
+   * order, but the hidden chapter (21-23) sits below chapter six, and its parts are
+   * secrets to be found, so they only count from inside that chapter.
+   */
+  function grantsInto(lesson, lessonId) {
+    if (lesson.id > lessonId) return false;
+    const home = chapterOf(lesson.id);
+    if (!home || !home.secret) return true;
+    return home.levels.indexOf(lessonId) !== -1;
+  }
+
   /* Every chemical granted by the lessons up to and including the given one. */
   function chemicalsThrough(lessonId) {
     const out = [];
     for (const lesson of LESSONS) {
-      if (lesson.id > lessonId) continue;
+      if (!grantsInto(lesson, lessonId)) continue;
       for (const id of lesson.chemicals || []) {
         if (out.indexOf(id) === -1) out.push(id);
       }

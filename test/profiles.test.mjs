@@ -46,7 +46,7 @@ test('every storage key the game uses is either a player key or a computer key',
   const known = new Set([...profiles.PLAYER_KEYS, ...profiles.DEVICE_KEYS, profiles.INDEX_KEY]);
   for (const file of fs.readdirSync(new URL('../js/', import.meta.url))) {
     const text = fs.readFileSync(new URL('../js/' + file, import.meta.url), 'utf8');
-    for (const m of text.matchAll(/'(splice\.[a-z-]+\.v\d+)'/g)) {
+    for (const m of text.matchAll(/'(splice\.[a-z.-]+?\.v\d+)'/g)) {
       assert.ok(known.has(m[1]), file + ' stores ' + m[1] + ', which profiles.js does not know about');
     }
   }
