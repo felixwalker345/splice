@@ -747,6 +747,20 @@
       return list;
     };
     const unitRegions = tree.units.map(function (unit) { return inside(unit.promoterIndex); });
+    /*
+     * And which regions cut a stopper out while leaving the starter above it. There is
+     * then nothing left to stop the reading, so what used to end there carries on into
+     * the next stretch: one cut can switch something else on. A cut that takes the
+     * whole stretch, starter and stopper together, leaves nothing to carry and so does
+     * not count here.
+     */
+    const stopRegions = tree.units.map(function (unit) {
+      if (!unit.terminator) return [];
+      const covers = inside(unit.promoterIndex);
+      return inside(unit.terminator.index).filter(function (r) {
+        return covers.indexOf(r) === -1;
+      });
+    });
     const geneRegions = genes.map(function (gene) { return inside(gene.cdsIndex); });
 
     return {
@@ -757,6 +771,7 @@
       guides: guides,
       regions: regions,
       unitRegions: unitRegions,
+      stopRegions: stopRegions,
       geneRegions: geneRegions,
     };
   }
@@ -900,10 +915,26 @@
         activity(unit.promoter, withSignals, levels);
     });
 
+    /*
+     * What actually reaches each stretch: its own starter, plus whatever carried past
+     * the stoppers above it. A stopper that has been cut out holds nothing back, so
+     * its readthrough rises to 1 as the cutting finishes.
+     */
+    const driven = [];
+    for (let u = 0; u < unitActivity.length; u++) {
+      let carried = 0;
+      if (u > 0) {
+        let past = plan.units[u - 1].readthrough;
+        for (const r of plan.stopRegions[u - 1]) past += (1 - past) * (1 - left[r]);
+        carried = driven[u - 1] * past;
+      }
+      driven.push(unitActivity[u] + carried);
+    }
+
     const d = new Array(state.length).fill(0);
     for (let i = 0; i < n; i++) {
       const gene = genes[i];
-      d[i] = shareOf(plan.geneRegions[i]) * transcription(gene, unitActivity) - kdm * state[i];
+      d[i] = shareOf(plan.geneRegions[i]) * driven[gene.unit] - kdm * state[i];
     }
     for (let s = 0; s < pools.length; s++) {
       const pool = pools[s];

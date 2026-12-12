@@ -530,19 +530,19 @@
       id: 'phiC31', type: 'cds', plain: 'Scissors and glue, second set', lab: 'phiC31 integrase',
       desc: 'A second cutter that ignores the first one’s sites and works only on its own.',
       protein: 'phiC31', colour: 'blocker', reporter: false, flips: 'phic31',
-      unlockedIn: null, shown: false,
+      unlockedIn: 26, shown: true,
     },
     {
       id: 'attB31', type: 'site', plain: 'Second landing site, left', lab: 'attB (phiC31)',
-      desc: 'The left-hand site of the second family.',
+      desc: 'The left-hand site of the second family. The first family\u2019s cutter walks straight past it.',
       family: 'phic31',
-      unlockedIn: null, shown: false,
+      unlockedIn: 26, shown: true,
     },
     {
       id: 'attP31', type: 'site', plain: 'Second landing site, right', lab: 'attP (phiC31)',
-      desc: 'The right-hand site of the second family.',
+      desc: 'The right-hand site of the second family, and the partner to the left-hand one.',
       family: 'phic31',
-      unlockedIn: null, shown: false,
+      unlockedIn: 26, shown: true,
     },
 
     {

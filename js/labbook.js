@@ -351,6 +351,31 @@
   });
 
   page({
+    id: 'counting', section: 'control', plain: 'Counting what has happened',
+    lab: 'Event counters', unlockedIn: 26,
+    summary: 'One cut wires up the thing that answers the next splash, so a cell can tell one from two.',
+    body: [
+      'A cell that answers a chemical answers it every time. To tell the first splash ' +
+      'from the second, the first one has to leave the cell changed, and the change has ' +
+      'to be what makes the answer to the second one possible.',
+      'A recombinase gives you that. Put its two sites either side of a stopper and ' +
+      'nothing else: when it runs, the stopper is gone and the starter above it reads ' +
+      'straight on into whatever stretch comes next. Park the second cutter there and ' +
+      'it is simply not made until the first splash has been and gone.',
+      'The hard part is timing rather than wiring. If the first cutter is quick, it ' +
+      'clears the stopper early and the rest of the same splash drives the second ' +
+      'cutter too, and the cell counts one. Slow it down until it finishes near the end ' +
+      'of its own splash and the counting works.',
+    ],
+    inSplice: [
+      'A stopper inside a cut stretch holds nothing back: its readthrough rises from ' +
+      'whatever it was to 1 as the cutting finishes. A cut that takes the starter and ' +
+      'the stopper together is different, because then there is nothing left to read.',
+    ],
+    related: ['recombinase', 'readthrough', 'terminator'],
+  });
+
+  page({
     id: 'sensing', section: 'control', plain: 'Reading the world', lab: 'Environmental sensing',
     unlockedIn: 3,
     summary: 'Promoters that answer where the cell is, with nothing poured in at all.',
@@ -850,6 +875,13 @@
             (part.brightness > 1 ? 'more' : 'less') + ' light: ' +
             Math.round(part.brightness * 100) + ' AU where the original gives 100.');
         }
+      } else if (part.flips) {
+        body.push('Not a reporter and not a blocker: an enzyme that works on the DNA ' +
+          'itself. It takes hold of its own two landing sites, joins them to each ' +
+          'other, and the stretch that lay between them is cut out and lost.');
+        body.push('It ignores every site but its own family\u2019s, and once it has run ' +
+          'there is nothing to undo: no wash, and no amount of waiting, brings the ' +
+          'stretch back.');
       } else if (part.activates) {
         body.push('Not a reporter, and not a blocker either. It is an opener: with its ' +
           'signal on it, it switches on every starter that answers to ' + part.activates +
@@ -860,7 +892,11 @@
       }
       inSplice.push('Tracked in the simulation as ' + part.protein + '. Two copies of ' +
         'this gene feed the same pool, so their output adds up.');
-      related.push('gene', part.reporter ? 'reporter' : part.activates ? 'activator' : 'repressor', 'rbs');
+      related.push('gene',
+        part.reporter ? 'reporter'
+          : part.flips ? 'recombinase'
+            : part.activates ? 'activator' : 'repressor',
+        'rbs');
     } else if (part.type === 'guide') {
       const names = [].concat(part.target || []);
       body.push('A short piece of RNA. It is never translated, so it needs no landing ' +
