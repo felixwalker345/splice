@@ -2170,6 +2170,13 @@ html.calm .purse.is-paid { animation: none; }
 .visitor-tally { font-size: 13px; }
 .contract-recall { color: var(--tan); font-size: 13px; font-style: italic; }
 .contract-said { color: var(--muted); font-size: 13px; }
+.friends { list-style: none; margin: 0; padding: 0; }
+.friend { border-left: 3px solid var(--steel); padding-left: 8px; margin: 8px 0; }
+.friend-who { color: var(--sand); margin: 0; }
+.friend-bar { margin: 0; }
+.friend-facts { color: var(--tan); font-size: 13px; margin: 2px 0 0; }
+.friend-story { color: var(--paper); font-size: 13px; font-style: italic; margin: 2px 0 0; }
+.friend-gift { color: var(--lemon); font-size: 13px; margin: 4px 0 2px; }
 
 .contract {
   border: 2px solid var(--slate);

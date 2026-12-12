@@ -307,6 +307,17 @@
     if (!rooms) return;
     const promotion = rooms.promotionFor(detail.xpBefore, detail.xpAfter);
     if (!promotion) return;
+    /* The professor hands it over herself, which is a thing you did together. */
+    const seam = globalThis.Splice && globalThis.Splice.friendship;
+    const friends = globalThis.Splice && globalThis.Splice.friends;
+    if (seam && typeof seam.note === 'function') {
+      try {
+        seam.note('ode', (friends && friends.WORTH && friends.WORTH.promotion) || 5,
+          'the day you made ' + promotion.rankName);
+      } catch (e) {
+        /* The scene matters more than the bookkeeping. */
+      }
+    }
     playScene(promotion.rank);
   });
 
