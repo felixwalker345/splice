@@ -39,11 +39,12 @@
    * The glow colours, normal and colour-safe. In the colour-safe set no two can be
    * confused under the common kinds of colour blindness: green becomes sky blue, red
    * becomes orange (blue against orange is the pair that survives every common kind),
-   * yellow stays a bright lemon, and cyan becomes near white.
+   * yellow stays a bright lemon, cyan becomes near white, and blue becomes a dark
+   * grape, which keeps its distance from the sky blue green turns into.
    */
   const GLOWS = {
-    normal:     { green: 'green', red: 'coral',  yellow: 'lemon', cyan: 'cyan'  },
-    colourSafe: { green: 'sky',   red: 'orange', yellow: 'lemon', cyan: 'white' },
+    normal:     { green: 'green', red: 'coral',  yellow: 'lemon', cyan: 'cyan',  blue: 'sky'   },
+    colourSafe: { green: 'sky',   red: 'orange', yellow: 'lemon', cyan: 'white', blue: 'grape' },
   };
 
   /*
@@ -63,6 +64,7 @@
     { action: 'map',      keys: ['m', 'M'],          label: 'M',       help: 'Go to the map' },
     { action: 'labbook',  keys: ['l', 'L'],          label: 'L',       help: 'Open or close the lab book' },
     { action: 'settings', keys: [',', 'o', 'O'],     label: 'O or ,',  help: 'Open or close these settings' },
+    { action: 'profile',  keys: ['y', 'Y'],          label: 'Y',       help: 'Open or close your profile: players and save files' },
   ];
 
   /* Keys that work on the bench without the shortcuts, listed in the guide too. */
@@ -70,8 +72,15 @@
     { label: 'Tab',                 help: 'Move between controls' },
     { label: 'Enter or Space',      help: 'Press the control in focus' },
     { label: 'Left and Right',      help: 'Move the block in focus along the construct' },
+    { label: 'Shift and arrows',    help: 'Take in more blocks either side' },
+    { label: 'Shift and click',     help: 'Take in every block up to the one you click' },
+    { label: 'Drag a block',        help: 'Move it, or the whole stretch, to another gap' },
+    { label: 'Ctrl or Cmd with C, X, V', help: 'Copy, cut and paste the blocks in hand' },
+    { label: 'Ctrl or Cmd with D',  help: 'Duplicate the blocks in hand' },
+    { label: 'Ctrl or Cmd with A',  help: 'Take in the whole construct' },
+    { label: 'Ctrl or Cmd with Z',  help: 'Step back, and with Shift step forward' },
     { label: 'Delete or Backspace', help: 'Take out the block in focus' },
-    { label: 'Escape',              help: 'Close the lab book or these settings' },
+    { label: 'Escape',              help: 'Close the lab book, your profile or these settings' },
   ];
 
   /* Which shortcut a key event is, or null. Pure: takes the fields it needs. */

@@ -467,6 +467,36 @@ h3 { font-size: 15px; margin-top: 10px; }
 .briefings-again { width: 100%; text-align: left; font-size: 13px; color: var(--gold); }
 .briefings-again::before { content: "\2605  "; }
 
+/* -- the loupe: what the model makes of the block in hand -- */
+
+.loupe.inspector {
+  flex: 0 0 auto;
+  margin: 0;
+  min-height: 0;
+  max-height: 128px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-image: none;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--steel), 0 0 0 3px var(--panel);
+  padding: 6px 10px;
+}
+.loupe .inspector-head { margin: 0 0 2px; }
+
+/* The blocks in hand: a bar laid over the bench head while a stretch is held. */
+.bench .selection-bar {
+  position: absolute;
+  top: -6px;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  margin: 0;
+  flex-wrap: nowrap;
+  padding: 3px 6px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.bench .selection-bar .keep-name { width: 140px; font-size: 17px; padding: 2px 6px; }
+
 /* -- the reagent rack: chemicals as bottles on a shelf -- */
 
 .rack {

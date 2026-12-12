@@ -306,7 +306,29 @@
     return s.p;
   }
 
+  /* A lab coat on a hook by the door: who is playing, and the save file. */
+  function drawCoat() {
+    const s = Sprite(32, 20);
+    s.rect(6, 0, 20, 2, 'umber'); s.rect(6, 0, 20, 1, 'leather'); s.px(6, 0, 'ink'); s.px(25, 1, 'ink');
+    s.rect(15, 2, 2, 2, 'steel'); s.px(15, 2, 'mist');
+    for (let y = 4; y < 20; y++) {
+      const half = Math.min(9, 3 + ((y - 4) >> 0));
+      const left = 16 - half, right = 15 + half;
+      s.rect(left, y, right - left + 1, 1, 'white');
+      s.px(left, y, 'ink'); s.px(right, y, 'ink');
+      s.px(left + 1, y, 'paper'); s.px(right - 1, y, 'mist');
+    }
+    for (let y = 5; y < 12; y++) { s.px(16 - (11 - y) / 2 | 0, y, 'mist'); s.px(15 + (11 - y) / 2 | 0, y, 'mist'); }
+    s.rect(15, 5, 2, 15, 'paper'); s.rect(15, 12, 1, 8, 'mist');
+    s.px(15, 13, 'steel'); s.px(15, 16, 'steel');
+    s.rect(19, 13, 4, 3, 'paper'); s.rect(19, 13, 4, 1, 'mist');
+    s.px(20, 11, 'cyan'); s.px(20, 12, 'navy'); s.px(21, 12, 'red'); s.px(21, 11, 'coral');
+    s.rect(10, 9, 3, 2, 'gold'); s.px(10, 9, 'lemon');
+    return s.p;
+  }
+
   const PROPS = {
+    coat: drawCoat,
     map: drawMap, shelf: drawShelf, frames: drawFrames, clock: drawClock,
     radio: drawRadio, book: drawBook,
   };

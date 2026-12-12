@@ -92,6 +92,7 @@
 
   function renderChaos() {
     const on = record.chaosOn;
+    if (typeof app.setChaos === 'function') app.setChaos(on);
     el['chaos-toggle'].setAttribute('aria-pressed', on ? 'true' : 'false');
     el['chaos-toggle'].classList.toggle('is-on', on);
     el['chaos-toggle'].textContent = on ? 'Chaos on' : 'Chaos off';
@@ -270,6 +271,7 @@
         ns.pixel.shake(document.getElementById('app'), 2);
       }
       document.dispatchEvent(new CustomEvent('splice:fx', { detail: { kind: 'chaos', event: event.id } }));
+      if (audio && typeof audio.cue === 'function') audio.cue('alarm');
     }, at));
     bannerTimers.push(globalThis.setTimeout(function () {
       banner.classList.remove('is-live');
