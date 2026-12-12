@@ -123,6 +123,18 @@
       '"Neither did you. Good. Keep the key."',
       'She leaves, and the lab is quiet, and it is yours.',
     ]),
+    'head-of-department': Object.freeze([
+      'Professor Ode leans on the corner office door with a folder of budgets under her arm.',
+      '"I have run this corridor for twenty years. I would like to grow tomatoes."',
+      '"The forms are dreadful. You will be good at them, which is worse."',
+      'She leaves the folder, and a hard hat on top of it.',
+    ]),
+    dean: Object.freeze([
+      'The open-day banners are still up when Professor Ode finds you in the hall.',
+      '"The faculty voted. I told them you would say no, so naturally they insisted."',
+      '"Keep a bench. Deans who stop building forget what the building is for."',
+      'She sets a velvet tam on the nearest lab coat and does not explain.',
+    ]),
   });
 
   /* Every room, in the order the ranks hand them over. */

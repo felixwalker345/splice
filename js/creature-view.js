@@ -342,6 +342,34 @@
     },
   });
 
+  /* The rank hats from Professor up (js/ranks.js); Postdoc's goggles are drawn by the shop. */
+  registerHat('laurel', {
+    name: 'Laurel',
+    draw: function (ctx, a, pal) {
+      /* Gilded leaves, so it reads on a green cell as well as any other. */
+      rows(ctx, a, pal.gold, [[-6, -3, 2], [4, -3, 2], [-5, -4, 2], [3, -4, 2], [-3, -5, 2], [1, -5, 2]]);
+      rows(ctx, a, mix(pal.gold, pal.ink, 0.35), [[-6, -2, 1], [5, -2, 1], [-1, -5, 2]]);
+      rows(ctx, a, pal.lemon, [[-5, -4, 1], [-3, -5, 1], [1, -5, 1]]);
+    },
+  });
+  registerHat('hard-hat', {
+    name: 'Hard hat',
+    draw: function (ctx, a, pal) {
+      rows(ctx, a, pal.gold, [[-4, -7, 8], [-5, -6, 10, 3]]);
+      rows(ctx, a, pal.lemon, [[-3, -7, 3], [-1, -6, 2, 3]]);
+      rows(ctx, a, mix(pal.gold, pal.ink, 0.3), [[-7, -3, 14]]);
+    },
+  });
+  registerHat('tam', {
+    name: 'Velvet tam',
+    draw: function (ctx, a, pal) {
+      const velvet = mix(pal.coral, pal.ink, 0.45);
+      rows(ctx, a, velvet, [[-6, -6, 12], [-7, -5, 14, 2], [-5, -3, 10]]);
+      rows(ctx, a, mix(velvet, pal.paper, 0.25), [[-5, -6, 4]]);
+      rows(ctx, a, pal.gold, [[0, -7, 1], [1, -6, 1], [6, -5, 1, 3], [5, -2, 3]]);
+    },
+  });
+
   function storage() {
     try {
       return globalThis.localStorage || null;
