@@ -44,6 +44,7 @@
     Object.freeze({ id: 'rbs', title: 'Start here blocks' }),
     Object.freeze({ id: 'cds', title: 'Recipes' }),
     Object.freeze({ id: 'guide', title: 'Guides' }),
+    Object.freeze({ id: 'tune', title: 'Dials' }),
     Object.freeze({ id: 'site', title: 'Landing sites' }),
     Object.freeze({ id: 'tag', title: 'Spoil quickly blocks' }),
     Object.freeze({ id: 'terminator', title: 'Stoppers' }),
@@ -373,6 +374,34 @@
       'the stopper together is different, because then there is nothing left to read.',
     ],
     related: ['recombinase', 'readthrough', 'terminator'],
+  });
+
+  page({
+    id: 'dials', section: 'control', plain: 'Two dials, two jobs',
+    lab: 'Copy number and promoter strength', unlockedIn: 28,
+    summary: 'One knob sets how loud the whole circuit is, the other sets the balance inside it.',
+    body: [
+      'Copy number is how many of the construct the cell is carrying. Every starter on ' +
+      'it reads that many times over, so turning it up makes everything louder together ' +
+      'and changes nothing about the balance between one stretch and another. It is the ' +
+      'volume knob.',
+      'A dial in a starter is the other kind. A spacer written into that one starter ' +
+      'sets off the polymerase less often and leaves the rest of the construct alone, ' +
+      'so it changes the balance and barely the volume.',
+      'Which is why a brief that names two numbers takes both. Get the balance with the ' +
+      'spacers, then slide the copy number until the pair of them land.',
+      'Copies are not free. Everything is being made that many times over, so the load ' +
+      'rises with the dial, and once it is past what the cell can make the ribosomes ' +
+      'are shared out: three times the copies can be half again the light rather than ' +
+      'three times it. A high-copy plasmid is a real cost, not a free way of being ' +
+      'brighter.',
+    ],
+    inSplice: [
+      'The copy dial multiplies every starter\u2019s output and so the load with it. A ' +
+      'spacer multiplies one starter\u2019s output, and the load is counted with it ' +
+      'applied, so turning a starter down genuinely leaves more of the cell for the rest.',
+    ],
+    related: ['strength', 'promoter', 'burden'],
   });
 
   page({
@@ -916,6 +945,15 @@
         ' AU of the pair, and a starter with nothing aimed at it is left exactly as it was. ' +
         'Both halves are needed: a guide with no dCas9 silences nothing.');
       related.push('crispr', 'promoter', 'repressor');
+    } else if (part.type === 'tune') {
+      body.push('A spacer written into the starter in front of it, so that the ' +
+        'polymerase sets off less often: that one starter runs at ' +
+        Math.round(part.factor * 100) + '% of what it would.');
+      body.push('It is not read and not translated, it costs the cell nothing of its ' +
+        'own, and it leaves every other starter exactly as it was.');
+      inSplice.push('Goes straight after its starter, before the landing pad. One dial ' +
+        'to a starter, and the load is counted with the dial applied.');
+      related.push('dials', 'promoter', 'strength');
     } else if (part.type === 'site') {
       body.push('Not a recipe and not read: a short stretch of DNA that a recombinase ' +
         'recognises and takes hold of. On its own it does nothing at all.');

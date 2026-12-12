@@ -63,6 +63,7 @@
     25: 'No way back',
     26: 'Count to two',
     27: 'Not enough to go round',
+    28: 'Dial it in',
     101: 'The night shift',
     102: 'The commission',
     103: 'The inspection',
@@ -129,7 +130,7 @@
       id: 6,
       title: 'Finer tools',
       blurb: 'Instruments that work on anything, not only on what they were built for.',
-      levels: Object.freeze([24, 25, 26, 27]),
+      levels: Object.freeze([24, 25, 26, 27, 28]),
       starsNeeded: 36,
       /* Still being written. Its finale is written once its levels are all in. */
       building: true,
@@ -1548,6 +1549,57 @@
           return 'The ribosomes are shared out, which is simply what four colours costs. ' +
             'Make sure each of the four is on the strongest starter and landing pad you have.';
         }
+        return null;
+      },
+    }),
+
+    /*
+     The dials. Copy number is one knob on the whole circuit at once, so it sets how
+     loud everything is and nothing about the balance; a spacer in a starter sets the
+     balance and nothing about the rest. Asking for two numbers at once is the only
+     way to make a player feel which knob does which.
+    */
+
+    Object.freeze({
+      id: 28,
+      chapter: 6,
+      title: LESSON_TITLES[28],
+      goal: 'Two colours, each landing on a number the brief has already decided.',
+      intro:
+        'The standards lab wants a reference strain: red at 600 AU and green at half ' +
+        'that, 300 AU, both out of the same cell. You have two dials now. The copy ' +
+        'number sets how many of the construct the cell carries, which makes ' +
+        'everything louder or quieter together. A spacer dropped into a starter turns ' +
+        'that one starter down and leaves the rest alone. One sets the level, the ' +
+        'other sets the balance.',
+      unlocks: Object.freeze(['dialHalf', 'dialQuarter', 'dialTenth']),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      /* The copy-number dial appears on the bench for this level and after it. */
+      copies: true,
+      par: Object.freeze({ parts: 9, burden: 1.6 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Get the balance right first: green has to be half of red, whatever they add up to.',
+        'A dial goes straight after the starter it turns down, before the Start here block.',
+        'Then slide the copy number until the pair of them land in their bands.',
+        'The copy dial moves both colours by the same amount, so it can never fix the balance.',
+      ]),
+      objectives: Object.freeze([
+        bandObjective('red', 'RFP', 560, 640, 'Red between 560 and 640 AU'),
+        bandObjective('green', 'GFP', 280, 330, 'Green between 280 and 330 AU'),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const red = reporterLevel(r, 'RFP');
+        const green = reporterLevel(r, 'GFP');
+        if (!(red > 0) || !(green > 0)) return 'Both colours have to be coming out of the one cell.';
+        const ratio = red / green;
+        if (ratio > 2.4) return 'Green is too far under red. Turn red down, or take the dial off green.';
+        if (ratio < 1.7) return 'Green is too close to red. A dial in green\u2019s starter brings it down without touching red.';
+        if (red > 640 || green > 330) return 'The balance is right and the pair of them are too loud. Fewer copies.';
+        if (red < 560 || green < 280) return 'The balance is right and the pair of them are too quiet. More copies.';
         return null;
       },
     }),

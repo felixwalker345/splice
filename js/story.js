@@ -133,6 +133,8 @@
       'should take two.',
     27: 'The imaging course wants one slide with four colours on it, and the ' +
       'photographer is not interested in your explanation of why three would do.',
+    28: 'The standards lab has sent down two numbers and no explanation of why those ' +
+      'two. A reference strain is a reference strain.',
     104: 'A field trial, which means a clipboard. Three things have to be shown before ' +
       'anything of yours is allowed past the door, and the third one is the one they ' +
       'actually care about.',
@@ -269,6 +271,14 @@
         'Everything in here is made by the same ribosomes, so past a point they are ' +
         'shared out: asking for more of one thing is taking it from another.',
       lab: 'burden',
+    }),
+    Object.freeze({
+      id: 'dials',
+      title: 'Loudness and balance',
+      line:
+        'How many copies the cell carries sets how loud everything is together; a ' +
+        'spacer in one starter sets the balance and leaves the rest alone.',
+      lab: 'dials',
     }),
     Object.freeze({
       id: 'noise',
@@ -458,6 +468,7 @@
     25: Object.freeze(['recombinase']),
     26: Object.freeze(['counting']),
     27: Object.freeze(['sharing']),
+    28: Object.freeze(['dials']),
     21: Object.freeze(['headroom']),
     22: Object.freeze(['labelling']),
     23: Object.freeze(['turnover']),

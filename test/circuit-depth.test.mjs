@@ -227,3 +227,66 @@ test('level 27 wants all four, and a spare gene costs it', () => {
   assert.ok(level.objectives.every((o) => !o.check(spare)));
   assert.ok(level.nudge(spare).includes('share'));
 });
+
+/* ------------------------------------------------------------ the dials */
+
+test('copy number is a knob on the whole circuit, balance and all', () => {
+  const ids = ['J23110', 'B0034', 'RFP', 'B0015', 'J23110', 'B0034', 'GFP', 'B0015'];
+  const one = engine.simulate(ids, {});
+  const three = engine.simulate(ids, { copies: 3 });
+  assert.equal(three.squeeze, 1, 'still inside what the cell can make');
+  assert.ok(Math.abs(three.final.RFP / one.final.RFP - 3) < 0.02, 'three times as loud');
+  /* And the balance has not moved an inch. */
+  assert.ok(Math.abs(three.final.RFP / three.final.GFP - one.final.RFP / one.final.GFP) < 0.01);
+  assert.ok(three.load > one.load * 2.5, 'and it costs the cell that much more');
+});
+
+test('copies past what the cell can make give less than they cost', () => {
+  const ids = ['J23119', 'B0034', 'RFP', 'B0015', 'J23119', 'B0034', 'GFP', 'B0015'];
+  const three = engine.simulate(ids, { copies: 3 });
+  const one = engine.simulate(ids, {});
+  assert.ok(three.squeeze < 0.6, 'the ribosomes have run out');
+  assert.ok(three.final.RFP < one.final.RFP * 1.6, 'three times the copies, half again the light');
+});
+
+test('a dial turns one starter down and leaves the others alone', () => {
+  const plain = ['J23119', 'B0034', 'RFP', 'B0015', 'J23119', 'B0034', 'GFP', 'B0015'];
+  const dialled = ['J23119', 'B0034', 'RFP', 'B0015', 'J23119', 'dialHalf', 'B0034', 'GFP', 'B0015'];
+  const a = engine.simulate(plain, {});
+  const b = engine.simulate(dialled, {});
+  assert.ok(Math.abs(b.final.RFP - a.final.RFP) < 1, 'red untouched');
+  assert.ok(Math.abs(b.final.GFP / a.final.GFP - 0.5) < 0.01, 'green halved');
+  /* A dialled starter asks less of the cell, so the load it adds falls with it. */
+  assert.ok(engine.validate(dialled).burden < engine.validate(plain).burden);
+});
+
+test('a dial anywhere but right after a starter is an error', () => {
+  const stray = engine.validate(['J23119', 'B0034', 'dialHalf', 'GFP', 'B0015']);
+  assert.ok(stray.errors.map((e) => e.code).includes('dial-without-promoter'));
+  const twice = engine.validate(['J23119', 'dialHalf', 'dialTenth', 'B0034', 'GFP', 'B0015']);
+  assert.ok(twice.errors.map((e) => e.code).includes('dial-without-promoter'));
+});
+
+test('level 28 takes both dials, and neither on its own', () => {
+  const level = lessons.lessonById(28);
+  assert.equal(level.copies, true);
+  const ctxFor = (ids, copies) => ({
+    construct: ids,
+    result: engine.simulate(ids, { copies }),
+    validation: engine.validate(ids),
+    onAbove: parts.CONSTANTS.onAbove, offBelow: parts.CONSTANTS.offBelow,
+  });
+  const answer = ['J23119', 'B0034', 'RFP', 'B0015', 'J23119', 'dialHalf', 'B0034', 'GFP', 'B0015'];
+  const good = ctxFor(answer, 0.6);
+  for (const objective of level.objectives) assert.ok(objective.check(good), objective.id);
+  assert.equal(level.nudge(good), null);
+  /* The balance is right and the volume is wrong: the copy dial is the fix. */
+  const loud = ctxFor(answer, 1);
+  assert.ok(level.nudge(loud).includes('Fewer copies'));
+  /* The volume is reachable and the balance is not: no copy number saves it. */
+  const flat = ['J23119', 'B0034', 'RFP', 'B0015', 'J23119', 'B0034', 'GFP', 'B0015'];
+  for (let c = 0.2; c <= 4; c += 0.05) {
+    const ctx = ctxFor(flat, c);
+    assert.ok(!level.objectives.every((o) => o.check(ctx)), 'no copy number fixes the balance');
+  }
+});

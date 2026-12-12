@@ -71,6 +71,7 @@
   --tag:        var(--orchid);
   --guide:      var(--lemon);
   --site:       var(--orchid);
+  --tune:       var(--blush);
 
   /* one art pixel of interface chrome, in CSS pixels */
   --px: 3px;

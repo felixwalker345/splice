@@ -367,6 +367,14 @@ read, each scaled by `1 - f`. Fourth power and deliberately steep, so the trickl
 resting switch leaves behind does not fire it over an afternoon. Nothing in the model
 ever brings `f` back down: it is the one change to a cell the player cannot undo.
 
+### The two dials
+
+`simulate` takes `copies`, how many of the construct the cell carries as a multiple of
+the usual plasmid. It multiplies every unit's activity, so it sets how loud the whole
+circuit is and nothing about the balance inside it, and the load rises with it. A
+`tune` block multiplies one unit's activity, so it sets the balance; `burdenOf` counts
+it too, so turning a starter down really does leave more of the cell for the rest.
+
 ### Sharing the cell out
 
 Everything is translated by the same ribosomes. Up to `loadLimit` there are enough to
@@ -935,6 +943,8 @@ rest depends on the type:
 - `terminator` needs `readthrough`.
 - `tag` needs `halfLife`, in minutes.
 - `guide` needs `target`, one promoter id or a list of them.
+- `tune` needs `factor`, what it leaves the starter in front of it running at. It goes
+  straight after its promoter, before the landing pad, and one promoter takes one dial.
 - `site` needs `family`, naming the recombinase that works on it. A `cds` that carries
   `flips` with the same family name is that recombinase.
 

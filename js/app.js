@@ -80,6 +80,17 @@
      * Nor is the landing site mark: a bracket pointing along the DNA, the pair of them
      * facing the same way, written out as path data like the tag. See CREDITS.md.
      */
+    /*
+     * The dial mark is not an SBOL glyph either: a small knob with a pointer, written
+     * out as path data like the tag and the guide. See CREDITS.md.
+     */
+    tune: {
+      dy: 0,
+      paths: [
+        'm 22.5,38 a 6,6 0 1 1 0.01,0',
+        'm 22.5,32 4,-4',
+      ],
+    },
     site: {
       dy: 0,
       paths: [
@@ -180,6 +191,8 @@
     chemicals: {},
     /* How crowded the dish is, as a multiple of ordinary density. See engine. */
     crowd: 1,
+    /* How many copies of the construct the cell carries, as a multiple of the usual. */
+    copies: 1,
     /* The conditions the dish is in, which a sensing promoter reads. See parts. */
     environment: Object.assign({}, DEFAULT_ENVIRONMENT),
     history: [],
@@ -1044,7 +1057,7 @@
       'app', 'cutaway-art',
       'labbook', 'labbook-open', 'labbook-close', 'labbook-veil', 'labbook-contents',
       'labbook-page', 'labbook-count', 'labbook-pip',
-      'crowd', 'crowd-row', 'crowd-text', 'conditions',
+      'crowd', 'crowd-row', 'crowd-text', 'copies', 'copies-row', 'copies-text', 'conditions',
       'redo', 'selection-bar', 'selection-count', 'copy-stretch', 'duplicate-stretch',
       'delete-stretch', 'make-cassette', 'cassette-name', 'paste-stretch',
       'inspector', 'inspector-title', 'inspector-other', 'inspector-lines',
@@ -1913,6 +1926,35 @@
     return CROWD_WORDS[CROWD_WORDS.length - 1].text;
   }
 
+  /*
+   * The copy-number dial. One knob on the whole circuit at once: every starter on the
+   * construct reads that many times over, so it sets how loud everything is and
+   * nothing at all about the balance between one stretch and another.
+   */
+  const COPY_WORDS = [
+    { at: 0.3, text: 'one copy, in the chromosome' },
+    { at: 0.7, text: 'a low-copy plasmid' },
+    { at: 1.3, text: 'the usual plasmid' },
+    { at: 2.5, text: 'a high-copy plasmid' },
+    { at: 99, text: 'as many as the cell will carry' },
+  ];
+
+  function copyWords(value) {
+    for (const band of COPY_WORDS) if (value <= band.at) return band.text;
+    return COPY_WORDS[COPY_WORDS.length - 1].text;
+  }
+
+  function renderCopies() {
+    const row = el['copies-row'];
+    if (!row) return;
+    const wanted = !!LESSON.copies;
+    row.hidden = !wanted;
+    if (!wanted) return;
+    el.copies.value = String(state.copies);
+    el['copies-text'].textContent = copyWords(state.copies) +
+      ' (' + state.copies.toFixed(2) + ' times usual)';
+  }
+
   function renderCrowd() {
     const row = el['crowd-row'];
     if (!row) return;
@@ -1997,6 +2039,7 @@
 
   function renderChemicals() {
     renderCrowd();
+    renderCopies();
     renderEnvironment();
     const host = el.chemicals;
     const sliders = el.sliders;
@@ -2249,6 +2292,7 @@
     if (part.type === 'rbs') return 'var(--rbs)';
     if (part.type === 'guide') return 'var(--guide)';
     if (part.type === 'site') return 'var(--site)';
+    if (part.type === 'tune') return 'var(--tune)';
     if (part.type === 'cds') return geneColour(part);
     return 'var(--terminator)';
   }
@@ -2938,6 +2982,7 @@
         chemicals: Object.assign({}, state.chemicals),
         environment: Object.assign({}, state.environment),
         crowd: state.crowd,
+        copies: state.copies,
       };
       const extraOptions = extraSimOptions(state.construct.slice(), Object.assign({}, state.chemicals));
       /*
@@ -2966,6 +3011,7 @@
         chemicals: Object.assign({}, state.chemicals),
         environment: Object.assign({}, state.environment),
         crowd: state.crowd,
+        copies: state.copies,
         signals: Object.assign({}, result.signals),
         final: Object.assign({}, result.final),
       });
@@ -3682,6 +3728,14 @@
       updateMusic();
     });
 
+    if (el.copies) {
+      el.copies.addEventListener('input', function () {
+        state.copies = Number(el.copies.value);
+        state.lastRun = null;
+        renderCopies();
+      });
+    }
+
     if (el.crowd) {
       el.crowd.addEventListener('input', function () {
         state.crowd = Number(el.crowd.value);
@@ -3891,6 +3945,7 @@
     state.runs = [];
     for (const chem of Object.keys(state.chemicals)) state.chemicals[chem] = 0;
     state.crowd = 1;
+    state.copies = 1;
     state.environment = Object.assign({}, DEFAULT_ENVIRONMENT);
     state.lastRun = null;
     state.lastValidation = null;
