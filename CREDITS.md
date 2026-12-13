@@ -421,6 +421,28 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/deco-trophy-wall.png` | `871138b5-0346-44dc-a7e6-cd6d0fffaa90` | the trophy cabinet (shop) |
 | `assets/world/spritecook/deco-lamp-neon.png` | `871138b5-0346-44dc-a7e6-cd6d0fffaa90` | the neon tube (shop), same sheet, turned on its side |
 | `assets/world/spritecook/deco-rug.png` | `ce439627-fa6e-46d7-ae84-9fac8d60d293` | the threadbare rug (shop) |
+| `assets/world/spritecook/room-lodge-floor.png` | `8e01381d-0538-4cba-b7a4-5a60678e720b` | the porters' lodge floor (quarry tiles) |
+| `assets/world/spritecook/room-lodge-wall.png` | `0596509f-91ac-47b9-8c59-2fb9aa98a69b` | the lodge wall (sandstone over green boards) |
+| `assets/world/spritecook/room-library-floor.png` | `da5a6b8c-d85d-4f1d-a2f9-332d9197f443` | the library floor (herringbone parquet) |
+| `assets/world/spritecook/room-library-wall.png` | `da0fcd71-e8bb-46de-a49a-5ca59ccf7bb0` | the library wall (green damask over oak) |
+| `assets/world/spritecook/room-chapel-floor.png` | `3cd81dc7-ec9f-471b-b107-6f535b911f76` | the chapel floor (flagstones) |
+| `assets/world/spritecook/room-chapel-wall.png` | `81c2557c-938e-4c81-993d-d49959ed6ce5` | the chapel wall (blind gothic arcade) |
+| `assets/world/spritecook/room-dininghall-floor.png` | `79b870f8-76d8-4228-a848-e085a0683862` | the dining hall floor (stone flags) |
+| `assets/world/spritecook/room-dininghall-wall.png` | `ad993e68-cc3e-445d-8f05-2c1edcc48586` | the dining hall wall (linenfold panelling) |
+| `assets/world/spritecook/room-buttery-floor.png` | `4ee2117c-d06a-49e2-8647-e77e4e7b98d5` | the buttery floor (chequered tiles; from the model's full-size image, scaled down) |
+| `assets/world/spritecook/room-buttery-wall.png` | `bb67e184-6b94-4e88-81ab-176a4ed3940d` | the buttery wall (glazed brick) |
+| `assets/world/spritecook/room-tower-floor.png` | `bb7172af-da61-48e6-a5f8-8d64f17da867` | the ivory tower floor (marble; from the full-size image, scaled down) |
+| `assets/world/spritecook/room-tower-wall.png` | `8b96db6c-7429-463c-8b43-aa2c0de6aa07` | the ivory tower wall (gilded pilasters) |
+| `assets/world/spritecook/room-college-room-floor.png` | `5f0c85ef-6f1e-4715-aa4c-d80da49d335e` | your college room carpet |
+| `assets/world/spritecook/room-college-room-wall.png` | `c11860ae-7933-4b75-a3de-2b892954591c` | your college room wallpaper |
+| `assets/world/spritecook/room-common-room-floor.png` | `bad28e67-2ad1-4221-8f1b-7333143f951f` | the common room carpet |
+| `assets/world/spritecook/room-common-room-wall.png` | `092d28e4-3bff-47c9-8ca5-3aded7f90dfc` | the common room wall (oxblood over oak) |
+| `assets/world/spritecook/grants-desk.png` | `60455940-902d-4e4b-879a-d6265a2edb59` | the bursar's desk in the ivory tower (grants) |
+| `assets/world/spritecook/grants-safe.png` | `60455940-902d-4e4b-879a-d6265a2edb59` | the bursary strongbox, same sheet |
+| `assets/world/spritecook/npc-bursar.png` | `7f30f3e5-4f67-4ec5-827a-44e04c78b7f0` | the bursar, who runs the grants office |
+| `assets/world/spritecook/chapel-candles.png` | `b59640b5-bf1b-4704-b390-d552f9868c4c` | the chapel candelabra |
+| `assets/world/spritecook/chapel-organ.png` | `b59640b5-bf1b-4704-b390-d552f9868c4c` | the chapel organ, same sheet |
+| `assets/world/spritecook/walk/<hair>-<way>.png` | character animations of the five player bases (pixel-engine-v1.1, topdown walk down/up/left; right is the left mirrored) | the player's walk, packed by `tools/art/player_walk.py` |
 
 ## Bench work close-ups (SpriteCook)
 

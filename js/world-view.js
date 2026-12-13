@@ -342,6 +342,14 @@
     const x = Math.round(player.x) - 8, y = Math.round(player.y) - 31;
     oval(Math.round(player.x), Math.round(player.y), 7, 2);
     const me = sheets.me;
+    // the drawn walk (js/look-view.js .walk): eight frames a way; standing still facing away or
+    // sideways shows that way's first frame, facing you the standing figure
+    if (me && me.walk && (player.moving || player.facing !== 'down')) {
+      const c = me.walkCell / AS, row = { down: 0, up: 1, left: 2, right: 3 }[player.facing] || 0;
+      const f = player.moving ? Math.floor((player.clock || 0) * 10) % me.walkFrames : 0;
+      blit(me.walk, f * c, row * c, c, c, Math.round(player.x - c / 2), Math.round(player.y) + 1 - c);
+      return;
+    }
     if (me && me.single) blit(me, 0, 0, me.width / AS, me.height / AS, Math.round(player.x - me.width / AS / 2), Math.round(player.y) + 1 - me.height / AS);
     else blit(me || sheets.player, sx, sy, 16, 32, x, y);
   }
@@ -1017,7 +1025,11 @@
     return out;
   }
   function drawPerson(prop, t) {
-    const x = prop.x * TILE + 8, y = prop.y * TILE + 14;
+    // the cast stroll about their own patch (js/world-wander.js); pets stay put
+    const walking = !prop.pet && S.worldWander ? S.worldWander.move(room, prop, player, t, prop.npc.length) : null;
+    if (walking) npcFacing[prop.npc] = walking;
+    const x = Math.round(prop.px != null ? prop.px : prop.x * TILE + 8);
+    const y = Math.round(prop.py != null ? prop.py : prop.y * TILE + 14) - (walking && Math.floor(t * 6) % 2 ? 1 : 0);
     const face = npcFacing[prop.npc] || 'down';
     // the drawn cast (SpriteCook): one front-facing idle each, no turning yet
     const drawn = ART.atlas['npc-' + prop.npc];
@@ -1044,6 +1056,7 @@
   function talk(prop) {
     const F = S.friendship, lab = S.lab;
     if (!F || !F.speak || !lab || !lab.show) return;
+    if (S.worldWander) S.worldWander.hold(prop);
     const dx = player.x - (prop.x * TILE + 8), dy = player.y - (prop.y * TILE + 14);
     npcFacing[prop.npc] = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
     const said = F.speak(prop.npc);
@@ -1081,57 +1094,13 @@
     const perks = S.rooms && S.rooms.perksFor ? S.rooms.perksFor(xp()) : null;
     tankOpen = C.tanksFor(perks);
   }
-  const CULTURE = { green: '#63c74d', red: '#e43b44', yellow: '#fee761', cyan: '#2ce8f5', blue: '#0099db', orange: '#f77622' };
-  const BLOBS = [[8, 18, 0], [17, 12, 1], [21, 22, 2], [11, 9, 3], [6, 26, 2], [24, 14, 0]];
+  /* The water and the culture inside are drawn by js/world-tanks.js. */
   function drawTank(prop, t) {
     const s = spritePos(prop);
-    if (!s || !S.cultures) return;
+    if (!s || !S.cultures || !S.worldTanks) return;
     tanks(t);
-    const A = 1 / AS;
-    const gx = s.x + 4, gy = s.y + 8, gw = 11, gh = 17;     // the glass of the SpriteCook tank, in room pixels
-    const kx = gw / 26, ky = gh / 30;                         // BLOBS were laid out for the older, wider tank
-    const tank = tankData ? tankData[prop.tank] : null;
-    const shut = prop.tank >= tankOpen;
-    ctx.fillStyle = shut ? HEX.ink : hexA(HEX.abyss, 0.7);
-    ctx.fillRect(gx, gy, gw, gh);
-    if (!shut) {   // deeper water at the bottom, light at the surface, a glint on the glass
-      ctx.fillStyle = hexA(HEX.ink, 0.35); ctx.fillRect(gx, gy + gh * 0.6, gw, gh * 0.4);
-      ctx.fillStyle = hexA(HEX.cyan, 0.35); ctx.fillRect(gx, gy + 2, gw, A * 2);
-      ctx.fillStyle = hexA(HEX.white, 0.5);
-      for (let i = 0; i < 6; i++) ctx.fillRect(gx + 2 + Math.floor(i / 2) * A, gy + 3 + i * A * 2, A, A * 2);
-    }
-    if (shut) {
-      ctx.fillStyle = '#3a4466';
-      for (let i = 0; i < 3; i++) ctx.fillRect(gx + 1 + i * 4, gy + gh - 3, 2, A * 2);
-      return;
-    }
-    // bubbles rising
-    ctx.fillStyle = hexA(HEX.cyan, 0.7);
-    for (let i = 0; i < 3; i++) {
-      const by = gy + gh - ((t * 9 + i * 7 + prop.tank * 5) % gh);
-      ctx.fillRect(gx + 2 + i * 3 + Math.round(Math.sin(t * 2 + i) * 1), Math.round(by * AS) / AS, A * 2, A * 2);
-    }
-    if (!tank) return;
-    const colour = CULTURE[String(tank.kind || '').split('-')[0]] || HEX.paper;
-    const n = Math.min(BLOBS.length, 2 + (tank.growth || 0) + (S.cultures.stateOf(tank) === 'ready' ? 2 : 0));
-    for (let i = 0; i < n; i++) {
-      const b = BLOBS[i];
-      const r = 1 + (tank.growth || 0) * 0.35 + (i % 2) * 0.4;
-      const bx = gx + b[0] * kx + Math.sin(t * 0.8 + i) * 1.2, by = gy + b[1] * ky + Math.cos(t * 0.6 + i * 2) * 1;
-      ctx.fillStyle = hexA(colour, 0.35);
-      ctx.fillRect(Math.round((bx - r - A) * AS) / AS, Math.round((by - r + A) * AS) / AS, (r + A) * 2, r * 2 - A * 2);
-      ctx.fillStyle = colour;
-      ctx.fillRect(Math.round((bx - r) * AS) / AS, Math.round((by - r) * AS) / AS, r * 2, r * 2);
-      ctx.fillStyle = HEX.white;
-      ctx.fillRect(Math.round((bx - r + A) * AS) / AS, Math.round((by - r + A) * AS) / AS, A, A);
-    }
-    if (S.cultures.stateOf(tank) === 'ready') {
-      ctx.fillStyle = HEX.lemon;
-      for (let i = 0; i < 3; i++) {
-        if (Math.sin(t * 3 + i * 2.1) < 0.4) continue;
-        ctx.fillRect(gx + 2 + i * 3, gy + 3 + (i % 2) * 5, A * 2, A * 2);
-      }
-    }
+    const glass = { x: s.x + 4, y: s.y + 8, w: 11, h: 17 };   // the glass of the SpriteCook tank, in room pixels
+    S.worldTanks.draw(ctx, glass, t, tankData ? tankData[prop.tank] : null, prop.tank >= tankOpen, prop.tank || 0, 1 / AS);
   }
 
   /* ---- decorating (js/decor.js) ---- */

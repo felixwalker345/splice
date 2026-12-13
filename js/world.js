@@ -170,7 +170,6 @@
       { id: 'hall-plant2', art: 'lab-plant-tall', x: 21, y: 3, w: 1, h: 2, solid: [21, 4, 1, 1], use: null, label: null },
       { id: 'parkbench', x: 25, y: 6, w: 2, h: 1, solid: [25, 6, 2, 1], use: null, label: null },
       { id: 'hall-bench', art: 'parkbench', x: 5, y: 6, w: 2, h: 1, solid: [5, 6, 2, 1], use: null, label: null },
-      { id: 'grants-desk', art: 'desk', x: 8, y: 6, w: 2, h: 1, solid: [8, 6, 2, 1], use: 'grants-open', label: 'The grants office' },
     ]),
     exits: DOORS.map(function (d) {
       return { x: d.x, y: 3, w: 2, h: 1, to: d.to, lock: d.lock, label: d.label };
@@ -510,6 +509,9 @@
     art('counter', 'bigdesk', 5, 5, 3, 2, [5, 6, 3, 1]),
     art('counter2', 'bigdesk', 8, 5, 3, 2, [8, 6, 3, 1]),
     art('waiting-bench', 'campusbench', 1, 8, 3, 2, [1, 9, 3, 1]),
+    onWall('lodge-notices', 'lab-wall-noticeboard', 7, 2),
+    art('parcels', 'boxes', 11, 5, 1, 2, [11, 6, 1, 1]),
+    art('parcels-2', 'boxes', 12, 5, 1, 2, [12, 6, 1, 1]),
     { id: 'bigplant', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
   ]);
 
@@ -524,11 +526,17 @@
     art('reading-west', 'library-readingtable', 2, 6, 4, 2, [2, 7, 4, 1]),
     art('reading-east', 'library-readingtable', 10, 6, 4, 2, [10, 7, 4, 1]),
     art('catalogue', 'library-catalogue', 1, 8, 2, 2, [1, 9, 2, 1], { use: 'cases-open', label: 'The case files: circuits nobody wrote down' }),
+    art('library-globe', 'globe', 13, 8, 1, 2, [13, 9, 1, 1]),
+    art('library-orrery', 'deco-orrery', 4, 8, 1, 2, [4, 9, 1, 1]),
+    onWall('library-clock', 'lab-wall-clock', 7, 2, { y: 0 }),
     { id: 'bigplant', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
   ], [[64, 120], [192, 120]]);
 
   const CHAPEL = inside('chapel', 'The chapel', 'warm', [3, 4, 11, 12], [
     art('altar', 'chapel-altar', 6, 1, 4, 3, [6, 3, 4, 1], { use: 'story', label: 'The altar: the story so far' }),
+    art('candles-west', 'chapel-candles', 5, 2, 1, 2, [5, 3, 1, 1]),
+    art('candles-east', 'chapel-candles', 10, 2, 1, 2, [10, 3, 1, 1]),
+    art('organ', 'chapel-organ', 13, 2, 2, 2, [13, 3, 2, 1]),
     art('pew-1', 'chapel-pew', 2, 5, 3, 2, [2, 6, 3, 1]),
     art('pew-2', 'chapel-pew', 11, 5, 3, 2, [11, 6, 3, 1]),
     art('pew-3', 'chapel-pew', 2, 7, 3, 2, [2, 8, 3, 1]),
@@ -538,6 +546,8 @@
   const WHATS_ON = { use: 'events-info', label: "The high table: what's on" };
   const DINING_HALL = inside('dininghall', 'The dining hall', 'warm', [3, 4, 11, 12], [
     onWall('portrait', 'hall-founder', 7, 2),
+    onWall('master-west', 'deco-portrait-oils', 3, 1),
+    onWall('master-east', 'deco-portrait-oils', 12, 1),
     art('high-table', 'hall-hightable', 3, 4, 5, 2, [3, 5, 5, 1], WHATS_ON),
     art('high-table-2', 'hall-hightable', 8, 4, 5, 2, [8, 5, 5, 1], WHATS_ON),
     art('long-table-1', 'hall-refectory', 2, 6, 2, 3, [2, 7, 2, 2]),
@@ -548,6 +558,7 @@
 
   const BUTTERY = inside('buttery', 'The buttery', 'warm', [2, 3, 12, 13], [
     onWall('cake-shelf', 'buttery-shelf', 6, 3),
+    onWall('menu', 'chalkboard', 1, 3),
     art('counter', 'buttery-counter', 4, 4, 7, 2, [4, 5, 7, 1], { use: 'gossip', label: "The counter: today's gossip" }),
     art('table-west', 'buttery-cafetable', 1, 7, 3, 2, [1, 8, 3, 1]),
     art('table-east', 'buttery-cafetable', 12, 7, 3, 2, [12, 8, 3, 1]),
@@ -560,6 +571,11 @@
     onWall('portrait-2', 'tower-portrait-postdoc', 3, 2),
     onWall('portrait-3', 'tower-portrait-lecturer', 11, 2),
     onWall('portrait-4', 'tower-portrait-professor', 13, 2),
+    // the bursary: the grants office lives here now, by the ranks (Felix: "a desk in a hall is not good enough")
+    art('bursar', 'npc-bursar', 2, 4, 1, 2, [2, 5, 1, 1]),
+    art('grants-desk', 'grants-desk', 1, 5, 3, 2, [1, 6, 3, 1], { use: 'grants-open', label: 'The bursary: grants' }),
+    art('grants-safe', 'grants-safe', 4, 4, 1, 2, [4, 5, 1, 1]),
+    art('tower-globe', 'globe', 12, 4, 1, 2, [12, 5, 1, 1]),
     { id: 'bigplant', x: 1, y: 8, w: 1, h: 2, solid: [1, 9, 1, 1], use: null, label: null },
     { id: 'bigplant2', art: 'lab-plant-tall', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
   ], [[128, 120]]);
@@ -569,12 +585,17 @@
     art('bed', 'room-bed', 1, 4, 2, 3, [1, 5, 2, 2], { use: 'bed-sleep', label: 'Your bed: sleep till morning' }),
     art('desk', 'desk', 10, 4, 2, 2, [10, 5, 2, 1]),
     art('wardrobe', 'room-wardrobe', 13, 2, 2, 3, [13, 4, 2, 1]),
+    art('room-books', 'books', 4, 2, 2, 2, [4, 3, 2, 1]),
+    art('room-plant', 'lab-plant-small', 12, 4, 1, 1, [12, 4, 1, 1]),
     { id: 'rug', x: 5, y: 6, w: 4, h: 2, decal: true, solid: null, use: null, label: null },
     { id: 'floorlamp', x: 14, y: 8, w: 1, h: 1, solid: [14, 8, 1, 1], use: 'lamp', label: 'The lamp' },
   ]);
 
   const COMMON_ROOM = inside('common-room', 'The common room', 'warm', [3, 4, 11, 12], [
     art('fireplace', 'common-fireplace', 6, 1, 4, 3, [6, 3, 4, 1]),
+    art('common-books-west', 'books', 2, 2, 2, 2, [2, 3, 2, 1]),
+    art('common-books-east', 'books', 12, 2, 2, 2, [12, 3, 2, 1]),
+    art('common-globe', 'globe', 14, 4, 1, 2, [14, 5, 1, 1]),
     { id: 'armchair', x: 4, y: 5, w: 2, h: 1, solid: [4, 5, 2, 1], use: null, label: null },
     { id: 'armchair2', art: 'lab-armchair', x: 10, y: 5, w: 2, h: 1, solid: [10, 5, 2, 1], use: null, label: null },
     art('coffee-table', 'common-coffeetable', 7, 5, 2, 1, [7, 5, 2, 1]),
