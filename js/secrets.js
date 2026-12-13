@@ -278,9 +278,24 @@
     return JSON.stringify(sanitise(record));
   }
 
+  /*
+   * The buttery's gossip: one rumour a day about a secret still to find, preferring one
+   * you have not already read on a note (js/explore.js). Null once every secret is found.
+   */
+  function gossip(record, heard, day) {
+    const now = sanitise(record);
+    const told = new Set(heard || []);
+    const left = SECRETS.filter(function (s) { return !now.found[s.id]; });
+    if (!left.length) return null;
+    const fresh = left.filter(function (s) { return !told.has(s.id); });
+    const pool = fresh.length ? fresh : left;
+    return pool[Math.abs(Math.floor(day || 0)) % pool.length];
+  }
+
   return {
     STORAGE_KEY: STORAGE_KEY,
     SECRETS: SECRETS,
+    gossip: gossip,
     HIDDEN_PARTS: HIDDEN_PARTS,
     HIDDEN_HAT: HIDDEN_HAT,
     LIT: LIT,
