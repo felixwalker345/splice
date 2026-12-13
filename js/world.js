@@ -472,12 +472,12 @@
   const SPOTS = {
     main: [[5, 8, 'right']],
     hall: [[22, 5, 'left'], [13, 6, 'down'], [27, 5, 'down'], [3, 6, 'right'], [19, 7, 'up']],
-    // Iain by the bus stop, Bex at the event stand, Sandy on the quad (Morag is inside the buttery)
-    campus: [[37, 30, 'left'], [7, 26, 'left'], [18, 16, 'right']],
+    // Iain by the bus stop, Sandy on the quad (Morag, Bex and others are indoors now)
+    campus: [[37, 30, 'left'], [18, 16, 'right']],
     'teaching-room': [[10, 5, 'down'], [4, 5, 'down']],
     'culture-room': [[8, 6, 'down'], [12, 7, 'left'], [3, 7, 'down']],
     'corner-office': [[11, 5, 'down'], [3, 6, 'down']],
-    'own-bench': [], 'cold-room': [], lodge: [], library: [[12, 4, 'down']], chapel: [], dininghall: [], buttery: [[11, 7, 'left']], tower: [], 'college-room': [], 'common-room': [],
+    'own-bench': [], 'cold-room': [], lodge: [], library: [[12, 4, 'down']], chapel: [[12, 4, 'left']], dininghall: [[4, 9, 'up']], buttery: [[11, 7, 'left']], tower: [[11, 7, 'left']], 'college-room': [], 'common-room': [[3, 7, 'right']],
   };
 
   /* ------------------------------------------------------------ inside the campus buildings */
