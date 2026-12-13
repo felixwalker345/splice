@@ -120,9 +120,6 @@
     save();
     const after = friends.levelOf(record, id).id;
     if (after !== before) {
-      document.dispatchEvent(new CustomEvent('splice:friend', {
-        detail: { who: id, level: after, name: friends.nameOf(id) },
-      }));
       if (typeof app.note === 'function') app.note('friends-made', friends.friendCount(record));
     }
     render();

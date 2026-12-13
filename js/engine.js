@@ -247,7 +247,7 @@
    * sensed        regulation = leak + (1 - leak) / (1 + e ^ (-(V - at) / width))
    *               with the sign flipped for a falling sense, where V is the condition
    *               the dish is in. A logistic in the reading's own units, because
-   *               degrees and pH points are differences rather than multiples.
+   *               degrees are differences rather than multiples.
    *
    * Conditions and chemicals arrive in the same map: a sensing promoter looks its
    * condition up by name, and falls back to the value an untouched dish sits at, so a

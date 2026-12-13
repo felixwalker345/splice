@@ -103,7 +103,6 @@
       lines.push({ kind: 'good', mark: '★', text: 'All three solved: ' + prize.title + '. ' + prize.coins + ' coins and ' + prize.xp + ' XP.' });
       if (S.lab && S.lab.show) S.lab.show({ kicker: got.won.name, title: prize.title, body: [para(got.won.win)], kind: 'info' });
     }
-    doc.dispatchEvent(new CustomEvent('splice:event', { detail: { id: ev.id, year: ev.year, index: ev.index, won: !!got.won } }));
     return lines;
   }
 

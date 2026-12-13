@@ -526,13 +526,7 @@
     }
 
     document.addEventListener('splice:run', function (event) {
-      const step = takeRun(event.detail);
-      if (step && step.grew && mine) {
-        /* A creature coming of age is worth saying out loud, once. */
-        document.dispatchEvent(new CustomEvent('splice:evolved', {
-          detail: { kind: mine.kind, stage: step.stage, uses: step.uses, name: myName() },
-        }));
-      }
+      takeRun(event.detail);
     });
 
     /* A line in the run's messages when a kind grows up, so it is not missed. */

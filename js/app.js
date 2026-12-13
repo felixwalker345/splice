@@ -1826,9 +1826,7 @@
 
   function conditionText(spec, value) {
     const words = conditionWords(spec, value);
-    const reading = spec.unit === 'pH'
-      ? 'pH ' + value.toFixed(1)
-      : value.toFixed(spec.step < 0.1 ? 2 : 1) + (spec.unit ? ' ' + spec.unit : '');
+    const reading = value.toFixed(spec.step < 0.1 ? 2 : 1) + (spec.unit ? ' ' + spec.unit : '');
     return words ? reading + ', ' + words : reading;
   }
 

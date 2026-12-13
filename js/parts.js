@@ -56,7 +56,7 @@
    * and a sensing promoter reads them whether you touch anything or not. Each one
    * carries the range the bench can set and the value the dish sits at when nobody
    * has moved anything, which is what the simulation assumes when a run says nothing
-   * about the world: a warm incubator, in the dark, at neutral pH, with air.
+   * about the world: a warm incubator, in the dark.
    */
   const ENVIRONMENT = Object.freeze({
     temperature: Object.freeze({
@@ -79,39 +79,6 @@
         { at: 0.35, text: 'dim' },
         { at: 0.75, text: 'bright' },
         { at: 99, text: 'the lamp full on' },
-      ]),
-    }),
-    pH: Object.freeze({
-      id: 'pH', plain: 'Acidity', lab: 'pH of the medium',
-      unit: 'pH', min: 4, max: 9, step: 0.1, default: 7,
-      desc: 'How acid the medium is. 7 is neutral, lower is sour.',
-      words: Object.freeze([
-        { at: 5.2, text: 'sharply acid' },
-        { at: 6.5, text: 'a little acid' },
-        { at: 7.5, text: 'neutral' },
-        { at: 99, text: 'alkaline' },
-      ]),
-    }),
-    oxygen: Object.freeze({
-      id: 'oxygen', plain: 'Oxygen', lab: 'dissolved oxygen',
-      unit: '', min: 0, max: 1, step: 0.05, default: 1,
-      desc: 'How much air is in the medium. 1 is a shaken flask, 0 is a sealed tube.',
-      words: Object.freeze([
-        { at: 0.1, text: 'airless' },
-        { at: 0.4, text: 'stuffy' },
-        { at: 0.8, text: 'fairly airy' },
-        { at: 99, text: 'well shaken, full of air' },
-      ]),
-    }),
-    metal: Object.freeze({
-      id: 'metal', plain: 'Zinc', lab: 'zinc in the medium',
-      unit: 'uM', min: 0, max: 1, step: 0.05, default: 0,
-      desc: 'How much zinc is in the medium. Clean water has none.',
-      words: Object.freeze([
-        { at: 0.05, text: 'clean' },
-        { at: 0.3, text: 'a trace' },
-        { at: 0.7, text: 'contaminated' },
-        { at: 99, text: 'badly contaminated' },
       ]),
     }),
   });
@@ -362,32 +329,6 @@
       pmax: 0.90,
       regulation: { kind: 'sensed', sense: 'light', direction: 'up', at: 0.35, width: 0.07, leak: 0.02 },
       unlockedIn: 3, shown: true,
-    },
-    /*
-     * Three more senses, in the model and tested, but kept out of the palette until a
-     * lesson has something to do with them. Turning one on is a one-word change here
-     * plus the lesson that grants it.
-     */
-    {
-      id: 'pAsr', type: 'promoter', plain: 'Switch, needs acid', lab: 'pAsr',
-      desc: 'Shut at neutral. Opens as the medium turns acid.',
-      pmax: 1.00,
-      regulation: { kind: 'sensed', sense: 'pH', direction: 'down', at: 5.6, width: 0.3, leak: 0.03 },
-      unlockedIn: null, shown: false,
-    },
-    {
-      id: 'pVgb', type: 'promoter', plain: 'Switch, needs airless', lab: 'pVgb',
-      desc: 'Shut in a shaken flask. Opens as the oxygen runs out.',
-      pmax: 1.05,
-      regulation: { kind: 'sensed', sense: 'oxygen', direction: 'down', at: 0.25, width: 0.06, leak: 0.02 },
-      unlockedIn: null, shown: false,
-    },
-    {
-      id: 'pZntA', type: 'promoter', plain: 'Switch, needs zinc', lab: 'pZntA',
-      desc: 'Shut in clean water. Opens when zinc is about.',
-      pmax: 0.85,
-      regulation: { kind: 'sensed', sense: 'metal', direction: 'up', at: 0.3, width: 0.07, leak: 0.02 },
-      unlockedIn: null, shown: false,
     },
 
     {

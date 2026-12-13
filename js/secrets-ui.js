@@ -120,9 +120,6 @@
       if (typeof app.refreshMap === 'function') app.refreshMap();
     }
     if (audio && typeof audio.cue === 'function' && !audio.cue('unlock')) audio.play('success');
-    document.dispatchEvent(new CustomEvent('splice:secret', {
-      detail: { id: id, name: done.secret.name, opensChapter: !!done.opensChapter },
-    }));
     return lines;
   }
 
