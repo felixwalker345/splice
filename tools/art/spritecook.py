@@ -164,6 +164,13 @@ SPRITES = {
     'deco-trophy-wall': (122, ROW + 2030, 30, 30),
     'deco-lamp-neon': (152, ROW + 2030, 32, 6),
     'deco-rug': (184, ROW + 2030, 48, 28),
+    # the bursary in the ivory tower (2026-12-13 evening): the grants office moved out of the corridor
+    'grants-desk': (232, ROW + 2030, 48, 30),
+    'grants-safe': (280, ROW + 2030, 16, 22),
+    'npc-bursar': (296, ROW + 2030, 16, 32),
+    # the chapel's candles and organ
+    'chapel-candles': (312, ROW + 2030, 14, 32),
+    'chapel-organ': (326, ROW + 2030, 26, 38),
 }
 
 

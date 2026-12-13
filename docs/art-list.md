@@ -31,7 +31,7 @@ buildings about 9 tiles wide, doors the height of a person. Step one is the way 
 - [x] Grant pieces: fountain and observatory (SpriteCook).
 - [x] Allotments and the market stall (SpriteCook).
 - [ ] Grant plot: roped-off ground with a sign, where an unfunded grant will stand. Greybox, drawn in code by world-view.js `drawPlot`.
-- [ ] The grants officer at the corridor desk (a person). For now the desk alone.
+- [x] The grants office: moved out of the corridor into a bursary in the ivory tower, with the bursar, her desk and a strongbox (SpriteCook).
 
 ## Rooms not built yet
 
@@ -46,6 +46,8 @@ Every campus building opens onto a room (Felix, 2026-12-13). Each starts as a gr
 - [x] Side range doors: SpriteCook porch, mirrored for the east range.
 - [x] Your college room: drawn (bed = sleep till morning, desk, wardrobe).
 - [x] Common room: drawn (fireplace, low table, card table; armchairs drawn).
+- [x] Each building has its own floor and wall (SpriteCook textures): lodge quarry tiles, library parquet and damask, chapel flagstones and arcade, hall stone flags and linenfold, buttery chequers and glazed brick, tower marble and gilt, college-room carpet and wallpaper, common-room carpet and oxblood.
+- [ ] More pieces per building, when credits allow: library ladder, hall candelabra and sideboard, buttery coffee urn, lodge umbrella stand and parcels (the parcels use the lab's boxes for now).
 - [ ] Greenhouse interior (opens with a grant).
 
 ## Rooms with older art
@@ -67,9 +69,9 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 
 ## People and creatures
 
-- [x] The cast (SpriteCook, chunky people style): front-facing idles. Still to draw: walk frames.
+- [x] The cast (SpriteCook, chunky people style): front-facing idles; they stroll about their patch with a small bob. Still to draw: walk frames for the cast (about 110 credits each).
 - [x] Pellet the cat (SpriteCook).
-- [x] The player (five drawn bases, recoloured to your look in js/look-view.js) and the following cat and dog (SpriteCook). The axolotl and the glasses, beard and freckles extras are not drawn yet.
+- [x] The player (five drawn bases with eight-frame walks four ways, recoloured to your look in js/look-view.js) and the following cat and dog (SpriteCook). The axolotl and the glasses, beard and freckles extras are not drawn yet.
 
 ## Interface
 

@@ -37,7 +37,7 @@
    * The drawn bases (tools/art/player_bases.py): one front-facing figure per hair style in
    * marker colours. Each pixel's hue says which part it is (hair magenta, coat cyan, skin tan);
    * its brightness, ranked within that part, picks the shade from the look's ramp. The canvas
-   * comes back marked `single`: one figure, no walk frames yet.
+   * comes back marked `single`: one standing figure, with its walk frames on `.walk`.
    */
   function rgbHsv(r, g, b) {
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
@@ -52,34 +52,52 @@
     if (h >= 10 && h <= 45 && s >= 0.2 && s <= 0.8 && v > 0.35) return ['skin', v];
     return [null, v];
   }
+  /* Recolour one drawn image (a base or its walk sheet) from marker colours to the look. */
+  function recolour(img, l) {
+    const out = doc.createElement('canvas');
+    out.width = img.naturalWidth; out.height = img.naturalHeight;
+    const octx = out.getContext('2d');
+    octx.drawImage(img, 0, 0);
+    const data = octx.getImageData(0, 0, out.width, out.height), d = data.data;
+    const ramps = {
+      hair: L.HAIR_COLOURS.find(function (c) { return c.id === l.hairColour; }).ramp,
+      coat: L.COATS.find(function (c) { return c.id === l.coat; }).ramp,
+      skin: (function (r) { return [r[0], r[1], r[3]]; })(L.SKINS.find(function (c) { return c.id === l.skin; }).ramp),
+    };
+    const seen = { hair: [], coat: [], skin: [] }, at = [];
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      const [p, v] = part(d[i], d[i + 1], d[i + 2]);
+      if (p) { seen[p].push(v); at.push([i, p, v]); }
+    }
+    // rank by brightness within each part: the brightest share takes the ramp's first shade
+    for (const p of Object.keys(seen)) seen[p].sort(function (a, b) { return b - a; });
+    for (const [i, p, v] of at) {
+      const ramp = ramps[p], k = ramp.length, list = seen[p];
+      const t = list.length > 1 ? list.indexOf(v) / list.length : 0;
+      const n = parseInt(ramp[Math.min(k - 1, Math.floor(t * k))].slice(1), 16);
+      d[i] = n >> 16; d[i + 1] = (n >> 8) & 255; d[i + 2] = n & 255;
+    }
+    octx.putImageData(data, 0, 0);
+    return out;
+  }
+  /*
+   * The walk frames (tools/art/player_walk.py): rows down, up, left, right of WALK_FRAMES cells,
+   * WALK_CELL art px square, feet on each cell's bottom edge. They ride on the standing canvas
+   * as `.walk`, recoloured the same way, once they have loaded.
+   */
+  const WALK_FRAMES = 8, WALK_CELL = 52;
   function based(l, done) {
     image('base-' + l.hair, function (img) {
-      const out = doc.createElement('canvas');
-      out.width = img.naturalWidth; out.height = img.naturalHeight;
-      const octx = out.getContext('2d');
-      octx.drawImage(img, 0, 0);
-      const data = octx.getImageData(0, 0, out.width, out.height), d = data.data;
-      const ramps = {
-        hair: L.HAIR_COLOURS.find(function (c) { return c.id === l.hairColour; }).ramp,
-        coat: L.COATS.find(function (c) { return c.id === l.coat; }).ramp,
-        skin: (function (r) { return [r[0], r[1], r[3]]; })(L.SKINS.find(function (c) { return c.id === l.skin; }).ramp),
-      };
-      const seen = { hair: [], coat: [], skin: [] }, at = [];
-      for (let i = 0; i < d.length; i += 4) {
-        if (!d[i + 3]) continue;
-        const [p, v] = part(d[i], d[i + 1], d[i + 2]);
-        if (p) { seen[p].push(v); at.push([i, p, v]); }
-      }
-      // rank by brightness within each part: the brightest share takes the ramp's first shade
-      for (const p of Object.keys(seen)) seen[p].sort(function (a, b) { return b - a; });
-      for (const [i, p, v] of at) {
-        const ramp = ramps[p], k = ramp.length, list = seen[p];
-        const t = list.length > 1 ? list.indexOf(v) / list.length : 0;
-        const n = parseInt(ramp[Math.min(k - 1, Math.floor(t * k))].slice(1), 16);
-        d[i] = n >> 16; d[i + 1] = (n >> 8) & 255; d[i + 2] = n & 255;
-      }
-      octx.putImageData(data, 0, 0);
+      const out = recolour(img, l);
       out.single = true;
+      if (ART.sheets['walk-' + l.hair]) {
+        image('walk-' + l.hair, function (w) {
+          out.walk = recolour(w, l);
+          out.walkCell = WALK_CELL;
+          out.walkFrames = WALK_FRAMES;
+        });
+      }
       done(out);
     });
   }

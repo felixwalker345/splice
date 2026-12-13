@@ -4,7 +4,7 @@
  * Keeps the tally for the term in progress (stars from runs, achievements, contracts
  * from the coins they pay, new creatures), closes a term when enough levels have been
  * passed, plays the review as a scene in the lab's own pop-up box, and runs the grants
- * office (a word at the corridor desk) and the roped-off plots where funding is spent.
+ * office (a word with the bursar in the ivory tower) and the roped-off plots where funding is spent.
  *
  * Others can read it through Splice.grantsUI: open(), offer(id), owns(id), bonuses(), funds().
  * 'splice:grants' fires on document whenever the record changes, with
@@ -179,7 +179,7 @@
 
   /*
    * No list: each thing a grant builds has a roped-off plot where it will stand, and
-   * pressing E there offers it (offer). The grants officer at the corridor desk says
+   * pressing E there offers it (offer). The bursar at her desk in the ivory tower says
    * what is in the account and when the panel sits, and funds the one grant with no
    * plot of its own, the library subscription.
    */
