@@ -42,15 +42,13 @@
       const rank = ranks.rankFor(state.xp);
       el['rank-name'].textContent = rank.name;
       el['rank-blurb'].textContent = rank.blurb;
-      el['rank-next'].textContent = rank.next
-        ? rank.toNext + ' XP to ' + rank.next.name + '.'
-        : 'Nothing left to be promoted to.';
+      el['rank-next'].textContent = ranks.nextLine(rank, function (id) { return lessons.LESSON_TITLES[id]; });
 
       const host = el['rank-cosmetics'];
       host.textContent = '';
       for (const rankStep of ranks.RANKS) {
         for (const item of rankStep.unlocks) {
-          const held = state.xp >= rankStep.at;
+          const held = ranks.hasCosmetic(state.xp, item.id);
           const li = document.createElement('li');
           li.className = held ? 'cosmetic is-held' : 'cosmetic';
           const mark = document.createElement('span');

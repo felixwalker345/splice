@@ -43,7 +43,9 @@ Stars are the spine of both currencies: about half of all XP and most coins.
 | 2 | 2,505 | 1,234 | 3,061 | 1,835 |
 | 3 | 4,350 | 1,949 | 5,511 | 2,967 |
 | 4 | 5,685 | 2,671 | 7,371 | 3,923 |
-| 5 (secret) | | | 7,821 | 4,415 |
+| 5 (secret) | | | 7,896 | 4,415 |
+| 6 | 6,535 | 3,210 | 9,621 | 5,275 |
+| 7 | 7,285 | 3,707 | 11,196 | 6,053 |
 
 A typical level is worth roughly 230 XP and 110 coins, all told.
 
@@ -56,14 +58,18 @@ A typical level is worth roughly 230 XP and 110 coins, all told.
 | Lecturer | 2,500 | chapter two's finale | late chapter two |
 | Reader | 3,900 | chapter three's finale | mid chapter three |
 | Professor | 5,200 | chapter four's finale | end of chapter three |
-| Head of Department | 6,400 | chapter six's finale | chapter four |
-| Dean | 7,200 | chapter seven's finale | chapter four |
+| Head of Department | 6,400 and pass The hand-over (105) | chapter six's finale | chapter six's finale |
+| Dean | 7,200 and pass Nobody works alone (106) | chapter seven's finale | chapter seven's finale |
 
 The rule: a quick first promotion to show the ladder exists, then one promotion per chapter,
 landing with the finale. Playing everything brings each rank up to a chapter sooner, never more.
 The two ranks past Professor (added December 2026, once chapters six and seven existed) are
-set for the typical player; a completionist has banked far more by then and reaches both
-during chapter four, which the test allows but never earlier.
+appointments: each needs its XP *and* its chapter's finale passed (`after` in js/ranks.js).
+XP alone used to hand a completionist both in chapter four, leaving chapters six and seven
+with nothing to climb. Now everyone is promoted on those finales; once the XP is banked,
+the header, the map and the tower stair say "Pass The hand-over to become Head of
+Department", which is the late game's goal. A rank waiting for its finale shows nothing
+of it (no hat) until then.
 Anything that adds XP should keep a typical player inside the windows in the test.
 
 ## Lab gear (spent from XP, never lowers your rank)

@@ -158,12 +158,16 @@
     /*
      * Past Professor. The main campaign ends at Professor, but chapters six and seven
      * kept paying XP into a full bar, so two more ranks give the late game something
-     * to climb. They open no room: the honour is the hat and the scene.
+     * to climb. They open no room: the honour is the hat and the scene. Each is an
+     * appointment as well as a sum: `after` names the finale that must be passed too,
+     * so the rank lands with chapter six's and seven's finales for everybody, and a
+     * player who banked the XP early still has those two to chase.
      */
     Object.freeze({
       id: 'head-of-department',
       name: 'Head of Department',
       at: 6400,
+      after: 105,
       blurb: 'The whole corridor is yours to argue for, and so is its budget.',
       unlocks: Object.freeze([
         Object.freeze({
@@ -178,6 +182,7 @@
       id: 'dean',
       name: 'Dean',
       at: 7200,
+      after: 106,
       blurb: 'Every lab in the building, and a gown for the days that need one.',
       unlocks: Object.freeze([
         Object.freeze({
@@ -198,6 +203,19 @@
     return out;
   }, Object.create(null)));
 
+  /*
+   * Which levels are passed, for the ranks with an `after`. js/app.js hands its own
+   * check over at start; with none set (the tests, a page without the game) the XP
+   * alone decides, as it always did.
+   */
+  let passedHook = null;
+  function setPassed(fn) { passedHook = typeof fn === 'function' ? fn : null; }
+  function earned(rank, have) {
+    if (have < rank.at) return false;
+    if (!rank.after || !passedHook) return true;
+    try { return !!passedHook(rank.after); } catch (e) { return false; }
+  }
+
   function clampXp(xp) {
     const v = Number(xp);
     return isFinite(v) && v > 0 ? v : 0;
@@ -206,14 +224,13 @@
   /*
    * The rank a given amount of experience has reached, and how far it is to the next.
    * The shape matches what the old four-title ladder returned, so the header bar needs
-   * no special case: index, name, at, next, fraction, toNext.
+   * no special case: index, name, at, next, fraction, toNext. `waiting` is the finale
+   * the next rank is held for, once its XP is banked; null otherwise.
    */
   function rankFor(xp) {
     const have = clampXp(xp);
     let index = 0;
-    for (let i = 0; i < RANKS.length; i++) {
-      if (have >= RANKS[i].at) index = i;
-    }
+    for (let i = 1; i < RANKS.length && earned(RANKS[i], have); i++) index = i;
     const current = RANKS[index];
     const next = RANKS[index + 1] || null;
     const span = next ? next.at - current.at : 0;
@@ -226,7 +243,8 @@
       at: current.at,
       next: next,
       fraction: next ? Math.max(0, Math.min(1, into / span)) : 1,
-      toNext: next ? next.at - have : 0,
+      toNext: next ? Math.max(0, next.at - have) : 0,
+      waiting: next && next.after && have >= next.at ? next.after : null,
     };
   }
 
@@ -236,13 +254,25 @@
 
   /* Every cosmetic unlocked at this much experience, in the order they are handed over. */
   function unlockedCosmetics(xp) {
-    const have = clampXp(xp);
     const out = [];
-    for (const rank of RANKS) {
-      if (have < rank.at) continue;
-      for (const item of rank.unlocks) out.push(COSMETICS[item.id]);
+    const reached = rankFor(xp).index;
+    for (let i = 0; i <= reached; i++) {
+      for (const item of RANKS[i].unlocks) out.push(COSMETICS[item.id]);
     }
     return out;
+  }
+
+  /*
+   * The one line that says what the next promotion needs: XP, or a finale once the XP
+   * is banked. `titleOf(id)` names a level; the map, the header and the tower share it.
+   */
+  function nextLine(rank, titleOf) {
+    if (!rank.next) return 'The top of the ladder.';
+    if (rank.waiting) {
+      const title = typeof titleOf === 'function' ? titleOf(rank.waiting) : null;
+      return 'Pass ' + (title || 'the finale') + ' to become ' + rank.next.name + '.';
+    }
+    return rank.toNext + ' XP to ' + rank.next.name + '.';
   }
 
   function cosmeticsOfKind(xp, kind) {
@@ -278,5 +308,7 @@
     hasCosmetic: hasCosmetic,
     hatFor: hatFor,
     nextUnlocks: nextUnlocks,
+    nextLine: nextLine,
+    setPassed: setPassed,
   };
 });

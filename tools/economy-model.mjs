@@ -184,6 +184,17 @@ export function chapterReaching(kind, at, field = 'xp') {
   return Infinity;
 }
 
+/*
+ * Where a rank lands: when its XP is banked, or, for a rank held for a finale
+ * (`after`), the end of that finale's chapter if that is later.
+ */
+export function rankReaching(kind, rank) {
+  const byXp = chapterReaching(kind, rank.at);
+  if (!rank.after) return byXp;
+  const chapter = lessons.CHAPTERS.find((c) => c.boss === rank.after);
+  return Math.max(byXp, chapter ? chapter.id : Infinity);
+}
+
 /* Everything the shop sells once, at list price. */
 export function shopTotal() {
   return coins.ITEMS.reduce((n, s) => n + s.price, 0);
@@ -208,7 +219,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   console.log('\nranks', ranks.RANKS.map((r) => `${r.name} ${r.at}`).join(', '));
   for (const r of ranks.RANKS.slice(1)) {
-    console.log(`  ${r.name}: typical ch ${chapterReaching('typical', r.at).toFixed(2)}, completionist ch ${chapterReaching('completionist', r.at).toFixed(2)}`);
+    console.log(`  ${r.name}: typical ch ${rankReaching('typical', r).toFixed(2)}, completionist ch ${rankReaching('completionist', r).toFixed(2)}`);
   }
   console.log('shop total', shopTotal(), ' gear total', gearTotal(), ' campus total', campusTotal());
 }

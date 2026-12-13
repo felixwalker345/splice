@@ -211,7 +211,12 @@
    */
   function sceneFor(id) {
     const room = roomById(id) || roomOfRank(id);
-    if (!room) return null;
+    if (!room) {
+      /* The ranks past Professor open no room, but Ode still hands them over. */
+      const rank = ranks.rankById(id);
+      if (!rank || !SCENES[id]) return null;
+      return { who: WHO, rank: rank.id, rankName: rank.name, room: null, beats: SCENES[id].slice() };
+    }
     return {
       who: WHO,
       rank: room.rank,
@@ -225,8 +230,10 @@
    * The promotion a run has earned, if any: the rank crossed and its scene. Pure, so
    * the tests and the browser agree on when a scene plays.
    */
-  function promotionFor(xpBefore, xpAfter) {
-    const before = ranks.rankFor(clampXp(xpBefore));
+  function promotionFor(xpBefore, xpAfter, rankBefore) {
+    /* A finale can promote with no XP crossed (the rank waited for it), so a caller that
+     * knows the rank before the run passes its index. */
+    const before = typeof rankBefore === 'number' ? { index: rankBefore } : ranks.rankFor(clampXp(xpBefore));
     const after = ranks.rankFor(clampXp(xpAfter));
     if (!before || !after || after.index <= before.index) return null;
     return sceneFor(after.id);

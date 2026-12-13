@@ -807,7 +807,8 @@
     const R = S.ranks, lab = S.lab;
     if (!R || !lab || !lab.toast) return;
     const r = R.rankFor(xp());
-    lab.toast(r.name, r.next ? 'Next: ' + r.next.name + ', ' + r.toNext + ' XP away.' : 'The top of the ladder.');
+    const L = S.lessons;
+    lab.toast(r.name, R.nextLine(r, function (id) { return L && L.LESSON_TITLES[id]; }));
   }
 
   /* The bus stop: today's puzzle, once the daily puzzle has opened. */
