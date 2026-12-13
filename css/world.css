@@ -9,31 +9,7 @@
   background: var(--ink);
 }
 .world[hidden] { display: none; }
-/*
- * Beyond the room: specks of living light drifting slowly upward and breathing in and
- * out, two layers at different speeds.
- */
-.world::before, .world::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-}
-.world::before {
-  background-image: radial-gradient(var(--cyan) 1.5px, transparent 2px), radial-gradient(var(--sky) 1px, transparent 1.5px);
-  background-size: 180px 180px, 110px 110px;
-  background-repeat: repeat; background-position: 0 0, 40px 60px;
-  animation: world-drift 60s linear infinite, world-breathe 7s ease-in-out infinite;
-}
-.world::after {
-  background-image: radial-gradient(var(--orchid) 1px, transparent 1.5px), radial-gradient(var(--lemon) 1px, transparent 1.5px);
-  background-size: 240px 240px, 150px 150px;
-  background-repeat: repeat; background-position: 90px 30px, 20px 120px;
-  opacity: 0.25;
-  animation: world-drift-slow 95s linear infinite, world-breathe 11s ease-in-out -4s infinite;
-}
-@keyframes world-drift { to { background-position: 0 -180px, 40px -50px; } }
-@keyframes world-drift-slow { to { background-position: 90px -210px, 20px -30px; } }
-@keyframes world-breathe { 0%, 100% { opacity: 0.18; } 50% { opacity: 0.45; } }
-html.calm .world::before, html.calm .world::after { animation: none; }
-@media (prefers-reduced-motion: reduce) { .world::before, .world::after { animation: none; } }
+/* Beyond the room: the far hills and the city of spires, css/world-backdrop.css. */
 /*
  * .app is a stacking context at z-index 1, which would keep the shop, the lab book and
  * settings (fixed pop-ups inside it) under the room. In the room, let them escape it:

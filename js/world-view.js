@@ -281,7 +281,7 @@
       ctx.fillRect(snap(lx), snap(ly), 1, 1 / AS);
     }
   }
-  // Grass tufts on lawn tiles nod in the wind; the pond glints.
+  // Grass tufts on lawn tiles nod in the wind.
   function drawLawnLife() {
     const rows = room.tiles;
     for (let i = 0; i < 90; i++) {
@@ -292,18 +292,6 @@
       ctx.fillStyle = GREENS[0]; ctx.fillRect(snap(x), snap(y), 1 / AS, 2 / AS);
       ctx.fillStyle = GREENS[1]; ctx.fillRect(snap(x + 1 / AS + lean), snap(y - 1 / AS), 1 / AS, 2 / AS);
       ctx.fillStyle = GREENS[2 + (i % 2)]; ctx.fillRect(snap(x - 1 / AS + lean), snap(y - 2 / AS), 1 / AS, 1 / AS);
-    }
-    for (let ty = 0; ty < rows.length; ty++) {
-      for (let tx = 0; tx < rows[ty].length; tx++) {
-        if (rows[ty][tx] !== '~') continue;
-        for (let j = 0; j < 3; j++) {
-          const h = hash(tx * 5 + j, ty * 9 + j), ph = (now * 0.6 + (h % 100) / 100) % 1;
-          if (ph > 0.45) continue;
-          const x = tx * TILE + (h >>> 8) % 14 + ph * 4, y = ty * TILE + (h >>> 16) % 13 + 1;
-          ctx.fillStyle = ph < 0.15 || ph > 0.3 ? '#94fdff' : '#ffffff';
-          ctx.fillRect(snap(x), snap(y), (ph < 0.2 ? 3 : 2) / AS, 1 / AS);
-        }
-      }
     }
   }
   // Drops falling from the fountain's bowl, and the jet's crown flickering.
@@ -522,6 +510,23 @@
     }
   }
 
+  /* Smoke, water, fireflies, sunbeams and swallows: js/world-ambience.js; the sky beyond the room too. */
+  let ambience = null;
+  function ambienceScene(t, dt) {
+    if (!S.worldAmbience) return null;
+    if (!ambience) ambience = S.worldAmbience.create({ doc: doc, scale: AS, tile: TILE });
+    const sprites = [];
+    for (const p of room.props) {
+      if (p.npc || p.grey) continue;
+      const s = spritePos(p);
+      if (s) sprites.push({ key: artOf(p), x: s.x, y: s.y, w: s.a[2], h: s.a[3] });
+    }
+    const sc = { room: room, t: t, dt: dt, hour: hour(), raining: raining, calm: calm(), sprites: sprites,
+      night: S.worldLight ? S.worldLight.nightAmount(hour()) : 0, view: { x: cam.x, y: cam.y, w: view.w, h: view.h } };
+    ambience.sky(sc);
+    return sc;
+  }
+
   function render(t, dt) {
     now = t;
     ctx.imageSmoothingEnabled = false;
@@ -530,6 +535,8 @@
     ctx.fillRect(0, 0, view.w * AS, view.h * AS);
     ctx.setTransform(AS, 0, 0, AS, -cam.x * AS, -cam.y * AS);
     drawRoom();
+    const sc = ambienceScene(t, dt);
+    if (sc) ambience.draw('water', ctx, sc);
     const floor = [];
     // furniture lifted while decorating is drawn only as the ghost under the pointer
     const lifted = deco && deco.pick && deco.pick.indexOf('prop:') === 0 ? deco.pick.slice(5) : null;
@@ -554,7 +561,9 @@
     for (const f of floor) f.draw();
     for (const p of room.props) if (p.gap && p.opening) throughArch(p, t);
     for (const p of props) if (p.over) drawProp(p);
+    if (sc) ambience.draw('air', ctx, sc);
     drawLight();
+    if (sc) ambience.draw('glow', ctx, sc);
     drawRain(t, dt);
     drawMotes(t, dt);
     if (target) drawBadge(t, target);
