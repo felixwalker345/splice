@@ -382,6 +382,8 @@
       // the west and east ranges close the quad's sides, gable ends to the street
       { id: 'range-west', art: 'range', x: 8, y: 13, w: 4, h: 12, solid: [8, 13, 4, 12], use: null, label: null },
       { id: 'range-east', art: 'range', x: 47, y: 14, w: 4, h: 12, solid: [47, 14, 4, 12], use: null, label: null },
+      grey('range-door-west', 11, 17, 1, 3, '#5f4636', { solid: null }),
+      grey('range-door-east', 47, 17, 1, 3, '#5f4636', { solid: null }),
       // the east side: the lab building, grey until it is drawn
       { id: 'labhouse', x: 54, y: 3, w: 16, h: 9, solid: [54, 5, 16, 7], use: null, label: null },
       // the south range, fronts to the gate street: the lodge, the gate, the buttery
@@ -425,6 +427,8 @@
       { x: 31, y: 11, w: 2, h: 1, to: 'dininghall', label: 'Into the dining hall' },
       { x: 43, y: 27, w: 2, h: 1, to: 'buttery', label: 'Into the buttery' },
       { x: 48, y: 11, w: 2, h: 1, to: 'tower', label: 'Into the ivory tower' },
+      { x: 12, y: 18, w: 1, h: 2, to: 'college-room', label: 'Into your college room' },
+      { x: 46, y: 18, w: 1, h: 2, to: 'common-room', label: 'Into the common room' },
     ],
     entries: {
       hall: { x: (LAB_DOOR[0] + 1) * 16, y: (LAB_DOOR[1] + 1) * 16 + 14, facing: 'down' },
@@ -434,6 +438,8 @@
       dininghall: { x: 32 * 16, y: 12 * 16 + 12, facing: 'down' },
       buttery: { x: 44 * 16, y: 28 * 16 + 12, facing: 'down' },
       tower: { x: 49 * 16, y: 12 * 16 + 12, facing: 'down' },
+      'college-room': { x: 13 * 16 + 8, y: 19 * 16 + 12, facing: 'right' },
+      'common-room': { x: 45 * 16 + 8, y: 19 * 16 + 12, facing: 'left' },
     },
   };
   CAMPUS.lamps = CAMPUS.props.filter(function (p) { return p.art === 'lamppost'; })
@@ -471,7 +477,7 @@
     'teaching-room': [[10, 5, 'down'], [4, 5, 'down']],
     'culture-room': [[8, 6, 'down'], [12, 7, 'left'], [3, 7, 'down']],
     'corner-office': [[11, 5, 'down'], [3, 6, 'down']],
-    'own-bench': [], 'cold-room': [], lodge: [], library: [], chapel: [], dininghall: [], buttery: [], tower: [],
+    'own-bench': [], 'cold-room': [], lodge: [], library: [], chapel: [], dininghall: [], buttery: [], tower: [], 'college-room': [], 'common-room': [],
   };
 
   /* ------------------------------------------------------------ inside the campus buildings */
@@ -544,7 +550,26 @@
     { id: 'bigplant2', art: 'lab-plant-tall', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
   ], [[128, 120]]);
 
+  // the side ranges: drawn doors are on the way (Felix card 15:16); grey doors until then
+  const COLLEGE_ROOM = inside('college-room', 'Your college room', 'warm', [7, 8], [
+    grey('bed', 1, 4, 3, 3, '#7d5a8a', { solid: [1, 5, 3, 2], use: 'bed-sleep', label: 'Your bed: sleep till morning' }),
+    grey('desk', 11, 4, 4, 2, '#7a5a3a', { solid: [11, 5, 4, 1] }),
+    grey('wardrobe', 12, 1, 3, 3, '#5f4636', { solid: [12, 3, 3, 1] }),
+    { id: 'rug', x: 6, y: 6, w: 4, h: 2, solid: null, use: null, label: null },
+    { id: 'floorlamp', x: 14, y: 8, w: 1, h: 1, solid: [14, 8, 1, 1], use: 'lamp', label: 'The lamp' },
+  ]);
+
+  const COMMON_ROOM = inside('common-room', 'The common room', 'warm', [3, 4, 11, 12], [
+    grey('fireplace', 6, 1, 4, 3, '#8a6a4a', { solid: [6, 3, 4, 1] }),
+    { id: 'armchair', x: 4, y: 5, w: 2, h: 1, solid: [4, 5, 2, 1], use: null, label: null },
+    { id: 'armchair2', art: 'lab-armchair', x: 10, y: 5, w: 2, h: 1, solid: [10, 5, 2, 1], use: null, label: null },
+    grey('low-table', 6, 6, 4, 1, '#6b5040', { solid: [6, 6, 4, 1] }),
+    grey('card-table', 12, 8, 2, 2, '#6b5040', { solid: [12, 9, 2, 1] }),
+    { id: 'bigplant', x: 1, y: 8, w: 1, h: 2, solid: [1, 9, 1, 1], use: null, label: null },
+  ], [[128, 80], [64, 140], [192, 140]]);
+
   const ROOMS = {
+    'college-room': COLLEGE_ROOM, 'common-room': COMMON_ROOM,
     tower: TOWER, lodge: LODGE, library: LIBRARY, chapel: CHAPEL, dininghall: DINING_HALL, buttery: BUTTERY,
     main: MAIN_LAB, hall: HALL, campus: CAMPUS, 'own-bench': OWN_BENCH, 'cold-room': COLD_ROOM,
     'teaching-room': TEACHING_ROOM, 'culture-room': CULTURE_ROOM, 'corner-office': CORNER_OFFICE,

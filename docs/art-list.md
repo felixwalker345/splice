@@ -43,6 +43,9 @@ Every campus building opens onto a room (Felix, 2026-12-13). Each starts as a gr
 - [ ] Dining hall interior: greybox done (high table = events, four long tables, portrait).
 - [ ] Buttery interior: greybox done (counter = gossip, cake shelf, two tables).
 - [ ] Ivory tower interior: greybox done (stair = the ranks, four portraits).
+- [ ] Side range doors (one drawn, mirrored for the east range): grey strips for now.
+- [ ] Your college room: greybox done (bed = sleep till morning, desk, wardrobe).
+- [ ] Common room: greybox done (fireplace, low table, card table; armchairs drawn).
 - [ ] Greenhouse interior (opens with a grant).
 
 ## Rooms with older art
