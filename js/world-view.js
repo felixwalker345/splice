@@ -941,7 +941,7 @@
       const spot = spots[out.length];
       if (!spot) break;
       const pet = PEOPLE[c.id].pet;
-      if (!pet && !npcSheets[c.id] && S.lookView) {
+      if (!pet && !npcSheets[c.id] && S.lookView && !ART.atlas['npc-' + c.id]) {
         npcSheets[c.id] = 'loading';
         S.lookView.sheet(Object.assign({ pet: 'none' }, PEOPLE[c.id]), function (canvas) { npcSheets[c.id] = canvas; });
       }
@@ -954,6 +954,13 @@
   function drawPerson(prop, t) {
     const x = prop.x * TILE + 8, y = prop.y * TILE + 14;
     const face = npcFacing[prop.npc] || 'down';
+    // the drawn cast (SpriteCook): one front-facing idle each, no turning yet
+    const drawn = ART.atlas['npc-' + prop.npc];
+    if (drawn && sheets.props) {
+      oval(x, y, prop.pet ? 6 : 8, 2);
+      blit(sheets.props, drawn[0], drawn[1], drawn[2], drawn[3], x - drawn[2] / 2, y - drawn[3] + 1);
+      return;
+    }
     if (prop.pet) {
       const row = S.look ? S.look.petRow({ pet: prop.pet }) : -1;
       if (row < 0 || !sheets.pets) return;
