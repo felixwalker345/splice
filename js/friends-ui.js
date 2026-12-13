@@ -1,9 +1,9 @@
 /*
- * Splice: the friends panel, and the seam everything else files its news through.
+ * Splice: friendships, and the seam everything else files its news through.
  *
- * js/friends.js holds the rules; this keeps the record under its own key, draws the
- * people you know into the lab dialogue, and hangs `Splice.friendship` on the page so
- * any other module can say what it just saw:
+ * js/friends.js holds the rules; this keeps the record under its own key and hangs
+ * `Splice.friendship` on the page so any other module can say what it just saw. There
+ * is no list of friends: you see how well you know someone by talking to them.
  *
  *   Splice.friendship.note('morag', 4, 'the sugar alarm');   // worked together
  *   Splice.friendship.speak('priya');                        // what she says next
@@ -49,68 +49,6 @@
     return out;
   }
 
-  /* ------------------------------------------------------------------- dom */
-
-  function render() {
-    const host = document.getElementById('friends-list');
-    if (!host) return;
-    host.textContent = '';
-    const roster = friends.roster(record, names());
-    if (!roster.length) {
-      const empty = document.createElement('li');
-      empty.className = 'hint-line';
-      empty.textContent = 'Nobody yet. Deliver a job, buy a hint, let the cat in.';
-      host.appendChild(empty);
-      return;
-    }
-    for (const row of roster) host.appendChild(friendNode(row));
-  }
-
-  function friendNode(row) {
-    const node = document.createElement('li');
-    node.className = 'friend';
-
-    const who = document.createElement('p');
-    who.className = 'friend-who';
-    who.textContent = row.name + ' — ' + row.level.name;
-    node.appendChild(who);
-
-    const bar = document.createElement('p');
-    bar.className = 'friend-bar hint-line';
-    bar.textContent = row.next
-      ? row.points + ' of ' + row.next.at + ' towards ' + row.next.name
-      : 'As known as anybody in this building.';
-    node.appendChild(bar);
-
-    if (row.facts.length) {
-      const facts = document.createElement('p');
-      facts.className = 'friend-facts';
-      facts.textContent = 'Together: ' + row.facts.join(', ') + '.';
-      node.appendChild(facts);
-    }
-
-    if (row.story) {
-      const story = document.createElement('p');
-      story.className = 'friend-story';
-      story.textContent = row.story;
-      node.appendChild(story);
-    }
-
-    for (const gift of row.due) {
-      const line = document.createElement('p');
-      line.className = 'friend-gift';
-      line.textContent = gift.line;
-      node.appendChild(line);
-      const take = document.createElement('button');
-      take.type = 'button';
-      take.className = 'btn btn-quiet';
-      take.textContent = 'Take ' + gift.name;
-      take.addEventListener('click', function () { claim(row.id, gift); });
-      node.appendChild(take);
-    }
-    return node;
-  }
-
   /* ----------------------------------------------------------- the seam */
 
   function note(id, points, fact) {
@@ -122,7 +60,6 @@
     if (after !== before) {
       if (typeof app.note === 'function') app.note('friends-made', friends.friendCount(record));
     }
-    render();
     return after !== before;
   }
 
@@ -131,7 +68,6 @@
     save();
     if (gift.kind === 'part' && typeof app.refreshUnlocked === 'function') app.refreshUnlocked();
     document.dispatchEvent(new CustomEvent('splice:fx', { detail: { kind: 'burst' } }));
-    render();
     return gift;
   }
 
@@ -152,7 +88,6 @@
   function hear(id) {
     record = friends.hear(record, id);
     save();
-    render();
   }
 
   function init() {
@@ -175,8 +110,7 @@
       roster: function () { return friends.roster(record, names()); },
     };
 
-    document.addEventListener('splice:profile', function () { load(); render(); });
-    render();
+    document.addEventListener('splice:profile', load);
   }
 
   if (document.readyState === 'loading') {

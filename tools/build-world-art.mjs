@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'assets', 'world');
 const sheets = {};
-for (const name of ['tiles', 'props', 'player', 'pets', 'ground-campus', 'ground-main', 'ground-hall']) {
+for (const name of ['tiles', 'props', 'player', 'pets', 'ground-campus', 'ground-main', 'ground-hall', 'ground-own-bench', 'ground-cold-room', 'ground-teaching-room', 'ground-culture-room', 'ground-corner-office', 'ground-lodge', 'ground-library', 'ground-chapel', 'ground-dininghall', 'ground-buttery', 'ground-tower', 'base-short', 'base-long', 'base-curly', 'base-buzz', 'base-tails']) {
   sheets[name] = 'data:image/png;base64,' + readFileSync(join(dir, name + '.png')).toString('base64');
 }
 const scale = readFileSync(join(dir, "tiles.png")).readUInt32BE(16) / 192;

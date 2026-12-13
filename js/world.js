@@ -272,7 +272,7 @@
    * south with a bridge from town and the boathouse on its north bank.
    * Tiles:  .  grass   ,  wild flowers   =  stone path   T  hedge
    */
-  const CAMPUS_W = 64, CAMPUS_H = 40;
+  const CAMPUS_W = 72, CAMPUS_H = 40;
   /*
    * Laid out like Edinburgh's Old College (Felix, 2026-12-13): one great quad, its buildings
    * round it, entered through a gate in the middle of the south range. Every sprite faces
@@ -283,7 +283,7 @@
    */
   const LAWN = [14, 13, 30, 6];       // the quad's lawn [x, y, w, h]; a path rings it
   const AXIS = [31, 32];              // the axis's two columns
-  const LAB_DOOR = [54, 12];          // the tile below the lab building's door (two wide)
+  const LAB_DOOR = [61, 12];          // the tile below the lab building's door (two wide)
   const STREET_Y = 28;                // the gate street's first row (it wanders round here)
   const RIVER = [33, 36];             // the river's rows, running east to west
 
@@ -294,11 +294,11 @@
    */
   const TRAILS = [
     { w: 1.1, pts: [[1, 28.6], [8, 28.2], [16, 29], [24, 28.4], [31.5, 28.8], [40, 28.3], [46, 29], [49.5, 28.6]] },  // the gate street
-    { w: 0.8, pts: [[54.5, 12.6], [50, 13.2], [47, 12.6], [44.5, 12.5]] },                                          // lab door to the quad
-    { w: 0.65, pts: [[20, 12], [20.2, 7], [20.6, 3], [30, 2.6], [42, 2.5], [48, 2.4], [53, 2.6]] },                                    // behind the lab
+    { w: 0.8, pts: [[61.5, 12.6], [50, 13.2], [47, 12.6], [44.5, 12.5]] },                                          // lab door to the quad
+    { w: 0.65, pts: [[20, 12], [20.2, 7], [20.6, 3], [30, 2.6], [42, 2.5], [52, 2.4], [60, 2.6]] },                                    // behind the lab
     { w: 0.7, pts: [[13, 19.5], [12.4, 22], [12.7, 25], [12.3, 28.4]] },                                           // the quad's west corner to the street
     { w: 0.6, pts: [[7.5, 12.4], [10, 12.7], [13, 12.5]] },                                                         // the library door to the quad
-    { w: 0.6, pts: [[52, 13], [52.2, 18], [52.6, 23.5], [61, 23.6]] },                                              // down to the botanic garden
+    { w: 0.6, pts: [[52, 13], [52.2, 18], [52.6, 23.5], [69, 23.6]] },                                              // down to the botanic garden
     { w: 0.62, pts: [[1, 37.4], [20, 37.6], [31.5, 37.4], [50, 37.6], [63, 37.5]] },                               // the towpath
   ];
 
@@ -368,28 +368,28 @@
     start: { x: 512, y: 470, facing: 'up' },
     props: [
       // the north side of the quad, fronts to the lawn
-      { id: 'chapel', x: 12, y: 3, w: 8, h: 9, solid: [12, 7, 8, 5], use: 'story', label: 'The chapel: the story so far' },
-      { id: 'dininghall', x: 21, y: 3, w: 22, h: 9, solid: [21, 7, 22, 5], use: 'events-info', label: 'The dining hall' },
-      { id: 'tower', x: 44, y: 0, w: 3, h: 12, solid: [44, 10, 3, 2], use: 'ranks', label: 'The ivory tower: the ranks',
-        // one window lit per rank above undergraduate, bottom up, the balcony last (the professor's)
-        rankLights: { src: 62, glass: [[28, 213, 6, 12], [28, 184, 6, 12], [28, 154, 6, 12], [28, 124, 6, 12], [27, 86, 8, 10]] } },
+      { id: 'chapel', x: 12, y: 3, w: 8, h: 9, solid: [12, 7, 8, 5], gap: [15, 2], use: null, label: null },
+      { id: 'dininghall', x: 21, y: 3, w: 22, h: 9, solid: [21, 7, 22, 5], gap: [31, 2], use: null, label: null },
+      { id: 'tower', x: 44, y: 1, w: 9, h: 11, solid: [44, 7, 9, 5], gap: [48, 2], use: null, label: null,
+        // one window lit per rank, bottom tier first, the dome last (source px of the drawing)
+        rankLights: { src: 202, glass: [[48, 170, 7, 16], [147, 170, 7, 16], [62, 115, 7, 16], [133, 115, 7, 16], [97, 70, 7, 16]] } },
       // the founder in the middle of the quad, benches along the lawn's north edge
       { id: 'statue', x: 31, y: 15, w: 2, h: 1, solid: [31, 15, 2, 1], use: 'read', label: 'The founder',
         text: 'Dr Isobel Glenbrae, founder of the Glenbrae Institute of Living Light, 1911. She holds the first glowing flask.' },
       seat('bench1', 23, 13), seat('bench2', 38, 13),
       // outside the quad's north-west corner, the library
-      { id: 'library', x: 3, y: 3, w: 9, h: 9, solid: [3, 7, 9, 5], use: 'labbook-open', label: 'The library: the lab book' },
+      { id: 'library', x: 3, y: 3, w: 9, h: 9, solid: [3, 7, 9, 5], gap: [7, 2], use: null, label: null },
       // the west and east ranges close the quad's sides, gable ends to the street
       { id: 'range-west', art: 'range', x: 8, y: 13, w: 4, h: 12, solid: [8, 13, 4, 12], use: null, label: null },
       { id: 'range-east', art: 'range', x: 47, y: 14, w: 4, h: 12, solid: [47, 14, 4, 12], use: null, label: null },
       // the east side: the lab building, grey until it is drawn
-      { id: 'labhouse', x: 47, y: 3, w: 16, h: 9, solid: [47, 5, 16, 7], use: null, label: null },
+      { id: 'labhouse', x: 54, y: 3, w: 16, h: 9, solid: [54, 5, 16, 7], use: null, label: null },
       // the south range, fronts to the gate street: the lodge, the gate, the buttery
-      { id: 'lodge', x: 19, y: 20, w: 9, h: 8, solid: [19, 24, 9, 4], use: 'board-open', label: "The porters' lodge: the post" },
+      { id: 'lodge', x: 19, y: 20, w: 9, h: 8, solid: [19, 24, 9, 4], gap: [23, 2], use: null, label: null },
       // the domed arch on the axis: the way into the quad (gap: the walk-through under it)
-      { id: 'arch', x: 28, y: 20, w: 8, h: 8, solid: [28, 24, 8, 4], gap: [AXIS[0], 2], use: 'read', label: 'The college gate',
+      { id: 'arch', x: 28, y: 20, w: 8, h: 8, solid: [28, 24, 8, 4], gap: [AXIS[0], 2], opening: 86, use: 'read', label: 'The college gate',
         text: 'Glenbrae Institute of Living Light. Founded 1911. Visitors welcome. Glowing samples are not to leave the grounds.' },
-      { id: 'buttery', x: 36, y: 22, w: 11, h: 6, solid: [36, 25, 11, 3], use: 'gossip', label: "The buttery: today's gossip" },
+      { id: 'buttery', x: 36, y: 22, w: 11, h: 6, solid: [36, 25, 11, 3], gap: [43, 2], use: null, label: null },
       lamp('lamppost', 18, 27), lamp('lamppost2', 47, 27), lamp('lamppost3', 11, 26), lamp('lamppost4', 45, 21),
       // the railing between the west range and the lodge
       { id: 'wall', x: 13, y: 23, w: 5, h: 5, solid: [13, 26, 5, 2], use: null, label: null },
@@ -402,7 +402,7 @@
       { id: 'boathouse', x: 51, y: 25, w: 9, h: 8, solid: [51, 25, 9, 7], use: 'punt', label: 'The boathouse: punt down the river', to: [6, 37] },
       tree('oak1', 4, 30, 'oak'), tree('willow1', 14, 30, 'willow'), tree('willow2', 46, 30, 'willow'),
       { id: 'bridge', x: AXIS[0], y: RIVER[0] - 1, w: 2, h: 5, decal: true, solid: null, use: null, label: null },
-      tree('apple1', 6, 14, 'appletree'), tree('apple2', 60, 11, 'appletree'),
+      tree('apple1', 6, 14, 'appletree'), tree('apple2', 67, 11, 'appletree'),
       // the fellows' garden, west of the quad: the groundskeeper's shed, the pond, the Glow Stones
       { id: 'shed', x: 2, y: 13, w: 3, h: 3, solid: [2, 14, 3, 2], use: 'shed', label: "The groundskeeper's shed" },
       { id: 'pond', x: 2, y: 17, w: 4, h: 4, solid: [2, 17, 4, 4], use: null, label: null },
@@ -410,15 +410,31 @@
         text: 'Nobody knows who set these up. On the darkest night of the year, students swear the moss on them glows a faint green.' },
       // the botanic garden, east of the quad
       { id: 'greenhouse', x: 53, y: 15, w: 9, h: 8, solid: [53, 19, 9, 4], use: 'soon', label: 'The greenhouse: a grant would open it', grant: 'greenhouse', always: true },
-      Object.assign(grey('allotments', 57, 12, 3, 2, '#8b6b4a', { use: 'read', label: 'The allotments',
+      Object.assign(grey('allotments', 64, 12, 3, 2, null, { art: 'allotments', use: 'read', label: 'The allotments',
         text: 'Each bed belongs to whoever weeded it last. This year: radishes, a stubborn pumpkin, and a row of potatoes somebody is sure will glow.' }), { solid: [57, 13, 3, 1] }),
       // bought with grants (js/grants.js): only there once they are
       { id: 'fountain', x: 38, y: 15, w: 3, h: 3, solid: [38, 16, 3, 2], use: 'grant-info', label: 'The fountain', grant: 'fountain' },
-      grey('market', 24, 30, 3, 2, '#c9873c', { use: 'grant-info', label: 'The market stall', grant: 'market' }),
-      { id: 'dome', art: 'observatory', x: 43, y: 6, w: 4, h: 6, solid: [43, 9, 4, 3], use: 'grant-info', label: 'The observatory', grant: 'observatory' },
+      grey('market', 24, 30, 3, 2, null, { art: 'market', use: 'grant-info', label: 'The market stall', grant: 'market' }),
+      { id: 'dome', art: 'observatory', x: 64, y: 15, w: 4, h: 6, solid: [64, 18, 4, 3], use: 'grant-info', label: 'The observatory', grant: 'observatory' },
     ],
-    exits: [{ x: LAB_DOOR[0], y: LAB_DOOR[1], w: 2, h: 1, to: 'hall', label: 'Into the lab building' }],
-    entries: { hall: { x: (LAB_DOOR[0] + 1) * 16, y: (LAB_DOOR[1] + 1) * 16 + 14, facing: 'down' } },
+    exits: [
+      { x: LAB_DOOR[0], y: LAB_DOOR[1], w: 2, h: 1, to: 'hall', label: 'Into the lab building' },
+      { x: 23, y: 27, w: 2, h: 1, to: 'lodge', label: "Into the porters' lodge" },
+      { x: 7, y: 11, w: 2, h: 1, to: 'library', label: 'Into the library' },
+      { x: 15, y: 11, w: 2, h: 1, to: 'chapel', label: 'Into the chapel' },
+      { x: 31, y: 11, w: 2, h: 1, to: 'dininghall', label: 'Into the dining hall' },
+      { x: 43, y: 27, w: 2, h: 1, to: 'buttery', label: 'Into the buttery' },
+      { x: 48, y: 11, w: 2, h: 1, to: 'tower', label: 'Into the ivory tower' },
+    ],
+    entries: {
+      hall: { x: (LAB_DOOR[0] + 1) * 16, y: (LAB_DOOR[1] + 1) * 16 + 14, facing: 'down' },
+      lodge: { x: 24 * 16, y: 29 * 16 + 2, facing: 'down' },
+      library: { x: 8 * 16, y: 12 * 16 + 12, facing: 'down' },
+      chapel: { x: 16 * 16, y: 12 * 16 + 12, facing: 'down' },
+      dininghall: { x: 32 * 16, y: 12 * 16 + 12, facing: 'down' },
+      buttery: { x: 44 * 16, y: 28 * 16 + 12, facing: 'down' },
+      tower: { x: 49 * 16, y: 12 * 16 + 12, facing: 'down' },
+    },
   };
   CAMPUS.lamps = CAMPUS.props.filter(function (p) { return p.art === 'lamppost'; })
     .map(function (p) { return [p.x * 16 + 8, p.y * 16 + 6]; });
@@ -455,13 +471,99 @@
     'teaching-room': [[10, 5, 'down'], [4, 5, 'down']],
     'culture-room': [[8, 6, 'down'], [12, 7, 'left'], [3, 7, 'down']],
     'corner-office': [[11, 5, 'down'], [3, 6, 'down']],
-    'own-bench': [], 'cold-room': [],
+    'own-bench': [], 'cold-room': [], lodge: [], library: [], chapel: [], dininghall: [], buttery: [], tower: [],
   };
 
+  /* ------------------------------------------------------------ inside the campus buildings */
+  /*
+   * Every campus building opens onto a room of its own (Felix: "all buildings should be
+   * enterable"). Greybox first: grey() furniture until the room is drawn. The door is the
+   * 'dd' in the front wall and leads back out to the campus.
+   */
+  function inside(id, name, look, windows, props, lamps) {
+    return {
+      id: id, name: name, look: look, wallRows: 4, tiles: rankTiles(windows),
+      start: { x: 128, y: 150, facing: 'up' },
+      props: props,
+      exits: [{ x: 7, y: 10, w: 2, h: 1, to: 'campus', label: 'Back outside' }],
+      entries: { campus: { x: 128, y: 150, facing: 'up' } },
+      lamps: lamps || [[128, 110]],
+    };
+  }
+
+  const LODGE = inside('lodge', "The porters' lodge", 'warm', [7, 8, 9, 10], [
+    grey('pigeonholes', 1, 1, 4, 2, '#8a6a4a', { solid: null, wall: true, use: 'board-open', label: 'The pigeonholes: the post' }),
+    grey('keyrack', 13, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
+    grey('counter', 4, 5, 8, 2, '#7a5a3a'),
+    grey('waiting-bench', 1, 8, 3, 1, '#6b5040', { solid: [1, 8, 3, 1] }),
+    { id: 'bigplant', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
+  ]);
+
+  const LIBRARY = inside('library', 'The library', 'warm', [7, 8], [
+    grey('stacks-west', 1, 1, 5, 3, '#5a3f30', { solid: [1, 3, 5, 1] }),
+    grey('stacks-east', 10, 1, 5, 3, '#5a3f30', { solid: [10, 3, 5, 1] }),
+    grey('lectern', 7, 4, 2, 2, '#8a6a4a', { use: 'labbook-open', label: 'The lectern: the lab book' }),
+    grey('reading-west', 2, 6, 4, 2, '#7a5a3a'),
+    grey('reading-east', 10, 6, 4, 2, '#7a5a3a'),
+    grey('catalogue', 1, 8, 2, 2, '#6b5040', { solid: [1, 9, 2, 1] }),
+    { id: 'bigplant', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
+  ], [[64, 120], [192, 120]]);
+
+  const CHAPEL = inside('chapel', 'The chapel', 'warm', [3, 4, 11, 12], [
+    grey('altar', 6, 1, 4, 3, '#8a6a4a', { solid: [6, 3, 4, 1], use: 'story', label: 'The altar: the story so far' }),
+    grey('pews-west-1', 1, 5, 5, 1, '#6b5040', { solid: [1, 5, 5, 1] }),
+    grey('pews-east-1', 10, 5, 5, 1, '#6b5040', { solid: [10, 5, 5, 1] }),
+    grey('pews-west-2', 1, 7, 5, 1, '#6b5040', { solid: [1, 7, 5, 1] }),
+    grey('pews-east-2', 10, 7, 5, 1, '#6b5040', { solid: [10, 7, 5, 1] }),
+  ], [[128, 70], [64, 140], [192, 140]]);
+
+  const DINING_HALL = inside('dininghall', 'The dining hall', 'warm', [3, 4, 11, 12], [
+    grey('high-table', 3, 4, 10, 1, '#7a5a3a', { solid: [3, 4, 10, 1], use: 'events-info', label: "The high table: what's on" }),
+    grey('portrait', 7, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
+    grey('long-table-west', 2, 6, 2, 3, '#6b5040', { solid: [2, 6, 2, 3] }),
+    grey('long-table-mid-w', 5, 6, 2, 3, '#6b5040', { solid: [5, 6, 2, 3] }),
+    grey('long-table-mid-e', 9, 6, 2, 3, '#6b5040', { solid: [9, 6, 2, 3] }),
+    grey('long-table-east', 12, 6, 2, 3, '#6b5040', { solid: [12, 6, 2, 3] }),
+  ], [[64, 120], [192, 120]]);
+
+  const BUTTERY = inside('buttery', 'The buttery', 'warm', [2, 3, 12, 13], [
+    grey('counter', 4, 4, 8, 2, '#7a5a3a', { use: 'gossip', label: "The counter: today's gossip" }),
+    grey('cake-shelf', 6, 1, 4, 2, '#8a6a4a', { solid: null, wall: true }),
+    grey('table-west', 2, 7, 2, 2, '#6b5040', { solid: [2, 8, 2, 1] }),
+    grey('table-east', 12, 7, 2, 2, '#6b5040', { solid: [12, 8, 2, 1] }),
+    { id: 'bigplant', x: 14, y: 4, w: 1, h: 2, solid: [14, 5, 1, 1], use: null, label: null },
+  ]);
+
+  const TOWER = inside('tower', 'The ivory tower', 'warm', [7, 8], [
+    grey('stair', 6, 2, 4, 4, '#d8cfc0', { solid: [6, 2, 4, 4], use: 'ranks', label: 'The stair: the ranks' }),
+    grey('portrait-1', 1, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
+    grey('portrait-2', 3, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
+    grey('portrait-3', 11, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
+    grey('portrait-4', 13, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
+    { id: 'bigplant', x: 1, y: 8, w: 1, h: 2, solid: [1, 9, 1, 1], use: null, label: null },
+    { id: 'bigplant2', art: 'lab-plant-tall', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
+  ], [[128, 120]]);
+
   const ROOMS = {
+    tower: TOWER, lodge: LODGE, library: LIBRARY, chapel: CHAPEL, dininghall: DINING_HALL, buttery: BUTTERY,
     main: MAIN_LAB, hall: HALL, campus: CAMPUS, 'own-bench': OWN_BENCH, 'cold-room': COLD_ROOM,
     'teaching-room': TEACHING_ROOM, 'culture-room': CULTURE_ROOM, 'corner-office': CORNER_OFFICE,
   };
+  /*
+   * Furniture that has a SpriteCook drawing already (the lab's, or the campus bench) wears it
+   * in every room, so no old piece stands next to a new one. A prop with its own art keeps it.
+   */
+  const REDRAWN = {
+    frames: 'lab-wall-frames', clock: 'lab-wall-clock', plant: 'lab-plant-small', bigplant: 'lab-plant-tall',
+    stool: 'lab-stool', floorlamp: 'lab-lamp', bin: 'lab-bin', armchair: 'lab-armchair', rug: 'lab-rug',
+    parkbench: 'campusbench',
+  };
+  for (const id of Object.keys(ROOMS)) {
+    for (const p of ROOMS[id].props) {
+      const now = REDRAWN[p.art || p.id];
+      if (now) p.art = now;
+    }
+  }
 
   /*
    * The weather: rain for some hours, the same for every player at that hour. FNV-1a

@@ -29,11 +29,20 @@ buildings about 9 tiles wide, doors the height of a person. Step one is the way 
 
 - [x] Botanic garden greenhouse, fellows' garden (shed, pond, Glow Stones) (SpriteCook).
 - [x] Grant pieces: fountain and observatory (SpriteCook).
-- [ ] Allotments, 3 x 2, and the market stall (a grant), 3 x 2: grey boxes.
+- [x] Allotments and the market stall (SpriteCook).
+- [ ] Grant plot: roped-off ground with a sign, where an unfunded grant will stand. Greybox, drawn in code by world-view.js `drawPlot`.
+- [ ] The grants officer at the corridor desk (a person). For now the desk alone.
 
 ## Rooms not built yet
 
-- [ ] Library interior (opens with a grant).
+Every campus building opens onto a room (Felix, 2026-12-13). Each starts as a greybox.
+
+- [ ] Porters' lodge interior: greybox done (pigeonholes = the post, counter, key rack, waiting bench). Needs pigeonholes, counter, key rack and bench drawn.
+- [ ] Library interior: greybox done (stacks, lectern = the lab book, reading tables, card catalogue).
+- [ ] Chapel interior: greybox done (altar = the story so far, pews).
+- [ ] Dining hall interior: greybox done (high table = events, four long tables, portrait).
+- [ ] Buttery interior: greybox done (counter = gossip, cake shelf, two tables).
+- [ ] Ivory tower interior: greybox done (stair = the ranks, four portraits).
 - [ ] Greenhouse interior (opens with a grant).
 
 ## Rooms with older art
@@ -43,17 +52,19 @@ These have the hand-coded v4 art. Redo them only if the SpriteCook style replace
 - [x] The lab (18 x 13): floor, wall, window and all the furniture are SpriteCook (floor and wall laid by tools/art/room_ground.py).
 - [x] The lab's seven wall pieces (awards, coat hook, map, clock, whiteboard, poster, noticeboard) (SpriteCook).
 - [x] The corridor: the lab's floor, panelling and wall pieces, with the new doors and doormat (SpriteCook). Still v4: the park benches and the grants desk, and the green frame round the edge.
-- [ ] Your own bench
-- [ ] The cold room
-- [ ] The teaching room
-- [ ] The culture room
-- [ ] The corner office
+- [ ] Your own bench: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
+- [ ] The cold room: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
+- [ ] The teaching room: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
+- [ ] The culture room: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
+- [ ] The corner office: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
+
+Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 
 ## People and creatures
 
-- [x] The cast (SpriteCook, chunky people style): front-facing idles. Still to draw: walk frames, and the player (still the look builder).
+- [x] The cast (SpriteCook, chunky people style): front-facing idles. Still to draw: walk frames.
 - [x] Pellet the cat (SpriteCook).
-- [ ] The player's following pets.
+- [x] The player (five drawn bases, recoloured to your look in js/look-view.js) and the following cat and dog (SpriteCook). The axolotl and the glasses, beard and freckles extras are not drawn yet.
 
 ## Interface
 
@@ -80,8 +91,8 @@ These have the hand-coded v4 art. Redo them only if the SpriteCook style replace
 
 ### Pop-ups
 
-- [ ] The pop-up box frame (`.notice`): briefings, level passed, story scenes, promotions. It needs a 9-slice frame.
-- [ ] Toasts (`.onb-toast` and the lab toasts) at the top of the screen.
+- [x] The pop-up box frame (`.notice`): briefings, level passed, story scenes, promotions. It needs a 9-slice frame.
+- [ ] Toasts (`.onb-toast` and the lab toasts) at the top of the screen. The lab toasts are done (css/popup-kit.css); `.onb-toast` is not.
 - [ ] The small "Why?" and cell-talk speech bubbles (`.term-pop`).
-- [ ] Dialogs: settings, shop, lab book and grants (`dialog`).
+- [x] Dialogs: settings, shop, lab book and grants (`dialog`).
 - [ ] The world hint bar and the decorating tray (`.world-decor`).

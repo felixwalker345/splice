@@ -49,7 +49,7 @@
       title: 'A scrap behind the library', text: 'Blown against the wall, folded twice:' }),
     Object.freeze({ id: 'office-memo', room: 'corner-office', x: 13, y: 9, secret: 'tower',
       title: 'A memo under the radiator', text: 'Typed, unsigned, and stamped NOT FOR THE BOARD:' }),
-    Object.freeze({ id: 'roof-note', room: 'campus', x: 52, y: 2, secret: 'logo',
+    Object.freeze({ id: 'roof-note', room: 'campus', x: 59, y: 2, secret: 'logo',
       title: 'A note behind the lab building', text: 'Weighted down with a stone, in capitals:' }),
     Object.freeze({ id: 'desk-doodle', room: 'teaching-room', x: 14, y: 9, secret: 'ode',
       title: 'A doodle in a desk', text: 'Mostly a drawing of a professor, with a caption:' }),

@@ -33,11 +33,63 @@
 
   function hex(r, g, b) { return '#' + [r, g, b].map(function (v) { return v.toString(16).padStart(2, '0'); }).join(''); }
 
+  /*
+   * The drawn bases (tools/art/player_bases.py): one front-facing figure per hair style in
+   * marker colours. Each pixel's hue says which part it is (hair magenta, coat cyan, skin tan);
+   * its brightness, ranked within that part, picks the shade from the look's ramp. The canvas
+   * comes back marked `single`: one figure, no walk frames yet.
+   */
+  function rgbHsv(r, g, b) {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let h = 0;
+    if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx / 255];
+  }
+  function part(r, g, b) {
+    const [h, s, v] = rgbHsv(r, g, b);
+    if (s > 0.45 && h >= 290 && h <= 350) return ['hair', v];
+    if (s > 0.45 && h >= 165 && h <= 205) return ['coat', v];
+    if (h >= 10 && h <= 45 && s >= 0.2 && s <= 0.8 && v > 0.35) return ['skin', v];
+    return [null, v];
+  }
+  function based(l, done) {
+    image('base-' + l.hair, function (img) {
+      const out = doc.createElement('canvas');
+      out.width = img.naturalWidth; out.height = img.naturalHeight;
+      const octx = out.getContext('2d');
+      octx.drawImage(img, 0, 0);
+      const data = octx.getImageData(0, 0, out.width, out.height), d = data.data;
+      const ramps = {
+        hair: L.HAIR_COLOURS.find(function (c) { return c.id === l.hairColour; }).ramp,
+        coat: L.COATS.find(function (c) { return c.id === l.coat; }).ramp,
+        skin: (function (r) { return [r[0], r[1], r[3]]; })(L.SKINS.find(function (c) { return c.id === l.skin; }).ramp),
+      };
+      const seen = { hair: [], coat: [], skin: [] }, at = [];
+      for (let i = 0; i < d.length; i += 4) {
+        if (!d[i + 3]) continue;
+        const [p, v] = part(d[i], d[i + 1], d[i + 2]);
+        if (p) { seen[p].push(v); at.push([i, p, v]); }
+      }
+      // rank by brightness within each part: the brightest share takes the ramp's first shade
+      for (const p of Object.keys(seen)) seen[p].sort(function (a, b) { return b - a; });
+      for (const [i, p, v] of at) {
+        const ramp = ramps[p], k = ramp.length, list = seen[p];
+        const t = list.length > 1 ? list.indexOf(v) / list.length : 0;
+        const n = parseInt(ramp[Math.min(k - 1, Math.floor(t * k))].slice(1), 16);
+        d[i] = n >> 16; d[i + 1] = (n >> 8) & 255; d[i + 2] = n & 255;
+      }
+      octx.putImageData(data, 0, 0);
+      out.single = true;
+      done(out);
+    });
+  }
+
   const cache = new Map();
   function sheet(look, done) {
     const l = L.normalise(look);
     const key = JSON.stringify(l);
     if (cache.has(key)) { done(cache.get(key)); return; }
+    if (ART.sheets['base-' + l.hair]) { based(l, function (out) { cache.set(key, out); done(out); }); return; }
     image('player', function (img) {
       const maps = L.colourMaps(l);
       const out = doc.createElement('canvas');
@@ -75,7 +127,8 @@
     sheet(look, function (sh) {
       ctx.imageSmoothingEnabled = false;
       const row = ROW[dir] || 0;
-      ctx.drawImage(sh, frame * FW, row * FH, FW, FH, x, y, FW * scale, FH * scale);
+      if (sh.single) ctx.drawImage(sh, x + (FW - sh.width) * scale / 2, y + (FH - sh.height) * scale, sh.width * scale, sh.height * scale);
+      else ctx.drawImage(sh, frame * FW, row * FH, FW, FH, x, y, FW * scale, FH * scale);
       const pr = L.petRow(look);
       if (withPet && pr >= 0) {
         pets(function (img) {

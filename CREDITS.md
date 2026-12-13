@@ -95,6 +95,13 @@ and mirror-tiled. `slide.jpg` (asset `edeef947-2f89-4ff0-9a20-51748dfae4a7`) and
 (asset `ca252a04-5b90-424b-b7b7-7d18fe3f8719`, turned upright) were made with SpriteCook
 (gpt-image-2.5-flare) for this game and approved by Felix on 2026-12-13.
 
+## Pop-up kit (SpriteCook)
+
+The painted pop-up pieces in `assets/popups/` come from SpriteCook UI kit
+`ac52439c-cc36-47c5-88b5-eea25f903154`, which was generated for this game and approved by
+Felix on 2026-12-13. The files were scaled down. `frame.png` is the kit's notice frame with
+the wax seal lifted off and the top edge patched from its own wood, and `seal.png` is the wax disc alone.
+
 ## Palette
 
 **Endesga 32**, by Endesga. Source: <https://lospec.com/palette-list/endesga-32>.
@@ -348,3 +355,23 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/door.png` | `293ad270-252a-41db-b367-8bb1f48e6747` | the corridor doors (open) |
 | `assets/world/spritecook/doorshut.png` | `119b4b36-0a08-4663-abac-0b81383bb52c` | the corridor doors (locked) |
 | `assets/world/spritecook/doormat.png` | `8f74f176-e0a4-44e4-ae6e-d8806d182147` | the doormat |
+| `assets/world/spritecook/tower.png` | `84d0caa4-a255-48ca-b96f-f5be361f03dc` | the ivory tower (wider) |
+| `assets/world/spritecook/kettle.png` | `d5ff0587-078d-4064-805e-df2e16f80786` | kettle |
+| `assets/world/spritecook/desk.png` | `bbdd3bbf-eab8-440d-be33-6fb22f4a6e0b` | desk |
+| `assets/world/spritecook/plaque.png` | `ec14e2ed-395b-4df7-8d67-cff9dc9a7275` | plaque |
+| `assets/world/spritecook/freezer.png` | `2ee184c3-f50f-481b-979d-c7f8454e9362` | freezer |
+| `assets/world/spritecook/boxes.png` | `5c284280-6de4-4ab0-91dd-10e4238cb4ba` | boxes |
+| `assets/world/spritecook/chalkboard.png` | `9c726ae1-70c3-473a-870b-764ed8f324c0` | chalkboard |
+| `assets/world/spritecook/lectern.png` | `af4ca8ff-509c-4d4e-8ced-08e856b4f14d` | lectern |
+| `assets/world/spritecook/books.png` | `82b13d1f-edfd-4c73-aa24-ec8896a75daf` | bookcase |
+| `assets/world/spritecook/globe.png` | `af77c8de-0ad1-4770-b54b-ba735fe5f808` | globe |
+| `assets/world/spritecook/bigdesk.png` | `9fe6692f-abd2-447e-929c-ab8eb45725d7` | profdesk |
+| `assets/world/spritecook/allotments.png` | `1be6ec55-2f6f-48be-907b-b51ad28577c9` | allotments |
+| `assets/world/spritecook/market.png` | `ba939f20-f528-4344-a6f0-cb4e9378462f` | stall |
+| `assets/world/spritecook/base-short.png` | `a464203c-d430-4b69-86a7-1a8d7ed17f36` | the player, short hair (recoloured to your look) |
+| `assets/world/spritecook/base-long.png` | `756cf9f2-a729-4266-b4f0-310ee65cab14` | the player, long hair (recoloured to your look) |
+| `assets/world/spritecook/base-curly.png` | `64b0c063-30e7-493b-926a-1149a21809cd` | the player, curly hair (recoloured to your look) |
+| `assets/world/spritecook/base-buzz.png` | `0971a7f0-a245-4843-8136-d1d7c146ea1e` | the player, buzz hair (recoloured to your look) |
+| `assets/world/spritecook/base-tails.png` | `238b1f85-2d63-4a75-a7c3-a6ad2dcddb72` | the player, tails hair (recoloured to your look) |
+| `assets/world/spritecook/pet-cat.png` | `ba8227cf-1f13-423c-a1f4-a9d5187c7b13` | your cat |
+| `assets/world/spritecook/pet-dog.png` | `2ead1d62-2dde-4216-bc2d-f7b6ccde3067` | your dog |

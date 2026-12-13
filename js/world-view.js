@@ -135,9 +135,7 @@
             if (!m) tile(T.mat, px, py);
             else if (rows[y][x - 1] !== 'd') blit(sheets.props, m[0], m[1], m[2], m[3], px + TILE - m[2] / 2, py);
           }
-          else if (ch === '#' && y === h - 1) tile(T.front, px, py);
-          else if (edge >= 0) tile(edge, px, py);
-          continue;
+          continue;                 // the frame is laid too: oak round the sides and front
         }
         if (ch === 'D') tile(T.wainscot, px, py);
         else if (y === 0) tile(T.top, px, py);
@@ -184,6 +182,7 @@
   }
 
   function drawProp(prop) {
+    if (prop.plot) { drawPlot(prop); return; }
     if (prop.grey) { drawGrey(prop); return; }
     const s = spritePos(prop);
     if (!s) return;
@@ -211,6 +210,21 @@
       ctx.fillStyle = hexA('#fee761', 0.25);
       ctx.fillRect(s.x + (g[0] - 2) * k, s.y + (g[1] - 2) * k, (g[2] + 4) * k, (g[3] + 4) * k);
     });
+  }
+
+  /* An unfunded grant's plot (greybox until its art is drawn): four posts, a rope between
+   * them, and a little sign on a stake at the front. */
+  function drawPlot(p) {
+    const x = p.x * TILE + 3, y = p.y * TILE + 3, w = p.w * TILE - 6, h = p.h * TILE - 6;
+    ctx.fillStyle = 'rgba(24,20,37,0.18)'; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#ead4aa'; ctx.lineWidth = 1; ctx.setLineDash([3, 2]);
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); ctx.setLineDash([]);
+    ctx.fillStyle = '#733e39';
+    for (const c of [[x, y], [x + w - 3, y], [x, y + h - 3], [x + w - 3, y + h - 3]]) ctx.fillRect(c[0] - 1, c[1] - 4, 3, 7);
+    const sx = x + w / 2, sy = y + h - 2;
+    ctx.fillRect(sx - 1, sy - 8, 2, 8);
+    ctx.fillStyle = '#e4a672'; ctx.fillRect(sx - 7, sy - 15, 14, 8);
+    ctx.fillStyle = '#733e39'; ctx.fillRect(sx - 5, sy - 12, 10, 1); ctx.fillRect(sx - 5, sy - 10, 7, 1);
   }
 
   /* A building with no art yet: a flat box, roof line, and lit windows if it has them. */
@@ -299,13 +313,41 @@
     ctx.fillStyle = '#ffffff'; ctx.fillRect(snap(cx + j), snap(s.y), 1 / AS, 1 / AS);
   }
 
+  /*
+   * Walking under an arch: you pass behind it, but never vanish. Where it hides you, you show
+   * as a faint figure, and solid through the opening (`opening`: room px from the sprite's top
+   * down to where the archway starts).
+   */
+  function throughArch(p, t) {
+    const sp = spritePos(p);
+    if (!sp) return;
+    const top = sp.y + p.opening, bottom = sp.y + sp.a[3];
+    const x0 = p.gap[0] * TILE - 4, x1 = (p.gap[0] + p.gap[1]) * TILE + 4;
+    // anywhere the arch hides you on the axis: a faint figure, then the real one in the opening
+    const under = function (o) { return o && o.x > x0 && o.x < x1 && o.y < W.sortY(p) && o.y > sp.y + 24; };
+    if (!under(player) && !under(pet)) return;
+    ctx.save();
+    ctx.globalAlpha = 0.45;
+    if (under(pet)) drawPet();
+    if (under(player)) drawPlayer(t);
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.rect(x0, top, x1 - x0, bottom - top);
+    ctx.clip();
+    if (under(pet)) drawPet();
+    if (under(player)) drawPlayer(t);
+    ctx.restore();
+  }
+
   function drawPlayer(t) {
     let col = player.moving ? player.frame : 0;
     if (!player.moving && t < blinkUntil) col = 4;
     const sx = col * 16, sy = ROWS[player.facing] * 32;
     const x = Math.round(player.x) - 8, y = Math.round(player.y) - 31;
     oval(Math.round(player.x), Math.round(player.y), 7, 2);
-    blit(sheets.me || sheets.player, sx, sy, 16, 32, x, y);
+    const me = sheets.me;
+    if (me && me.single) blit(me, 0, 0, me.width / AS, me.height / AS, Math.round(player.x - me.width / AS / 2), Math.round(player.y) + 1 - me.height / AS);
+    else blit(me || sheets.player, sx, sy, 16, 32, x, y);
   }
 
   /*
@@ -366,7 +408,9 @@
     const since = petLove < 0 ? 9 : now - petLove;
     const hop = since < 0.3 ? Math.round(Math.sin(since / 0.3 * Math.PI) * 3) : 0;
     oval(Math.round(pet.x), Math.round(pet.y), 5, 1.5);
-    blit(sheets.pets, f * 16, (row + ROWS[pet.facing]) * 16, 16, 16, Math.round(pet.x) - 8, Math.round(pet.y) - 15 - hop);
+    const drawn = ART.atlas['pet-' + (S.look && look ? S.look.normalise(look).pet : '')];
+    if (drawn) blit(sheets.props, drawn[0], drawn[1], drawn[2], drawn[3], Math.round(pet.x - drawn[2] / 2), Math.round(pet.y) + 1 - drawn[3] - hop);
+    else blit(sheets.pets, f * 16, (row + ROWS[pet.facing]) * 16, 16, 16, Math.round(pet.x) - 8, Math.round(pet.y) - 15 - hop);
     if (since < 1.4) {
       const hx = snap(pet.x) - 7 / AS, hy = snap(pet.y - 24 - since * 8);
       ctx.globalAlpha = since > 1 ? (1.4 - since) / 0.4 : 1;
@@ -498,6 +542,7 @@
     if (pet) floor.push({ y: pet.y, draw: drawPet });
     floor.sort(function (a, b) { return a.y - b.y; });
     for (const f of floor) f.draw();
+    for (const p of room.props) if (p.gap && p.opening) throughArch(p, t);
     for (const p of room.props) if (p.over) drawProp(p);
     drawLight();
     drawRain(t, dt);
@@ -719,12 +764,21 @@
       if (p.event) { if (on) out.push(Object.assign({}, p, { label: on.event.name + ': the stand' })); continue; }
       if (!p.grant) { out.push(p); continue; }
       const has = owns(p.grant);
-      if (!has && !p.always) continue;
       if (has && p.always) out.push(Object.assign({}, p, { use: 'grant-info', label: p.label.split(':')[0] }));
-      else out.push(p);
+      else if (has) out.push(p);
+      else out.push(plotFor(p));
     }
     return out;
   }
+  /* Something a grant would build, before it is funded: a roped-off plot where it will
+   * stand (or, for a building always there, the building), and E there offers the grant. */
+  function plotFor(p) {
+    const G = S.grants, g = G && G.campusById ? G.campusById(p.grant) : null;
+    const label = g ? g.name + ': ' + G.pretty(g.cost) : p.label;
+    if (p.always) return Object.assign({}, p, { use: 'grant-fund', label: label });
+    return Object.assign({}, p, { art: null, grey: null, plot: true, use: 'grant-fund', label: label });
+  }
+
   /* ---- campus places with a job (js/world.js CAMPUS) ---- */
 
   /* The professors' lodgings: where you stand on the ladder, and what the next rung is. */
@@ -1278,6 +1332,7 @@
     if (prop.use === 'events-info') { if (S.eventsUI) S.eventsUI.calendar(); return; }
     if (prop.use === 'shed') { shed(); return; }
     if (prop.use === 'grant-info') { grantInfo(prop); return; }
+    if (prop.use === 'grant-fund') { if (S.grantsUI && S.grantsUI.offer) S.grantsUI.offer(prop.grant); return; }
     if (prop.use === 'ranks') { ranksNote(); return; }
     if (prop.use === 'daily') { dailyFromTown(); return; }
     if (prop.use === 'punt') { punt(prop); return; }
@@ -1295,6 +1350,7 @@
       if (S.roomsUI && S.roomsUI.open) S.roomsUI.open(room.id);
       return;
     }
+    if (prop.use === 'incubator' && S.labUI && lab && lab.toast) lab.toast('The incubator', S.labUI.driftLine());
     if (SCREENS.has(prop.use)) {
       leave();
       const shelfBack = doc.getElementById('shelf-back');

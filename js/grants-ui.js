@@ -4,9 +4,9 @@
  * Keeps the tally for the term in progress (stars from runs, achievements, contracts
  * from the coins they pay, new creatures), closes a term when enough levels have been
  * passed, plays the review as a scene in the lab's own pop-up box, and runs the grants
- * office where funding is spent on the campus.
+ * office (a word at the corridor desk) and the roped-off plots where funding is spent.
  *
- * Others can read it through Splice.grantsUI: open(), owns(id), bonuses(), funds().
+ * Others can read it through Splice.grantsUI: open(), offer(id), owns(id), bonuses(), funds().
  * 'splice:grants' fires on document whenever the record changes, with
  * {funds, owned, review} (review only when a term was just marked).
  *
@@ -53,7 +53,6 @@
     doc.dispatchEvent(new CustomEvent('splice:grants', {
       detail: { funds: record.funds, owned: Object.assign({}, record.owned), review: review || null },
     }));
-    if (dialog() && dialog().open) render();
   }
 
   /* Campaign levels passed: every level holding at least one star, sandbox aside. */
@@ -162,10 +161,10 @@
           title: review.grade.name + ', ' + review.score + ' out of 100',
           body: [stamp, lines([
             'The council awards the lab ' + grants.pretty(review.funding) + '.',
-            'There is ' + grants.pretty(record.funds) + ' in the grant account. Estates would like to know what you want built.',
+            'There is ' + grants.pretty(record.funds) + ' in the grant account. Roped-off plots on campus show what it could build.',
           ])],
           actions: [
-            { label: 'To the grants office', primary: true, run: function () { open(); } },
+            { label: 'To the grants office', primary: true, run: function () { officer(); } },
             { label: 'Later' },
           ],
         });
@@ -178,72 +177,59 @@
 
   /* ------------------------------------------------------- the grants office */
 
-  function dialog() { return doc.getElementById('grants-dialog'); }
-
-  function render() {
-    const body = doc.getElementById('grants-body');
-    if (!body) return;
-    body.textContent = '';
-    const head = el('p', 'grants-funds', 'In the grant account: ' + grants.pretty(record.funds));
-    body.appendChild(head);
-    const toGo = grants.TERM_LENGTH - (passed() % grants.TERM_LENGTH);
-    body.appendChild(el('p', 'grants-next',
-      grants.termName(record.reviewed) + ' is under way. The panel sits after ' + toGo +
-      (toGo === 1 ? ' more level' : ' more levels') + ' passed.'));
-
-    const list = el('ul', 'grants-list');
-    for (const piece of grants.CAMPUS) {
-      const have = grants.owns(record, piece.id);
-      const li = el('li', 'grants-piece' + (have ? ' is-built' : ''));
-      li.appendChild(el('h3', 'grants-name', piece.name));
-      li.appendChild(el('p', 'grants-blurb', piece.blurb));
-      if (have) {
-        li.appendChild(el('p', 'grants-built', 'Built'));
-      } else {
-        const b = el('button', 'btn', 'Build for ' + grants.pretty(piece.cost));
-        b.type = 'button';
-        b.disabled = record.funds < piece.cost;
-        b.addEventListener('click', function () {
-          const out = grants.build(record, piece.id);
-          if (!out.ok) return;
-          record = out.record;
-          const audio = mod('audio');
-          if (audio && typeof audio.play === 'function') audio.play('success');
-          changed(null);
-        });
-        li.appendChild(b);
-      }
-      list.appendChild(li);
-    }
-    body.appendChild(list);
-
-    if (record.history.length) {
-      const past = el('ul', 'grants-history');
-      for (const h of record.history.slice(-6).reverse()) {
-        const g = grants.GRADES.find(function (x) { return x.id === h.grade; });
-        past.appendChild(el('li', null, grants.termName(h.term) + ': ' + g.name + ' (' + h.score + '), ' + grants.pretty(h.funding)));
-      }
-      body.appendChild(el('h3', 'grants-name', 'Past reviews'));
-      body.appendChild(past);
-    }
+  /*
+   * No list: each thing a grant builds has a roped-off plot where it will stand, and
+   * pressing E there offers it (offer). The grants officer at the corridor desk says
+   * what is in the account and when the panel sits, and funds the one grant with no
+   * plot of its own, the library subscription.
+   */
+  function fund(id) {
+    const out = grants.build(record, id);
+    if (!out.ok) return;
+    record = out.record;
+    const audio = mod('audio');
+    if (audio && typeof audio.play === 'function') audio.play('success');
+    changed(null);
   }
 
-  function open() {
-    const d = dialog();
-    if (!d || typeof d.showModal !== 'function') return;
-    render();
-    if (!d.open) d.showModal();
+  function offer(id) {
+    const lab = mod('lab');
+    const piece = grants.campusById(id);
+    if (!lab || typeof lab.show !== 'function' || !piece || grants.owns(record, id)) return;
+    const can = record.funds >= piece.cost;
+    lab.show({
+      kind: 'scene',
+      kicker: 'A grant',
+      title: piece.name,
+      body: [lines([piece.blurb, can
+        ? 'It costs ' + grants.pretty(piece.cost) + '.'
+        : grants.pretty(piece.cost - record.funds) + ' more needed.'])],
+      actions: can
+        ? [{ label: 'Fund it', primary: true, run: function () { fund(id); } }, { label: 'Not now' }]
+        : [{ label: 'Not yet', primary: true }],
+    });
+  }
+
+  function officer() {
+    const lab = mod('lab');
+    if (!lab || typeof lab.show !== 'function') return;
+    const toGo = grants.TERM_LENGTH - (passed() % grants.TERM_LENGTH);
+    const actions = [{ label: 'Thanks', primary: true }];
+    if (!grants.owns(record, 'library')) {
+      actions.unshift({ label: 'Fund the library', run: function () { offer('library'); } });
+    }
+    lab.show({
+      kind: 'scene',
+      kicker: 'The grants office',
+      title: grants.pretty(record.funds) + ' in the account',
+      body: [lines(['The panel sits after ' + toGo + (toGo === 1 ? ' more level.' : ' more levels.')])],
+      actions: actions,
+    });
   }
 
   function init() {
     record = grants.begin(record, passed());
     save();
-    const d = dialog();
-    if (d) {
-      for (const close of d.querySelectorAll('[data-close]')) close.addEventListener('click', function () { d.close(); });
-      d.addEventListener('click', function (event) { if (event.target === d) d.close(); });
-    }
-    for (const b of doc.querySelectorAll('[data-open-grants]')) b.addEventListener('click', open);
     /* The shop may have drawn its stall before the campus was read. */
     doc.dispatchEvent(new CustomEvent('splice:grants', {
       detail: { funds: record.funds, owned: Object.assign({}, record.owned), review: null },
@@ -251,7 +237,8 @@
   }
 
   Splice.grantsUI = {
-    open: open,
+    open: officer,
+    offer: offer,
     owns: function (id) { return grants.owns(record, id); },
     bonuses: function () { return grants.bonuses(record); },
     funds: function () { return record.funds; },
