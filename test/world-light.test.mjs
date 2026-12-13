@@ -59,3 +59,12 @@ test('lit glass and flames are told apart from stone and wood', () => {
   assert.ok(light.glass(200, 215, 230, 255), 'pale window glass');
   assert.ok(!light.glass(254, 231, 97, 255), 'not lit glass');
 });
+
+test('painted-dark lanterns sit on their sprites', async () => {
+  const art = (await import('../js/world-art.js')).default;
+  for (const [key, glass] of Object.entries(light.LANTERNS)) {
+    const a = art.atlas[key];
+    assert.ok(a, key + ' is in the atlas');
+    for (const g of glass) assert.ok(g[0] >= 0 && g[1] >= 0 && g[0] + g[2] <= a[2] && g[1] + g[3] <= a[3], key + ' lantern inside the sprite');
+  }
+});

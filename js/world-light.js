@@ -68,6 +68,9 @@
     tv: [99, 199, 77], freezer: [44, 232, 245], scope: [44, 232, 245], fountain: [44, 232, 245], incubator: [99, 199, 77],
     bench: [44, 232, 245], shelf: [254, 231, 97] };
 
+  /* Lamps the art paints unlit: their glass in room pixels on the sprite, [x, y, w, h]. */
+  const LANTERNS = { arch: [[49.5, 99, 1.5, 2], [78, 99, 1.5, 2]] };
+
   /*
    * opts: { doc, scale } where scale is art pixels per room pixel.
    * draw(ctx, scene) with scene = { room, w, h, hour, raining, dim, image, atlas, items }
@@ -124,6 +127,7 @@
         }
         const cool = COOL[it.key] || COOL[it.id];
         if (cool) out.push({ x: it.x + it.w / 2, y: it.y + it.h * 0.45, r: 30, c: cool, cool: true });
+        for (const g of LANTERNS[it.key] || []) out.push({ x: it.x + g[0] + g[2] / 2, y: it.y + g[1] + 8, r: 34, c: WARM });
         if (it.key === 'lamppost') out.push({ x: it.x + it.w / 2, y: it.y + 4, r: 56, c: WARM });
         else if (indoor && lamp) out.push({ x: it.x + it.w / 2, y: it.y + 8, r: 80, c: WARM });
         if (indoor && /window/.test(it.key)) {
@@ -201,6 +205,11 @@
           const m = maskOf('hot', it.key, hot, scene.image, scene.atlas);
           if (m) { ctx.globalAlpha = shine * 0.6; ctx.drawImage(m.canvas, it.x, it.y, it.w, it.h); }
         }
+        if (shine > 0 && !it.off && LANTERNS[it.key]) {
+          ctx.globalAlpha = shine;
+          ctx.fillStyle = '#fec45a';
+          for (const g of LANTERNS[it.key]) ctx.fillRect(it.x + g[0], it.y + g[1], g[2], g[3]);
+        }
         if (indoor && n > 0 && /window/.test(it.key)) {
           const m = maskOf('glass', it.key, glass, scene.image, scene.atlas);
           if (m) {
@@ -227,5 +236,5 @@
     return { draw: draw };
   }
 
-  return { nightAmount: nightAmount, skyTint: skyTint, darkness: darkness, roomTint: roomTint, keep: keep, hot: hot, glass: glass, create: create };
+  return { LANTERNS: LANTERNS, nightAmount: nightAmount, skyTint: skyTint, darkness: darkness, roomTint: roomTint, keep: keep, hot: hot, glass: glass, create: create };
 });
