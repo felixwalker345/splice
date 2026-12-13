@@ -3684,6 +3684,20 @@
     return totalStars(stars) >= chapter.starsNeeded;
   }
 
+  /*
+   * The level a returning player should play next: the first one, in the order the map
+   * reads (each chapter's levels, then its finale), that is open and not yet passed.
+   * The caller says what is open and passed, so this stays free of any save. Null when
+   * every open level is passed.
+   */
+  function nextJob(open, passed) {
+    for (const chapter of CHAPTERS) {
+      const ids = chapter.boss ? chapter.levels.concat([chapter.boss]) : chapter.levels;
+      for (const id of ids) if (open(id) && !passed(id)) return id;
+    }
+    return null;
+  }
+
   function lessonById(id) {
     return LESSONS.find(function (l) {
       return l.id === id;
@@ -3757,6 +3771,7 @@
     isBoss: isBoss,
     starCount: starCount,
     lessonById: lessonById,
+    nextJob: nextJob,
     unlockedThrough: unlockedThrough,
     chemicalsThrough: chemicalsThrough,
     chemicalLesson: chemicalLesson,

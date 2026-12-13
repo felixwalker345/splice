@@ -548,6 +548,7 @@
     drawRain(t, dt);
     drawMotes(t, dt);
     if (target) drawBadge(t, target);
+    else if (jobWaiting()) drawBadge(t, room.props.find(function (p) { return p.use === 'bench'; }));
     if (deco) drawGhost(t);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     drawFade(t);
@@ -726,7 +727,8 @@
       target = thing;
       if (deco) hint(decoHint(), true, 'F');
       else if (thing || exit) hint(thing ? labelOf(thing) : exit.label, !!thing);
-      else hint(canDecorate() && pocket().length ? 'Decorate the room' : '', true, 'F');
+      else if (canDecorate() && pocket().length) hint('Decorate the room', true, 'F');
+      else hint(nextJobLine(), false);
       follow(t);
       render(t, dt);
     }
@@ -740,6 +742,25 @@
     const on = !!L && tx >= L[0] && tx < L[0] + L[2] && ty >= L[1] && ty < L[1] + L[3] && W.tileAt(room, tx, ty) !== '=';
     if (on && !onLawn && S.lab && S.lab.toast) S.lab.toast('Off the grass, please!', 'The porter is watching. Use the paths.');
     onLawn = on;
+  }
+
+  /* What next, for a player back after a break: the job the bench will open, named in
+   * the hint line, and the bench marked with the same bobbing badge as anything usable. */
+  let job = null, jobAt = -1;
+  function nextJob() {
+    if (now - jobAt < 0.5 && jobAt >= 0) return job;   // asked every frame, so twice a second
+    const app = S.app, L = S.lessons, id = app && app.nextJob ? app.nextJob() : null;
+    jobAt = now;
+    job = id && L ? { id: id, title: L.LESSON_TITLES[id] } : null;
+    return job;
+  }
+  function jobWaiting() {
+    const title = doc.getElementById('title');
+    return !(title && !title.hidden) && !!nextJob() && room.props.some(function (p) { return p.use === 'bench'; });
+  }
+  function nextJobLine() {
+    const next = nextJob();
+    return next && next.title ? 'Next: ' + next.title + ', at the bench' : '';
   }
 
   let lastHint = null;
@@ -1355,6 +1376,7 @@
       leave();
       const shelfBack = doc.getElementById('shelf-back');
       if (prop.use.startsWith('to-')) S.actions.run(prop.use);
+      else if (prop.use === 'bench') S.actions.run('to-bench');
       else if (shelfBack && shelfBack.offsetParent) shelfBack.click();
       if (audio && audio.play) audio.play('press');
       return;
