@@ -95,7 +95,8 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 ### Pop-ups
 
 - [x] The pop-up box frame (`.notice`): briefings, level passed, story scenes, promotions. It needs a 9-slice frame.
-- [ ] Toasts (`.onb-toast` and the lab toasts) at the top of the screen. The lab toasts are done (css/popup-kit.css); `.onb-toast` is not.
-- [ ] The small "Why?" and cell-talk speech bubbles (`.term-pop`).
+- [x] Toasts (`.onb-toast` and the lab toasts) at the top of the screen (css/popup-kit.css).
+- [x] The small "Why?" and cell-talk speech bubbles (`.term-pop`).
 - [x] Dialogs: settings, shop, lab book and grants (`dialog`).
-- [ ] The world hint bar and the decorating tray (`.world-decor`).
+- [x] The world hint bar (css/popup-kit.css).
+- [ ] The decorating tray (`.world-decor`).
