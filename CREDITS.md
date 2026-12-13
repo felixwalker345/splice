@@ -143,7 +143,7 @@ The room tiles, the lab props and the player's sprite sheet in `assets/world/`
 a time, in the Endesga 32 palette. The pixel layouts are written out in
 `tools/art/*.py` (character grids for the player, the clock, the radio and the plant;
 placed shapes and details for the tiles and the larger props), which save the PNGs.
-`tools/build-world-art.mjs` packs those PNGs into `js/world-art.js`. A test checks every
+`tools/build-world-art.mjs` packs those PNGs into `js/world-art-inline.js` (used from file://; over http the PNGs load directly). A test checks every
 pixel is a palette colour or clear, and that the packed copy matches the files.
 
 The scientist is drawn in layers (trousers, coat, skin, and five hair styles) and the
