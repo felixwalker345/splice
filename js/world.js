@@ -265,10 +265,10 @@
    *
    * Step one is the way in: the lab building's door, a stone path south past the lodge,
    * and the gate street with the front gate, the bus stop and the stand. Step two adds
-   * the quad to the west, with the chapel.
+   * the quad to the west, with the chapel; step three the buttery, east of the lodge.
    * Tiles:  .  grass   ,  wild flowers   =  stone path   T  hedge
    */
-  const CAMPUS_W = 52, CAMPUS_H = 27;
+  const CAMPUS_W = 64, CAMPUS_H = 27;
   const LAB_DOOR = [35, 12];          // the tile below the lab building's door (two wide)
   const STREET = [21, 22];            // the gate street's two rows
   // Step two: the quad, west of the lab, with the chapel on its north side. The lawn is the
@@ -335,6 +335,9 @@
         text: 'Glenbrae Institute of Living Light. Founded 1911. Visitors welcome. Glowing samples are not to leave the grounds.' },
       { id: 'busstop', x: 39, y: 23, w: 2, h: 2, solid: [39, 24, 2, 1], use: 'daily', label: "The bus stop: today's puzzle from town" },
       lamp('lamppost3', 31, 23), lamp('lamppost4', 42, 23),
+      // the buttery, east of the lodge, its bay window on the gate street: today's gossip
+      { id: 'buttery', x: 49, y: 15, w: 11, h: 6, solid: [49, 18, 11, 3], use: 'gossip', label: "The buttery: today's gossip" },
+      lamp('lamppost7', 48, 20),
     ],
     exits: [{ x: LAB_DOOR[0], y: LAB_DOOR[1], w: 2, h: 1, to: 'hall', label: 'Into the lab building' }],
     entries: { hall: { x: (LAB_DOOR[0] + 1) * 16, y: (LAB_DOOR[1] + 1) * 16 + 14, facing: 'down' } },

@@ -26,6 +26,7 @@ SPRITES = {
     'lodge': (0, ROW, 144, 126),
     'signpost': (144, ROW, 24, 42),
     'chapel': (0, ROW + 126, 122, 138),
+    'buttery': (0, ROW + 264, 172, 94),
 }
 
 
