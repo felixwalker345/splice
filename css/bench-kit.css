@@ -284,7 +284,8 @@ body:has(#columns:not([hidden])) :is(#wall, #columns, .tut) .btn:not(.btn-run):d
 #cutaway .scope-tint { mix-blend-mode: color; pointer-events: none; }
 #cutaway .scope-specks rect { stroke: var(--ink); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; }
 #cutaway .scope-puff { fill: var(--scent-bead); pointer-events: none; }
-#cutaway .scope-mini { image-rendering: pixelated; }
+#cutaway :is(.scope-mini, .scope-partner) { image-rendering: pixelated; }
+#cutaway .scope-signal { fill: #9fe8ff; stroke: var(--ink); stroke-width: 1.5; }
 
 /* The run on the strand: polymerase, beads flying to the cell, ribosomes that cannot land. */
 .scope-fly { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 8; overflow: visible; }
@@ -295,6 +296,8 @@ body:has(#columns:not([hidden])) :is(#wall, #columns, .tut) .btn:not(.btn-run):d
 .scope-fly .strand-stray { fill: none; stroke: var(--rbs); stroke-width: 3; stroke-dasharray: 4 3; }
 .scope-fly .strand-reg-repressed rect { fill: var(--blocker-bead); stroke: var(--ink); stroke-width: 2.5; }
 .scope-fly .strand-reg-activated path { fill: #ffcf6a; stroke: var(--ink); stroke-width: 2.5; }
+.scope-fly .strand-clamp { fill: #c2414b; stroke: var(--ink); stroke-width: 2.5; }
+.scope-fly .strand-loop { stroke: var(--lemon); stroke-width: 4; stroke-dasharray: 8 5; filter: drop-shadow(0 0 4px var(--lemon)); }
 .scope-fly .strand-sense { stroke-width: 4; stroke-dasharray: 6 5; }
 .scope-fly .strand-sense-temperature { stroke: #ff8a3c; }
 .scope-fly .strand-sense-light { stroke: #fff2a8; }

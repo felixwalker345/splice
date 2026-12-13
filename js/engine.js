@@ -1314,6 +1314,9 @@
       for (let u = 0; u < unitSeries.length; u++) unitSeries[u].push(probe.unitActivity[u]);
     };
     if (unitSeries) traceAt(state, 0);
+    /* How far each flip region has been cut, step by step, so a replay can show it go. */
+    const flipAt = n + plan.pools.length + plan.signals.length + plan.guides.length;
+    const flipSeries = (plan.regions || []).map(function () { return [0]; });
 
     for (let k = 0; k < steps; k++) {
       state = step(state, plan, conditions, dt, k * dt, events, crowd, copies);
@@ -1329,6 +1332,10 @@
       }
       for (let g = 0; g < plan.signals.length; g++) {
         signalSeries[plan.signals[g].name].push(state[n + plan.pools.length + g]);
+      }
+      for (let r = 0; r < flipSeries.length; r++) {
+        const f = state[flipAt + r];
+        flipSeries[r].push(f < 0 ? 0 : f > 1 ? 1 : f);
       }
     }
 
@@ -1411,6 +1418,7 @@
       signals: signals,
       guides: guides,
       flips: flips,
+      flipSeries: flipSeries,
       load: endLoad,
       squeeze: squeeze,
       mrna: mrna,
