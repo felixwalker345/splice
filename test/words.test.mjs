@@ -40,3 +40,12 @@ test('each tutorial bubble shows 12 words or fewer, the rest behind Why?', () =>
     assert.ok(shown <= words.LIMIT, step.id + ' shows ' + shown + ' words');
   }
 });
+
+test('every goal on the strip fits the budget and never breaks off', async () => {
+  const lessons = (await import('../js/lessons.js')).default;
+  for (const l of lessons.LESSONS) {
+    const g = words.goalLine(l);
+    assert.ok(words.count(g.line) <= words.LIMIT, l.id + ': ' + g.line);
+    assert.ok(!g.line.endsWith('…'), l.id + ' breaks off: ' + g.line);
+  }
+});

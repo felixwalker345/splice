@@ -60,7 +60,49 @@
     return { line: line, detail: line === full ? null : full };
   }
 
-  const api = { LIMIT: LIMIT, SHORT: SHORT, count: count, headline: headline, shorten: shorten };
+  /*
+   * Each level's goal in twelve words or fewer, for the goal strip. Cutting the full goal
+   * at a clause lost the point ("Dark on its own.") or broke off mid-sentence; these keep
+   * the whole ask. The full goal still sits behind "Why?".
+   */
+  const GOALS = {
+    3: 'Red when the incubator is hot, green when it is cold.',
+    4: 'Smell of bananas with sugar, of nothing without it.',
+    5: 'Mend the lamp: dark without aTc, glowing with it.',
+    7: 'Dark on the bench, lit in the cold and under the lamp.',
+    8: 'Dark on its own, lit by IPTG or by sugar.',
+    10: 'Dose the sugar so nearly every cell reads on, none too bright.',
+    11: 'Strong parts, green between 40 and 100 AU, inside ten minutes.',
+    12: 'Glow on its own, and go dark when you add IPTG.',
+    13: 'Flip to red with aTc, and stay red after washing it.',
+    14: 'Make the green glow rise and fall three times, steadily.',
+    15: 'Fix the bench: green above 600, red between 40 and 120.',
+    19: 'Dark when nearly alone, lit in a full flask.',
+    20: 'Glow while fed IPTG, and die without it.',
+    21: 'Green above 1500 AU on a load no heavier than 1.2.',
+    23: 'Read flat out, with under 50 AU of green.',
+    24: "Silence a stretch you can't change, on demand, with IPTG.",
+    26: 'Ignore the first splash of sugar, and go out on the second.',
+    27: 'Four jobs at once from one cell, all done well.',
+    29: 'Make the reporter strain glow in the cold, without touching it.',
+    31: 'Turn a rack bottle into a message the next strain hears.',
+    32: 'Light up only with company, and know the difference.',
+    33: 'Call across the flask, wait for the answer, then light up.',
+    34: 'Four colours and a smell from one flask, shared between cells.',
+    102: 'A commission in three parts, the last cheap and bright.',
+    103: 'Inspection: a gate that says no, a side picked, a stop.',
+    104: 'Field trial: it works, waits for company, and may go outside.',
+    105: 'Hand the strain over: quiet, every colour, and retirable.',
+    106: 'Keep to your own channel, be heard, and hear the answer.',
+  };
+
+  function goalLine(lesson) {
+    const short = lesson && GOALS[lesson.id];
+    if (short) return { line: short, detail: short === lesson.goal ? null : lesson.goal };
+    return shorten(lesson ? lesson.goal : '');
+  }
+
+  const api = { LIMIT: LIMIT, SHORT: SHORT, GOALS: GOALS, count: count, headline: headline, shorten: shorten, goalLine: goalLine };
   globalThis.Splice = globalThis.Splice || {};
   globalThis.Splice.words = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

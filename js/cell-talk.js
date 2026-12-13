@@ -103,6 +103,14 @@
 
   function closeBubble() { if (bubble) { bubble.remove(); bubble = null; } }
 
+  /* The scene redraws often, so a glyph found a moment ago may be gone: look it up afresh. */
+  function sayAt(index, text, tries) {
+    const svg = cutaway(), g = svg && svg.querySelector('g[data-index="' + index + '"]');
+    const box = g && g.getBoundingClientRect();
+    if (box && box.width > 0) { say(g, text); return; }
+    if ((tries || 0) < 10) requestAnimationFrame(function () { sayAt(index, text, (tries || 0) + 1); });
+  }
+
   function say(target, text) {
     closeBubble();
     bubble = document.createElement('div');
@@ -153,9 +161,9 @@
     const unmet = document.querySelector('#objectives li:not(.is-met)');
     run.broken = unmet ? firstBreak(run) : null;
     decorate();
-    const g = run.broken && cutaway() && cutaway().querySelector('g[data-index="' + run.broken.index + '"]');
     /* After the Run click has finished bubbling, or it would close the bubble at once. */
-    if (g) setTimeout(function () { say(g, run.broken.line); }, 0);
+    const broken = run.broken;
+    if (broken) setTimeout(function () { sayAt(broken.index, broken.line); }, 0);
   });
 
   document.addEventListener('click', function (event) {

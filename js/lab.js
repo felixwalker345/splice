@@ -985,7 +985,7 @@
         if (cards[at].heading) cards[at].heading.hidden = false;
         count.textContent = (at + 1) + ' of ' + cards.length;
         back.disabled = at === 0;
-        next.disabled = at === cards.length - 1;
+        next.hidden = at === cards.length - 1;    // the last card's way on is To the bench
       };
       back.addEventListener('click', function () { if (at > 0) { at -= 1; show(); } });
       next.addEventListener('click', function () {
@@ -1031,16 +1031,10 @@
         }
         body.push(list);
       }
+      /* The drawer marks its new parts itself; one line says to look, not a page each. */
       if (detail.parts.length) {
-        body.push(el('h3', 'notice-sub', 'New in the drawer'));
-        const list = el('ul', 'notice-parts');
-        for (const part of detail.parts) {
-          const li = el('li', 'notice-part notice-part-' + part.type);
-          li.appendChild(el('span', 'notice-idea-title', part.name));
-          li.appendChild(shortLine(part.desc));
-          list.appendChild(li);
-        }
-        body.push(list);
+        const n = detail.parts.length;
+        body.push(el('p', 'notice-new', (n === 1 ? 'One new part' : n + ' new parts') + ' in the drawer, marked with a dot.'));
       }
       pageThrough(body);
       openBox({

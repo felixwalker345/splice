@@ -48,6 +48,7 @@
   let open = null;      // the tab showing
   let followKey = null; // the construct state the drawer last followed
   let shownLevel = null;
+  let holdNew = false;  // stay on the new parts until the player picks something
 
   /*
    * items: [{ part, button }] for every part in hand, in drawer order.
@@ -74,14 +75,16 @@
 
     /* A new level opens on its new parts, if it has any; after that, follow the build. */
     const fresh = items.find(function (item) { return item.button.classList.contains('is-new'); });
+    for (const item of items) item.button.addEventListener('pointerdown', function () { holdNew = false; });
     if (opts.level !== shownLevel) {
       shownLevel = opts.level;
       followKey = opts.key;
       open = fresh ? roleOf(fresh.part) : nextRole(opts.before);
+      holdNew = !!fresh;      // a level's starting construct loading in must not pull it away
     } else if (opts.key !== followKey) {
       followKey = opts.key;
       const want = nextRole(opts.before);
-      if (byRole.has(want)) open = want;
+      if (!holdNew && byRole.has(want)) open = want;
     }
     if (!byRole.has(open)) open = shown.length ? shown[0].id : null;
 
@@ -102,6 +105,7 @@
       }
       tab.addEventListener('click', function () {
         open = role.id;
+        holdNew = false;
         if (opts.redraw) opts.redraw();
       });
       tabs.appendChild(tab);

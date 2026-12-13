@@ -3099,6 +3099,7 @@
         id: 'dark',
         text: 'Dark with no ' + chemPlain + ', ' + reporterPlain + ' below 100 AU',
         check: function (ctx) { return darkFor(ctx.result, ctx, name, chemId); },
+        setup: Object.freeze({ chemicals: { [chemId]: 'off' }, where: {} }),
         progress: function (ctx) {
           if (reporterLevel(ctx.result, name) === undefined) return null;
           if (chemLevel(ctx.result, chemId) > 0) return null;
@@ -3109,6 +3110,7 @@
         id: 'lit',
         text: 'Glows with ' + chemPlain + ', above 300 AU',
         check: function (ctx) { return litFor(ctx.result, ctx, name, chemId); },
+        setup: Object.freeze({ chemicals: { [chemId]: 'on' }, where: {} }),
         progress: function (ctx) {
           if (reporterLevel(ctx.result, name) === undefined) return null;
           if (chemLevel(ctx.result, chemId) <= 0) return null;
@@ -3436,11 +3438,15 @@
           return matches(run) && satisfies(run, ctx);
         });
       },
+      /* The reading from the latest run of this construct in this objective's conditions. */
       progress: function (ctx) {
-        if (!ctx.result || !matches(ctx.result)) return null;
-        const v = reporterLevel(ctx.result, opts.name);
+        const runs = sameConstructRuns(ctx).filter(matches);
+        if (!runs.length) return null;
+        const v = reporterLevel(runs[runs.length - 1], opts.name);
         return v === undefined ? 'not made' : Math.round(v) + ' AU';
       },
+      /* What the rack and the dish must be set to for a run to count here (js/setup.js). */
+      setup: opts.chemicals || opts.where ? Object.freeze({ chemicals: opts.chemicals || {}, where: opts.where || {} }) : null,
     });
   }
 
