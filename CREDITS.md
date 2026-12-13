@@ -257,3 +257,4 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/signpost.png` | `1bb51735-de9a-4457-b9bf-1e86f3b1a0b5` | the campus signpost |
 | `assets/world/spritecook/chapel.png` | `f0c4020b-84b9-4b64-87f5-6802d9b5b2bb` | the chapel on the quad |
 | `assets/world/spritecook/buttery.png` | `67c4e0a4-6fdd-4de9-ab4c-131d256079f3` | the buttery by the gate street |
+| `assets/world/spritecook/boathouse.png` | `0362c9ff-8908-4131-961b-d758e56bb3e0` | the boathouse on the river |

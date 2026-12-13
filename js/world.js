@@ -265,10 +265,14 @@
    *
    * Step one is the way in: the lab building's door, a stone path south past the lodge,
    * and the gate street with the front gate, the bus stop and the stand. Step two adds
-   * the quad to the west, with the chapel; step three the buttery, east of the lodge.
+   * the quad to the west, with the chapel; step three the buttery, east of the lodge;
+   * step four the river along the south, crossed by a bridge from town, with the boathouse
+   * on its north bank, its doors open onto the water.
    * Tiles:  .  grass   ,  wild flowers   =  stone path   T  hedge
    */
-  const CAMPUS_W = 64, CAMPUS_H = 27;
+  const CAMPUS_W = 64, CAMPUS_H = 38;
+  const RIVER = [31, 34];             // step four: the river's rows, running east to west
+  const TOWPATH = [35, 35];           // the towpath on the far bank
   const LAB_DOOR = [35, 12];          // the tile below the lab building's door (two wide)
   const STREET = [21, 22];            // the gate street's two rows
   // Step two: the quad, west of the lab, with the chapel on its north side. The lawn is the
@@ -284,7 +288,9 @@
       let row = '';
       for (let x = 0; x < CAMPUS_W; x++) {
         let c = '.';
-        if (y === 0 || y === CAMPUS_H - 1 || x === 0 || x === CAMPUS_W - 1) c = 'T';
+        if (y >= RIVER[0] && y <= RIVER[1]) c = (x === LAB_DOOR[0] || x === LAB_DOOR[0] + 1) ? 'b' : 'r';   // the river, and the bridge from town
+        else if (y === 0 || y === CAMPUS_H - 1 || x === 0 || x === CAMPUS_W - 1) c = 'T';
+        else if ((y === TOWPATH[0] || y === TOWPATH[1]) && x >= 2 && x <= CAMPUS_W - 3) c = '=';
         else if (lawn(x, y)) c = (x === CHAPEL_DOOR[0] || x === CHAPEL_DOOR[1]) ? '=' : (y === LAWN[1] || y === LAWN[1] + LAWN[3] - 1) && x % 2 === 0 ? ',' : '.';
         else if (ring(x, y)) c = '=';                                                       // round the quad
         else if ((x === CHAPEL_DOOR[0] || x === CHAPEL_DOOR[1]) && y === LAWN[1] - 1) c = '=';
@@ -338,6 +344,9 @@
       // the buttery, east of the lodge, its bay window on the gate street: today's gossip
       { id: 'buttery', x: 49, y: 15, w: 11, h: 6, solid: [49, 18, 11, 3], use: 'gossip', label: "The buttery: today's gossip" },
       lamp('lamppost7', 48, 20),
+      // the river: the boathouse on the north bank, a punt down to the towpath
+      { id: 'boathouse', x: 50, y: 23, w: 9, h: 8, solid: [50, 23, 9, 7], use: 'punt', label: 'The boathouse: punt down the river', to: [6, 35] },
+      tree('willow1', 8, 27), tree('willow2', 22, 27), tree('willow3', 44, 27),
     ],
     exits: [{ x: LAB_DOOR[0], y: LAB_DOOR[1], w: 2, h: 1, to: 'hall', label: 'Into the lab building' }],
     entries: { hall: { x: (LAB_DOOR[0] + 1) * 16, y: (LAB_DOOR[1] + 1) * 16 + 14, facing: 'down' } },

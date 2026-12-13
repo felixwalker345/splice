@@ -8,7 +8,7 @@ Parked ideas (rule 14). Write new work found mid-task here instead of building i
 
 The campus restarted from empty around the new art (see docs/art-list.md). Until each place
 returns, its job is out of reach: the library (lab book), the
-professors' lodgings (ranks), the buttery (gossip), the boathouse (punts to the Backs), the dining
+professors' lodgings (ranks), the buttery (gossip), the dining
 hall (event info), the grant pieces (fountain, market stall, observatory, greenhouse: the grants
 office still sells them, but nothing shows on the map yet), the five campus people, the
 groundskeeper's shed, and three notes (pond-card, garden-letter, library-scrap, parked with
