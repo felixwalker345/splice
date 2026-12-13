@@ -180,7 +180,6 @@
     open = true;
     opener = root.document.activeElement;
     el.root.hidden = false;
-    el.button.setAttribute('aria-expanded', 'true');
     render();
     el.close.focus();
     if (deps && deps.onOpen) deps.onOpen();
@@ -190,9 +189,7 @@
     if (!open) return;
     open = false;
     el.root.hidden = true;
-    el.button.setAttribute('aria-expanded', 'false');
     if (opener && opener.focus && root.document.contains(opener)) opener.focus();
-    else el.button.focus();
   }
 
   function toggle() {
@@ -247,7 +244,7 @@
     const id = function (x) { return doc.getElementById(x); };
     el = {
       root: id('settings'), dialog: id('settings-dialog'), veil: id('settings-veil'),
-      button: id('settings-open'), close: id('settings-close'),
+      close: id('settings-close'),
       colourSafe: id('set-colour-safe'), calm: id('set-calm'), shortcuts: id('set-shortcuts'),
       keys: id('set-keys'),
     };
@@ -257,7 +254,7 @@
     applyLook();
     renderKeys();
 
-    el.button.addEventListener('click', toggle);
+    if (root.Splice.actions) root.Splice.actions.register('settings-open', toggle);
     el.close.addEventListener('click', hide);
     el.veil.addEventListener('click', hide);
     el.colourSafe.addEventListener('click', function () { set('colourSafe', !current.colourSafe); });

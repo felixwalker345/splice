@@ -254,7 +254,6 @@
     if (tab) shopTab = tab;
     renderShop();
     el.shop.hidden = false;
-    el['shop-open'].setAttribute('aria-expanded', 'true');
     if (audio) audio.play('press');
     const close = el['shop-close'];
     if (close) close.focus();
@@ -262,7 +261,6 @@
 
   function closeShopDialog() {
     el.shop.hidden = true;
-    el['shop-open'].setAttribute('aria-expanded', 'false');
   }
 
   /* ------------------------------------------------------------ the stall
@@ -778,7 +776,7 @@
 
   function grab() {
     for (const id of [
-      'purse', 'purse-wrap', 'shop', 'shop-open', 'shop-close', 'shop-veil', 'shop-tabs',
+      'purse', 'purse-wrap', 'shop', 'shop-close', 'shop-veil', 'shop-tabs',
       'shop-list', 'shop-purse', 'shop-said', 'corner-panel', 'assistant',
     ]) {
       el[id] = document.getElementById(id);
@@ -791,7 +789,7 @@
     load();
     registerHats();
 
-    el['shop-open'].addEventListener('click', function () {
+    globalThis.Splice.actions.register('shop-open', function () {
       if (el.shop.hidden) openShopDialog();
       else closeShopDialog();
     });

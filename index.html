@@ -45,81 +45,12 @@
 <div class="app" id="app">
 
   <!--
-    The lab wall. Everything that is not the bench itself hangs here as a prop: the
-    corkboard is the map, the wall shelf holds kept constructs, the frames are the
-    achievements, the clock is the challenges, the radio is the settings. Each prop is
-    a button with a pixel-art picture drawn by js/lab.js.
+    The top bar: the wordmark, the purse and the rank. The walkable lab's props open
+    every other screen by name (js/actions.js).
   -->
   <header class="bar wall" id="wall">
     <h1 class="wordmark">Splice</h1>
 
-    <nav class="props" aria-label="Around the lab">
-      <button type="button" class="prop" id="to-map" hidden title="The corkboard: every level and the sandbox (M)">
-        <canvas class="prop-art" data-prop="map" width="32" height="20" aria-hidden="true"></canvas>
-        <span class="prop-label">Map</span>
-      </button>
-      <button type="button" class="prop" id="to-shelf" title="The shelf: constructs you have kept">
-        <canvas class="prop-art" data-prop="shelf" width="32" height="20" aria-hidden="true"></canvas>
-        <span class="prop-label">Shelf</span>
-      </button>
-      <button type="button" class="prop" id="ach-open" aria-haspopup="dialog" title="The badge wall: every badge, earned or still to earn">
-        <canvas class="prop-art" data-prop="frames" width="32" height="20" aria-hidden="true"></canvas>
-        <span class="prop-label">Awards <span class="prop-count" id="ach-prop-count"></span></span>
-      </button>
-      <button type="button" class="prop" id="chal-open" aria-haspopup="dialog" title="The lab clock: chaos, speedruns and the daily puzzle">
-        <canvas class="prop-art" data-prop="clock" width="32" height="20" aria-hidden="true"></canvas>
-        <span class="prop-label" id="chal-prop-label">Challenges</span>
-      </button>
-      <button type="button" class="prop" id="gel-open" aria-haspopup="dialog"
-              title="The gel tank: work out which plasmid you were handed">
-        <canvas class="prop-art" data-prop="tank" width="32" height="20" aria-hidden="true"></canvas>
-        <span class="prop-label">Gel tank</span>
-      </button>
-      <button type="button" class="prop" id="shop-open" aria-expanded="false" aria-controls="shop"
-              title="The till: spend what the work paid">
-        <canvas class="prop-art" data-prop="till" width="32" height="20" aria-hidden="true"></canvas>
-        <span class="prop-label">Shop</span>
-      </button>
-      <button type="button" class="prop" id="battle-open" aria-haspopup="dialog"
-              title="The glow-off dish: put your creature up against the benches down the corridor">
-        <canvas class="prop-art" data-prop="dish" width="32" height="20" aria-hidden="true"></canvas>
-        <span class="prop-label">Glow-off</span>
-      </button>
-      <button type="button" class="prop" id="cultures-open" aria-haspopup="dialog"
-              title="The culture tanks: plant a creature, run an experiment or two a day, and see what grows">
-        <canvas class="prop-art" data-prop="room-culture" width="32" height="20" aria-hidden="true"></canvas>
-        <span class="prop-label">Tanks <span class="prop-count" id="cultures-prop-count"></span></span>
-      </button>
-      <!-- The bed: no art in the one-screen lab; the walkable lab's bed presses it (E). -->
-      <button type="button" class="prop" id="bed-sleep" hidden title="Go to bed and start the next day">
-        <span class="prop-label">Sleep</span>
-      </button>
-      <button type="button" class="prop" id="drawer-open" aria-haspopup="dialog" hidden
-              title="The bottom drawer: what you have found that nobody mentioned">
-        <canvas class="prop-art" data-prop="drawer" width="32" height="20" aria-hidden="true"></canvas>
-        <span class="prop-label">The drawer</span>
-      </button>
-      <button type="button" class="prop" id="board-open" aria-haspopup="dialog"
-              title="The noticeboard: visitors, contracts, quests, the incubator and gear">
-        <canvas class="prop-art" data-prop="board" width="32" height="20" aria-hidden="true"></canvas>
-        <span class="prop-label">The lab</span>
-      </button>
-      <button type="button" class="prop" id="rooms-open" aria-haspopup="dialog"
-              title="The corridor door: the rooms of the lab your rank has opened">
-        <canvas class="prop-art" data-prop="door" width="32" height="20" aria-hidden="true"></canvas>
-        <span class="prop-label" id="rooms-prop-label">Rooms</span>
-      </button>
-      <button type="button" class="prop" id="profile-open" data-open-profile aria-expanded="false"
-              title="The coat hook: who is playing, and the save file (Y)">
-        <canvas class="prop-art" data-prop="coat" width="32" height="20" aria-hidden="true"></canvas>
-        <span class="prop-label">Profile</span>
-      </button>
-      <button type="button" class="prop" id="settings-open" aria-expanded="false"
-              aria-controls="settings" title="The radio: sound, colours and keys (O)">
-        <canvas class="prop-art" data-prop="radio" width="32" height="20" aria-hidden="true"></canvas>
-        <span class="prop-label">Settings</span>
-      </button>
-    </nav>
 
     <div class="door-plate">
       <div class="progress">
@@ -770,6 +701,7 @@
 <!-- Pop-up boxes live outside .app so they sit above the walkable room (z-index 5). -->
 <div class="notices" id="notices" aria-live="polite"></div>
 <script src="js/parts.js"></script>
+<script src="js/actions.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/drawer.js"></script>

@@ -2,9 +2,9 @@
  * Splice: draws the walkable lab and drives it from the keyboard.
  *
  * The room is a 320 by 208 canvas scaled up by a whole number, so every sprite pixel
- * stays square. It sits over the one-screen lab (#app), which stays underneath doing
- * all the real work: pressing E at a prop clicks that lab's own button, so the map,
- * the shop, the awards and the rest open exactly as they always have. Things that
+ * stays square. It sits over the screens in #app, which stay underneath doing all the
+ * real work: pressing E at a prop runs that prop's named action (js/actions.js), so
+ * the map, the shop, the awards and the rest open exactly as they always have. Things that
  * are a whole screen rather than a pop-up (the bench, the map, the shelf) lift the
  * room away and show a "Back to the room" button until you return.
  *
@@ -1132,13 +1132,13 @@
     if (el.decor.hidden !== !deco) { el.decor.hidden = !deco; fit(); }
     if (!deco) return;
     el.decor.textContent = '';
-    const shop = doc.getElementById('shop-open');
-    if (shop && getComputedStyle(shop).display !== 'none') {
+    const O = S.onboarding, app = S.app;
+    if (!O || !app || !app.stars || O.isOpen('shop-open', app.stars())) {
       const b = doc.createElement('button');
       b.type = 'button';
       b.className = 'world-decor-item world-decor-shop';
       b.textContent = 'Shop';
-      b.addEventListener('click', function () { shop.click(); });
+      b.addEventListener('click', function () { S.actions.run('shop-open'); });
       el.decor.appendChild(b);
     }
     const list = pocket();
@@ -1349,12 +1349,13 @@
     if (SCREENS.has(prop.use)) {
       leave();
       const shelfBack = doc.getElementById('shelf-back');
-      const btn = prop.use.startsWith('to-') ? doc.getElementById(prop.use)
-        : (shelfBack && shelfBack.offsetParent ? shelfBack : null);
-      if (btn && !btn.hidden) btn.click();
+      if (prop.use.startsWith('to-')) S.actions.run(prop.use);
+      else if (shelfBack && shelfBack.offsetParent) shelfBack.click();
       if (audio && audio.play) audio.play('press');
       return;
     }
+    // A screen registered by name (js/actions.js), else a real button by that id.
+    if (S.actions.run(prop.use)) return;
     const btn = doc.getElementById(prop.use);
     if (btn) btn.click();
   }

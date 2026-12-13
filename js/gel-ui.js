@@ -120,12 +120,12 @@
 
   function grab() {
     for (const id of [
-      'gel', 'gel-open', 'gel-canvas', 'gel-labels', 'gel-choices', 'gel-said',
+      'gel', 'gel-canvas', 'gel-labels', 'gel-choices', 'gel-said',
       'gel-lengths', 'gel-close', 'gel-next', 'gel-head', 'gel-record',
     ]) {
       el[id] = document.getElementById(id);
     }
-    return !!(el.gel && el['gel-open'] && el['gel-canvas']);
+    return !!(el.gel && el['gel-canvas']);
   }
 
   /* ------------------------------------------------------------- the drawing */
@@ -354,7 +354,7 @@
   if (!grab()) return;
   el['gel-canvas'].width = ART.w;
   el['gel-canvas'].height = ART.h;
-  el['gel-open'].addEventListener('click', open);
+  globalThis.Splice.actions.register('gel-open', open);
   el['gel-close'].addEventListener('click', close);
   el['gel-next'].addEventListener('click', function () {
     begin(record.number);

@@ -135,7 +135,17 @@
     app.on('level', function () { globalThis.setTimeout(sync, 0); });
     /* Another player's save: start counting afresh, without a note. */
     globalThis.document.addEventListener('splice:profile', function () { shown = -1; sync(); });
-    /* A press on something not open yet, from the bar or from a prop in the room. */
+    /* A prop in the room asking for something not open yet (js/actions.js). */
+    const actions = globalThis.Splice.actions;
+    if (actions) {
+      actions.guard(function (name) {
+        const g = GATES.find(function (x) { return x.id === name; });
+        if (!g || passedCount(app.stars()) >= g.after) return true;
+        toast(notYet(g));
+        return false;
+      });
+    }
+    /* A press on a button that is not open yet, such as the map's daily puzzle. */
     for (const g of GATES) {
       const node = globalThis.document.getElementById(g.id);
       if (!node) continue;

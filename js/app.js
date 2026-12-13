@@ -21,6 +21,7 @@
   const audio = globalThis.Splice.audio;
   const editor = globalThis.Splice.editor;
   const saveFile = globalThis.Splice.save;
+  const actions = globalThis.Splice.actions;
 
   const { CONSTANTS, HOST, INDUCERS, ENVIRONMENT, DEFAULT_ENVIRONMENT, PARTS, TYPE_ORDER, TYPE_LABELS, getPart } = parts;
 
@@ -947,10 +948,10 @@
       'lesson-goal', 'lesson-intro', 'eyebrow', 'objectives-h', 'mission-h', 'advance',
       'stars', 'stars-count', 'load-bar', 'load-fill', 'load-par', 'load-text',
       'map', 'columns', 'chapters', 'map-total', 'sandbox-card', 'sandbox-state',
-      'enter-sandbox', 'to-map', 'panel-stars', 'panel-chemicals',
+      'enter-sandbox', 'panel-stars', 'panel-chemicals',
       'opening', 'story', 'briefings', 'briefing-list', 'title-hook',
       'music-volume', 'effects-volume',
-      'shelf', 'shelf-note', 'shelf-back', 'to-shelf', 'kept', 'shelf-empty',
+      'shelf', 'shelf-note', 'shelf-back', 'kept', 'shelf-empty',
       'keep', 'keep-name', 'keep-said', 'nameplate', 'rank-panel', 'rank-name',
       'rank-blurb', 'rank-next', 'rank-cosmetics',
       'app', 'cutaway-art',
@@ -3843,13 +3844,16 @@
   }
 
   function wire() {
-    el['to-map'].addEventListener('click', function () {
+    /* The map and the shelf, opened by name from the walkable lab (js/actions.js). */
+    actions.register('to-map', function () {
+      if (state.screen === 'map') return;
       audio.play('press');
       toMap();
     });
-    el['to-shelf'].addEventListener('click', function () {
+    actions.register('to-shelf', function () {
+      if (state.screen === 'shelf') return;
       audio.play('press');
-      if (state.screen !== 'shelf') state.cameFrom = state.screen;
+      state.cameFrom = state.screen;
       showScreen('shelf');
     });
     el['shelf-back'].addEventListener('click', function () {
@@ -4119,12 +4123,8 @@
     el.map.hidden = name !== 'map';
     el.columns.hidden = name !== 'build';
     el.shelf.hidden = name !== 'shelf';
-    el['to-map'].hidden = name === 'map' || name === 'shelf';
-    el['to-shelf'].hidden = name === 'shelf';
     if (name === 'map') renderMap();
     if (name === 'shelf') renderShelf();
-    el['to-map'].hidden = name === 'map';
-    if (name === 'map') renderMap();
     save();
     syncMusic();
   }
@@ -4508,7 +4508,7 @@
       if (first) first.focus();
     },
     map: function () {
-      if (!el['to-map'].hidden) el['to-map'].click();
+      actions.run('to-map');
     },
     profile: function () {
       const ui = globalThis.Splice.profileUI;

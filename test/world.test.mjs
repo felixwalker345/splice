@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 import world from '../js/world.js';
 import art from '../js/world-art.js';
+import registered from './registered-actions.mjs';
 import pixel from '../js/pixelart.js';
 import look from '../js/look.js';
 
@@ -111,7 +112,7 @@ test('every prop that does something points at a real control of the lab', () =>
   const html = readFileSync(join(root, 'index.html'), 'utf8');
   for (const p of room.props) {
     if (!p.use || ['bench', 'scope', 'incubator', 'lamp', 'grant-info'].includes(p.use)) continue;
-    assert.ok(html.includes('id="' + p.use + '"'), p.id + ' uses #' + p.use);
+    assert.ok(registered.has(p.use) || html.includes('id="' + p.use + '"'), p.id + ' uses #' + p.use);
     assert.ok(p.label, p.id + ' has a hint');
   }
   for (const p of room.props) assert.ok(art.atlas[p.art || p.id], p.id + ' has a sprite');
@@ -217,7 +218,7 @@ test('what each prop does is something the room view knows', () => {
     for (const p of r.props) {
       if (!p.use) continue;
       assert.ok(p.label, r.id + ': ' + p.id + ' has a hint');
-      if (!own.has(p.use)) assert.ok(html.includes('id="' + p.use + '"'), r.id + ': ' + p.id + ' uses #' + p.use);
+      if (!own.has(p.use)) assert.ok(registered.has(p.use) || html.includes('id="' + p.use + '"'), r.id + ': ' + p.id + ' uses #' + p.use);
       if (p.use === 'door') assert.ok(world.ROOMS[p.to], p.id + ' opens onto a room');
     }
   }
