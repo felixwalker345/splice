@@ -126,7 +126,9 @@
 
     const tabs = make('div', 'drawer-tabs');
     tabs.setAttribute('role', 'tablist');
-    tabs.style.setProperty('--tabs', String(shown.length || 1));
+    /* Six tabs across a 220 px column leave icons too small to read, so past three
+       they wrap onto a second row and each tab is wide enough to carry its word. */
+    tabs.style.setProperty('--tabs', String(Math.min(shown.length || 1, 3)));
     for (const role of shown) {
       const tab = make('button', 'drawer-tab');
       tab.type = 'button';
@@ -134,7 +136,7 @@
       tab.setAttribute('aria-selected', String(role.id === open));
       tab.dataset.role = role.id;
       if (opts.glyph) tab.appendChild(opts.glyph(role.glyph));
-      tab.appendChild(make('span', 'drawer-tab-label visually-hidden', role.label));
+      tab.appendChild(make('span', 'drawer-tab-label', role.label));
       tab.title = role.label;
       if (byRole.get(role.id).some(function (item) { return item.button.classList.contains('is-new'); })) {
         tab.classList.add('has-new');
