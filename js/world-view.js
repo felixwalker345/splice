@@ -767,6 +767,48 @@
     }
     return out;
   }
+  /* ---- campus places with a job (js/world.js CAMPUS) ---- */
+
+  /* The professors' lodgings: where you stand on the ladder, and what the next rung is. */
+  function ranksNote() {
+    const R = S.ranks, lab = S.lab;
+    if (!R || !lab || !lab.toast) return;
+    const r = R.rankFor(xp());
+    lab.toast(r.name, r.next ? 'Next: ' + r.next.name + ', ' + r.toNext + ' XP away.' : 'The top of the ladder.');
+  }
+
+  /* The bus stop: today's puzzle, once the daily puzzle has opened. */
+  function dailyFromTown() {
+    const O = S.onboarding, app = S.app, lab = S.lab;
+    if (O && app && app.stars && !O.isOpen('map-daily', app.stars())) {
+      const gate = O.GATES.find(function (g) { return g.id === 'map-daily'; });
+      if (lab && lab.toast) lab.toast('No bus yet', gate ? O.notYet(gate) : 'Pass more levels first.');
+      return;
+    }
+    const play = doc.getElementById('map-daily-play');
+    if (!play) return;
+    leave();
+    play.click();
+  }
+
+  /* The boathouse: a punt drifts you across the river to the Backs. */
+  function punt(prop) {
+    player = Object.assign(player, { x: prop.to[0] * TILE + TILE / 2, y: prop.to[1] * TILE + TILE - 2, facing: 'right', moving: false });
+    if (S.audio && S.audio.play) S.audio.play('press');
+    if (S.lab && S.lab.toast) S.lab.toast('Across the river', 'The punt drifts you over to the Backs.');
+  }
+
+  /* The buttery: a rumour a day about a secret you have not found. */
+  function gossip() {
+    const X = S.secrets, E = S.explore, lab = S.lab;
+    if (!X || !lab || !lab.toast) return;
+    const read = function (k) { try { return JSON.parse(root.localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+    const notes = E ? E.sanitise(read(E.KEY)) : null;
+    const heard = E ? E.NOTES.filter(function (n) { return n.secret && notes.found[n.id]; }).map(function (n) { return n.secret; }) : [];
+    const g = X.gossip(X.sanitise(read(X.STORAGE_KEY)), heard, Math.floor(Date.now() / 864e5));
+    lab.toast(g ? 'Overheard at the buttery' : 'The buttery', g ? '"' + g.rumour + '"' : 'Nothing new today. You have found every secret going.');
+  }
+
   function grantInfo(prop) {
     const g = S.grants && S.grants.CAMPUS ? S.grants.CAMPUS.find(function (c) { return c.id === prop.grant; }) : null;
     if (g && S.lab && S.lab.toast) S.lab.toast(g.name, g.blurb);
@@ -1261,6 +1303,16 @@
     if (prop.use === 'events-info') { if (S.eventsUI) S.eventsUI.calendar(); return; }
     if (prop.use === 'shed') { shed(); return; }
     if (prop.use === 'grant-info') { grantInfo(prop); return; }
+    if (prop.use === 'ranks') { ranksNote(); return; }
+    if (prop.use === 'daily') { dailyFromTown(); return; }
+    if (prop.use === 'punt') { punt(prop); return; }
+    if (prop.use === 'gossip') { gossip(); return; }
+    if (prop.use === 'story') {
+      const st = S.storyline, told = st ? st.told() : [];
+      if (told.length) st.show(told[told.length - 1].id);
+      else if (S.lab && S.lab.toast) S.lab.toast('The chapel', 'Quiet. Your story has not started yet.');
+      return;
+    }
     if (prop.use === 'grants-open') { if (S.grantsUI && S.grantsUI.open) S.grantsUI.open(); return; }
     if (prop.use === 'read') { if (lab && lab.toast) lab.toast(prop.label, prop.text); return; }
     if (prop.use === 'soon') { if (lab && lab.toast) lab.toast('Not open yet', prop.label); return; }

@@ -278,3 +278,12 @@ test('the board shows a rumour before, and what you did after', () => {
   assert.equal(ode.name, 'The name on the door');
   assert.deepEqual(ode.prize, { kind: 'coins', amount: 50 });
 });
+
+test('the buttery gossips about a secret still to find, a new one where it can', () => {
+  const all = secrets.SECRETS.map((s) => s.id);
+  const g = secrets.gossip(null, all.slice(1), 0);
+  assert.equal(g.id, all[0], 'prefers the one no note has told you about');
+  const found = { found: Object.fromEntries(all.map((id) => [id, true])) };
+  assert.equal(secrets.gossip(found, [], 3), null, 'nothing to say once all are found');
+  assert.ok(secrets.gossip(null, all, 5), 'still says something when every rumour is already heard');
+});
