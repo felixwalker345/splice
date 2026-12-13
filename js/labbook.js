@@ -406,6 +406,37 @@
   });
 
   page({
+    id: 'measuring', section: 'basics', plain: 'Reading the result',
+    lab: 'Characterisation', unlockedIn: 2,
+    summary: 'A run reports six things about a circuit, not one: a number on its own says very little.',
+    body: [
+      'Characterising a part means measuring what it does, and one number is never the ' +
+      'whole of it. A paper on a promoter reports how strong it is, how quickly it ' +
+      'answers, how much it makes when it is meant to be off, how alike the cells in ' +
+      'the flask are, and what it costs the cell to carry.',
+      'Output strength is how much protein there is once it has settled. Response time ' +
+      'is how long it took to get most of the way there: a circuit that is right but ' +
+      'slow fails a brief that is in a hurry. Background expression, also called leak, ' +
+      'is the background it makes with nothing switching it on, and the on/off ratio is ' +
+      'the first divided by it. A switch with a high output and a high leak is a worse ' +
+      'switch than a quieter one that is properly dark.',
+      'No two cells carrying the same DNA do the same thing, so reliability asks how ' +
+      'many of them landed where you wanted. And every gene costs the cell: resource ' +
+      'use, the load, is how much of its making the circuit is taking.',
+    ],
+    inSplice: [
+      'Every run reports all of them under the report, with the readings behind "Why?". ' +
+      'Response time is the minute the reporter first reached nine tenths of where it ' +
+      'settled. Background is the same construct run again with nothing added and the ' +
+      'dish left alone, so a circuit with nothing to switch reports no ratio.',
+      'Reliability runs the same DNA in eight cells with a small wobble on every part, ' +
+      'and the load is checked against the limit of ' + CONSTANTS.loadLimit + ', past ' +
+      'which the ribosomes run out and everything slows down together.',
+    ],
+    related: ['au', 'noise', 'burden', 'strength'],
+  });
+
+  page({
     id: 'backbone', section: 'cell', plain: 'The ring it all rides in',
     lab: 'Plasmid backbones', unlockedIn: 28,
     summary: 'A plasmid is a ring of DNA, and which ring you use sets how many copies the cell carries.',
