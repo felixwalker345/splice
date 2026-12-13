@@ -61,6 +61,12 @@ test('a run report shows one row: an error first, then a model warning, else the
   assert.equal(words.lead([good, warn, err]).row, err);
   assert.equal(words.lead([good, warn, err]).rest.length, 2);
   assert.equal(words.lead([]).row, null);
+  /* A level's nudge leads over the plain reading, but never over an error. */
+  const nudge = { kind: 'warning', mark: '→', text: 'One stretch is reading on its own.', lead: true };
+  assert.equal(words.lead([good, nudge]).row, nudge);
+  assert.equal(words.lead([good, nudge, warn]).row, nudge);
+  assert.equal(words.lead([good, nudge, err]).row, err);
+  assert.equal(words.lead([good, nudge]).rest.length, 1);
 });
 
 test('the level-passed line fits the budget whatever it carries', () => {
