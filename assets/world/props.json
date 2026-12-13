@@ -270,82 +270,82 @@
   126
  ],
  "deco-poster-palette": [
-  0,
-  576,
-  16,
-  28
- ],
- "deco-poster-cell": [
-  16,
-  576,
-  16,
-  28
- ],
- "deco-poster-creature": [
-  32,
-  576,
-  16,
-  28
- ],
- "deco-plant-spider": [
-  48,
-  576,
-  16,
-  20
- ],
- "deco-plant-cactus": [
-  64,
-  576,
-  16,
-  20
- ],
- "deco-mug": [
-  80,
-  576,
-  16,
-  20
- ],
- "deco-lamp-desk": [
-  96,
-  576,
-  16,
+  70,
+  2770,
+  14,
   24
  ],
- "deco-lamp-lava": [
-  112,
-  576,
+ "deco-poster-cell": [
+  84,
+  2770,
   12,
+  22
+ ],
+ "deco-poster-creature": [
+  96,
+  2770,
+  12,
+  22
+ ],
+ "deco-plant-spider": [
+  0,
+  2770,
+  18,
+  18
+ ],
+ "deco-plant-cactus": [
+  18,
+  2770,
+  10,
+  16
+ ],
+ "deco-mug": [
+  28,
+  2770,
+  8,
+  10
+ ],
+ "deco-lamp-desk": [
+  36,
+  2770,
+  12,
+  16
+ ],
+ "deco-lamp-lava": [
+  48,
+  2770,
+  8,
   24
  ],
  "deco-meteorite": [
-  124,
-  576,
-  16,
-  24
+  56,
+  2770,
+  14,
+  16
  ],
  "deco-trophy-wall": [
-  140,
-  576,
-  32,
-  32
+  122,
+  2770,
+  30,
+  30
  ],
  "deco-lamp-neon": [
-  172,
-  576,
+  152,
+  2770,
   32,
-  12
+  6
  ],
  "deco-photo-ode": [
-  204,
-  576,
-  16,
-  20
+  108,
+  2770,
+  14,
+  24
  ],
  "deco-rug": [
-  0,
-  608,
+  184,
+  2770,
   48,
-  32
+  28
  ],
  "kettle": [
   134,

@@ -119,7 +119,8 @@ Felix picked the pixel cell, and the rest were approved under the art calls he h
 The painted pop-up pieces in `assets/popups/` come from SpriteCook UI kit
 `ac52439c-cc36-47c5-88b5-eea25f903154`, which was generated for this game and approved by
 Felix on 2026-12-13. The files were scaled down. `frame.png` is the kit's notice frame with
-the wax seal lifted off and the top edge patched from its own wood, and `seal.png` is the wax disc alone.
+the wax seal lifted off and the top edge patched from its own wood, and the wax seal is a plainer 32 px pixel-art one: `seal.png`, SpriteCook asset
+`5a6afaa4-c736-4c20-bd4f-f6fb16e81c30` (model `pixel-engine-image-v1`), made 2026-12-13.
 
 ## Palette
 
@@ -399,3 +400,16 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/deco-orrery.png` | `d8adad7d-20ca-4297-95f5-3d74b1d79bf1` | the brass orrery, sold to a Head of Department (made 2026-12-13 under Felix's full-autonomy go-ahead) |
 | `assets/world/spritecook/deco-portrait-oils.png` | `65199e82-07be-4f30-8c59-d97ed868d350` | the last head, in oils, sold to a Head of Department |
 | `assets/world/spritecook/deco-gown-stand.png` | `c8f8cac5-268d-4496-b57b-79ff806cdde7` | the gown and tam, sold to a Dean |
+| `assets/world/spritecook/deco-plant-spider.png` | `0a96d3b2-7dd7-4919-b7bc-59012b213ab7` | the spider plant (shop) |
+| `assets/world/spritecook/deco-plant-cactus.png` | `0a96d3b2-7dd7-4919-b7bc-59012b213ab7` | the cactus (shop), cut from the same sheet |
+| `assets/world/spritecook/deco-mug.png` | `0a96d3b2-7dd7-4919-b7bc-59012b213ab7` | the chipped mug (shop), cut from the same sheet |
+| `assets/world/spritecook/deco-lamp-desk.png` | `7824b441-9bc5-465e-b106-70700a0dd101` | the warm desk lamp (shop) |
+| `assets/world/spritecook/deco-lamp-lava.png` | `7824b441-9bc5-465e-b106-70700a0dd101` | the lava lamp (shop), same sheet |
+| `assets/world/spritecook/deco-meteorite.png` | `7824b441-9bc5-465e-b106-70700a0dd101` | the chip of meteorite (shop), same sheet |
+| `assets/world/spritecook/deco-poster-palette.png` | `dfde263f-0075-46dc-a041-52598a95a33a` | the promoter chart (shop) |
+| `assets/world/spritecook/deco-poster-cell.png` | `dfde263f-0075-46dc-a041-52598a95a33a` | the cutaway poster (shop), same sheet |
+| `assets/world/spritecook/deco-poster-creature.png` | `dfde263f-0075-46dc-a041-52598a95a33a` | the first-creature poster (shop), same sheet |
+| `assets/world/spritecook/deco-photo-ode.png` | `dfde263f-0075-46dc-a041-52598a95a33a` | the signed photograph (shop), same sheet |
+| `assets/world/spritecook/deco-trophy-wall.png` | `871138b5-0346-44dc-a7e6-cd6d0fffaa90` | the trophy cabinet (shop) |
+| `assets/world/spritecook/deco-lamp-neon.png` | `871138b5-0346-44dc-a7e6-cd6d0fffaa90` | the neon tube (shop), same sheet, turned on its side |
+| `assets/world/spritecook/deco-rug.png` | `ce439627-fa6e-46d7-ae84-9fac8d60d293` | the threadbare rug (shop) |

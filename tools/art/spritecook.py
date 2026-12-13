@@ -150,6 +150,20 @@ SPRITES = {
     'deco-orrery': (242, ROW + 1792, 15, 24),
     'deco-portrait-oils': (257, ROW + 1792, 18, 25),
     'deco-gown-stand': (275, ROW + 1792, 14, 34),
+    # the shop's older decorations, redrawn (deco/, 2026-12-13 evening): kept to their own proportions
+    'deco-plant-spider': (0, ROW + 2030, 18, 18),
+    'deco-plant-cactus': (18, ROW + 2030, 10, 16),
+    'deco-mug': (28, ROW + 2030, 8, 10),
+    'deco-lamp-desk': (36, ROW + 2030, 12, 16),
+    'deco-lamp-lava': (48, ROW + 2030, 8, 24),
+    'deco-meteorite': (56, ROW + 2030, 14, 16),
+    'deco-poster-palette': (70, ROW + 2030, 14, 24),
+    'deco-poster-cell': (84, ROW + 2030, 12, 22),
+    'deco-poster-creature': (96, ROW + 2030, 12, 22),
+    'deco-photo-ode': (108, ROW + 2030, 14, 24),
+    'deco-trophy-wall': (122, ROW + 2030, 30, 30),
+    'deco-lamp-neon': (152, ROW + 2030, 32, 6),
+    'deco-rug': (184, ROW + 2030, 48, 28),
 }
 
 
@@ -164,7 +178,17 @@ def fit(name, w, h, crop=None):
     return Image.fromarray(a)
 
 
+def overlaps():
+    """Two sprites packed over each other would draw as one mess: refuse to pack."""
+    items = list(SPRITES.items())
+    for i, (a, (ax, ay, aw, ah, *_)) in enumerate(items):
+        for b, (bx, by, bw, bh, *_) in items[i + 1:]:
+            if ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah:
+                raise SystemExit('atlas overlap: %s and %s' % (a, b))
+
+
 def main():
+    overlaps()
     sheet = Image.open(os.path.join(WORLD, 'props.png')).convert('RGBA')
     atlas = json.load(open(os.path.join(WORLD, 'props.json')))
     bottom = math.ceil(max(v[1] + v[3] for v in SPRITES.values()) * SCALE)
