@@ -149,6 +149,19 @@
     host.appendChild(theme);
     host.appendChild(body);
     host.appendChild(card);
+
+    /* Each glyph sits on its own DNA baseline; in the tabs, centre each on its own
+       shape so the icons line up along one row. */
+    tabs.querySelectorAll('svg').forEach(function (svg) {
+      if (!svg.getBBox) return;
+      try {
+        const bb = svg.getBBox();
+        if (bb.width && bb.height) {
+          const pad = 3;
+          svg.setAttribute('viewBox', [bb.x - pad, bb.y - pad, bb.width + 2 * pad, bb.height + 2 * pad].join(' '));
+        }
+      } catch (e) { /* not laid out (hidden drawer): keep the shared frame */ }
+    });
     return body;
   }
 
