@@ -32,14 +32,15 @@
  */
 (function (factory) {
   'use strict';
-  const api = factory();
-  if (typeof module === 'object' && module.exports) {
+  const node = typeof module === 'object' && module.exports;
+  const api = factory(node ? require('./migrate.js') : globalThis.Splice.migrate);
+  if (node) {
     module.exports = api;
   } else {
     const ns = (globalThis.Splice = globalThis.Splice || {});
     ns.profiles = api;
   }
-})(function () {
+})(function (migrate) {
   'use strict';
 
   /* What a player owns. Add a key here when a new part of the game saves something. */
@@ -77,6 +78,7 @@
     'splice.cultures.v1',
     'splice.tutorial.v1',
     'splice.lab.seen.v1', /* which level briefings this player has read */
+    migrate.VERSION_KEY, /* the whole save's version, see js/migrate.js */
   ]);
 
   /* What the computer owns, listed so a test can prove the two lists never overlap. */
@@ -237,6 +239,36 @@
       if (typeof raw[key] === 'string') out[key] = raw[key];
     }
     return out;
+  }
+
+  /* ---------------------------------------------------------------- the save version */
+
+  /*
+   * Run js/migrate.js over the player being played and every parked player. Each is
+   * upgraded on its own, so one damaged parked copy cannot stop the rest. Only keys a
+   * step changed are written. Returns how many players were upgraded.
+   */
+  function upgradeAll(store) {
+    let upgraded = 0;
+    const before = snapshot(store);
+    const active = migrate.upgrade(before);
+    if (active.changed) {
+      for (const key of PLAYER_KEYS) {
+        const next = typeof active.data[key] === 'string' ? active.data[key] : null;
+        if (next !== (key in before ? before[key] : null)) put(store, key, next);
+      }
+      upgraded++;
+    }
+    const index = normaliseIndex(parseJson(get(store, INDEX_KEY)));
+    for (const p of index.profiles) {
+      if (p.id === index.active) continue;
+      const parked = cleanData(parseJson(get(store, PARKED_PREFIX + p.id)));
+      if (!parked) continue;
+      const got = migrate.upgrade(parked);
+      if (!got.changed) continue;
+      if (put(store, PARKED_PREFIX + p.id, JSON.stringify(cleanData(got.data)))) upgraded++;
+    }
+    return upgraded;
   }
 
   /* ---------------------------------------------------------------- changes */
@@ -418,7 +450,10 @@
     if (file.format !== FILE_FORMAT) return { ok: false, reason: 'not-splice' };
     if (typeof file.version !== 'number' || file.version > FILE_VERSION) return { ok: false, reason: 'newer' };
     const data = cleanData(file.data);
-    if (!data || !Object.keys(data).length) return { ok: false, reason: 'empty' };
+    const held = data ? Object.keys(data).filter(function (k) { return k !== migrate.VERSION_KEY; }) : [];
+    if (!held.length) return { ok: false, reason: 'empty' };
+    /* Saved by a newer game: this one cannot know what its keys mean. */
+    if (migrate.isNewer(data)) return { ok: false, reason: 'newer' };
     /* The progress record is the one the game cannot do without. It must be an object. */
     if (data['splice.progress.v1'] !== undefined) {
       const progress = parseJson(data['splice.progress.v1']);
@@ -454,6 +489,7 @@
     FILE_VERSION: FILE_VERSION,
     REASONS: REASONS,
     cleanName: cleanName,
+    upgradeAll: upgradeAll,
     ensure: ensure,
     active: active,
     snapshot: snapshot,

@@ -88,6 +88,8 @@ js/reverse-ui.js    the library's card catalogue, and the record of cracked case
 js/story.js         the storyline and the one-sentence briefings. Plain data
 js/shelf.js         kept constructs. Plain data and pure helpers
 js/profiles.js      player profiles and save files. Pure; takes the store as an argument
+js/migrate.js       the whole-save version and the steps that upgrade an old save. Pure
+js/save-boot.js     upgrades every saved player before any other script reads storage
 js/profile-ui.js    the profile panel, as a dialog or mounted in a container
 js/ranks.js         the rank ladder and what each one unlocks. Plain data
 js/rooms.js         the rooms a rank opens, and the promotion scenes. Pure
@@ -1395,6 +1397,13 @@ Download save writes a `.json` file (`format: 'splice-save'`); Load save reads o
 a new player or over the current one, after checking it hard. `js/profile-ui.js` draws
 the panel as a dialog, or inside any container passed to `Splice.profileUI.mount()`, and
 anything with a `data-open-profile` attribute opens it.
+
+The save as a whole has a version, kept in its own player key (`splice.save.v1`), so it
+is parked, exported and imported with the player. A save with none is version 0, which is
+every save made before it existed. `js/save-boot.js` runs first on every page load and
+brings the active player and every parked one up to date through the steps in
+`js/migrate.js`; a save file from a newer game is refused rather than rewritten. To change
+the shape of a save, add a step there and raise its version, and old saves keep working.
 
 ## What this pass does not do
 
