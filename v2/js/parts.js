@@ -1,0 +1,808 @@
+/*
+ * Splice: the parts library. Plain data, no logic, no DOM.
+ *
+ * Loaded two ways, with no build step:
+ *   browser  as a classic script, registering on the shared Splice namespace
+ *   Node     through require(), for the tests
+ *
+ * To add a part, add one object to PARTS. See README.md, "Adding a part".
+ */
+(function (factory) {
+  'use strict';
+  const api = factory();
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  } else {
+    const ns = (globalThis.Splice = globalThis.Splice || {});
+    ns.parts = api;
+  }
+})(function () {
+  'use strict';
+
+  /* Kinetic constants. Arbitrary units (AU) throughout. */
+  const CONSTANTS = Object.freeze({
+    kdm: 0.23, //      per minute, mRNA degradation
+    kdp: 0.0231, //    per minute, protein loss by dilution at a 30 minute doubling time
+    ktl: 5.0, //       protein per mRNA per minute at an RBS strength of 1.0
+    dt: 0.2, //        minutes, the fixed RK4 step
+    tEnd: 240, //      minutes simulated
+    onAbove: 300, //   AU, a protein reads as ON above this
+    offBelow: 100, //  AU, a protein reads as OFF below this
+    burdenLimit: 2.0, // sum over genes of pmax times RBS strength: a warning past here
+    loadLimit: 3.0, //  and past here the ribosomes run out and everything slows down
+    inducerHill: 2, // the exponent on I/Ki in the free repressor calculation
+    leakyAbove: 0.05, // readthrough past which a stopper is worth warning about
+    /*
+     * What a gene can do besides glow. A signal is a small molecule a gene's protein
+     * makes and the cell leaks out, so a promoter that listens for it can be switched
+     * on by the cell next door; it is lost at the same rate a protein is diluted by.
+     */
+    kdSignal: 0.0231, // per minute, signal lost as the colony grows
+    swimFull: 500, //   AU of motor protein at which the cell swims flat out
+    pigmentFull: 500, // AU of pigment at which the colony is fully stained
+    lethal: 250, //     AU of toxin, over any antidote, at which the cell dies
+    scentFull: 500, //  AU of scent enzyme at which the flask smells of it plainly
+    crisprK: 25, //     AU of guided dCas9 at which a promoter is half blocked
+    guideGain: 20, //   guide RNA made per unit of promoter output per minute
+    kdGuide: 0.05, //   per minute, guide RNA lost. Steadier than mRNA, short of a protein
+    kFlip: 0.05, //     per minute, how fast a recombinase cuts its stretch out at full tilt
+    flipK: 60, //       AU of recombinase at which it cuts at half speed
+  });
+
+  /*
+   * The world outside the cell.
+   *
+   * A chemical is something you pour in. These are conditions the dish is simply in,
+   * and a sensing promoter reads them whether you touch anything or not. Each one
+   * carries the range the bench can set and the value the dish sits at when nobody
+   * has moved anything, which is what the simulation assumes when a run says nothing
+   * about the world: a warm incubator, in the dark, at neutral pH, with air.
+   */
+  const ENVIRONMENT = Object.freeze({
+    temperature: Object.freeze({
+      id: 'temperature', plain: 'Temperature', lab: 'incubator temperature',
+      unit: '°C', min: 25, max: 45, step: 0.5, default: 37,
+      desc: 'How warm the incubator is. 37 is the usual setting.',
+      words: Object.freeze([
+        { at: 28, text: 'a cold room' },
+        { at: 33, text: 'cool' },
+        { at: 38.5, text: 'the usual warmth' },
+        { at: 99, text: 'hot, a heat shock' },
+      ]),
+    }),
+    light: Object.freeze({
+      id: 'light', plain: 'Blue light', lab: 'blue light on the dish',
+      unit: '', min: 0, max: 1, step: 0.05, default: 0,
+      desc: 'How much blue light falls on the dish. 0 is a closed drawer, 1 is the lamp full on.',
+      words: Object.freeze([
+        { at: 0.05, text: 'dark' },
+        { at: 0.35, text: 'dim' },
+        { at: 0.75, text: 'bright' },
+        { at: 99, text: 'the lamp full on' },
+      ]),
+    }),
+    pH: Object.freeze({
+      id: 'pH', plain: 'Acidity', lab: 'pH of the medium',
+      unit: 'pH', min: 4, max: 9, step: 0.1, default: 7,
+      desc: 'How acid the medium is. 7 is neutral, lower is sour.',
+      words: Object.freeze([
+        { at: 5.2, text: 'sharply acid' },
+        { at: 6.5, text: 'a little acid' },
+        { at: 7.5, text: 'neutral' },
+        { at: 99, text: 'alkaline' },
+      ]),
+    }),
+    oxygen: Object.freeze({
+      id: 'oxygen', plain: 'Oxygen', lab: 'dissolved oxygen',
+      unit: '', min: 0, max: 1, step: 0.05, default: 1,
+      desc: 'How much air is in the medium. 1 is a shaken flask, 0 is a sealed tube.',
+      words: Object.freeze([
+        { at: 0.1, text: 'airless' },
+        { at: 0.4, text: 'stuffy' },
+        { at: 0.8, text: 'fairly airy' },
+        { at: 99, text: 'well shaken, full of air' },
+      ]),
+    }),
+    metal: Object.freeze({
+      id: 'metal', plain: 'Zinc', lab: 'zinc in the medium',
+      unit: 'uM', min: 0, max: 1, step: 0.05, default: 0,
+      desc: 'How much zinc is in the medium. Clean water has none.',
+      words: Object.freeze([
+        { at: 0.05, text: 'clean' },
+        { at: 0.3, text: 'a trace' },
+        { at: 0.7, text: 'contaminated' },
+        { at: 99, text: 'badly contaminated' },
+      ]),
+    }),
+  });
+
+  /* The world as the dish sits when nobody has touched a dial. */
+  const DEFAULT_ENVIRONMENT = Object.freeze(
+    Object.keys(ENVIRONMENT).reduce(function (acc, key) {
+      acc[key] = ENVIRONMENT[key].default;
+      return acc;
+    }, Object.create(null))
+  );
+
+  /*
+   * The chassis. Its genome supplies some regulators at a fixed level.
+   * TetR is deliberately absent, so pTet sits fully on until the user makes TetR.
+   */
+  const HOST = Object.freeze({
+    name: 'E. coli, standard lab strain',
+    plainName: 'The cell you build in',
+    regulators: Object.freeze({ LacI: 1.0, TetR: 0.0, cI: 0.0, PhlF: 0.0, LuxR: 0.0, RhlR: 0.0 }),
+    hasAraC: true,
+    /* The lab notes are the precise ones; the plain notes say the same in plainer words. */
+    notes: Object.freeze([
+      'Makes the LacI blocker at 1.0 AU, so an IPTG switch starts shut.',
+      'Makes AraC, so a sugar switch works with no extra parts.',
+      'Makes no TetR at all, so an aTc switch starts wide open.',
+      'Makes no cI either, so a lambda switch starts wide open too.',
+      'Makes no PhlF, so a DAPG switch starts wide open as well.',
+      'Makes no LuxR, so a quorum switch stays shut until the circuit makes some.',
+    ]),
+    plainNotes: Object.freeze([
+      'It already makes the blocker for the IPTG switch, so that switch starts off.',
+      'It is ready for the sugar switch, so that one needs no extra blocker.',
+      'It makes no blocker for the aTc switch, so that one starts on.',
+      'It makes no blocker for the lambda switch either, so that one starts on as well.',
+      'It makes no blocker for the DAPG switch, so that one starts on too.',
+      'It makes none of the helper the quorum switch needs, so you have to build that yourself.',
+    ]),
+  });
+
+  /*
+   * Chemicals. A derepressor pulls a named blocker off its promoter and carries Ki.
+   * Arabinose acts as a signal that switches a promoter on, so its Ks lives on pBAD.
+   */
+  const INDUCERS = Object.freeze({
+    IPTG: Object.freeze({
+      id: 'IPTG', plain: 'IPTG', lab: 'IPTG', unit: 'mM', kind: 'derepressor',
+      blocker: 'LacI', Ki: 0.10, onValue: 1.0, max: 2.0, step: 0.05,
+      desc: 'Pulls the LacI blocker off an IPTG switch.', unlockedIn: 2, shown: true,
+    }),
+    aTc: Object.freeze({
+      id: 'aTc', plain: 'aTc', lab: 'aTc', unit: 'ug/mL', kind: 'derepressor',
+      blocker: 'TetR', Ki: 0.05, onValue: 0.5, max: 1.0, step: 0.05,
+      desc: 'Pulls the TetR blocker off an aTc switch.', unlockedIn: 5, shown: true,
+    }),
+    arabinose: Object.freeze({
+      id: 'arabinose', plain: 'Sugar', lab: 'arabinose', unit: '% w/v', kind: 'activator',
+      onValue: 0.5, max: 1.0, step: 0.05,
+      desc: 'Switches a sugar promoter on, working through AraC.', unlockedIn: 4, shown: true,
+    }),
+    DAPG: Object.freeze({
+      id: 'DAPG', plain: 'DAPG', lab: 'DAPG', unit: 'uM', kind: 'derepressor',
+      blocker: 'PhlF', Ki: 0.08, onValue: 1.0, max: 2.0, step: 0.05,
+      desc: 'Pulls the PhlF blocker off a DAPG switch.', unlockedIn: 15, shown: true,
+    }),
+    /*
+     * The quorum signal. Unlike sugar it has no helper waiting in the cell: it works
+     * through LuxR, which the circuit has to make itself, so a quorum switch takes two
+     * things at once. needs names that helper, for the lab book and the warnings.
+     */
+    AHL: Object.freeze({
+      id: 'AHL', plain: 'Crowd signal', lab: '3OC6-HSL', unit: 'nM', kind: 'activator',
+      needs: 'LuxR', onValue: 0.5, max: 1.0, step: 0.05,
+      desc: 'The signal cells use to tell how crowded they are. Opens a quorum switch, but only where LuxR is about.',
+      unlockedIn: 15, shown: true,
+    }),
+
+    /*
+     * A second quorum signal, on a channel of its own. It is the same idea as the
+     * crowd signal and a different molecule: RhlR hears it and LuxR does not, so two
+     * strains can hold two conversations in one flask without talking over each other.
+     */
+    C4: Object.freeze({
+      id: 'C4', plain: 'Second signal', lab: 'C4-HSL', unit: 'nM', kind: 'activator',
+      needs: 'RhlR', onValue: 0.5, max: 1.0, step: 0.05,
+      desc: 'A second crowd signal on its own channel. Opens a reply switch, but only where RhlR is about.',
+      unlockedIn: 33, shown: true,
+    }),
+  });
+
+  /*
+   * Each part carries a plain name and a lab name, and the interface decides which one
+   * renders large. Types: promoter, rbs, cds, terminator.
+   *
+   *   promoter    pmax, plus a regulation block
+   *   rbs         strength, relative to B0034
+   *   cds         protein species the simulation tracks, and a colour token. A reporter
+   *               may carry brightness, the light it gives per unit of mRNA against the
+   *               original GFP at 1.00; leaving it out means 1.00
+   *   tag         halfLife in minutes for the protein of the gene it follows
+   *   guide       a short piece of RNA naming the promoters it parks dCas9 on. It is
+   *               never translated, so it needs no landing pad in front of it
+   *   tune        factor, what it does to the starter right in front of it. A dial is
+   *               a spacer written into the starter, so it is neither read nor
+   *               translated: it only makes that one starter quieter
+   *   site        family, the recombinase that works on it. Two sites of one family
+   *               mark a stretch that recombinase cuts out for good; a site is
+   *               punctuation in the DNA, so it is neither read nor translated
+   *   terminator  readthrough, the fraction of polymerases that carry on past it
+   *               and transcribe whatever stretch comes next
+   *
+   * unlockedIn names the lesson that grants the part. shown false keeps a part in the
+   * model but out of the interface for this pass. collectable true marks a part that
+   * comes from the parts album rather than from a lesson.
+   */
+  const PARTS = Object.freeze([
+    {
+      id: 'J23119', type: 'promoter', plain: 'Always-on, strong', lab: 'J23119',
+      desc: 'Reads the DNA after it all the time, at full speed.',
+      pmax: 1.00, regulation: { kind: 'constitutive' },
+      unlockedIn: 1, shown: true,
+    },
+    {
+      id: 'J23106', type: 'promoter', plain: 'Always-on, medium', lab: 'J23106',
+      desc: 'Reads the DNA after it all the time, at about half speed.',
+      pmax: 0.40, regulation: { kind: 'constitutive' },
+      unlockedIn: 1, shown: true,
+    },
+    {
+      id: 'J23117', type: 'promoter', plain: 'Always-on, weak', lab: 'J23117',
+      desc: 'Reads the DNA after it all the time, but only now and then.',
+      pmax: 0.06, regulation: { kind: 'constitutive' },
+      unlockedIn: 1, shown: true,
+    },
+    {
+      id: 'pLac', type: 'promoter', plain: 'Switch, needs IPTG', lab: 'pLac',
+      desc: 'Held shut by the LacI blocker until IPTG pulls the blocker away.',
+      pmax: 1.00, regulation: { kind: 'repressed', blocker: 'LacI', K: 0.15, n: 2 },
+      unlockedIn: 2, shown: true,
+    },
+    {
+      id: 'pTet', type: 'promoter', plain: 'Switch, needs aTc', lab: 'pTet',
+      desc: 'Held shut by the TetR blocker until aTc pulls the blocker away.',
+      pmax: 1.20, regulation: { kind: 'repressed', blocker: 'TetR', K: 0.10, n: 2 },
+      unlockedIn: 5, shown: true,
+    },
+    {
+      id: 'pBAD', type: 'promoter', plain: 'Switch, needs sugar', lab: 'pBAD',
+      desc: 'Stays shut until you add sugar, which switches it on.',
+      pmax: 0.90, regulation: { kind: 'activated', inducer: 'arabinose', Ks: 0.20, n: 2 },
+      unlockedIn: 4, shown: true,
+    },
+
+    /*
+     * More of the Anderson always-on family, which fills in the gaps between the three
+     * taught in lesson one. The pmax values follow the family's measured strengths,
+     * scaled so J23119 is 1.00, the same scale the first three use.
+     */
+    {
+      id: 'J23111', type: 'promoter', plain: 'Always-on, middling strong', lab: 'J23111',
+      desc: 'Reads the DNA after it all the time, a little over half speed.',
+      pmax: 0.58, regulation: { kind: 'constitutive' },
+      unlockedIn: 12, shown: true,
+    },
+    {
+      id: 'J23110', type: 'promoter', plain: 'Always-on, middling', lab: 'J23110',
+      desc: 'Reads the DNA after it all the time, at about a third of full speed.',
+      pmax: 0.33, regulation: { kind: 'constitutive' },
+      unlockedIn: 11, shown: true,
+    },
+    {
+      id: 'J23116', type: 'promoter', plain: 'Always-on, quiet', lab: 'J23116',
+      desc: 'Reads the DNA after it all the time, at about a sixth of full speed.',
+      pmax: 0.16, regulation: { kind: 'constitutive' },
+      unlockedIn: 11, shown: true,
+    },
+    {
+      id: 'J23114', type: 'promoter', plain: 'Always-on, very quiet', lab: 'J23114',
+      desc: 'Reads the DNA after it all the time, but at only a tenth of full speed.',
+      pmax: 0.10, regulation: { kind: 'constitutive' },
+      unlockedIn: 12, shown: true,
+    },
+
+    /* The DAPG switch. A fourth blocker, so a fourth independent channel of control. */
+    {
+      id: 'pPhlF', type: 'promoter', plain: 'Switch, needs DAPG', lab: 'pPhlF',
+      desc: 'Held shut by the PhlF blocker until DAPG pulls the blocker away.',
+      pmax: 1.00, regulation: { kind: 'repressed', blocker: 'PhlF', K: 0.12, n: 2 },
+      unlockedIn: 15, shown: true,
+    },
+
+    /*
+     * The quorum switch. It needs two things at once: the LuxR helper, which the cell
+     * does not make, and the crowd signal, which you add or make for yourself with
+     * luxI. Ka is how much active helper it takes to open the promoter, Ks how much
+     * signal it takes to make the helper active.
+     *
+     * Ka is in AU of helper, which is the scale a gene makes protein on: hundreds,
+     * not fractions. A smaller Ka would mean any trace of LuxR opened the switch
+     * whatever the signal did, and a gate that is always on is not a gate.
+     */
+    {
+      id: 'pLux', type: 'promoter', plain: 'Switch, needs a crowd', lab: 'pLux',
+      desc: 'Stays shut until both LuxR and the crowd signal are in the cell together.',
+      pmax: 0.95,
+      regulation: { kind: 'coactivated', activator: 'LuxR', inducer: 'AHL', Ka: 30, Ks: 0.20, n: 2 },
+      unlockedIn: 15, shown: true,
+    },
+
+    /*
+     * The reply switch: the same coactivated rule on the second channel, so a cell can
+     * listen for an answer without hearing its own call.
+     */
+    {
+      id: 'pRhl', type: 'promoter', plain: 'Switch, needs a reply', lab: 'pRhl',
+      desc: 'Stays shut until both RhlR and the second signal are in the cell together.',
+      pmax: 0.95,
+      regulation: { kind: 'coactivated', activator: 'RhlR', inducer: 'C4', Ka: 30, Ks: 0.20, n: 2 },
+      unlockedIn: 33, shown: true,
+    },
+
+    /*
+     * Promoters that read the world instead of the dish. There is nothing to pour in:
+     * the cell answers where it is. Each carries a `sensed` rule naming the condition
+     * it reads, the value it is half open at, how sharply it turns over, and which way
+     * round it goes: `up` opens as the reading climbs, `down` opens as it falls. leak
+     * is what gets through at the wrong end of the range, because no promoter is ever
+     * quite shut. The curve is a logistic in the reading's own units, not a Hill in a
+     * ratio, because 37 and 42 degrees are five degrees apart rather than a multiple.
+     */
+    {
+      id: 'pHeat', type: 'promoter', plain: 'Switch, needs heat', lab: 'pR-cI857',
+      desc: 'Shut at the usual warmth. Opens when the incubator goes hot.',
+      pmax: 1.00,
+      regulation: { kind: 'sensed', sense: 'temperature', direction: 'up', at: 39.5, width: 0.7, leak: 0.02 },
+      unlockedIn: 3, shown: true,
+    },
+    {
+      id: 'pCold', type: 'promoter', plain: 'Switch, needs cold', lab: 'pCspA',
+      desc: 'Shut at the usual warmth. Opens when the dish goes cold.',
+      pmax: 0.90,
+      regulation: { kind: 'sensed', sense: 'temperature', direction: 'down', at: 30, width: 1.2, leak: 0.02 },
+      unlockedIn: 3, shown: true,
+    },
+    {
+      id: 'pDawn', type: 'promoter', plain: 'Switch, needs light', lab: 'pDawn',
+      desc: 'Shut in the dark. Opens when blue light falls on the dish.',
+      pmax: 0.90,
+      regulation: { kind: 'sensed', sense: 'light', direction: 'up', at: 0.35, width: 0.07, leak: 0.02 },
+      unlockedIn: 3, shown: true,
+    },
+    /*
+     * Three more senses, in the model and tested, but kept out of the palette until a
+     * lesson has something to do with them. Turning one on is a one-word change here
+     * plus the lesson that grants it.
+     */
+    {
+      id: 'pAsr', type: 'promoter', plain: 'Switch, needs acid', lab: 'pAsr',
+      desc: 'Shut at neutral. Opens as the medium turns acid.',
+      pmax: 1.00,
+      regulation: { kind: 'sensed', sense: 'pH', direction: 'down', at: 5.6, width: 0.3, leak: 0.03 },
+      unlockedIn: null, shown: false,
+    },
+    {
+      id: 'pVgb', type: 'promoter', plain: 'Switch, needs airless', lab: 'pVgb',
+      desc: 'Shut in a shaken flask. Opens as the oxygen runs out.',
+      pmax: 1.05,
+      regulation: { kind: 'sensed', sense: 'oxygen', direction: 'down', at: 0.25, width: 0.06, leak: 0.02 },
+      unlockedIn: null, shown: false,
+    },
+    {
+      id: 'pZntA', type: 'promoter', plain: 'Switch, needs zinc', lab: 'pZntA',
+      desc: 'Shut in clean water. Opens when zinc is about.',
+      pmax: 0.85,
+      regulation: { kind: 'sensed', sense: 'metal', direction: 'up', at: 0.3, width: 0.07, leak: 0.02 },
+      unlockedIn: null, shown: false,
+    },
+
+    {
+      id: 'B0034', type: 'rbs', plain: 'Start here, strong', lab: 'B0034',
+      desc: 'A landing pad that pulls in ribosomes very well.',
+      strength: 1.00, unlockedIn: 1, shown: true,
+    },
+    {
+      id: 'B0032', type: 'rbs', plain: 'Start here, medium', lab: 'B0032',
+      desc: 'A landing pad that pulls in some ribosomes.',
+      strength: 0.30, unlockedIn: 2, shown: true,
+    },
+    {
+      id: 'B0031', type: 'rbs', plain: 'Start here, weak', lab: 'B0031',
+      desc: 'A landing pad that ribosomes find only rarely.',
+      strength: 0.07, unlockedIn: 1, shown: true,
+    },
+    {
+      id: 'B0033', type: 'rbs', plain: 'Start here, barely', lab: 'B0033',
+      desc: 'A landing pad ribosomes almost never find. Use it when you want a trace.',
+      strength: 0.02, unlockedIn: 11, shown: true,
+    },
+
+    {
+      id: 'GFP', type: 'cds', plain: 'Green glow', lab: 'GFP',
+      desc: 'The recipe for a protein that glows green.',
+      protein: 'GFP', colour: 'green', reporter: true,
+      unlockedIn: 1, shown: true,
+    },
+    {
+      id: 'RFP', type: 'cds', plain: 'Red glow', lab: 'RFP',
+      desc: 'The recipe for a protein that glows red.',
+      protein: 'RFP', colour: 'red', reporter: true,
+      unlockedIn: 3, shown: true,
+    },
+    /*
+     * Brighter and dimmer reporters. Same job, different amount of light for the same
+     * amount of reading, so a colour can be dialled in without touching the promoter.
+     * sfGFP folds faster and brighter than the original green; BFP is a dim blue.
+     */
+    {
+      id: 'sfGFP', type: 'cds', plain: 'Green glow, bright', lab: 'sfGFP',
+      desc: 'The recipe for a green protein that folds well, so it glows half again as brightly.',
+      protein: 'sfGFP', colour: 'green', reporter: true, brightness: 1.50,
+      unlockedIn: 12, shown: true,
+    },
+    {
+      id: 'BFP', type: 'cds', plain: 'Blue glow', lab: 'mTagBFP2',
+      desc: 'The recipe for a protein that glows blue, though not very strongly.',
+      protein: 'BFP', colour: 'blue', reporter: true, brightness: 0.80,
+      unlockedIn: 12, shown: true,
+    },
+    {
+      id: 'LacI', type: 'cds', plain: 'Blocker: IPTG switch', lab: 'LacI',
+      desc: 'The recipe for a blocker that shuts IPTG switches.',
+      protein: 'LacI', colour: 'blocker', reporter: false, blocks: 'LacI',
+      unlockedIn: 2, shown: true,
+    },
+    {
+      id: 'TetR', type: 'cds', plain: 'Blocker: aTc switch', lab: 'TetR',
+      desc: 'The recipe for a blocker that shuts aTc switches.',
+      protein: 'TetR', colour: 'blocker', reporter: false, blocks: 'TetR',
+      unlockedIn: 5, shown: true,
+    },
+    {
+      id: 'PhlF', type: 'cds', plain: 'Blocker: DAPG switch', lab: 'PhlF',
+      desc: 'The recipe for a blocker that shuts DAPG switches.',
+      protein: 'PhlF', colour: 'blocker', reporter: false, blocks: 'PhlF',
+      unlockedIn: 15, shown: true,
+    },
+    /*
+     * An opener rather than a blocker: with the crowd signal on it, LuxR switches a
+     * quorum promoter on. activates names the promoters that answer to it, the mirror
+     * of blocks.
+     */
+    {
+      id: 'LuxR', type: 'cds', plain: 'Opener: quorum switch', lab: 'LuxR',
+      desc: 'The recipe for a helper that opens quorum switches, once the crowd signal is in.',
+      protein: 'LuxR', colour: 'blocker', reporter: false, activates: 'LuxR',
+      unlockedIn: 15, shown: true,
+    },
+    {
+      id: 'RhlR', type: 'cds', plain: 'Opener: reply switch', lab: 'RhlR',
+      desc: 'The recipe for a helper that opens reply switches, once the second signal is in.',
+      protein: 'RhlR', colour: 'blocker', reporter: false, activates: 'RhlR',
+      unlockedIn: 33, shown: true,
+    },
+
+    /*
+     * Genes that do something other than glow. A reporter is a reading off the
+     * circuit; these are the circuit doing a job. Each carries an `effect`, which is
+     * what the engine reads to work out what the cell does by the end of a run.
+     *
+     *   motility  a motor protein, so the cell swims rather than drifts
+     *   pigment   a colour the colony is stained with, visible without a lamp
+     *   scent     a smell the flask takes on, read with the nose and no lamp at all
+     *   signal    a small molecule the cell leaks out, which a quorum switch hears
+     *   toxin     a protein that kills the cell above the lethal level
+     *   antidote  a protein that holds a named toxin off
+     */
+    {
+      id: 'motA', type: 'cds', plain: 'Swim harder', lab: 'motA',
+      desc: 'The recipe for the motor that drives the cell\u2019s tail.',
+      protein: 'MotA', colour: 'motor', reporter: false,
+      effect: { kind: 'motility', full: 500 },
+      unlockedIn: 16, shown: true,
+    },
+    {
+      id: 'amilCP', type: 'cds', plain: 'Blue stain', lab: 'amilCP',
+      desc: 'The recipe for a blue pigment. It needs no lamp: the colony simply goes blue.',
+      protein: 'AmilCP', colour: 'pigment', reporter: false,
+      effect: { kind: 'pigment', colour: 'blue', full: 500 },
+      unlockedIn: 17, shown: true,
+    },
+    {
+      id: 'BSMT1', type: 'cds', plain: 'Smell of bananas', lab: 'BSMT1',
+      desc: 'The recipe for an enzyme that turns what the cell already has into a banana smell. No lamp, no microscope: you lift the lid.',
+      protein: 'BSMT1', colour: 'scent', reporter: false,
+      effect: { kind: 'scent', scent: 'bananas', full: 500 },
+      unlockedIn: 4, shown: true,
+    },
+    /*
+     * CRISPR interference. dCas9 is the blunted scissors: it still finds what a guide
+     * points it at, but it cannot cut, so it sits there and blocks the reading. A
+     * guide is a short piece of RNA naming the promoter to park it on, which makes
+     * this the one tool in the drawer that can shut a promoter nobody built a blocker
+     * for.
+     */
+    {
+      id: 'dCas9', type: 'cds', plain: 'Blunt scissors', lab: 'dCas9',
+      desc: 'The recipe for scissors that cannot cut. Wherever a guide sends them, they sit and block the reading.',
+      protein: 'dCas9', colour: 'blocker', reporter: false,
+      unlockedIn: 24, shown: true,
+    },
+    {
+      id: 'gAnderson', type: 'guide', plain: 'Guide: always-on family', lab: 'sgRNA-J23',
+      desc: 'Sends the blunt scissors to every always-on starter. They all share the stretch it reads.',
+      target: Object.freeze(['J23119', 'J23106', 'J23117', 'J23111', 'J23110', 'J23116',
+        'J23114', 'J23113', 'J23104', 'J23105']),
+      unlockedIn: 24, shown: true,
+    },
+    {
+      id: 'gLac', type: 'guide', plain: 'Guide: IPTG switch', lab: 'sgRNA-pLac',
+      desc: 'Sends the blunt scissors to the IPTG switch, whatever IPTG is doing to it.',
+      target: 'pLac',
+      unlockedIn: 24, shown: true,
+    },
+    {
+      id: 'gTet', type: 'guide', plain: 'Guide: aTc switch', lab: 'sgRNA-pTet',
+      desc: 'Sends the blunt scissors to the aTc switch, whatever aTc is doing to it.',
+      target: 'pTet',
+      unlockedIn: 24, shown: true,
+    },
+
+    {
+      id: 'dialHalf', type: 'tune', plain: 'Dial, half', lab: 'Spacer \u221250%',
+      desc: 'Goes straight after a starter and makes that one starter half as busy. Nothing else in the cell notices.',
+      factor: 0.5,
+      unlockedIn: 28, shown: true,
+    },
+    {
+      id: 'dialQuarter', type: 'tune', plain: 'Dial, quarter', lab: 'Spacer \u221275%',
+      desc: 'Goes straight after a starter and leaves it a quarter as busy.',
+      factor: 0.25,
+      unlockedIn: 28, shown: true,
+    },
+    {
+      id: 'dialTenth', type: 'tune', plain: 'Dial, tenth', lab: 'Spacer \u221290%',
+      desc: 'Goes straight after a starter and leaves it a tenth as busy: the finest cut there is.',
+      factor: 0.1,
+      unlockedIn: 28, shown: true,
+    },
+
+    {
+      id: 'Bxb1', type: 'cds', plain: 'Scissors and glue', lab: 'Bxb1 integrase',
+      desc: 'The recipe for a cutter that finds its own two landing sites, joins them, and throws away everything in between. There is no undoing it.',
+      protein: 'Bxb1', colour: 'blocker', reporter: false, flips: 'bxb1',
+      unlockedIn: 25, shown: true,
+    },
+    {
+      id: 'attB', type: 'site', plain: 'Landing site, left', lab: 'attB (Bxb1)',
+      desc: 'Marks where the cutter may take hold. Put one here and one further along, and the stretch between them is what goes.',
+      family: 'bxb1',
+      unlockedIn: 25, shown: true,
+    },
+    {
+      id: 'attP', type: 'site', plain: 'Landing site, right', lab: 'attP (Bxb1)',
+      desc: 'The partner to the left-hand site. The cutter needs both, facing the same way, before anything happens.',
+      family: 'bxb1',
+      unlockedIn: 25, shown: true,
+    },
+    {
+      id: 'phiC31', type: 'cds', plain: 'Scissors and glue, second set', lab: 'phiC31 integrase',
+      desc: 'A second cutter that ignores the first one’s sites and works only on its own.',
+      protein: 'phiC31', colour: 'blocker', reporter: false, flips: 'phic31',
+      unlockedIn: 26, shown: true,
+    },
+    {
+      id: 'attB31', type: 'site', plain: 'Second landing site, left', lab: 'attB (phiC31)',
+      desc: 'The left-hand site of the second family. The first family\u2019s cutter walks straight past it.',
+      family: 'phic31',
+      unlockedIn: 26, shown: true,
+    },
+    {
+      id: 'attP31', type: 'site', plain: 'Second landing site, right', lab: 'attP (phiC31)',
+      desc: 'The right-hand site of the second family, and the partner to the left-hand one.',
+      family: 'phic31',
+      unlockedIn: 26, shown: true,
+    },
+
+    {
+      id: 'luxI', type: 'cds', plain: 'Call out', lab: 'luxI',
+      desc: 'The recipe for a protein that makes the crowd signal, which the cell leaks out to its neighbours.',
+      protein: 'LuxI', colour: 'signal', reporter: false,
+      /*
+       * The signal is the same 3OC6-HSL the crowd slider pours in, so the two add up
+       * and a quorum switch cannot tell them apart. The rate is set so a strong
+       * always-on luxI holds it at about 0.8, which is past the Ks of pLux, while a
+       * weak starter leaves it well under: see README.
+       */
+      effect: { kind: 'signal', signal: 'AHL', rate: 0.00002 },
+      unlockedIn: 18, shown: true,
+    },
+    {
+      id: 'rhlI', type: 'cds', plain: 'Call back', lab: 'rhlI',
+      desc: 'The recipe for a protein that makes the second signal, which the cell leaks out to its neighbours.',
+      protein: 'RhlI', colour: 'signal', reporter: false,
+      /* Same rate as luxI, so the two channels behave alike and only differ in who hears them. */
+      effect: { kind: 'signal', signal: 'C4', rate: 0.00002 },
+      unlockedIn: 33, shown: true,
+    },
+    {
+      id: 'ccdB', type: 'cds', plain: 'Self-destruct', lab: 'ccdB',
+      desc: 'The recipe for a poison the cell makes for itself. Enough of it kills the cell.',
+      protein: 'CcdB', colour: 'toxin', reporter: false,
+      effect: { kind: 'toxin', lethal: 250 },
+      unlockedIn: 20, shown: true,
+    },
+    {
+      id: 'ccdA', type: 'cds', plain: 'Antidote', lab: 'ccdA',
+      desc: 'The recipe for the antidote to the self-destruct poison. It holds the poison off.',
+      protein: 'CcdA', colour: 'antidote', reporter: false,
+      effect: { kind: 'antidote', against: 'CcdB' },
+      unlockedIn: 20, shown: true,
+    },
+    {
+      id: 'B0015', type: 'terminator', plain: 'Stop here, strong', lab: 'B0015',
+      desc: 'Stops the reading. Almost nothing gets past it.',
+      readthrough: 0.02, unlockedIn: 1, shown: true,
+    },
+    {
+      id: 'B0010', type: 'terminator', plain: 'Stop here, weak', lab: 'B0010',
+      desc: 'Stops most of the reading, but about one reading in seven gets past.',
+      readthrough: 0.15, unlockedIn: 5, shown: true,
+    },
+    {
+      id: 'B0011', type: 'terminator', plain: 'Stop here, medium', lab: 'B0011',
+      desc: 'Stops most of the reading. About one reading in twelve gets past.',
+      readthrough: 0.08, unlockedIn: 15, shown: true,
+    },
+
+    /*
+     * Degradation tags. A tag goes straight after a gene and sets how fast that
+     * protein is destroyed, as a half life in minutes. Without one a protein is only
+     * thinned out as the cell grows, which is a half life of 30 minutes, so even the
+     * weak tag is a large change. The ordering is the real one: LVA is destroyed
+     * fastest, then AAV, then ASV. The numbers are game-scaled; see README.
+     */
+    {
+      id: 'LVA', type: 'tag', plain: 'Spoils fast', lab: 'ssrA-LVA',
+      desc: 'Marks the protein for destruction. Half of it is gone in two minutes.',
+      halfLife: 2, unlockedIn: 11, shown: true,
+    },
+    {
+      id: 'AAV', type: 'tag', plain: 'Spoils medium', lab: 'ssrA-AAV',
+      desc: 'Marks the protein for destruction. Half of it is gone in six minutes.',
+      halfLife: 6, unlockedIn: 11, shown: true,
+    },
+    {
+      id: 'ASV', type: 'tag', plain: 'Spoils slowly', lab: 'ssrA-ASV',
+      desc: 'Marks the protein for destruction. Half of it is gone in fifteen minutes.',
+      halfLife: 15, unlockedIn: 11, shown: true,
+    },
+
+    /*
+     * The third blocker and its switch. Two blockers can hold each other down; three
+     * in a ring chase each other round, which is what makes a blinker possible.
+     */
+    {
+      id: 'cI', type: 'cds', plain: 'Blocker: lambda switch', lab: 'cI',
+      desc: 'The recipe for a blocker that shuts lambda switches.',
+      protein: 'cI', colour: 'blocker', reporter: false, blocks: 'cI',
+      unlockedIn: 13, shown: true,
+    },
+    {
+      id: 'pLam', type: 'promoter', plain: 'Switch, shut by lambda blocker', lab: 'pLam',
+      desc: 'Wide open until the lambda blocker shuts it. No chemical opens it again.',
+      pmax: 1.10, regulation: { kind: 'repressed', blocker: 'cI', K: 0.10, n: 2 },
+      unlockedIn: 13, shown: true,
+    },
+
+    /*
+     * Collectable parts. No lesson grants these: each one drops into the parts album
+     * from a three-star clear or from surviving every chaos event, and from then on it
+     * sits in the palette like any other part. collectable true marks them, unlockedIn
+     * null says no lesson owns them, and rarity is flavour for the album.
+     */
+    {
+      id: 'YFP', type: 'cds', plain: 'Yellow glow', lab: 'YFP',
+      desc: 'The recipe for a protein that glows yellow.',
+      protein: 'YFP', colour: 'yellow', reporter: true,
+      unlockedIn: null, shown: true, collectable: true, rarity: 'rare',
+    },
+    {
+      id: 'CFP', type: 'cds', plain: 'Cyan glow', lab: 'CFP',
+      desc: 'The recipe for a protein that glows cyan.',
+      protein: 'CFP', colour: 'cyan', reporter: true,
+      unlockedIn: null, shown: true, collectable: true, rarity: 'rare',
+    },
+    {
+      id: 'J23104', type: 'promoter', plain: 'Always-on, fairly strong', lab: 'J23104',
+      desc: 'Reads the DNA after it all the time, at about three quarters speed.',
+      pmax: 0.72, regulation: { kind: 'constitutive' },
+      unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
+    },
+    {
+      id: 'J23105', type: 'promoter', plain: 'Always-on, gentle', lab: 'J23105',
+      desc: 'Reads the DNA after it all the time, at about a quarter speed.',
+      pmax: 0.24, regulation: { kind: 'constitutive' },
+      unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
+    },
+    {
+      id: 'B0030', type: 'rbs', plain: 'Start here, fairly strong', lab: 'B0030',
+      desc: 'A landing pad that pulls in ribosomes fairly well.',
+      strength: 0.60, unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
+    },
+    {
+      id: 'B0012', type: 'terminator', plain: 'Stop here, compact', lab: 'B0012',
+      desc: 'A short stopper that halts nearly all of the reading.',
+      readthrough: 0.05, unlockedIn: null, shown: true, collectable: true, rarity: 'rare',
+    },
+    {
+      id: 'mCherry', type: 'cds', plain: 'Red glow, bright', lab: 'mCherry',
+      desc: 'The recipe for a deep red protein that glows far more brightly than the first one.',
+      protein: 'mCherry', colour: 'red', reporter: true, brightness: 1.40,
+      unlockedIn: null, shown: true, collectable: true, rarity: 'rare',
+    },
+    {
+      id: 'J23113', type: 'promoter', plain: 'Always-on, almost silent', lab: 'J23113',
+      desc: 'Reads the DNA after it at a hundredth of full speed. A curiosity, and sometimes exactly enough.',
+      pmax: 0.01, regulation: { kind: 'constitutive' },
+      unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
+    },
+
+    /*
+     * The secret parts. Nobody sells these and no lesson grants them: each one is
+     * handed over by js/secrets.js when a player builds the thing that finds it. Like
+     * the album's collectables they are hidden until owned, so `secret` and
+     * `collectable` are read together by parts.isHidden.
+     */
+    {
+      id: 'J23100', type: 'promoter', plain: 'Always-on, flat out', lab: 'J23100',
+      desc: 'The one the whole family is measured against. Faster than anything on the bench, and the cell feels it.',
+      pmax: 1.15, regulation: { kind: 'constitutive' },
+      unlockedIn: null, shown: true, secret: true, rarity: 'secret',
+    },
+    {
+      id: 'eforRed', type: 'cds', plain: 'Red stain', lab: 'eforRed',
+      desc: 'The recipe for a red pigment, out of a coral. Like the blue one it needs no lamp: the colony simply goes red.',
+      protein: 'EforRed', colour: 'pigment', reporter: false,
+      effect: { kind: 'pigment', colour: 'red', full: 500 },
+      unlockedIn: null, shown: true, secret: true, rarity: 'secret',
+    },
+    {
+      id: 'DAS', type: 'tag', plain: 'Spoils at once', lab: 'ssrA-DAS',
+      desc: 'Marks the protein for destruction, and hardly any of it survives the minute it is made.',
+      halfLife: 1, unlockedIn: null, shown: true, secret: true, rarity: 'secret',
+    },
+  ]);
+
+  /*
+   * A part the bench does not show until the player has it: an album collectable, or
+   * one of the secret parts. Everything that lists the ordinary stock asks this.
+   */
+  function isHidden(part) {
+    return !!(part && (part.collectable || part.secret));
+  }
+
+  /* Type order, used for the palette and for the Fix order button. */
+  const TYPE_ORDER = Object.freeze(['promoter', 'tune', 'rbs', 'cds', 'guide', 'site', 'tag', 'terminator']);
+
+  const TYPE_LABELS = Object.freeze({
+    promoter: { plain: 'Starters', lab: 'Promoters' },
+    rbs: { plain: 'Start here', lab: 'Ribosome entry sites' },
+    cds: { plain: 'Recipes', lab: 'Coding sequences' },
+    guide: { plain: 'Guides', lab: 'Guide RNAs' },
+    tune: { plain: 'Dials', lab: 'Promoter attenuators' },
+    site: { plain: 'Landing sites', lab: 'Recombinase sites' },
+    tag: { plain: 'Spoil quickly', lab: 'Degradation tags' },
+    terminator: { plain: 'Stoppers', lab: 'Terminators' },
+  });
+
+  const byId = Object.freeze(
+    PARTS.reduce(function (acc, p) {
+      acc[p.id] = p;
+      return acc;
+    }, Object.create(null))
+  );
+
+  function getPart(id) {
+    return byId[id] || null;
+  }
+
+  return {
+    CONSTANTS, HOST, INDUCERS, ENVIRONMENT, DEFAULT_ENVIRONMENT,
+    PARTS, TYPE_ORDER, TYPE_LABELS, getPart, isHidden,
+  };
+});
