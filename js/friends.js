@@ -119,7 +119,7 @@
       'He has driven the same van for eleven years and named it after a dog he had first.',
     ]),
     lorna: Object.freeze([
-      'Dr Fyfe trained as a painter before the museum, which explains the way she looks at a dish.',
+      'Dr Fife trained as a painter before the museum, which explains the way she looks at a dish.',
       'She has outlasted four directors and intends to outlast a fifth.',
     ]),
     coll: Object.freeze([
@@ -197,7 +197,7 @@
     lorna: Object.freeze([
       Object.freeze({
         at: 'warm', kind: 'keepsake', id: 'brass-label', name: 'a brass label with your name on it',
-        line: 'Dr Fyfe brings the spare label. They made two, and she is not the sort to ' +
+        line: 'Dr Fife brings the spare label. They made two, and she is not the sort to ' +
           'throw the second one out.',
       }),
     ]),

@@ -277,10 +277,10 @@
     /* Looks at everything before she says anything, and then says the exact thing. */
     lorna: Object.freeze({
       style: 'precise and slow to speak, measures her words like specimens',
-      first: Object.freeze("Dr Fyfe. Museum. I'd like to look round before I ask you anything, if that's permitted."),
+      first: Object.freeze("Dr Fife. Museum. I'd like to look round before I ask you anything, if that's permitted."),
       met: Object.freeze([
         "Good afternoon. I'll come to the point once I've found it.",
-        "Dr Fyfe. We've spoken. I have a label in my hand with your name on it.",
+        "Dr Fife. We've spoken. I have a label in my hand with your name on it.",
         "I've been stood here a moment. I was reading your lab book. It's legible, which is unusual.",
       ]),
       warm: Object.freeze([

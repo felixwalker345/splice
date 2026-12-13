@@ -120,8 +120,11 @@
         const node = globalThis.document.getElementById(g.id);
         if (node) node.classList.add('onb-fresh');
       }
+      /* Through the lab's toasts, which wait for the run and any box to finish. */
       const text = openedNote(fresh);
-      if (text) toast(text);
+      const lab = globalThis.Splice.lab;
+      if (text && lab && lab.toast) lab.toast(text);
+      else if (text) toast(text);
     }
     shown = n;
   }
