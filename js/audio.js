@@ -39,7 +39,8 @@
   'use strict';
 
   const KEY = 'splice.muted.v1';
-  let muted = true;
+  /* Sound effects are on until the player turns them off (rule 11: every action answers). */
+  let muted = false;
   let ctx = null;
 
   /* Every sound: a list of [frequency in Hz, start in ms, length in ms, volume]. */
@@ -62,9 +63,9 @@
       if (stored === 'false') return false;
       if (stored === 'true') return true;
     } catch (e) {
-      /* Storage unavailable. Stay muted, which is the first load default anyway. */
+      /* Storage unavailable. Keep the first load default: effects on. */
     }
-    return true;
+    return false;
   }
 
   function write(value) {
