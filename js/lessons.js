@@ -149,6 +149,8 @@
       levels: Object.freeze([30, 31, 32, 33, 34]),
       boss: 106,
       starsNeeded: 48,
+      /* Its briefs lean on chapter six's tools, so it waits for six's finale too. */
+      after: 105,
     }),
   ]);
 
@@ -3681,6 +3683,7 @@
 
   /* A chapter opens on stars held, so a later chapter is earned rather than arrived at. */
   function chapterOpen(chapter, stars) {
+    if (chapter.after && !(stars && stars[chapter.after] > 0)) return false;
     return totalStars(stars) >= chapter.starsNeeded;
   }
 

@@ -488,8 +488,12 @@
     for (const prefix of ['map-daily', 'daily']) {
       const host = document.getElementById(prefix + '-head');
       if (!host) continue;
-      host.textContent = head;
-      document.getElementById(prefix + '-status').textContent = status + ' ' + streakText;
+      /* The corkboard keeps to a line or two (rule 10); the daily screen says it all. */
+      const short = prefix === 'map-daily';
+      host.textContent = short ? 'Today: ' + puzzle.title + '.' : head;
+      document.getElementById(prefix + '-status').textContent = short
+        ? (entry && entry.solved ? 'Solved. ' : '') + (n ? 'Streak ' + n + '.' : '')
+        : status + ' ' + streakText;
       const play = document.getElementById(prefix + '-play');
       const playing = app.inCustom() && app.level().daily && app.level().daily.key === puzzle.key;
       play.textContent = entry && entry.solved ? 'Play it again' : entry ? 'Carry on' : "Play today's puzzle";
