@@ -67,10 +67,7 @@
         </span>
         <span class="xp-text" id="xp-text">0 XP</span>
       </div>
-      <div class="naming" role="group" aria-label="Part naming">
-        <button type="button" class="seg is-on" id="naming-plain" aria-pressed="true">Plain words</button>
-        <button type="button" class="seg" id="naming-lab" aria-pressed="false">Lab words</button>
-      </div>
+      <button type="button" class="btn btn-quiet settings-btn" id="settings-btn" title="Settings (O)" aria-label="Settings">&#9881;</button>
     </div>
   </header>
 
@@ -606,6 +603,18 @@
               <span>Music volume</span>
               <input type="range" id="music-volume" min="0" max="100" step="5" value="80">
             </label>
+          </div>
+        </section>
+
+        <section class="settings-group" aria-labelledby="set-words-h">
+          <h3 id="set-words-h">Part names</h3>
+          <div class="set-row">
+            <div class="naming" role="group" aria-label="Part naming">
+              <button type="button" class="seg is-on" id="naming-plain" aria-pressed="true">Plain words</button>
+              <button type="button" class="seg" id="naming-lab" aria-pressed="false">Lab words</button>
+            </div>
+            <p class="set-note">Plain words names each part by its job, like "Always-on, strong".
+              Lab words uses the names a biologist would, like promoter J23119.</p>
           </div>
         </section>
 

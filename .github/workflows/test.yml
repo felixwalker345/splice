@@ -30,6 +30,9 @@ jobs:
         with:
           node-version: 22
       - run: npm i --no-save --no-package-lock playwright@1.63.0
+      # The Microsoft apt source on the runner sometimes answers 403, which fails the
+      # whole dependency install; Chromium needs nothing from it.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
       - run: npx playwright install --with-deps chromium
       - run: node tools/smoke.mjs smoke-shots
       - uses: actions/upload-artifact@v4
