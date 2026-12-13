@@ -24,6 +24,7 @@
   let today = days.sanitise(null);
   let tanks = cultures.sanitise(null);
   let message = '';
+  let focus = null;
   const el = {};
 
   /* -------------------------------------------------------------- storage */
@@ -206,7 +207,7 @@
       ready: night.ready,
     });
     render();
-    return { day: today.day, rested: slept.rested, ready: ready };
+    return { day: today.day, rested: slept.rested, ready: ready, grew: night.grew.length };
   }
 
   /* -------------------------------------------------------------- the dom */
@@ -326,10 +327,11 @@
     return card;
   }
 
+  /* The album folds shut: one line until you open it. */
   function renderAlbum() {
-    const wrap = node('div', 'cultures-album');
+    const wrap = node('details', 'cultures-album');
     const p = cultures.progress(tanks);
-    wrap.appendChild(node('h3', '', 'Variants found: ' + p.found + ' of ' + p.total));
+    wrap.appendChild(node('summary', '', 'Variants found: ' + p.found + ' of ' + p.total));
     const list = node('ul', 'cultures-variants');
     for (const v of cultures.VARIANTS) {
       const a = tanks.album[v.id];
@@ -355,12 +357,14 @@
     const grid = node('div', 'cultures-grid');
     const known = creature.TYPES.map(function (t) { return t.id; }).filter(function (id) { return book()[id]; });
     const open = openTanks();
-    for (let i = 0; i < open; i++) {
+    const one = focus !== null && focus < open;
+    if (el.title) el.title.textContent = one ? 'A culture tank' : 'The culture tanks';
+    for (let i = one ? focus : 0; i < (one ? focus + 1 : open); i++) {
       const t = tanks.tanks[i];
       const state = cultures.stateOf(t);
       grid.appendChild(state === 'empty' ? renderEmpty(i, known) : state === 'ready' ? renderReady(i, t) : renderGrowing(i, t));
     }
-    if (open < cultures.MAX_TANKS) {
+    if (!one && open < cultures.MAX_TANKS) {
       grid.appendChild(node('p', 'cultures-note cultures-more',
         cultures.ROOM_TANKS + ' more tanks come with the culture room, when your rank opens it.'));
     }
@@ -368,9 +372,11 @@
     body.appendChild(renderAlbum());
   }
 
-  function open() {
+  /* With a slot, the panel shows that one tank (the world's tanks pass theirs). */
+  function open(slot) {
     const dialog = el.dialog;
     if (!dialog) return;
+    focus = typeof slot === 'number' ? slot : null;
     load();
     message = '';
     render();
@@ -382,12 +388,20 @@
   function init() {
     el.dialog = document.getElementById('cultures-dialog');
     el.body = document.getElementById('cultures-body');
+    el.title = document.getElementById('cultures-h');
     load();
     const actions = globalThis.Splice.actions;
     actions.register('cultures-open', open);
+    /* The armchair: sleep, then one toast with the morning news. */
     actions.register('bed-sleep', function () {
-      sleep();
-      open();
+      const n = sleep();
+      const lab = ns.lab;
+      const news = n.ready ? n.ready + ' ready to harvest in the tanks.'
+        : n.grew ? n.grew + (n.grew === 1 ? ' culture' : ' cultures') + ' grew overnight.'
+        : 'A quiet night. The tanks are still.';
+      if (lab && lab.toast) lab.toast('Day ' + n.day, news);
+      else open();
+      message = '';
     });
     if (el.dialog) {
       for (const close of el.dialog.querySelectorAll('[data-close]')) {
