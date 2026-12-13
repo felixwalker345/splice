@@ -1469,3 +1469,21 @@ html.calm #run.is-nudged { animation: none; }
 .columns.lab .clipboard .goal-card { grid-area: obj; }
 /* In the dropped-down brief the card is one more block, not a strip cell. */
 .clipboard.brief-open .goal-card { max-width: none; margin: 8px 0; }
+
+/* -- the other strain in the flask (js/flask-ui.js) --
+   Their DNA under yours, read-only and dimmed, so a co-culture level shows two. */
+.neighbour[hidden] { display: none; }
+.neighbour {
+  margin: 6px 0 0; padding: 6px 8px;
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+  border-left: 4px solid var(--steel);
+}
+.neighbour-head { margin: 0 0 4px; font-size: 14px; color: var(--sand); }
+.neighbour-strip { display: flex; flex-wrap: wrap; gap: 3px; }
+.neighbour-block {
+  padding: 2px 6px; font-size: 15px; line-height: 1.1;
+  color: var(--paper); background: var(--panel);
+  border: 2px solid var(--ink); opacity: 0.85; cursor: default;
+}
+.neighbour-note { margin: 4px 0 0; font-size: 15px; color: var(--steel); }
+.neighbour-read { margin: 2px 0 0; font-size: 16px; color: var(--paper); }
