@@ -274,7 +274,7 @@
    * Backs, with the botanic garden over the bridge; the fellows' garden in the south-west
    * keeps the secrets. Extra tiles outdoors:  r  river (solid)  b  bridge planks  :  soil
    */
-  const LAWN = [14, 10, 16, 10];     // the quad's lawn, [x, y, w, h]: keep off the grass
+  const LAWN = [14, 10, 16, 10];     // the quad's lawn, [x, y, w, h]: keep off the grass (paths cross it)
 
   function campusTiles() {
     const W = 56, H = 36;
@@ -293,6 +293,8 @@
         else if (x >= rx - 1 && x <= rx + 1) c = (y === 20 || y === 21) ? 'b' : 'r';
         else if (x >= 5 && x <= 8 && y >= 20 && y <= 21) c = '~';                    // the fellows' pond
         else if (x >= 12 && x <= 31 && y >= 8 && y <= 21 && !lawn(x, y)) c = '=';    // round the quad
+        // the lawn, cut in four by paths that meet round the fountain
+        else if (lawn(x, y) && ((x >= 19 && x <= 24 && y >= 12 && y <= 17) || x === 21 || x === 22 || y === 14 || y === 15)) c = '=';
         else if (lawn(x, y)) c = (y === LAWN[1] || y === LAWN[1] + LAWN[3] - 1) && x % 2 === 0 ? ',' : '.';
         else if (x >= 2 && x < 12 && (y === 8 || y === 9)) c = '=';                  // the lane past the library
         else if (x >= 32 && x <= 45 && (y === 20 || y === 21)) c = '=';              // over the bridge
@@ -343,9 +345,11 @@
       grey('range-east', 26, 22, 6, 4, '#c0cbdc'),
       { id: 'booth', x: 33, y: 18, w: 2, h: 2, solid: [33, 19, 2, 1], event: true, use: 'event-open', label: 'The stand' },
       // the professors' lodgings: a window lights for each rank you reach
-      grey('lodgings', 2, 2, 9, 5, '#5a6988', { windows: true, use: 'read', label: "The professors' lodgings",
+      grey('lodgings', 2, 2, 14, 5, '#5a6988', { windows: true, use: 'read', label: "The professors' lodgings",
         text: 'A lit window for every rank you have reached. The top one is the professor\'s.' }),
-      tree('tree', 14, 3), lamp('lamppost5', 16, 7), tree('tree2', 30, 2), tree('tree3', 33, 4),
+      lamp('lamppost5', 16, 7),
+      grey('chapel', 29, 1, 8, 6, '#8b9bb4', { use: 'read', label: 'The chapel',
+        text: 'The bell keeps the hours for the whole campus. Evensong at six, and nobody glows during it.' }),
       // the gate street: the way in from town
       { id: 'gate', x: 19, y: 32, w: 4, h: 3, solid: [19, 34, 4, 1], use: 'read', label: 'The front gate',
         text: 'Glenbrae Institute of Living Light. Founded 1911. Visitors welcome. Glowing samples are not to leave the grounds.' },
@@ -354,7 +358,11 @@
       { id: 'market', x: 27, y: 27, w: 3, h: 2, solid: [27, 28, 3, 1], grant: 'market', use: 'grant-info', label: 'The market stall' },
       { id: 'signpost', x: 22, y: 27, w: 2, h: 1, solid: [22, 27, 2, 1], use: null, label: null },
       lamp('lamppost6', 19, 29), lamp('lamppost7', 24, 29), seat('parkbench', 14, 29), seat('parkbench2', 32, 28),
-      tree('tree4', 33, 23), tree('tree5', 35, 26), tree('tree6', 16, 32), tree('tree7', 30, 32),
+      tree('tree6', 16, 32), tree('tree7', 30, 32),
+      grey('buttery', 30, 25, 7, 4, '#d77643', { use: 'read', label: 'The buttery',
+        text: 'Tea, toast and the day\'s gossip. The porter eats here at eleven sharp.' }),
+      grey('boathouse', 33, 22, 5, 3, '#9e6d4a', { use: 'read', label: 'The boathouse',
+        text: 'Punts for hire in summer. Mind the pole: it sticks in the mud and stays there.' }),
       // the botanic garden, over the bridge
       { id: 'greenhouse', x: 46, y: 5, w: 8, h: 6, solid: [46, 6, 8, 5], use: 'soon', label: 'The greenhouse: a grant would open it', grant: 'greenhouse', always: true },
       { id: 'shed2', art: 'shed', x: 52, y: 13, w: 3, h: 2, solid: [52, 13, 3, 2], use: 'read', label: 'The allotments',
@@ -430,7 +438,7 @@
   }
   CAMPUS.tiles = hedged(CAMPUS.tiles, CAMPUS.props.map(function (p) { return [p.x, p.y, p.w, p.h]; })
     .concat([[9, 21, 1, 1], [53, 1, 1, 1], [2, 14, 1, 1], [20, 1, 1, 1]])   // the notes of js/explore.js
-    .concat([[11, 12, 1, 1], [37, 23, 1, 1], [47, 18, 1, 1], [6, 24, 1, 1], [24, 27, 1, 1]]));  // SPOTS.campus
+    .concat([[11, 12, 1, 1], [37, 18, 1, 1], [47, 18, 1, 1], [6, 24, 1, 1], [24, 27, 1, 1]]));  // SPOTS.campus
 
   /*
    * Where the people of js/friends.js stand in each room, in tiles, taken in cast
@@ -439,7 +447,7 @@
   const SPOTS = {
     main: [[5, 8, 'right']],
     hall: [[22, 5, 'left'], [13, 6, 'down'], [27, 5, 'down'], [3, 6, 'right'], [19, 7, 'up']],
-    campus: [[11, 12, 'right'], [37, 23, 'left'], [47, 18, 'down'], [6, 24, 'right'], [24, 27, 'down']],
+    campus: [[11, 12, 'right'], [37, 18, 'left'], [47, 18, 'down'], [6, 24, 'right'], [24, 27, 'down']],
     'teaching-room': [[10, 5, 'down'], [4, 5, 'down']],
     'culture-room': [[8, 6, 'down'], [12, 7, 'left'], [3, 7, 'down']],
     'corner-office': [[11, 5, 'down'], [3, 6, 'down']],

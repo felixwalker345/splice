@@ -734,7 +734,7 @@
   let onLawn = false;
   function offTheGrass() {
     const L = room.lawn, tx = Math.floor(player.x / TILE), ty = Math.floor((player.y - 1) / TILE);
-    const on = !!L && tx >= L[0] && tx < L[0] + L[2] && ty >= L[1] && ty < L[1] + L[3];
+    const on = !!L && tx >= L[0] && tx < L[0] + L[2] && ty >= L[1] && ty < L[1] + L[3] && W.tileAt(room, tx, ty) !== '=';
     if (on && !onLawn && S.lab && S.lab.toast) S.lab.toast('Off the grass, please!', 'The porter is watching. Use the paths.');
     onLawn = on;
   }
