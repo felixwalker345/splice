@@ -150,6 +150,8 @@ SPRITES = {
     'deco-orrery': (242, ROW + 1792, 15, 24),
     'deco-portrait-oils': (257, ROW + 1792, 18, 25),
     'deco-gown-stand': (275, ROW + 1792, 14, 34),
+    # bench work (benchwork/, 20:31): the cold room's 42 degree water bath, a sink's size
+    'waterbath': (289, ROW + 1792, 30, 30),
     # the shop's older decorations, redrawn (deco/, 2026-12-13 evening): kept to their own proportions
     'deco-plant-spider': (0, ROW + 2030, 18, 18),
     'deco-plant-cactus': (18, ROW + 2030, 10, 16),
