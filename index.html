@@ -416,6 +416,17 @@
     </div>
   </dialog>
 
+  <!-- The library's card catalogue: somebody else's circuit, and the readings it gave. -->
+  <dialog class="prop-dialog panel" id="case-dialog" aria-labelledby="case-h">
+    <header class="prop-dialog-head">
+      <h2 id="case-h">The case files</h2>
+      <span class="hint-line" id="case-count"></span>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <p class="hint-line">Build something that reads the same. Their parts are not the point.</p>
+    <div class="cases" id="case-body"></div>
+  </dialog>
+
   <!-- -------------------------------------------------------- the glow-off
 
    A friendly bout. Your creature, grown by the last run, against one of the benches
@@ -700,6 +711,7 @@
 <script src="js/chaos.js"></script>
 <script src="js/challenges.js"></script>
 <script src="js/daily.js"></script>
+<script src="js/reverse.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/pixelart.js"></script>
 <script src="js/settings.js"></script>
@@ -754,6 +766,7 @@
 <script src="js/onboarding.js"></script>
 <script src="js/goals-ui.js"></script>
 <script src="js/flask-ui.js"></script>
+<script src="js/reverse-ui.js"></script>
 <script src="js/tutorial.js"></script>
 </body>
 </html>

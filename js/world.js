@@ -523,7 +523,7 @@
     art('lectern', 'lectern', 7, 4, 2, 2, [7, 5, 2, 1], { use: 'labbook-open', label: 'The lectern: the lab book' }),
     art('reading-west', 'library-readingtable', 2, 6, 4, 2, [2, 7, 4, 1]),
     art('reading-east', 'library-readingtable', 10, 6, 4, 2, [10, 7, 4, 1]),
-    art('catalogue', 'library-catalogue', 1, 8, 2, 2, [1, 9, 2, 1]),
+    art('catalogue', 'library-catalogue', 1, 8, 2, 2, [1, 9, 2, 1], { use: 'cases-open', label: 'The case files: circuits nobody wrote down' }),
     { id: 'bigplant', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
   ], [[64, 120], [192, 120]]);
 
