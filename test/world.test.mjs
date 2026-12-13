@@ -136,11 +136,12 @@ test('every sprite pixel is an Endesga 32 or 128-palette colour, or fully clear'
   assert.equal(new Set(PALETTE128).size, 128);
   const ok = new Set(Object.values(pixel.ENDESGA32).map((h) => h.toLowerCase()).concat(PALETTE128));
   // Approved SpriteCook sprites keep their own colours (the new look); their sources sit in
-  // assets/world/spritecook/, and tools/art/spritecook.py packs them into props.png.
+  // assets/world/spritecook/, and tools/art/spritecook.py packs them into props.png. The campus
+  // ground is laid from the SpriteCook grass/path tileset (tools/art/ground_tiles.py), so it is left out.
   const scale = art.scale;
-  const own = readdirSync(join(root, 'assets', 'world', 'spritecook')).map((f) => art.atlas[f.replace(/\.png$/, '')]);
+  const own = readdirSync(join(root, 'assets', 'world', 'spritecook')).map((f) => art.atlas[f.replace(/\.png$/, '')]).filter(Boolean);
   const ownPixel = (x, y) => own.some((a) => x >= a[0] * scale && x < (a[0] + a[2]) * scale && y >= a[1] * scale && y < (a[1] + a[3]) * scale);
-  for (const name of ['tiles', 'props', 'player', 'pets', 'ground-campus']) {
+  for (const name of ['tiles', 'props', 'player', 'pets']) {
     const png = readPng(readFileSync(join(root, 'assets', 'world', name + '.png')));
     for (let i = 0; i < png.data.length; i += png.bpp) {
       if (png.bpp === 4 && png.data[i + 3] === 0) continue;
@@ -233,7 +234,7 @@ test('footsteps know wood from tile, and path from grass', () => {
   assert.equal(world.surfaceAt(world.ROOMS.main, 100, 100), 'wood');
   assert.equal(world.surfaceAt(world.ROOMS.hall, 100, 100), 'tile');
   assert.equal(world.surfaceAt(world.ROOMS['corner-office'], 100, 100), 'carpet');
-  assert.equal(world.surfaceAt(world.ROOMS.campus, 35 * 16 + 4, 15 * 16 + 8), 'stone');
+  assert.equal(world.surfaceAt(world.ROOMS.campus, 31 * 16 + 4, 15 * 16 + 8), 'stone');
   assert.equal(world.surfaceAt(world.ROOMS.campus, 6 * 16, 16 * 16), 'grass');
 });
 
@@ -272,7 +273,7 @@ test('every place on the campus can be walked to from the lab door', async () =>
   const explore = (await import('../js/explore.js')).default;
   const c = world.ROOMS.campus, H = c.tiles.length, W = c.tiles[0].length;
   const free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !world.collides(c, x * 16 + 8, y * 16 + 12);
-  const seen = new Set(), todo = [[35, 13]];
+  const seen = new Set(), todo = [[54, 13]];
   while (todo.length) {
     const [x, y] = todo.pop(), k = x + ',' + y;
     if (seen.has(k) || !free(x, y)) continue;

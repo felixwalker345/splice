@@ -17,13 +17,17 @@ buildings about 9 tiles wide, doors the height of a person. Step one is the way 
 - [x] Chapel, 8 x 9 (SpriteCook), on the quad's north side.
 - [x] Buttery, 11 x 6 (SpriteCook), east of the lodge.
 - [x] Boathouse, 9 x 8 (SpriteCook), on the river's north bank.
+- [x] Dining hall, 22 x 9 (SpriteCook, three pieces joined), heading the quad.
+- [x] Ivory tower, 3 x 12 (SpriteCook): the ranks.
+- [x] Grass and gravel paths (SpriteCook tileset textures, cut to soft curves by tools/art/ground_tiles.py).
 - [ ] River, bridge and towpath: older code-painted ground for now.
 - [ ] Quad lawn: plain grass for now. It wants mown stripes.
 - [ ] Lab building, 16 x 9: grey box. Its door leads into the corridor.
 - [ ] Front gate, bus stop, lampposts, trees and the event stand: older v4 art, to redraw in the new look.
-- [ ] Campus ground (grass, stone paths, hedge): older code-painted art. The hedge outline is tile-blocky and wants an autotile set.
+- [ ] Campus hedge: older code-painted art, tile-blocky.
+- [ ] Quad east and west ranges, entrance arch, boundary wall (SpriteCook, approved, not placed yet).
 
-Places still to rebuild, each with a sprite at the lodge's scale: the library, the dining hall, the professors' lodgings, the
+Places still to rebuild, each with a sprite at the lodge's scale: the library, the
 botanic garden and greenhouse, the fellows' garden (pond, shed, Glow Stones), the founder's statue.
 
 ## Rooms not built yet

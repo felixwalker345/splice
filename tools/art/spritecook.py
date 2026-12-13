@@ -28,6 +28,8 @@ SPRITES = {
     'chapel': (0, ROW + 126, 122, 138),
     'buttery': (0, ROW + 264, 172, 94),
     'boathouse': (0, ROW + 358, 138, 128),
+    'tower': (140, ROW + 358, 42, 184),
+    'dininghall': (0, ROW + 544, 352, 138),
 }
 
 
@@ -43,8 +45,9 @@ def main():
     sheet = Image.open(os.path.join(WORLD, 'props.png')).convert('RGBA')
     atlas = json.load(open(os.path.join(WORLD, 'props.json')))
     bottom = round(max(y + h for _, y, _, h in SPRITES.values()) * SCALE)
-    if sheet.height < bottom:
-        grown = Image.new('RGBA', (sheet.width, bottom))
+    right = round(max(x + w for x, _, w, _ in SPRITES.values()) * SCALE)
+    if sheet.height < bottom or sheet.width < right:
+        grown = Image.new('RGBA', (max(sheet.width, right), max(sheet.height, bottom)))
         grown.paste(sheet, (0, 0))
         sheet = grown
     for name, (x, y, w, h) in SPRITES.items():

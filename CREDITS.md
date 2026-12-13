@@ -258,3 +258,6 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/chapel.png` | `f0c4020b-84b9-4b64-87f5-6802d9b5b2bb` | the chapel on the quad |
 | `assets/world/spritecook/buttery.png` | `67c4e0a4-6fdd-4de9-ab4c-131d256079f3` | the buttery by the gate street |
 | `assets/world/spritecook/boathouse.png` | `0362c9ff-8908-4131-961b-d758e56bb3e0` | the boathouse on the river |
+| `assets/world/spritecook/dininghall.png` | `7951d0e6-e93b-4355-9212-8c3e2c85737a` + `d8903cdc-120c-4697-94d4-243f5bc247c1` | the dining hall: left wing, centre porch, left wing mirrored |
+| `assets/world/spritecook/tower.png` | `f61b26ef-1cdb-40c9-a87a-e70aaddaddc6` | the ivory tower (ranks) |
+| `assets/world/spritecook/ground-grass-path.png` | `d7e795b4-1ebf-478f-b047-5e357b0a1ce0` | grass and gravel textures for the campus ground (tileset) |
