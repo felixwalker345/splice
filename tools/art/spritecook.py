@@ -117,6 +117,9 @@ SPRITES = {
     # the pet that follows you: the cast's cat (Pellet's drawing) and the dog, at pet size
     'pet-cat': (230, ROW + 1636, 12, 16),
     'pet-dog': (242, ROW + 1636, 12, 18),
+    # the side ranges' porch (doors/, 15:21): as drawn for the west range, mirrored for the east
+    'range-porch': (254, ROW + 1636, 24, 38),
+    'range-porch-m': (278, ROW + 1636, 24, 38),
 }
 
 

@@ -293,6 +293,7 @@
   const TRAILS = [
     { w: 1.1, pts: [[1, 28.6], [8, 28.2], [16, 29], [24, 28.4], [31.5, 28.8], [40, 28.3], [46, 29], [49.5, 28.6]] },  // the gate street
     { w: 0.8, pts: [[61.5, 12.6], [50, 13.2], [47, 12.6], [44.5, 12.5]] },                                          // lab door to the quad
+    { w: 0.6, pts: [[44.2, 19.5], [45.6, 19.7], [46.6, 19.6]] },                                                       // to the common room porch
     { w: 0.65, pts: [[20, 12], [20.2, 7], [20.6, 3], [30, 2.6], [42, 2.5], [52, 2.4], [60, 2.6]] },                                    // behind the lab
     { w: 0.7, pts: [[13, 19.5], [12.4, 22], [12.7, 25], [12.3, 28.4]] },                                           // the quad's west corner to the street
     { w: 0.6, pts: [[7.5, 12.4], [10, 12.7], [13, 12.5]] },                                                         // the library door to the quad
@@ -380,8 +381,9 @@
       // the west and east ranges close the quad's sides, gable ends to the street
       { id: 'range-west', art: 'range', x: 8, y: 13, w: 4, h: 12, solid: [8, 13, 4, 12], use: null, label: null },
       { id: 'range-east', art: 'range', x: 47, y: 14, w: 4, h: 12, solid: [47, 14, 4, 12], use: null, label: null },
-      grey('range-door-west', 11, 17, 1, 3, '#5f4636', { solid: null }),
-      grey('range-door-east', 47, 17, 1, 3, '#5f4636', { solid: null }),
+      // porches on the quad side of each range, doors facing south (a w of 1.5 sits them flush)
+      { id: 'porch-west', art: 'range-porch', x: 12, y: 16, w: 1.5, h: 3, solid: [12, 17, 2, 2], use: null, label: null },
+      { id: 'porch-east', art: 'range-porch-m', x: 46, y: 16, w: 1.5, h: 3, solid: [46, 17, 2, 2], use: null, label: null },
       // the east side: the lab building, grey until it is drawn
       { id: 'labhouse', x: 54, y: 3, w: 16, h: 9, solid: [54, 5, 16, 7], use: null, label: null },
       // the south range, fronts to the gate street: the lodge, the gate, the buttery
@@ -390,7 +392,7 @@
       { id: 'arch', x: 28, y: 20, w: 8, h: 8, solid: [28, 24, 8, 4], gap: [AXIS[0], 2], opening: 86, use: 'read', label: 'The college gate',
         text: 'Glenbrae Institute of Living Light. Founded 1911. Visitors welcome. Glowing samples are not to leave the grounds.' },
       { id: 'buttery', x: 36, y: 22, w: 11, h: 6, solid: [36, 25, 11, 3], gap: [43, 2], use: null, label: null },
-      lamp('lamppost', 18, 27), lamp('lamppost2', 47, 27), lamp('lamppost3', 11, 26), lamp('lamppost4', 45, 21),
+      lamp('lamppost', 18, 27), lamp('lamppost2', 47, 27), lamp('lamppost3', 11, 26), lamp('lamppost4', 43, 21),
       // the railing between the west range and the lodge
       { id: 'wall', x: 13, y: 23, w: 5, h: 5, solid: [13, 26, 5, 2], use: null, label: null },
       // the gate street, and the river beyond it
@@ -425,8 +427,8 @@
       { x: 31, y: 11, w: 2, h: 1, to: 'dininghall', label: 'Into the dining hall' },
       { x: 43, y: 27, w: 2, h: 1, to: 'buttery', label: 'Into the buttery' },
       { x: 48, y: 11, w: 2, h: 1, to: 'tower', label: 'Into the ivory tower' },
-      { x: 12, y: 18, w: 1, h: 2, to: 'college-room', label: 'Into your college room' },
-      { x: 46, y: 18, w: 1, h: 2, to: 'common-room', label: 'Into the common room' },
+      { x: 12, y: 19, w: 2, h: 1, to: 'college-room', label: 'Into your college room' },
+      { x: 46, y: 19, w: 1, h: 1, to: 'common-room', label: 'Into the common room' },
     ],
     entries: {
       hall: { x: (LAB_DOOR[0] + 1) * 16, y: (LAB_DOOR[1] + 1) * 16 + 14, facing: 'down' },
@@ -436,8 +438,8 @@
       dininghall: { x: 32 * 16, y: 12 * 16 + 12, facing: 'down' },
       buttery: { x: 44 * 16, y: 28 * 16 + 12, facing: 'down' },
       tower: { x: 49 * 16, y: 12 * 16 + 12, facing: 'down' },
-      'college-room': { x: 13 * 16 + 8, y: 19 * 16 + 12, facing: 'right' },
-      'common-room': { x: 45 * 16 + 8, y: 19 * 16 + 12, facing: 'left' },
+      'college-room': { x: 13 * 16, y: 20 * 16 + 12, facing: 'down' },
+      'common-room': { x: 46 * 16 + 8, y: 20 * 16 + 12, facing: 'down' },
     },
   };
   CAMPUS.lamps = CAMPUS.props.filter(function (p) { return p.art === 'lamppost'; })
@@ -548,7 +550,7 @@
     { id: 'bigplant2', art: 'lab-plant-tall', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
   ], [[128, 120]]);
 
-  // the side ranges: drawn doors are on the way (Felix card 15:16); grey doors until then
+  // the side ranges, entered by the porches on their quad sides
   const COLLEGE_ROOM = inside('college-room', 'Your college room', 'warm', [7, 8], [
     grey('bed', 1, 4, 3, 3, '#7d5a8a', { solid: [1, 5, 3, 2], use: 'bed-sleep', label: 'Your bed: sleep till morning' }),
     grey('desk', 11, 4, 4, 2, '#7a5a3a', { solid: [11, 5, 4, 1] }),
