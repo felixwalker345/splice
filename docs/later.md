@@ -11,8 +11,3 @@ office still sells them, but nothing shows on the map yet), the five campus peop
 groundskeeper's shed, and three notes (pond-card, garden-letter, library-scrap, parked with
 room: null in js/explore.js). Put each back when its place is rebuilt.
 
-
-- **The secrets drawer has no way in.** Its only opener was the hidden one-screen lab's
-  drawer prop, which was never shown in the walkable lab. The 'drawer-open' action is
-  still registered (js/secrets-ui.js); a prop in the room needs `use: 'drawer-open'`.
-  Found while deleting the hidden lab, 2026-12-13.
