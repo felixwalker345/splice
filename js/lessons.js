@@ -1599,8 +1599,9 @@
         'number sets how many of the construct the cell carries, which makes ' +
         'everything louder or quieter together. A spacer dropped into a starter turns ' +
         'that one starter down and leaves the rest alone. One sets the level, the ' +
-        'other sets the balance.',
-      unlocks: Object.freeze(['dialHalf', 'dialQuarter', 'dialTenth']),
+        'other sets the balance. The three rings in the drawer do the same job as the ' +
+        'copy dial, in the three steps a real plasmid comes in.',
+      unlocks: Object.freeze(['dialHalf', 'dialQuarter', 'dialTenth', 'pSB3K3', 'pSB1C3', 'pSB4K5']),
       chemicals: Object.freeze([]),
       seed: Object.freeze([]),
       /* The copy-number dial appears on the bench for this level and after it. */
@@ -1612,6 +1613,7 @@
         'A dial goes straight after the starter it turns down, before the Volume block.',
         'Then slide the copy number until the pair of them land in their bands.',
         'The copy dial moves both colours by the same amount, so it can never fix the balance.',
+        'A ring at the end of the construct does the same thing, in three fixed steps.',
       ]),
       objectives: Object.freeze([
         bandObjective('red', 'RFP', 560, 640, 'Red between 560 and 640 AU'),

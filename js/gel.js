@@ -63,6 +63,8 @@
     LVA: 36, AAV: 36, ASV: 36, DAS: 36,
     /* Stoppers. */
     B0015: 129, B0010: 80, B0011: 46, B0012: 41,
+    /* Whole backbones, Registry lengths: these are rings, not inserts, so they dwarf a part. */
+    pSB1C3: 2070, pSB3K3: 2752, pSB4K5: 3389,
   });
 
   /* Where a band of a given length lands, and what the ladder shows. */
