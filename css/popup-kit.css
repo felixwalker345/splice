@@ -137,3 +137,27 @@
 .profile-dialog .prof-card { background: color-mix(in srgb, var(--white) 40%, var(--tan)); }
 .profile-dialog .prof-card.is-me { background: color-mix(in srgb, var(--white) 65%, var(--tan)); }
 .profile-dialog .prof-stat { background: color-mix(in srgb, var(--white) 55%, var(--tan)); }
+
+/* -------------------------------------- small notes: first-steps toast, word pop-up, walk hint */
+
+:is(.onb-toast, .term-pop, .world-hint) {
+  --paper: var(--plum);
+  color: var(--plum);
+  background: none;
+  border: 12px solid transparent;
+  border-image: url(../assets/popups/toast-wide.png) 20 fill / 12px stretch;
+  box-shadow: 0 6px 10px color-mix(in srgb, var(--ink) 55%, transparent);
+}
+.onb-toast { padding: 0 10px; }
+.term-pop { padding: 0 4px; }
+.world-hint {
+  /* Still a fixed height, so the room never jumps; now a small parchment plaque. */
+  box-sizing: border-box;
+  height: 48px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 8px;
+  font-size: 20px;
+}
+.world-hint kbd { color: var(--plum); background: #fee761; box-shadow: 0 2px 0 var(--rust); }
