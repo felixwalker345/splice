@@ -9,9 +9,16 @@ of its gravel. Its own edge pieces join on a square grid, which made the paths b
 outline the painter uses: blended between tile centres, with a ragged edge. Code chooses
 which SpriteCook pixel shows where; it draws no new ones. Hedges, the river and the bridge
 stay as tools/art/v4.py painted them.
+
+Felix (2026-12-13) asked for the ground's colours to match the buildings, so both textures are
+recoloured by brightness onto ramps taken from the approved buildings themselves: their ivy and
+potted plants for the grass, their honey stone for the gravel.
 """
+import colorsys
 import json
 import os
+
+import numpy as np
 
 from PIL import Image, ImageOps
 
@@ -45,6 +52,33 @@ def sand_patch(atlas):
     raise SystemExit('no clear gravel in the tileset')
 
 
+BUILDINGS = ('lodge', 'chapel', 'dininghall', 'buttery')
+
+
+def ramps():
+    """Building colours sorted dark to light: (greens, stones)."""
+    greens, stones = [], []
+    for name in BUILDINGS:
+        a = np.array(Image.open(os.path.join(WORLD, 'spritecook', name + '.png')).convert('RGBA')).reshape(-1, 4)
+        for r, g, b, al in a[a[:, 3] > 200]:
+            h, l, sat = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+            if 0.18 < h < 0.42 and sat > 0.2 and 0.12 < l < 0.75:
+                greens.append((l, (r, g, b)))
+            elif 0.07 < h < 0.15 and sat > 0.25 and 0.35 < l < 0.85:
+                stones.append((l, (r, g, b)))
+    return [np.array([c for _, c in sorted(x)], dtype=float) for x in (greens, stones)]
+
+
+def recolour(img, ramp, lo, hi):
+    """Map each pixel's brightness rank in the texture onto the ramp between quantiles lo and hi."""
+    a = np.array(img).astype(float)
+    lum = a[..., :3] @ [0.3, 0.59, 0.11]
+    rank = np.argsort(np.argsort(lum.ravel())).reshape(lum.shape) / (lum.size - 1)
+    idx = ((lo + rank * (hi - lo)) * (len(ramp) - 1)).round().astype(int)
+    a[..., :3] = ramp[idx]
+    return Image.fromarray(a.astype(np.uint8))
+
+
 def turned(img, k):
     """One of the tile's eight mirrorings, so the repeat does not show."""
     if k & 1: img = ImageOps.mirror(img)
@@ -59,6 +93,9 @@ def main():
     atlas = Image.open(os.path.join(WORLD, 'spritecook', 'ground-grass-path.png')).convert('RGBA')
     grass = atlas.crop((GRASS % 4 * S, GRASS // 4 * S, GRASS % 4 * S + S, GRASS // 4 * S + S)).resize((T, T), Image.NEAREST)
     sand = sand_patch(atlas).resize((T, T), Image.NEAREST)
+    greens, stones = ramps()
+    grass = recolour(grass, greens, 0.4, 0.92)
+    sand = recolour(sand, stones, 0.62, 0.9)
     lay = {'g': Image.new('RGBA', (W * T, H * T)), 's': Image.new('RGBA', (W * T, H * T))}
     for ty in range(H):
         for tx in range(W):
