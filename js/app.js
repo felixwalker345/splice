@@ -2155,8 +2155,8 @@
   const VIEW = { w: 900, h: 320 };
   const BACKBONE_Y = 176;
   const MRNA_Y = 230;
-  const PITCH = 84;
-  const GSCALE = 1.5;
+  const PITCH = 108;
+  const GSCALE = 1.9;
   const DURATION = 9000; /* ms of animation for the 240 simulated minutes */
   const MAX_PARTICLES = 40;
 
@@ -2267,7 +2267,7 @@
     const cap = function (x, y, text, anchor) {
       const t = svgEl('text', { x: x, y: y, 'text-anchor': anchor || 'middle' });
       t.style.fill = 'var(--sand)';
-      t.style.font = '18px "Jersey 10", monospace';
+      t.style.font = '44px "Pixelify Sans", sans-serif';
       t.textContent = text;
       return t;
     };
@@ -2292,7 +2292,7 @@
       g.style.stroke = orphan.has(index) ? 'var(--faint)' : colourFor(part);
       /* The four main roles wear the painted workbench glyphs (css/bench-kit.css). */
       const art = PAINTED_GLYPH[part.type];
-      const inner = art ? svgEl('image', { href: 'assets/bench/part-' + art + '.png', width: GLYPH_FRAME.w, height: GLYPH_FRAME.backbone,
+      const inner = art ? svgEl('image', { href: 'assets/bench/part-' + art + '.png', y: GLYPH_FRAME.backbone / 2, width: GLYPH_FRAME.w, height: GLYPH_FRAME.backbone,
         preserveAspectRatio: 'xMidYMax meet', opacity: orphan.has(index) ? 0.4 : 1 }) : svgEl('g', { transform: 'translate(0 ' + spec.dy + ')' });
       if (!art) for (const d of spec.paths) inner.appendChild(svgEl('path', { d: d }));
       g.appendChild(inner);
