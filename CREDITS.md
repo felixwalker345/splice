@@ -121,6 +121,14 @@ The painted pop-up pieces in `assets/popups/` come from SpriteCook UI kit
 Felix on 2026-12-13. The files were scaled down. `frame.png` is the kit's notice frame with
 the wax seal lifted off and the top edge patched from its own wood, and `seal.png` is the wax disc alone.
 
+## The sky beyond the room (SpriteCook)
+
+`assets/world/sky/` was made with SpriteCook (gemini-nano-banana-3, pixel) for this game on
+2026-12-13: `backdrop-day.png` (asset `2d7fe61b-777d-46c1-99bb-6543f2c8356b`),
+`backdrop-night.png` (an edit of it, `7e396f0e-c5ce-4d0a-beab-6e7f147f1555`), `clouds.png`
+(cropped from `0ef7e4b4-3985-49e3-acdb-d33755072f73`) and `swallow.png`, four flight frames
+(cropped from `fc6b52fe-b7a2-4c04-8618-c5392d4cac03`). Approved under the art calls Felix handed over.
+
 ## Palette
 
 **Endesga 32**, by Endesga. Source: <https://lospec.com/palette-list/endesga-32>.

@@ -1,0 +1,50 @@
+/*
+ * Beyond the room (Felix, 2026-12-13: "proper background art/animation"): the far hills and
+ * the city of spires, painted in SpriteCook (assets/world/sky/), behind the playfield.
+ * Day and night are two paintings; js/world-ambience.js sets --night (0..1) from the game's
+ * clock, so dusk fades one into the other. Clouds drift across; swallows cross now and then.
+ */
+.world::before, .world::after {
+  content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background: center 70% / cover no-repeat;
+  image-rendering: pixelated;
+}
+.world::before { background-image: url('../assets/world/sky/backdrop-day.png'); }
+.world::after { background-image: url('../assets/world/sky/backdrop-night.png'); opacity: var(--night, 0); transition: opacity 2s linear; }
+
+.world-sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+/* two cloud bands at different heights and speeds; the strip repeats, so they never run out */
+.world-sky .clouds {
+  position: absolute; left: 0; right: 0; height: calc(56px * var(--px, 3) * 0.55);
+  background: url('../assets/world/sky/clouds.png') 0 0 / auto 100% repeat-x;
+  image-rendering: pixelated;
+  filter: brightness(calc(1 - var(--night, 0) * 0.62)) saturate(calc(1 - var(--night, 0) * 0.5));
+  animation: sky-drift 300s linear infinite;
+}
+.world-sky .clouds.near { top: 3%; opacity: calc(0.85 - var(--night, 0) * 0.4); }
+.world-sky .clouds.far { top: 13%; height: calc(56px * var(--px, 3) * 0.38); opacity: calc(0.5 - var(--night, 0) * 0.25); animation-name: sky-drift-far; animation-duration: 520s; animation-delay: -200s; }
+@keyframes sky-drift-far { from { background-position-x: 0; } to { background-position-x: calc(466px * var(--px, 3) * 0.38); } }
+@keyframes sky-drift { from { background-position-x: 0; } to { background-position-x: calc(466px * var(--px, 3) * 0.55); } }
+
+/* a swallow: four frames of 38x32 art px, flapping as it crosses */
+.world-sky .bird {
+  position: absolute; left: -60px; width: calc(38px * var(--bird, 1)); height: calc(32px * var(--bird, 1));
+  background: url('../assets/world/sky/swallow.png') 0 0 / 400% 100% no-repeat;
+  image-rendering: pixelated;
+  animation: bird-flap 0.36s steps(4) infinite, bird-cross var(--dur, 14s) linear forwards;
+}
+@keyframes bird-flap { to { background-position-x: 133.33%; } }
+@keyframes bird-cross {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(calc(50vw + 60px), var(--dip, 30px)); }
+  100% { transform: translate(calc(100vw + 120px), 0); }
+}
+
+html.calm .world::after { transition: none; }
+html.calm .world-sky .clouds, html.calm .world-sky .bird { animation: none; }
+html.calm .world-sky .bird { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .world-sky .clouds { animation: none; }
+  .world-sky .bird { display: none; }
+}
+
