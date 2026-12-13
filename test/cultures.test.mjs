@@ -115,8 +115,38 @@ test('you can only plant a kind you have grown, in an open empty tank', () => {
   assert.ok(one.ok);
   assert.equal(cultures.plant(one.record, 0, KIND, 1, { known }).reason, 'occupied');
   const roomy = cultures.tanksFor({ culture: true });
-  assert.equal(roomy, cultures.MAX_TANKS);
+  assert.equal(roomy, cultures.GREENHOUSE_FIRST);
   assert.ok(cultures.plant(null, roomy - 1, KIND, 1, { tanks: roomy }).ok);
+  assert.equal(cultures.plant(null, roomy, KIND, 1, { tanks: roomy }).reason, 'no-tank');
+});
+
+test('the greenhouse opens two warm beds, whatever your rank', () => {
+  const G = cultures.GREENHOUSE_FIRST;
+  assert.deepEqual(cultures.openSlots(null, false), [0, 1, 2]);
+  assert.deepEqual(cultures.openSlots(null, true), [0, 1, 2, G, G + 1]);
+  assert.deepEqual(cultures.openSlots({ culture: true }, true), [0, 1, 2, 3, 4, G, G + 1]);
+  assert.equal(cultures.MAX_TANKS, G + cultures.GREENHOUSE_TANKS);
+  const open = cultures.openSlots(null, true);
+  assert.ok(cultures.plant(null, G + 1, KIND, 1, { open }).ok);
+  assert.equal(cultures.plant(null, 3, KIND, 1, { open }).reason, 'no-tank');   // the culture room's, still shut
+  assert.equal(cultures.plant(null, G, KIND, 1, { open: cultures.openSlots(null, false) }).reason, 'no-tank');
+});
+
+test('a warm bed grows two steps a night, so it is ready a night sooner', () => {
+  const G = cultures.GREENHOUSE_FIRST;
+  const open = cultures.openSlots(null, true);
+  let r = cultures.plant(null, G, KIND, 1, { open }).record;
+  r = cultures.plant(r, 0, KIND, 1, { open }).record;
+  r = cultures.night(r).record;
+  assert.equal(r.tanks[G].growth, 2);
+  assert.equal(r.tanks[0].growth, 1);
+  r = cultures.tend(r, G, 'feed').record;
+  r = cultures.tend(r, 0, 'feed').record;
+  const out = cultures.night(r);
+  assert.deepEqual(out.ready, [G]);
+  assert.equal(out.record.tanks[G].growth, cultures.GROW_NIGHTS);   // never past ready
+  assert.equal(cultures.readyCount(out.record, open), 1);
+  assert.equal(cultures.readyCount(out.record, cultures.openSlots(null, false)), 0);
 });
 
 test('planting counts as the first day of care', () => {

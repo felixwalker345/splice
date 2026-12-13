@@ -36,7 +36,12 @@
   /* Tanks along the wall: three to start, two more once the culture room is open. */
   const BASE_TANKS = 3;
   const ROOM_TANKS = 2;
-  const MAX_TANKS = BASE_TANKS + ROOM_TANKS;
+  /* The greenhouse grant (js/grants.js) adds two warm beds, slots 5 and 6. A culture
+   * tended there grows two steps a night instead of one: ready in two nights, not three. */
+  const GREENHOUSE_TANKS = 2;
+  const GREENHOUSE_FIRST = BASE_TANKS + ROOM_TANKS;
+  const MAX_TANKS = BASE_TANKS + ROOM_TANKS + GREENHOUSE_TANKS;
+  const WARM_STEP = 2;
 
   /* Nights of care a culture needs before it is ready, and experiments a tank takes a day. */
   const GROW_NIGHTS = 3;
@@ -92,6 +97,23 @@
     return BASE_TANKS + (perks && perks.culture ? ROOM_TANKS : 0);
   }
 
+  /* Which slots are open: the lab's, the culture room's at that rank, the greenhouse's once funded. */
+  function openSlots(perks, greenhouse) {
+    const out = [];
+    for (let i = 0; i < tanksFor(perks); i++) out.push(i);
+    if (greenhouse) for (let i = 0; i < GREENHOUSE_TANKS; i++) out.push(GREENHOUSE_FIRST + i);
+    return out;
+  }
+
+  function isWarm(slot) { return slot >= GREENHOUSE_FIRST && slot < MAX_TANKS; }
+
+  /* options.open (a list of slots) wins; options.tanks (a count from tanksFor) still works. */
+  function slotOpen(slot, options) {
+    if (options && Array.isArray(options.open)) return options.open.indexOf(slot) >= 0;
+    const n = whole((options && options.tanks) || BASE_TANKS, 1, GREENHOUSE_FIRST);
+    return slot >= 0 && slot < n;
+  }
+
   /* ------------------------------------------------------------- records */
 
   function cleanTank(t) {
@@ -143,18 +165,16 @@
   /* ------------------------------------------------------------- actions */
 
   /*
-   * Plant a kind in an empty tank. `options.tanks` is how many tanks are open (from
-   * tanksFor), and `options.known`, when given, lists the kinds the player has grown:
+   * Plant a kind in an empty tank. `options.open` lists the open slots (openSlots), and `options.known`, when given, lists the kinds the player has grown:
    * you can only plant what you have found at the bench.
    */
   function plant(record, slot, kind, day, options) {
     const now = sanitise(record);
-    const open = whole((options && options.tanks) || BASE_TANKS, 1, MAX_TANKS);
     if (!KIND_IDS.has(kind)) return { record: now, ok: false, reason: 'unknown-kind' };
     if (options && options.known && options.known.indexOf(kind) < 0) {
       return { record: now, ok: false, reason: 'not-found-yet' };
     }
-    if (!(slot >= 0 && slot < open)) return { record: now, ok: false, reason: 'no-tank' };
+    if (!slotOpen(slot, options)) return { record: now, ok: false, reason: 'no-tank' };
     if (now.tanks[slot]) return { record: now, ok: false, reason: 'occupied' };
     const next = sanitise(now);
     next.tanks[slot] = cleanTank({ kind: kind, planted: day || 1, growth: 0, tended: true });
@@ -194,7 +214,7 @@
     next.tanks.forEach(function (t, i) {
       if (!t) return;
       if (t.tended && !isReady(t)) {
-        t.growth += 1;
+        t.growth = Math.min(GROW_NIGHTS, t.growth + (isWarm(i) ? WARM_STEP : 1));
         grew.push(i);
       }
       t.today = [];
@@ -293,7 +313,11 @@
   function readyCount(record, open) {
     const r = sanitise(record);
     let n = 0;
-    for (let i = 0; i < (open || MAX_TANKS); i++) if (isReady(r.tanks[i])) n++;
+    const slots = Array.isArray(open) ? open : null;
+    for (let i = 0; i < MAX_TANKS; i++) {
+      if (slots ? slots.indexOf(i) < 0 : i >= (open || MAX_TANKS)) continue;
+      if (isReady(r.tanks[i])) n++;
+    }
     return n;
   }
 
@@ -307,6 +331,8 @@
     BASE_TANKS: BASE_TANKS,
     ROOM_TANKS: ROOM_TANKS,
     MAX_TANKS: MAX_TANKS,
+    GREENHOUSE_TANKS: GREENHOUSE_TANKS,
+    GREENHOUSE_FIRST: GREENHOUSE_FIRST,
     GROW_NIGHTS: GROW_NIGHTS,
     PER_DAY: PER_DAY,
     HARVEST_USES: HARVEST_USES,
@@ -314,6 +340,8 @@
     VARIANTS: VARIANTS,
     variant: variant,
     tanksFor: tanksFor,
+    openSlots: openSlots,
+    isWarm: isWarm,
     sanitise: sanitise,
     stateOf: stateOf,
     isReady: isReady,

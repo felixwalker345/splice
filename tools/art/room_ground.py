@@ -16,7 +16,7 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
 WORLD = os.path.join(ROOT, 'assets', 'world')
 T = 24
-ROOMS = ['main', 'hall', 'own-bench', 'cold-room', 'teaching-room', 'culture-room', 'corner-office', 'lodge', 'library', 'chapel', 'dininghall', 'buttery', 'tower', 'college-room', 'common-room']
+ROOMS = ['main', 'hall', 'own-bench', 'cold-room', 'teaching-room', 'culture-room', 'corner-office', 'lodge', 'library', 'chapel', 'dininghall', 'buttery', 'tower', 'college-room', 'common-room', 'greenhouse']
 
 
 def lay(rid):

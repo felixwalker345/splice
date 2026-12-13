@@ -819,12 +819,25 @@
       });
     });
 
-    function afterRun(fn, waited) {
+    /*
+     * Wait until the run has played to its end (not just paused), then let the cell's
+     * cheer finish (css .is-cheering, 1.8s) before the box covers it. Leaving the bench
+     * stops the wait, so a box is never lost and toasts are never held for ever.
+     */
+    const PAYOFF_MS = 1900;
+    let afterToken = 0;
+    function afterRun(fn) {
+      const token = ++afterToken;          // a newer pass replaces an older one still waiting
       const app = root.Splice.app;
-      const t = waited || 0;
-      if (t < 20000 && app && app.isRunning && app.isRunning()) {
-        root.setTimeout(function () { afterRun(fn, t + 250); }, 250);
-      } else root.setTimeout(fn, t ? 700 : 0);
+      (function check() {
+        if (token !== afterToken) return;
+        const seen = !app || !app.runSeen || app.runSeen();
+        const away = app && app.onBench && !app.onBench();
+        if (!seen && !away) { root.setTimeout(check, 250); return; }
+        const ended = app && app.runEndedAt ? app.runEndedAt() : 0;
+        const wait = away || !ended ? 0 : Math.max(0, ended + PAYOFF_MS - root.performance.now());
+        root.setTimeout(function () { if (token === afterToken) fn(); }, wait);
+      })();
     }
 
     /* ---- an achievement earned between runs ---- */

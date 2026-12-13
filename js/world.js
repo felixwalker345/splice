@@ -410,7 +410,7 @@
       { id: 'glowstones', x: 2, y: 21, w: 4, h: 4, solid: [2, 23, 4, 2], use: 'read', label: 'The Glow Stones',
         text: 'Nobody knows who set these up. On the darkest night of the year, students swear the moss on them glows a faint green.' },
       // the botanic garden, east of the quad
-      { id: 'greenhouse', x: 53, y: 15, w: 9, h: 8, solid: [53, 19, 9, 4], use: 'soon', label: 'The greenhouse: a grant would open it', grant: 'greenhouse', always: true },
+      { id: 'greenhouse', x: 53, y: 15, w: 9, h: 8, solid: [53, 19, 9, 4], gap: [57, 2], use: 'soon', label: 'The greenhouse: a grant would open it', grant: 'greenhouse', always: true },
       Object.assign(grey('allotments', 64, 12, 3, 2, null, { art: 'allotments', use: 'read', label: 'The allotments',
         text: 'Each bed belongs to whoever weeded it last. This year: radishes, a stubborn pumpkin, and a row of potatoes somebody is sure will glow.' }), { solid: [57, 13, 3, 1] }),
       // bought with grants (js/grants.js): only there once they are
@@ -428,6 +428,7 @@
       { x: 48, y: 11, w: 2, h: 1, to: 'tower', label: 'Into the ivory tower' },
       { x: 12, y: 19, w: 2, h: 1, to: 'college-room', label: 'Into your college room' },
       { x: 46, y: 19, w: 1, h: 1, to: 'common-room', label: 'Into the common room' },
+      { x: 57, y: 22, w: 2, h: 1, to: 'greenhouse', lock: 'greenhouse', label: 'Into the greenhouse' },
     ],
     entries: {
       hall: { x: (LAB_DOOR[0] + 1) * 16, y: (LAB_DOOR[1] + 1) * 16 + 14, facing: 'down' },
@@ -439,6 +440,7 @@
       tower: { x: 49 * 16, y: 12 * 16 + 12, facing: 'down' },
       'college-room': { x: 13 * 16, y: 20 * 16 + 12, facing: 'down' },
       'common-room': { x: 46 * 16 + 8, y: 20 * 16 + 12, facing: 'down' },
+      greenhouse: { x: 58 * 16, y: 23 * 16 + 12, facing: 'down' },
     },
   };
   CAMPUS.lamps = CAMPUS.props.filter(function (p) { return p.art === 'lamppost'; })
@@ -476,7 +478,7 @@
     'teaching-room': [[10, 5, 'down'], [4, 5, 'down']],
     'culture-room': [[8, 6, 'down'], [12, 7, 'left'], [3, 7, 'down']],
     'corner-office': [[11, 5, 'down'], [3, 6, 'down']],
-    'own-bench': [], 'cold-room': [], lodge: [], library: [[12, 4, 'down']], chapel: [[12, 4, 'left']], dininghall: [[4, 9, 'up']], buttery: [[11, 7, 'left']], tower: [[11, 7, 'left']], 'college-room': [], 'common-room': [[3, 7, 'right']],
+    'own-bench': [], 'cold-room': [], lodge: [], library: [[12, 4, 'down']], chapel: [[12, 4, 'left']], dininghall: [[4, 9, 'up']], buttery: [[11, 7, 'left']], tower: [[11, 7, 'left']], 'college-room': [], 'common-room': [[3, 7, 'right']], greenhouse: [],
   };
 
   /* ------------------------------------------------------------ inside the campus buildings */
@@ -604,7 +606,27 @@
     { id: 'bigplant', x: 1, y: 8, w: 1, h: 2, solid: [1, 9, 1, 1], use: null, label: null },
   ], [[128, 80], [64, 140], [192, 140]]);
 
+  /*
+   * The greenhouse, once a grant has paid for it (js/grants.js): two warm beds for cultures
+   * (js/cultures.js slots 5 and 6), which grow two steps a night, among the tomatoes.
+   * The campus door is locked ('greenhouse' in world-view's shut set) until it is funded.
+   */
+  const WARM = 'A warm bed: cultures grow faster here';
+  const GREENHOUSE = inside('greenhouse', 'The greenhouse', 'culture', [2, 3, 5, 6, 9, 10, 12, 13], [
+    { id: 'warmbed-1', art: 'culturetank', tank: 5, x: 5, y: 3, w: 2, h: 2, solid: [5, 4, 2, 1], use: 'cultures-open', label: WARM },
+    { id: 'warmbed-2', art: 'culturetank', tank: 6, x: 9, y: 3, w: 2, h: 2, solid: [9, 4, 2, 1], use: 'cultures-open', label: WARM },
+    art('beds-west', 'allotments', 1, 6, 3, 2, [1, 7, 3, 1]),
+    art('beds-east', 'allotments', 12, 6, 3, 2, [12, 7, 3, 1]),
+    art('palm-west', 'lab-plant-tall', 1, 3, 1, 2, [1, 4, 1, 1]),
+    art('palm-east', 'lab-plant-tall', 14, 3, 1, 2, [14, 4, 1, 1]),
+    art('fern', 'deco-plant-spider', 3, 3, 1, 2, [3, 4, 1, 1]),
+    art('cactus', 'deco-plant-cactus', 12, 3, 1, 2, [12, 4, 1, 1]),
+    art('pot-1', 'lab-plant-small', 2, 9, 1, 1, [2, 9, 1, 1]),
+    art('pot-2', 'lab-plant-small', 13, 9, 1, 1, [13, 9, 1, 1]),
+  ], [[88, 110], [168, 110]]);
+
   const ROOMS = {
+    greenhouse: GREENHOUSE,
     'college-room': COLLEGE_ROOM, 'common-room': COMMON_ROOM,
     tower: TOWER, lodge: LODGE, library: LIBRARY, chapel: CHAPEL, dininghall: DINING_HALL, buttery: BUTTERY,
     main: MAIN_LAB, hall: HALL, campus: CAMPUS, 'own-bench': OWN_BENCH, 'cold-room': COLD_ROOM,
