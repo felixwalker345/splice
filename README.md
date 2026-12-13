@@ -44,6 +44,17 @@ there is nothing to install first. The tests use the built-in `node:test` runner
 `node:assert`, and they cover the parser, the validator, the reordering helper, and the
 numbers in the model.
 
+A browser smoke test also runs in CI (rule 17): it plays level 1 in Chromium and fails on
+any console error. To run it yourself, install Playwright once (it is not a dependency of
+the game):
+
+```
+npm i --no-save playwright && npx playwright install chromium
+node tools/smoke.mjs
+```
+
+Screenshots land in `smoke-shots/` (ignored by git).
+
 ## What is in each file
 
 ```
