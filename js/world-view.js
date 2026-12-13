@@ -52,7 +52,7 @@
     ['fountain', 24, 12, 44, 'cyan'], ['deco-lamp-desk', 8, 5, 28, 'gold'], ['deco-lamp-lava', 6, 9, 22, 'orange'], ['deco-lamp-neon', 16, 6, 34, 'orchid'],
   ];
   const HEX = { cyan: '#2ce8f5', green: '#63c74d', lemon: '#fee761', sky: '#0099db', gold: '#feae34',
-    paper: '#c0cbdc', orchid: '#b55088', navy: '#124e89', ink: '#181425', sand: '#ead4aa', orange: '#f77622', white: '#ffffff', umber: '#733e39', abyss: '#193c3e' };
+    paper: '#c0cbdc', orchid: '#b55088', navy: '#124e89', ink: '#181425', sand: '#ead4aa', orange: '#f77622', white: '#ffffff', red: '#e43b44', umber: '#733e39', abyss: '#193c3e' };
   // tile sheet cells, see tools/art/tiles.py
   const T = { floor: [0, 1, 2], top: 3, cornice: 4, plaster: 5, wainscot: 6, sideL: 7, sideR: 8, front: 9, mat: 10 };
 
@@ -72,7 +72,27 @@
 
   function on() { return true; }
   function calm() { return doc.documentElement.classList.contains('calm'); }
-  function night() { const h = new Date().getHours(); return h < 7 || h >= 19; }
+  /*
+   * The world keeps its own clock, faster than real time (W.DAY_SECONDS of play is one
+   * day), saved so evening is still evening next time you play.
+   */
+  const CLOCK_KEY = 'splice.clock.v1';
+  let clockSec = 0, clockSaved = 0;
+  function loadClock() {
+    try {
+      const raw = storage() && storage().getItem(CLOCK_KEY);
+      const v = raw ? JSON.parse(raw) : null;
+      clockSec = v && typeof v.s === 'number' && isFinite(v.s) && v.s >= 0 ? v.s : 0;
+    } catch (e) { clockSec = 0; }
+  }
+  function tickClock(dt, t) {
+    clockSec += dt;
+    if (t - clockSaved < 5) return;
+    clockSaved = t;
+    try { if (storage()) storage().setItem(CLOCK_KEY, JSON.stringify({ v: 1, s: Math.round(clockSec) })); } catch (e) { /* private mode */ }
+  }
+  function hour() { return W.hourAt(clockSec); }
+  function night() { const h = hour(); return h < 7 || h >= 19; }
 
   function load(name) {
     const img = new root.Image();
@@ -286,12 +306,45 @@
       pet.dist += mv; pet.still = 0;
     } else pet.still += dt;
   }
+  /* Face your pet and press E: it turns to you, hops, and a heart floats up. */
+  let petLove = -1;
+  function petRow() { const L = S.look; return L && sheets.pets ? L.petRow(look) : -1; }
+  function petAhead() {
+    if (!pet || petRow() < 0) return null;
+    const p = W.lookPoint(player);
+    if (Math.hypot(p.x - pet.x, p.y - (pet.y - 4)) > 11) return null;
+    const kind = look && look.pet ? look.pet : 'pet';
+    return { id: 'pet', use: 'pet', label: 'Pet your ' + kind, x: pet.x, y: pet.y, pet: true };
+  }
+  function cuddle() {
+    if (!pet) return;
+    petLove = now;
+    pet.still = 1;
+    const dx = player.x - pet.x, dy = player.y - pet.y;
+    pet.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+    if (S.audio && S.audio.play) S.audio.play('place');
+  }
+  const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
   function drawPet() {
-    const L = S.look, row = L && sheets.pets ? L.petRow(look) : -1;
+    const row = petRow();
     if (row < 0 || !pet) return;
     const f = pet.still > 0.5 ? 2 : Math.floor(pet.dist / 6) % 2;
+    const since = petLove < 0 ? 9 : now - petLove;
+    const hop = since < 0.3 ? Math.round(Math.sin(since / 0.3 * Math.PI) * 3) : 0;
     oval(Math.round(pet.x), Math.round(pet.y), 5, 1.5);
-    blit(sheets.pets, f * 16, (row + ROWS[pet.facing]) * 16, 16, 16, Math.round(pet.x) - 8, Math.round(pet.y) - 15);
+    blit(sheets.pets, f * 16, (row + ROWS[pet.facing]) * 16, 16, 16, Math.round(pet.x) - 8, Math.round(pet.y) - 15 - hop);
+    if (since < 1.4) {
+      const hx = snap(pet.x) - 7 / AS, hy = snap(pet.y - 24 - since * 8);
+      ctx.globalAlpha = since > 1 ? (1.4 - since) / 0.4 : 1;
+      for (let j = 0; j < HEART.length; j++) {
+        for (let i = 0; i < HEART[j].length; i++) {
+          if (HEART[j][i] !== '#') continue;
+          ctx.fillStyle = (i === 1 && j === 1) ? HEX.white : HEX.red;
+          ctx.fillRect(hx + i * 2 / AS, hy + j * 2 / AS, 2 / AS, 2 / AS);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
   }
 
   function lights() {
@@ -484,11 +537,11 @@
 
   let raining = false, rainAt = 0, rainHeard = null;
   const lampsOff = new Set();
-  function dateKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function dateKey() { return 'day-' + W.dayAt(clockSec); }
   function checkWeather(t) {
     if (t < rainAt) return;
     rainAt = t + 20;
-    raining = W.weather(dateKey(), new Date().getHours()) === 'rain';
+    raining = W.weather(dateKey(), Math.floor(hour())) === 'rain';
   }
   function hearRain() {
     const want = raining && on() && !away ? (room.outdoor ? 1 : 0.45) : 0;
@@ -571,8 +624,7 @@
   function go(to) {
     if (fade || !W.ROOMS[to]) return;
     if (calm()) { enter(to, room.id); return; }
-    fade = { to: to, from: room.id, t0: -1, swapped: false };
-    held.clear();
+    fade = { to: to, from: room.id, t0: -1, swapped: false };   // held keys carry on through
   }
   function drawFade(t) {
     if (!fade) return;
@@ -625,6 +677,7 @@
     lastT = t;
     if (on() && !away && sheets.ready) {
       if (covered()) held.clear();
+      tickClock(dt, t);
       if (walkIn > 0) walkIn -= dt;
       // behind the title, you stand on the rug facing out, your pet beside you
       const title = doc.getElementById('title');
@@ -651,7 +704,7 @@
         if (out && out.to && !(out.lock && shut.has(out.lock))) go(out.to);
       }
       if (!player.moving && t > nextBlink) { blinkUntil = t + 0.15; nextBlink = t + 2.5 + Math.random() * 3; }
-      const thing = fade || deco ? null : W.usable(room, player);
+      const thing = fade || deco ? null : (W.usable(room, player) || petAhead());
       const exit = W.exitAt(room, player);
       target = thing;
       if (deco) hint(decoHint(), true, 'F');
@@ -668,7 +721,7 @@
     const key = text + usable + letter;
     if (key === lastHint) return;
     lastHint = key;
-    el.hint.hidden = !text;
+    el.hint.classList.toggle('is-empty', !text);   // stays in the layout, so nothing moves
     el.hintKey.hidden = !usable;
     el.hintKey.textContent = letter || 'E';
     el.hintText.textContent = text;
@@ -1015,9 +1068,18 @@
         const r = S.decor.place(room, rec, deco.pick, c.x, c.y);
         if (!r.ok) { deco.why = r.why; if (audio && audio.play) audio.play('error'); return true; }
         S.decor.save(storage(), r.record);
+        redress();
+        if (W.collides(room, player.x, player.y, shut)) {
+          // it would land on your own feet: take it back
+          S.decor.save(storage(), rec);
+          redress();
+          deco.why = 'You are standing there';
+          if (audio && audio.play) audio.play('error');
+          return true;
+        }
         deco.pick = pocket()[0] || null;
         if (audio && audio.play) audio.play('success');
-        redress();
+        decoStrip();
         return true;
       }
       const c = cursor(null);
@@ -1076,6 +1138,7 @@
       if (audio && audio.play) audio.play('press');
       return;
     }
+    if (prop.use === 'pet') { cuddle(); return; }
     if (prop.use === 'talk') { talk(prop); return; }
     if (prop.use === 'note') { readNote(prop); return; }
     if (prop.use === 'event-open') { if (S.eventsUI) S.eventsUI.open(); return; }
@@ -1157,6 +1220,12 @@
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (decoKey(e)) { e.preventDefault(); e.stopPropagation(); return; }
+    if (e.key === 'Escape') {
+      // Nothing is open (covered() would have caught it), so Esc brings up the settings.
+      e.preventDefault(); e.stopPropagation();
+      if (!e.repeat && !doc.querySelector('dialog[open]') && S.settings && S.settings.open) { held.clear(); S.settings.open(); }
+      return;
+    }
     const dir = MOVE[e.key];
     if (dir) {
       held.add(dir);
@@ -1198,6 +1267,7 @@
     // painted grounds (tools/art/v4.py): used once they have loaded, tiles until then
     for (const name of Object.keys(ART.sheets)) if (name.indexOf('ground-') === 0) sheets[name] = load(name);
     el.decor = doc.getElementById('world-decor');
+    loadClock();
     room = dress(room.id);
     doc.addEventListener('splice:coins', function () { if (deco) decoStrip(); });
     wear(S.look && S.look.load(storage()));
@@ -1234,7 +1304,7 @@
 
   S.worldView = { use: use, back: back, leave: leave, arrive: arrive, wear: wear, go: go,
     room: function () { return room.id; }, enter: function (id) { enter(id, null, true); },
-    player: function () { return player; }, pet: function () { return pet; } };
+    player: function () { return player; }, pet: function () { return pet; }, hour: function () { return hour(); } };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount);
   else mount();
 })();

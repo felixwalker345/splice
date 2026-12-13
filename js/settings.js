@@ -80,7 +80,7 @@
     { label: 'Ctrl or Cmd with A',  help: 'Take in the whole construct' },
     { label: 'Ctrl or Cmd with Z',  help: 'Step back, and with Shift step forward' },
     { label: 'Delete or Backspace', help: 'Take out the block in focus' },
-    { label: 'Escape',              help: 'Close the lab book, your profile or these settings' },
+    { label: 'Escape',              help: 'Open these settings, or close whatever is open' },
   ];
 
   /* Which shortcut a key event is, or null. Pure: takes the fields it needs. */

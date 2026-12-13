@@ -10,6 +10,31 @@
 }
 .world[hidden] { display: none; }
 /*
+ * Beyond the room: specks of living light drifting slowly upward and breathing in and
+ * out, two layers at different speeds.
+ */
+.world::before, .world::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+}
+.world::before {
+  background-image: radial-gradient(var(--cyan) 1.5px, transparent 2px), radial-gradient(var(--sky) 1px, transparent 1.5px);
+  background-size: 180px 180px, 110px 110px;
+  background-repeat: repeat; background-position: 0 0, 40px 60px;
+  animation: world-drift 60s linear infinite, world-breathe 7s ease-in-out infinite;
+}
+.world::after {
+  background-image: radial-gradient(var(--orchid) 1px, transparent 1.5px), radial-gradient(var(--lemon) 1px, transparent 1.5px);
+  background-size: 240px 240px, 150px 150px;
+  background-repeat: repeat; background-position: 90px 30px, 20px 120px;
+  opacity: 0.25;
+  animation: world-drift-slow 95s linear infinite, world-breathe 11s ease-in-out -4s infinite;
+}
+@keyframes world-drift { to { background-position: 0 -180px, 40px -50px; } }
+@keyframes world-drift-slow { to { background-position: 90px -210px, 20px -30px; } }
+@keyframes world-breathe { 0%, 100% { opacity: 0.18; } 50% { opacity: 0.45; } }
+html.calm .world::before, html.calm .world::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .world::before, .world::after { animation: none; } }
+/*
  * .app is a stacking context at z-index 1, which would keep the shop, the lab book and
  * settings (fixed pop-ups inside it) under the room. In the room, let them escape it:
  * the rest of .app sits under the room anyway.
@@ -22,11 +47,12 @@ html.in-room .app { z-index: auto; }
   outline: none;
 }
 .world-hint {
-  margin: 0; min-height: 32px;
+  /* A fixed-height line, so the room never jumps when a hint appears or gets long. */
+  margin: 0; height: 36px; white-space: nowrap; overflow: hidden;
   font-family: var(--font-read); font-size: 22px; color: var(--paper);
   display: flex; align-items: center; gap: 10px;
 }
-.world-hint[hidden] { display: flex; visibility: hidden; }
+.world-hint.is-empty { visibility: hidden; }
 .world-hint kbd, .world-back kbd {
   font-family: var(--font-label); font-size: 16px; color: var(--ink);
   background: var(--lemon); padding: 2px 8px; box-shadow: 0 2px 0 var(--gold);
@@ -38,8 +64,9 @@ html.in-room .app { z-index: auto; }
 }
 .world-back[hidden] { display: none; }
 
-/* Decorating: the pieces in your pocket, under the hint. */
-.world-decor { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+/* Decorating: the pieces in your pocket, under the hint. Fixed to the bottom so the
+   room does not move up when the strip opens. */
+.world-decor { position: fixed; left: 12px; right: 12px; bottom: 8px; z-index: 6; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
   font-family: var(--font-read); font-size: 18px; color: var(--paper); }
 .world-decor[hidden] { display: none; }
 .world-decor-item { font-family: var(--font-label); font-size: 14px; color: var(--ink);

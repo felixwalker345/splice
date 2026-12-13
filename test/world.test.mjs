@@ -230,3 +230,34 @@ test('footsteps know wood from tile, and path from grass', () => {
   assert.equal(world.surfaceAt(world.ROOMS.campus, 16 * 16 + 4, 10 * 16 + 8), 'stone');
   assert.equal(world.surfaceAt(world.ROOMS.campus, 3 * 16, 3 * 16), 'grass');
 });
+
+test('something landing on your feet never traps you: you can walk off it', () => {
+  const p = world.newPlayer(room);
+  const tx = Math.floor(p.x / world.TILE), ty = Math.floor((p.y - 1) / world.TILE);
+  const boxed = Object.assign({}, room, { props: room.props.concat([{ id: 'crate', solid: [tx - 1, ty - 1, 3, 3] }]) });
+  assert.ok(world.collides(boxed, p.x, p.y), 'the player starts inside the crate');
+  let s = p;
+  for (let i = 0; i < 120; i++) s = world.step(boxed, s, { up: false, down: true, left: false, right: false }, 1 / 60);
+  assert.ok(s.y > p.y + 20, 'walked out of it');
+  assert.ok(!world.collides(boxed, s.x, s.y), 'and is clear of it');
+});
+
+test('the world clock runs a whole day in twenty minutes, starting mid-morning', () => {
+  assert.equal(world.DAY_SECONDS, 1200);
+  assert.equal(world.hourAt(0), world.START_HOUR);
+  assert.equal(world.hourAt(600), (world.START_HOUR + 12) % 24);
+  assert.equal(world.hourAt(1200), world.START_HOUR);
+  assert.equal(world.dayAt(0), 0);
+  assert.equal(world.dayAt(1200), 1);
+  assert.equal(world.hourAt(-5), world.START_HOUR, 'bad input is clamped');
+});
+
+test('walking off something on your feet never lets you slip through a wall', () => {
+  const p = world.newPlayer(room);
+  const tx = Math.floor(p.x / world.TILE), ty = Math.floor((p.y - 1) / world.TILE);
+  // a piece covering the player and running right up to the back wall
+  const boxed = Object.assign({}, room, { props: room.props.concat([{ id: 'crate', solid: [tx - 1, 0, 3, ty + 2] }]) });
+  let s = p;
+  for (let i = 0; i < 600; i++) s = world.step(boxed, s, { up: true, down: false, left: false, right: false }, 1 / 60);
+  assert.ok(s.y > world.TILE, 'still inside the room, not through the top wall');
+});

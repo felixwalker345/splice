@@ -61,6 +61,7 @@
     'splice.assistant.v1',
     'splice.look.v1',
     'splice.decor.v1',
+    'splice.clock.v1',
     'splice.explore.v1',
     'splice.events.v1',
     'splice.battle.v1',
