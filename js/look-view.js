@@ -139,5 +139,20 @@
     });
   }
 
-  S.lookView = { sheet: sheet, pets: pets, draw: draw, AS: AS };
+  /*
+   * A drawn pet (the world's SpriteCook cat and dog), standing with its feet at (x, footY), in
+   * art px. Shrunk to fit maxH if given. Returns false when the pet has no drawing.
+   */
+  function drawnPet(ctx, pet, x, footY, maxH) {
+    const a = ART.atlas['pet-' + pet];
+    if (!a) return false;
+    image('props', function (img) {
+      const k = 1.5, w = a[2] * k, h = a[3] * k, f = maxH && h > maxH ? maxH / h : 1;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, a[0] * k, a[1] * k, w, h, Math.round(x - w * f / 2), Math.round(footY - h * f), Math.round(w * f), Math.round(h * f));
+    });
+    return true;
+  }
+
+  S.lookView = { sheet: sheet, pets: pets, draw: draw, drawnPet: drawnPet, AS: AS };
 })();
