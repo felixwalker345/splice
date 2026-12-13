@@ -38,7 +38,10 @@ buildings about 9 tiles wide, doors the height of a person. Step one is the way 
 Every campus building opens onto a room (Felix, 2026-12-13). Each starts as a greybox.
 
 - [ ] Porters' lodge interior: greybox done (pigeonholes = the post, counter, key rack, waiting bench). Needs pigeonholes, counter, key rack and bench drawn.
-- [ ] Library interior (opens with a grant).
+- [ ] Library interior: greybox done (stacks, lectern = the lab book, reading tables, card catalogue).
+- [ ] Chapel interior: greybox done (altar = the story so far, pews).
+- [ ] Dining hall interior: greybox done (high table = events, four long tables, portrait).
+- [ ] Buttery interior: greybox done (counter = gossip, cake shelf, two tables).
 - [ ] Greenhouse interior (opens with a grant).
 
 ## Rooms with older art

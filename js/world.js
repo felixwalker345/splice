@@ -368,8 +368,8 @@
     start: { x: 512, y: 470, facing: 'up' },
     props: [
       // the north side of the quad, fronts to the lawn
-      { id: 'chapel', x: 12, y: 3, w: 8, h: 9, solid: [12, 7, 8, 5], use: 'story', label: 'The chapel: the story so far' },
-      { id: 'dininghall', x: 21, y: 3, w: 22, h: 9, solid: [21, 7, 22, 5], use: 'events-info', label: 'The dining hall' },
+      { id: 'chapel', x: 12, y: 3, w: 8, h: 9, solid: [12, 7, 8, 5], gap: [15, 2], use: null, label: null },
+      { id: 'dininghall', x: 21, y: 3, w: 22, h: 9, solid: [21, 7, 22, 5], gap: [31, 2], use: null, label: null },
       { id: 'tower', x: 44, y: 1, w: 9, h: 11, solid: [44, 7, 9, 5], use: 'ranks', label: 'The ivory tower: the ranks',
         // one window lit per rank, bottom tier first, the dome last (source px of the drawing)
         rankLights: { src: 202, glass: [[48, 170, 7, 16], [147, 170, 7, 16], [62, 115, 7, 16], [133, 115, 7, 16], [97, 70, 7, 16]] } },
@@ -378,7 +378,7 @@
         text: 'Dr Isobel Glenbrae, founder of the Glenbrae Institute of Living Light, 1911. She holds the first glowing flask.' },
       seat('bench1', 23, 13), seat('bench2', 38, 13),
       // outside the quad's north-west corner, the library
-      { id: 'library', x: 3, y: 3, w: 9, h: 9, solid: [3, 7, 9, 5], use: 'labbook-open', label: 'The library: the lab book' },
+      { id: 'library', x: 3, y: 3, w: 9, h: 9, solid: [3, 7, 9, 5], gap: [7, 2], use: null, label: null },
       // the west and east ranges close the quad's sides, gable ends to the street
       { id: 'range-west', art: 'range', x: 8, y: 13, w: 4, h: 12, solid: [8, 13, 4, 12], use: null, label: null },
       { id: 'range-east', art: 'range', x: 47, y: 14, w: 4, h: 12, solid: [47, 14, 4, 12], use: null, label: null },
@@ -389,7 +389,7 @@
       // the domed arch on the axis: the way into the quad (gap: the walk-through under it)
       { id: 'arch', x: 28, y: 20, w: 8, h: 8, solid: [28, 24, 8, 4], gap: [AXIS[0], 2], opening: 86, use: 'read', label: 'The college gate',
         text: 'Glenbrae Institute of Living Light. Founded 1911. Visitors welcome. Glowing samples are not to leave the grounds.' },
-      { id: 'buttery', x: 36, y: 22, w: 11, h: 6, solid: [36, 25, 11, 3], use: 'gossip', label: "The buttery: today's gossip" },
+      { id: 'buttery', x: 36, y: 22, w: 11, h: 6, solid: [36, 25, 11, 3], gap: [43, 2], use: null, label: null },
       lamp('lamppost', 18, 27), lamp('lamppost2', 47, 27), lamp('lamppost3', 11, 26), lamp('lamppost4', 45, 21),
       // the railing between the west range and the lodge
       { id: 'wall', x: 13, y: 23, w: 5, h: 5, solid: [13, 26, 5, 2], use: null, label: null },
@@ -420,10 +420,18 @@
     exits: [
       { x: LAB_DOOR[0], y: LAB_DOOR[1], w: 2, h: 1, to: 'hall', label: 'Into the lab building' },
       { x: 23, y: 27, w: 2, h: 1, to: 'lodge', label: "Into the porters' lodge" },
+      { x: 7, y: 11, w: 2, h: 1, to: 'library', label: 'Into the library' },
+      { x: 15, y: 11, w: 2, h: 1, to: 'chapel', label: 'Into the chapel' },
+      { x: 31, y: 11, w: 2, h: 1, to: 'dininghall', label: 'Into the dining hall' },
+      { x: 43, y: 27, w: 2, h: 1, to: 'buttery', label: 'Into the buttery' },
     ],
     entries: {
       hall: { x: (LAB_DOOR[0] + 1) * 16, y: (LAB_DOOR[1] + 1) * 16 + 14, facing: 'down' },
       lodge: { x: 24 * 16, y: 29 * 16 + 2, facing: 'down' },
+      library: { x: 8 * 16, y: 12 * 16 + 12, facing: 'down' },
+      chapel: { x: 16 * 16, y: 12 * 16 + 12, facing: 'down' },
+      dininghall: { x: 32 * 16, y: 12 * 16 + 12, facing: 'down' },
+      buttery: { x: 44 * 16, y: 28 * 16 + 12, facing: 'down' },
     },
   };
   CAMPUS.lamps = CAMPUS.props.filter(function (p) { return p.art === 'lamppost'; })
@@ -461,7 +469,7 @@
     'teaching-room': [[10, 5, 'down'], [4, 5, 'down']],
     'culture-room': [[8, 6, 'down'], [12, 7, 'left'], [3, 7, 'down']],
     'corner-office': [[11, 5, 'down'], [3, 6, 'down']],
-    'own-bench': [], 'cold-room': [], lodge: [],
+    'own-bench': [], 'cold-room': [], lodge: [], library: [], chapel: [], dininghall: [], buttery: [],
   };
 
   /* ------------------------------------------------------------ inside the campus buildings */
@@ -489,8 +497,43 @@
     { id: 'bigplant', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
   ]);
 
+  const LIBRARY = inside('library', 'The library', 'warm', [7, 8], [
+    grey('stacks-west', 1, 1, 5, 3, '#5a3f30', { solid: [1, 3, 5, 1] }),
+    grey('stacks-east', 10, 1, 5, 3, '#5a3f30', { solid: [10, 3, 5, 1] }),
+    grey('lectern', 7, 4, 2, 2, '#8a6a4a', { use: 'labbook-open', label: 'The lectern: the lab book' }),
+    grey('reading-west', 2, 6, 4, 2, '#7a5a3a'),
+    grey('reading-east', 10, 6, 4, 2, '#7a5a3a'),
+    grey('catalogue', 1, 8, 2, 2, '#6b5040', { solid: [1, 9, 2, 1] }),
+    { id: 'bigplant', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
+  ], [[64, 120], [192, 120]]);
+
+  const CHAPEL = inside('chapel', 'The chapel', 'warm', [3, 4, 11, 12], [
+    grey('altar', 6, 1, 4, 3, '#8a6a4a', { solid: [6, 3, 4, 1], use: 'story', label: 'The altar: the story so far' }),
+    grey('pews-west-1', 1, 5, 5, 1, '#6b5040', { solid: [1, 5, 5, 1] }),
+    grey('pews-east-1', 10, 5, 5, 1, '#6b5040', { solid: [10, 5, 5, 1] }),
+    grey('pews-west-2', 1, 7, 5, 1, '#6b5040', { solid: [1, 7, 5, 1] }),
+    grey('pews-east-2', 10, 7, 5, 1, '#6b5040', { solid: [10, 7, 5, 1] }),
+  ], [[128, 70], [64, 140], [192, 140]]);
+
+  const DINING_HALL = inside('dininghall', 'The dining hall', 'warm', [3, 4, 11, 12], [
+    grey('high-table', 3, 4, 10, 1, '#7a5a3a', { solid: [3, 4, 10, 1], use: 'events-info', label: "The high table: what's on" }),
+    grey('portrait', 7, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
+    grey('long-table-west', 2, 6, 2, 3, '#6b5040', { solid: [2, 6, 2, 3] }),
+    grey('long-table-mid-w', 5, 6, 2, 3, '#6b5040', { solid: [5, 6, 2, 3] }),
+    grey('long-table-mid-e', 9, 6, 2, 3, '#6b5040', { solid: [9, 6, 2, 3] }),
+    grey('long-table-east', 12, 6, 2, 3, '#6b5040', { solid: [12, 6, 2, 3] }),
+  ], [[64, 120], [192, 120]]);
+
+  const BUTTERY = inside('buttery', 'The buttery', 'warm', [2, 3, 12, 13], [
+    grey('counter', 4, 4, 8, 2, '#7a5a3a', { use: 'gossip', label: "The counter: today's gossip" }),
+    grey('cake-shelf', 6, 1, 4, 2, '#8a6a4a', { solid: null, wall: true }),
+    grey('table-west', 2, 7, 2, 2, '#6b5040', { solid: [2, 8, 2, 1] }),
+    grey('table-east', 12, 7, 2, 2, '#6b5040', { solid: [12, 8, 2, 1] }),
+    { id: 'bigplant', x: 14, y: 4, w: 1, h: 2, solid: [14, 5, 1, 1], use: null, label: null },
+  ]);
+
   const ROOMS = {
-    lodge: LODGE,
+    lodge: LODGE, library: LIBRARY, chapel: CHAPEL, dininghall: DINING_HALL, buttery: BUTTERY,
     main: MAIN_LAB, hall: HALL, campus: CAMPUS, 'own-bench': OWN_BENCH, 'cold-room': COLD_ROOM,
     'teaching-room': TEACHING_ROOM, 'culture-room': CULTURE_ROOM, 'corner-office': CORNER_OFFICE,
   };
