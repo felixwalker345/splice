@@ -87,27 +87,6 @@ test('a frame has notched corners and a solid outline', () => {
   assert.equal(f.get(size >> 1, 0), pixel.pack(pixel.ENDESGA32.ink), 'the outline is ink');
 });
 
-test('the cell view static layer is deterministic and covers the frame', () => {
-  const a = pixel.buildCellStatic();
-  const b = pixel.buildCellStatic();
-  assert.equal(a.value.length, pixel.ART_W * pixel.ART_H);
-  assert.deepEqual(Array.from(a.value.slice(0, 500)), Array.from(b.value.slice(0, 500)));
-  /* the cell is inside the left part of the frame, as in the cutaway SVG */
-  assert.ok(a.cx * pixel.CELL_SCALE > pixel.LAYOUT.cell.x);
-  assert.ok(a.cx * pixel.CELL_SCALE < pixel.LAYOUT.cell.x + pixel.LAYOUT.cell.w);
-});
-
-test('the pixel art layer matches the cutaway layout in app.js', () => {
-  const app = readFileSync(join(here, '..', 'js', 'app.js'), 'utf8');
-  const L = pixel.LAYOUT;
-  assert.match(app, new RegExp('const CELL = \\{ x: ' + L.cell.x + ', y: ' + L.cell.y + ', w: ' + L.cell.w + ', h: ' + L.cell.h));
-  assert.match(app, new RegExp('const BACKBONE_Y = ' + L.backbone + ';'));
-  assert.match(app, new RegExp('const MRNA_Y = ' + L.mrna + ';'));
-  assert.match(app, /const VIEW = \{ w: 900, h: 320 \}/);
-  assert.equal(pixel.ART_W * pixel.CELL_SCALE, 900);
-  assert.equal(pixel.ART_H * pixel.CELL_SCALE, 320);
-});
-
 test('torchlight flicker stays close to one', () => {
   for (let t = 0; t < 20000; t += 137) {
     const f = pixel.flicker(t, 1);

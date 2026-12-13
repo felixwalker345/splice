@@ -234,8 +234,8 @@ h3 { font-size: 15px; margin-top: 10px; }
 }
 .scope .cutaway-stage {
   margin: 0;
-  width: min(100cqw, calc(100cqh * 900 / 320));
-  aspect-ratio: 900 / 320;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
   box-shadow: 0 0 0 3px var(--abyss);
 }
 .scope .cutaway-note { font-size: 17px; line-height: 1.05; min-height: 36px; margin: 6px 0 0; }
@@ -1200,12 +1200,12 @@ html.calm .corkboard .node.is-here { animation: none; }
  */
 .columns.lab {
   position: relative;
-  grid-template-columns: 220px minmax(0, 1fr) 260px;
+  grid-template-columns: 220px minmax(0, 1fr) minmax(300px, 34%);
   grid-template-rows: var(--brief-h, auto) auto minmax(0, 1fr);
   grid-template-areas:
     "drawer brief brief"
-    "drawer bench rack"
-    "drawer result rack";
+    "drawer bench result"
+    "drawer rack result";
 }
 .col-mission.col-mission, .col-scope.col-scope.col-scope { display: contents; }
 
@@ -1278,10 +1278,10 @@ html.calm .corkboard .node.is-here { animation: none; }
 .bench { grid-template-columns: minmax(0, 1fr); }
 .bench-work { grid-template-columns: minmax(0, 1fr); }
 .bench .strip-wrap { min-height: 132px; }
-html.onb:not(.has-1) .bench,
-html.onb:not(.has-1) #cell-panel,
-html.onb:not(.has-1) #creature-panel { grid-column: 2 / 4; }
+/* Before the first pass there is no rack, so the bench takes its row as well. */
+html.onb:not(.has-1) .bench { grid-row: 2 / 4; }
 .rack { grid-area: rack; align-self: stretch; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.columns.lab .rack { align-self: start; max-height: 100%; }
 .drawer > .hint-line, .drawer .part .name-small { display: none; }
 
 .bench .controls { align-items: stretch; }
@@ -1317,8 +1317,8 @@ html.onb:not(.has-1) #creature-panel { grid-column: 2 / 4; }
 .bench-more-menu #clear { justify-self: start; }
 
 /* -- one results panel: the cell or the creature -- */
-.col-scope.col-scope.col-scope > .result-tabs { grid-area: result; align-self: start; justify-self: start; z-index: 2; }
-.result-tabs { display: flex; gap: 6px; margin: 12px 0 0 16px; }
+.col-scope.col-scope.col-scope > .result-tabs { grid-area: result; align-self: start; justify-self: end; z-index: 2; }
+.result-tabs { display: flex; gap: 6px; margin: 12px 16px 0 0; }
 .result-tab { position: relative; }
 .result-tabs .result-tab[aria-selected="true"], .result-tabs .result-tab[aria-selected="true"]:hover { background: var(--sand); color: var(--ink); }
 .result-tab .pip {
@@ -1328,7 +1328,13 @@ html.onb:not(.has-1) #creature-panel { grid-column: 2 / 4; }
 .result-tab .pip[hidden] { display: none; }
 #cell-panel, #creature-panel { grid-area: result; min-height: 0; }
 /* The tabs sit in the top-left corner of the panel, so its own head starts after them. */
-.scope .cell-head, .incubator .creature-head { padding-left: 380px; min-height: 34px; }
+.incubator .creature-head { padding-left: 380px; min-height: 34px; }
+/* The lens takes the panel's full height on the left; what reads the run sits beside it. */
+/* The scope stands in its own column beside the bench: the lens on top, filling the
+   width, and what reads the run underneath it. */
+#cell-panel.scope { padding-top: 52px; }
+#cell-panel .cutaway-fit { flex: 0 1 auto; width: 100%; aspect-ratio: 1; min-height: 0; margin: 0; }
+#cell-panel .cell-head { justify-content: space-between; padding: 0; min-height: 34px; }
 /* The host's long description is the lab book's job; the panel keeps to the cell. */
 .scope .cell-head .chassis { display: none; }
 .incubator { max-height: none; }

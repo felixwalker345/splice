@@ -104,8 +104,17 @@
   function closeBubble() { if (bubble) { bubble.remove(); bubble = null; } }
 
   /* The scene redraws often, so a glyph found a moment ago may be gone: look it up afresh. */
+  /* A part can be asked on the strand (the bench) or on the plasmid ring in the cell;
+     the strand is where the player is looking, so it answers first. */
+  function partNode(index) {
+    const block = document.querySelector('#strip .block[data-index="' + index + '"]');
+    if (block && block.getBoundingClientRect().width > 0) return block;
+    const svg = cutaway();
+    return svg && svg.querySelector('g[data-index="' + index + '"]');
+  }
+
   function sayAt(index, text, tries) {
-    const svg = cutaway(), g = svg && svg.querySelector('g[data-index="' + index + '"]');
+    const g = partNode(index);
     const box = g && g.getBoundingClientRect();
     if (box && box.width > 0) { say(g, text); return; }
     if ((tries || 0) < 10) requestAnimationFrame(function () { sayAt(index, text, (tries || 0) + 1); });
@@ -176,9 +185,12 @@
   });
 
   document.addEventListener('click', function (event) {
-    const g = event.target.closest && event.target.closest('#cutaway g[data-index]');
+    const g = event.target.closest && event.target.closest('#cutaway g[data-index], #strip .block[data-index]');
     if (!g) { closeBubble(); return; }
     const live = current();
+    const onStrand = g.classList.contains('block');
+    /* On the strand a click also picks the piece up, so it only talks after a run. */
+    if (onStrand && !live) { closeBubble(); return; }
     const index = Number(g.getAttribute('data-index'));
     const text = live ? lineFor(index, live) : 'Press Run, then ask me.';
     if (text) say(g, text);

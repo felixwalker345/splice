@@ -90,6 +90,31 @@
 .bench .block.is-selected, .bench .block.is-head.is-selected { background-color: transparent; box-shadow: none; outline: 3px solid var(--gold); outline-offset: -3px; }
 .bench .block.is-flagged { background-color: transparent; box-shadow: none; outline: 3px solid var(--coral); outline-offset: -3px; }
 
+/* The four main roles are shaped pieces (assets/bench/piece-*.png) that lock edge to
+   edge into one strand: each piece's knob tucks into the next one's socket. */
+.bench .strip { gap: 0; }
+.bench .block-wrap:has(.block:is(.block-promoter, .block-rbs, .block-cds, .block-terminator)) { margin-right: -12px; }
+.bench .block:is(.block-promoter, .block-rbs, .block-cds, .block-terminator) {
+  background: center top / auto 80px no-repeat;
+  padding-top: 82px;
+  outline: 0;
+}
+.bench .block.block-promoter { width: 71px; background-image: url(../assets/bench/piece-start.png); }
+.bench .block.block-rbs { width: 76px; background-image: url(../assets/bench/piece-volume.png); }
+.bench .block.block-cds { width: 90px; background-image: url(../assets/bench/piece-make.png); }
+.bench .block.block-terminator { width: 74px; background-image: url(../assets/bench/piece-stop.png); }
+.bench .block:is(.block-promoter, .block-rbs, .block-cds, .block-terminator) .block-glyph { display: none; }
+.bench .block:is(.block-promoter, .block-rbs, .block-cds, .block-terminator) .block-names { font-size: 12px; }
+.bench .block:is(.block-promoter, .block-rbs, .block-cds, .block-terminator) .block-names :is(.name-big, .name-small) { font-size: 12px; min-height: 0; line-height: 1.1; }
+.bench .block:is(.block-promoter, .block-rbs, .block-cds, .block-terminator).is-selected { outline: 0; filter: drop-shadow(0 0 5px var(--gold)) brightness(1.1); }
+.bench .block:is(.block-promoter, .block-rbs, .block-cds, .block-terminator).is-flagged { outline: 0; filter: drop-shadow(0 0 6px var(--coral)); }
+/* Gaps sit between pieces without pushing them apart; the one in use glows as a socket. */
+.bench .strip .gap { width: 12px; margin: 0 -6px; z-index: 2; position: relative; }
+.bench .strip .gap:last-child.is-active { width: 70px; margin: 0 0 0 14px; background: url(../assets/bench/slot-empty.png) center 4px / 66px 66px no-repeat; align-self: flex-start; height: 76px; filter: drop-shadow(0 0 8px var(--lemon)); animation: socket 1.4s ease-in-out infinite; }
+.bench .strip .gap:last-child.is-active .gap-mark { display: none; }
+@keyframes socket { 50% { filter: drop-shadow(0 0 2px var(--lemon)); } }
+html.calm .bench .strip .gap.is-active { animation: none; }
+
 /* ---------------------------------------------------------- drawer cards */
 
 .drawer .drawer-grid .part[class*="part-"]:not(.part-cassette) {
@@ -237,30 +262,32 @@ body:has(#columns:not([hidden])) :is(#wall, #columns, .tut) .btn:not(.btn-run):d
 #columns .drawer-tab[aria-selected="true"] { background: color-mix(in srgb, var(--gold) 35%, transparent); box-shadow: 0 0 0 2px var(--gold); }
 #columns .drawer #palette { background: none; }
 
-/* ---------------------------------------------- the painted cell (scope) */
+/* ------------------------------------------------- the living cell (scope) */
 
-/* The scope looks down a microscope at a slide; the painted cell sits where the old
-   pixel capsule was (58, 44, 150 by 234 in the cutaway's 900 by 320 frame), and glows
-   in its reporter's colour as js/pixelart.js reports the level (--cell-glow). */
-#columns .scope {
-  background: var(--ink) url(../assets/bench/slide.jpg) center / cover no-repeat;
-}
-#columns .scope .cutaway-stage {
-  border: 0;
-  box-shadow: none;
-  background: url(../assets/bench/circuit-window.svg) 93.1% 61.1% / 61.33% 77.5% no-repeat;
-}
-.cutaway-stage::before {
-  content: "";
-  position: absolute;
-  left: 3.2%; top: 6%; width: 22%; height: 90%;
-  pointer-events: none;
-  background: url(../assets/bench/cell.png) center top / contain no-repeat;
-}
-/* The circuit close-up (glass, brass rim, helix) is the stage's own background, on the
-   cutaway's circuit window (324 to 876 across, 44 to 292 down). Over it and the cell,
-   the light from js/pixelart.js, drawn soft. */
-#columns .cutaway-art { image-rendering: auto; filter: blur(2px); }
+/* The scope is a lens lying on the bench; the lens, the cell and its tails are pixel
+   sprites (assets/bench/*-pixel.png, drawn by js/scope.js), scaled by whole numbers. */
+#columns .scope { background: none; }
+#columns .scope .cutaway-stage { border: 0; box-shadow: none; background: none; border-radius: 50%; }
+#cutaway image { image-rendering: pixelated; }
+#cutaway .scope-lens { filter: brightness(0.62) saturate(1.2); }
+#cutaway .scope-halo { mix-blend-mode: screen; pointer-events: none; }
+#cutaway .scope-wash { pointer-events: none; }
+#cutaway .scope-cell-art { filter: drop-shadow(0 0 calc(var(--glow, 0) * 14px) var(--reporter)) drop-shadow(0 0 calc(var(--glow, 0) * 4px) var(--reporter)); }
+#cell-panel .replay-bar { flex-wrap: wrap; }
+#cell-panel .replay-scrub { order: 9; flex: 1 0 100%; }
+#cutaway .scope-backbone { stroke: color-mix(in srgb, var(--ink) 70%, var(--paper)); }
+#cutaway .scope-part-hit { stroke: transparent; }
+#cutaway .scope-ring-poly { fill: var(--gold); stroke: var(--ink); stroke-width: 2; }
+#cutaway .scope-beads circle { fill: var(--reporter); stroke: var(--ink); stroke-width: 1.5; }
+
+/* The run on the strand: polymerase, beads flying to the cell, ribosomes that cannot land. */
+.scope-fly { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 8; overflow: visible; }
+.scope-fly .strand-poly { fill: var(--gold); stroke: var(--ink); stroke-width: 2.5; filter: drop-shadow(0 0 6px var(--gold)); }
+.scope-fly .strand-poly:not(.is-reading) { opacity: 0.55; filter: none; }
+.scope-fly .strand-poly.is-lost { fill: var(--coral); filter: drop-shadow(0 0 6px var(--coral)); }
+.scope-fly .strand-bead { stroke: var(--ink); stroke-width: 1.5; filter: drop-shadow(0 0 4px currentColor); }
+.scope-fly .strand-stray { fill: none; stroke: var(--rbs); stroke-width: 3; stroke-dasharray: 4 3; }
+body:not(:has(#columns:not([hidden]))) .scope-fly { display: none; }
 
 #columns .rack { background-image: linear-gradient(color-mix(in srgb, var(--ink) 45%, transparent), color-mix(in srgb, var(--ink) 45%, transparent)), url(../assets/bench/desk.png); }
 #columns .messages {

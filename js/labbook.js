@@ -114,8 +114,8 @@
       'while it keeps making it.',
     ],
     inSplice: [
-      'Press Run and watch the cutaway: the polymerase crawls along the DNA, mRNA peels ' +
-      'off, ribosomes ride the mRNA, and protein gathers above.',
+      'Press Run and watch your strand: the polymerase rides along it, and each gene it ' +
+      'passes sends protein up into the cell, which fills and glows.',
       'In the model mRNA breaks down at ' + CONSTANTS.kdm + ' per minute and protein is ' +
       'lost at ' + CONSTANTS.kdp + ' per minute, which is a cell dividing every 30 ' +
       'minutes. A run lasts ' + CONSTANTS.tEnd + ' minutes, long enough to settle close ' +
@@ -137,8 +137,8 @@
       'made from it.',
     ],
     inSplice: [
-      'Run the circuit and the cutaway draws one mRNA per stretch. A block that belongs ' +
-      'to no stretch is drawn greyed out, because it does nothing.',
+      'Run the circuit and each stretch gets its own polymerase on the strand. A block ' +
+      'that belongs to no stretch is greyed out on the plasmid ring, because it does nothing.',
       'Two stretches let you do two unrelated jobs in one cell: glow with one, and make a ' +
       'blocker with the other.',
     ],

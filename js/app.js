@@ -34,7 +34,6 @@
    frame, and each dy was read from that glyph's own specification SVG.
   */
   const GLYPH_FRAME = { w: 45, h: 60, backbone: 45 };
-  const PAINTED_GLYPH = { promoter: 'promoter', rbs: 'rbs', cds: 'gene', terminator: 'terminator' };
 
   const GLYPHS = {
     promoter: {
@@ -111,13 +110,6 @@
     },
   };
 
-  /* The three hand drawn sprites, as rects on a 16 by 16 integer grid. */
-  const SPRITES = {
-    polymerase: [[4,2,8],[2,3,12],[1,4,14],[0,5,16],[0,6,16],[0,7,16],[0,8,15],[0,9,14],[1,10,4],[9,10,5],[1,11,3],[10,11,4],[1,12,2],[11,12,3]],
-    ribosome: [[5,2,6],[3,3,10],[2,4,12],[2,5,12],[3,6,10],[2,7,12],[1,8,14],[0,9,16],[0,10,16],[1,11,14],[2,12,12],[4,13,8]],
-    protein: [[6,4,4],[5,5,6],[4,6,8],[4,7,8],[4,8,8],[4,9,8],[5,10,6],[6,11,4]],
-  };
-
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   function svgEl(name, attrs) {
@@ -147,15 +139,6 @@
     for (const d of spec.paths) g.appendChild(svgEl('path', { d: d }));
     svg.appendChild(g);
     return svg;
-  }
-
-  /* A sprite as a group of rects, drawn at 16 by 16 unless scaled by the caller. */
-  function spriteGroup(name, className) {
-    const g = svgEl('g', { class: className, 'aria-hidden': 'true' });
-    for (const r of SPRITES[name]) {
-      g.appendChild(svgEl('rect', { x: r[0], y: r[1], width: r[2], height: 1 }));
-    }
-    return g;
   }
 
   /* ================================================================== state */
@@ -954,7 +937,7 @@
       'shelf', 'shelf-note', 'shelf-back', 'kept', 'shelf-empty',
       'keep', 'keep-name', 'keep-said', 'nameplate', 'rank-panel', 'rank-name',
       'rank-blurb', 'rank-next', 'rank-cosmetics',
-      'app', 'cutaway-art',
+      'app',
       'labbook', 'labbook-open', 'labbook-close', 'labbook-veil', 'labbook-contents',
       'labbook-page', 'labbook-count', 'labbook-pip',
       'crowd', 'crowd-row', 'crowd-text', 'copies', 'copies-row', 'copies-text', 'conditions',
@@ -2038,39 +2021,17 @@
     drawScene(validation);
   }
 
-  /* =========================================================== the cutaway
+  /* ============================================================= the scope
 
-   A cutaway, not a whole cell: the mechanism is the lesson. The DNA runs across the
-   middle as a double line with the user's own glyphs on it. Above it, protein
-   accumulates. Below it, mRNA is drawn as it is transcribed and ribosomes ride along.
-
-   Every position is a plain function of the animation clock, so a frame can be drawn
-   at any time without integrating, which is what lets reduced motion simply draw the
-   last frame and stop.
+   One big living cell, with the player's strand curled up inside it as a plasmid,
+   and the run played out on the strand itself (js/scope.js draws it). Every
+   position is a plain function of the animation clock, so reduced motion can
+   simply draw the last frame and stop.
   */
 
-  const VIEW = { w: 900, h: 320 };
-  const BACKBONE_Y = 176;
-  const MRNA_Y = 230;
-  const PITCH = 108;
-  const GSCALE = 1.9;
   const DURATION = 9000; /* ms of animation for the 240 simulated minutes */
-  const MAX_PARTICLES = 40;
-
-  /*
-   * The frame is split in two, working in tandem. On the left, the whole cell: a rod
-   * shaped capsule that fills with the reporter colour as protein builds up. On the
-   * right, the circuit itself, drawn large as a detail of one stretch of that cell's
-   * DNA, with its polymerase, mRNA, and ribosomes. Two callout lines join the detail
-   * ring on the cell to the circuit frame, so the right panel reads as a zoom of the
-   * left. Both are driven by the same animation frame.
-   */
-  const CELL = { x: 58, y: 44, w: 150, h: 234, cx: 133, cy: 161 };
-  const CIRC = { x0: 324, x1: 876, top: 44, bottom: 292 };
-  const DETAIL = { cx: CELL.x + CELL.w - 26, cy: 150, r: 21 };
 
   let scene = null;
-  let cellArt = null;
   let raf = null;
   let animStart = 0;
 
@@ -2079,40 +2040,6 @@
       globalThis.matchMedia &&
       globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches
     );
-  }
-
-  /* A small seeded generator, so particle placement is stable between frames. */
-  function rng(seed) {
-    let s = seed >>> 0;
-    return function () {
-      s = (s * 1664525 + 1013904223) >>> 0;
-      return s / 4294967296;
-    };
-  }
-
-  /*
-   * Where a block sits in the cutaway. The scene keeps a fixed 900 by 300 frame so the
-   * panel never changes height, and instead centres the construct inside it, tightening
-   * the spacing only when a long construct would otherwise run off the end.
-   */
-  let geom = { x0: CIRC.x0, pitch: PITCH, scale: GSCALE };
-
-  function layoutGeometry(count) {
-    const band = CIRC.x1 - CIRC.x0;
-    const usable = band - 20;
-    const pitch = count > 0 ? Math.min(PITCH, usable / count) : PITCH;
-    const scale = Math.min(GSCALE, pitch / 55);
-    const content = count > 0 ? (count - 1) * pitch + GLYPH_FRAME.w * scale : 0;
-    const x0 = Math.max(CIRC.x0, CIRC.x0 + (band - content) / 2);
-    return { x0: x0, pitch: pitch, scale: scale };
-  }
-
-  function blockX(index) {
-    return geom.x0 + index * geom.pitch;
-  }
-
-  function blockCentre(index) {
-    return blockX(index) + (GLYPH_FRAME.w * geom.scale) / 2;
   }
 
   /* The palette colour a gene's colour token maps to. Green is the default. */
@@ -2141,370 +2068,35 @@
     return 'var(--terminator)';
   }
 
+  /* The scene itself lives in js/scope.js: the living cell, and the run on the strand. */
   function buildScene(validation) {
-    const svg = el.cutaway;
-    const desc = svg.querySelector('desc');
-    svg.textContent = '';
-    if (desc) svg.appendChild(desc);
-
-    const tree = validation.tree;
-    const orphan = new Set(tree.orphans.map(function (b) { return b.index; }));
-
-    geom = layoutGeometry(state.construct.length);
-    const width = VIEW.w;
-    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + VIEW.h);
-
-    /*
-     * The cell, the detail ring, the circuit window and the DNA itself are pixel art,
-     * drawn on the canvas under this SVG by js/pixelart.js. The SVG keeps what the
-     * player reads: the captions, their own part glyphs, and the molecules.
-     */
-
-    /* Small captions. */
-    const cap = function (x, y, text, anchor) {
-      const t = svgEl('text', { x: x, y: y, 'text-anchor': anchor || 'middle' });
-      t.style.fill = 'var(--sand)';
-      t.style.font = '44px "Pixelify Sans", sans-serif';
-      t.textContent = text;
-      return t;
-    };
-    svg.appendChild(cap(CELL.cx, CELL.y - 16, 'the cell'));
-    svg.appendChild(cap(CIRC.x0 - 6, CIRC.top - 10, 'the circuit', 'start'));
-
-    /* The user's glyphs, sitting on the backbone, each casting a little light. */
-    const glyphLights = [];
-    state.construct.forEach(function (id, index) {
-      const part = getPart(id);
-      if (!part) return;
-      const spec = GLYPHS[part.type];
-      const g = svgEl('g', {
-        transform:
-          'translate(' + blockX(index) + ' ' + (BACKBONE_Y - GLYPH_FRAME.backbone * geom.scale) +
-          ') scale(' + geom.scale + ')',
-        'stroke-width': '4',
-        fill: 'none',
-        'stroke-linecap': 'square',
-        'stroke-linejoin': 'round', 'data-index': index, // js/cell-talk.js asks by index
-      });
-      g.style.stroke = orphan.has(index) ? 'var(--faint)' : colourFor(part);
-      /* The four main roles wear the painted workbench glyphs (css/bench-kit.css). */
-      const art = PAINTED_GLYPH[part.type];
-      const inner = art ? svgEl('image', { href: 'assets/bench/part-' + art + '.png', y: GLYPH_FRAME.backbone / 2, width: GLYPH_FRAME.w, height: GLYPH_FRAME.backbone,
-        preserveAspectRatio: 'xMidYMax meet', opacity: orphan.has(index) ? 0.4 : 1 }) : svgEl('g', { transform: 'translate(0 ' + spec.dy + ')' });
-      if (!art) for (const d of spec.paths) inner.appendChild(svgEl('path', { d: d }));
-      g.appendChild(inner);
-      svg.appendChild(g);
-      if (!orphan.has(index)) {
-        glyphLights.push({
-          x: blockCentre(index), y: BACKBONE_Y - 18, r: 34, s: 0.32,
-          kind: part.type === 'promoter' ? 'warm' : part.type === 'rbs' ? 'cyan'
-            : part.type === 'terminator' ? 'red' : part.colour === 'red' ? 'red' : 'green',
-        });
-      }
-    });
-
-    const animLayer = svgEl('g', {});
-    svg.appendChild(animLayer);
-
-    /*
-     * Work out, per unit, where transcription starts and stops, and how hard its
-     * promoter is firing. The activity is taken from the model directly rather than
-     * from a run, because a construct with errors never gets a run, and its promoter
-     * still fires: that is the whole point of showing the failure rather than saying it.
-     */
     const restingLevels = engine.blockerLevels({});
-    const units = tree.units.map(function (unit) {
-      const startX = blockCentre(unit.promoterIndex);
-      /*
-       * How far the unit reaches: the last block that belongs to it, counting the
-       * ones that are in error. Transcription runs across a gene that cannot be
-       * translated, and the animation has to show it doing so.
-       */
-      let lastIndex = unit.promoterIndex;
-      if (unit.terminator) lastIndex = Math.max(lastIndex, unit.terminator.index);
-      for (const gene of unit.genes) lastIndex = Math.max(lastIndex, gene.cdsIndex);
-      for (const block of unit.genesWithoutRbs) lastIndex = Math.max(lastIndex, block.index);
-      for (const block of unit.danglingRbs) lastIndex = Math.max(lastIndex, block.index);
-      return {
-        unit: unit,
-        x0: startX,
-        x1: Math.max(startX + 30, blockCentre(lastIndex)),
-        restingActivity: engine.activity(
-          unit.promoter,
-          Object.assign({}, state.environment, state.chemicals),
-          restingLevels
-        ),
-        headX: startX,
-      };
+    const conditions = Object.assign({}, state.environment, state.chemicals);
+    scene = globalThis.Splice.scope.build({
+      svg: el.cutaway, construct: state.construct, getPart: getPart, tree: validation.tree,
+      colourFor: colourFor, geneColour: geneColour, geneKind: geneKind,
+      restingActivity: function (unit) { return engine.activity(unit.promoter, conditions, restingLevels); },
     });
-
-    /* mRNA strands and the polymerase, one of each per unit. */
-    const mrna = units.map(function () {
-      const line = svgEl('line', {
-        x1: 0, y1: MRNA_Y, x2: 0, y2: MRNA_Y, 'stroke-width': '3',
-      });
-      /* Kept for its geometry; the strand itself is drawn as pixel art. */
-      line.style.stroke = 'var(--paper)';
-      return line;
-    });
-
-    const polys = units.map(function () {
-      const g = spriteGroup('polymerase', 'sprite-poly');
-      g.style.fill = 'var(--gold)';
-      animLayer.appendChild(g);
-      return g;
-    });
-
-    /* Ribosomes that can land, and ribosomes that cannot. */
-    const riders = [];
-    units.forEach(function (u, unitIndex) {
-      for (const gene of u.unit.genes) {
-        /* How many ribosomes are on the strand at once stands in for the rate at
-           which they land, which is what the Volume block sets. */
-        const count = Math.max(1, Math.round(4 * Math.sqrt(gene.strength)));
-        for (let j = 0; j < count; j++) {
-          const g = spriteGroup('ribosome', 'sprite-ribo');
-          g.style.fill = 'var(--rbs)';
-          animLayer.appendChild(g);
-          /* They ride from the landing pad to the end of the unit, so a busy mRNA
-             reads as a line of ribosomes rather than one clump. */
-          riders.push({
-            node: g, unitIndex: unitIndex, gene: gene, slot: j / count,
-            fromX: blockCentre(gene.rbsIndex),
-            toX: Math.max(blockCentre(gene.cdsIndex) + 40, u.x1),
-          });
-        }
-      }
-    });
-
-    const strays = [];
-    units.forEach(function (u, unitIndex) {
-      for (const block of u.unit.genesWithoutRbs) {
-        for (let j = 0; j < 2; j++) {
-          const g = spriteGroup('ribosome', 'sprite-ribo');
-          g.style.fill = 'var(--rbs)';
-          animLayer.appendChild(g);
-          strays.push({
-            node: g, unitIndex: unitIndex, x: blockCentre(block.index), phase: j * 0.5,
-          });
-        }
-      }
-    });
-
-    /*
-     * Which protein the counter and the panel border follow. A gene that cannot be
-     * made still names the counter, so a failing build reads GFP 0 AU rather than
-     * going blank, which says nothing.
-     */
-    let reporter = null;
-    const claim = function (part, index) {
-      if (reporter || !part.reporter) return;
-      reporter = {
-        name: part.protein,
-        kind: geneKind(part),
-        colour: geneColour(part),
-        spawnX: blockCentre(index),
-      };
-    };
-    for (const u of units) {
-      for (const gene of u.unit.genes) claim(gene.cds, gene.cdsIndex);
-    }
-    for (const u of units) {
-      for (const block of u.unit.genesWithoutRbs) claim(block.part, block.index);
-    }
-
-    /*
-     * The protein pool lives inside the cell. Each particle has a home somewhere in
-     * the capsule; they are sorted low to high so the cell fills from the bottom as
-     * the level climbs. A few drift in; the rest hold their home with a small wander.
-     */
-    const random = rng(1337);
-    const rx = CELL.w / 2 - 16;
-    const ry = CELL.h / 2 - 16;
-    const homes = [];
-    while (homes.length < MAX_PARTICLES) {
-      const a = random() * 2 - 1;
-      const b = random() * 2 - 1;
-      if (a * a + b * b <= 1) homes.push({ hx: CELL.cx + a * rx, hy: CELL.cy + b * ry });
-    }
-    homes.sort(function (p, q) { return q.hy - p.hy; }); /* lowest first */
-
-    const particles = [];
-    for (let i = 0; i < MAX_PARTICLES; i++) {
-      const g = spriteGroup('protein', 'sprite-protein');
-      g.style.fill = reporter ? reporter.colour : 'var(--reporter-green)';
-      g.setAttribute('visibility', 'hidden');
-      animLayer.appendChild(g);
-      particles.push({
-        node: g, hx: homes[i].hx, hy: homes[i].hy,
-        phase: random() * Math.PI * 2,
-        speed: 0.6 + random() * 0.8,
-        amp: 3 + random() * 5,
-      });
-    }
-
-    /* Transit dots carry product from the circuit into the cell, along the callout. */
-    const TRANSIT = 7;
-    const transit = [];
-    const fromX = reporter ? reporter.spawnX : (CIRC.x0 + CIRC.x1) / 2;
-    for (let i = 0; i < TRANSIT; i++) {
-      const g = spriteGroup('protein', 'sprite-protein');
-      g.style.fill = reporter ? reporter.colour : 'var(--reporter-green)';
-      g.setAttribute('visibility', 'hidden');
-      animLayer.appendChild(g);
-      transit.push({ node: g, slot: i / TRANSIT, fromX: fromX });
-    }
-
-    scene = {
-      svg: svg, width: width, units: units, mrna: mrna, polys: polys,
-      riders: riders, strays: strays, particles: particles, transit: transit,
-      reporter: reporter, glyphLights: glyphLights,
-      reporterKind: reporter ? reporter.kind : null,
-      validation: validation, run: null,
-    };
-
-    el['cell-panel'].style.setProperty('--reporter', reporter ? reporter.colour : 'var(--reporter-green)');
+    scene.validation = validation;
+    el['cell-panel'].style.setProperty('--reporter', scene.reporter ? scene.reporter.colour : 'var(--reporter-green)');
     return scene;
   }
 
   /* Position everything for a given point in the animation, 0 to 1. */
   function applyFrame(progress) {
     if (!scene) return;
-    const t = progress * DURATION;
     const run = scene.run;
-    const lights = scene.glyphLights.slice();
-
-    /* Promoter output sets how fast the polymerase crawls. */
-    scene.units.forEach(function (u, i) {
-      /* A traced run has each starter's pace at every moment, so a scrub shows it change. */
-      const activity = run ? replayActivity(run, i, progress) : u.restingActivity;
-      const span = u.x1 - u.x0;
-      let headX = u.x0;
-
-      if (activity > 0.001) {
-        const cycle = Math.min(30000, 1200 / Math.max(activity, 0.02));
-        const cycles = t / cycle;
-        headX = u.x0 + span * (cycles - Math.floor(cycles));
-        scene.polys[i].setAttribute('visibility', 'visible');
-        scene.polys[i].setAttribute(
-          'transform',
-          'translate(' + (headX - 13) + ' ' + (BACKBONE_Y - 30) + ') scale(1.7)'
-        );
-        scene.mrna[i].setAttribute('visibility', 'visible');
-        scene.mrna[i].setAttribute('x1', u.x0);
-        scene.mrna[i].setAttribute('x2', headX);
-      } else {
-        /* No output: the polymerase waits at the promoter and no mRNA appears. */
-        scene.polys[i].setAttribute('visibility', 'visible');
-        scene.polys[i].setAttribute(
-          'transform',
-          'translate(' + (u.x0 - 13) + ' ' + (BACKBONE_Y - 30) + ') scale(1.7)'
-        );
-        scene.mrna[i].setAttribute('visibility', 'hidden');
-      }
-      u.headX = headX;
-      u.activeNow = activity > 0.001;
-      lights.push({
-        x: headX, y: BACKBONE_Y - 12, r: u.activeNow ? 64 : 40,
-        s: u.activeNow ? 0.9 : 0.35, kind: 'warm',
-      });
-    });
-
-    /* Ribosomes ride the part of the mRNA that has been made. */
-    for (const rider of scene.riders) {
-      const u = scene.units[rider.unitIndex];
-      const made = u.headX > rider.fromX;
-      if (!made) {
-        rider.node.setAttribute('visibility', 'hidden');
-        continue;
-      }
-      const lap = (t / 2600 + rider.slot) % 1;
-      const x = rider.fromX + (rider.toX - rider.fromX) * lap;
-      if (x > u.headX) {
-        rider.node.setAttribute('visibility', 'hidden');
-        continue;
-      }
-      rider.node.setAttribute('visibility', 'visible');
-      lights.push({ x: x, y: MRNA_Y - 6, r: 24, s: 0.55, kind: 'cyan' });
-      rider.node.setAttribute(
-        'transform',
-        'translate(' + (x - 10) + ' ' + (MRNA_Y - 18) + ') scale(1.3)'
-      );
-    }
-
-    /*
-     * A gene with no Volume block in front of it: ribosomes come down to the
-     * mRNA and never land. This is the failure the lesson is about, so it is shown
-     * rather than described.
-     */
-    for (const stray of scene.strays) {
-      const u = scene.units[stray.unitIndex];
-      /* They wait by the mRNA for as long as the unit is being transcribed at all. */
-      const made = u.activeNow && u.x1 > stray.x - 30;
-      if (!made) {
-        stray.node.setAttribute('visibility', 'hidden');
-        continue;
-      }
-      const cycle = ((t / 2000 + stray.phase) % 1);
-      const dip = Math.sin(cycle * Math.PI); /* down, then back up, never touching */
-      const y = MRNA_Y - 70 + dip * 38;
-      const x = stray.x - 26 + cycle * 52;
-      stray.node.setAttribute('visibility', 'visible');
-      stray.node.setAttribute(
-        'transform', 'translate(' + (x - 12) + ' ' + y + ') scale(1.5)'
-      );
-    }
-
-    /* Protein accumulates. The level fills the cell: more dots, and a stronger wash. */
     let level = 0;
     if (run && scene.reporter) {
       const series = run.series[scene.reporter.name] || [];
-      if (series.length) {
-        const index = Math.min(series.length - 1, Math.round(progress * (series.length - 1)));
-        level = series[index];
-      }
+      if (series.length) level = series[Math.min(series.length - 1, Math.round(progress * (series.length - 1)))];
     }
     const frac = Math.min(1, level / CONSTANTS.onAbove);
-
-    /* The cell fills from the bottom: the first dots are the lowest homes. */
-    const target = Math.min(MAX_PARTICLES, Math.round(frac * MAX_PARTICLES));
-    scene.particles.forEach(function (p, i) {
-      if (i >= target) {
-        p.node.setAttribute('visibility', 'hidden');
-        return;
-      }
-      const x = p.hx + p.amp * Math.sin(t / 900 + p.phase);
-      const y = p.hy + p.amp * 0.6 * Math.cos(t / 1100 + p.phase * 1.3);
-      p.node.setAttribute('visibility', 'visible');
-      p.node.setAttribute('transform', 'translate(' + (x - 8) + ' ' + (y - 8) + ') scale(1.0)');
+    const activities = run ? scene.units.map(function (u, i) { return replayActivity(run, i, progress); }) : null;
+    globalThis.Splice.scope.frame(scene, {
+      t: progress * DURATION, run: run, activities: activities, frac: frac,
+      strain: scene.validation && scene.validation.burden > CONSTANTS.burdenLimit * 0.8 ? 1 : 0,
     });
-
-    /* Transit dots run from the circuit into the cell when product is being made. */
-    for (const tr of scene.transit) {
-      if (!(scene.reporter && run && level > 1)) {
-        tr.node.setAttribute('visibility', 'hidden');
-        continue;
-      }
-      const lap = (t / 2200 + tr.slot) % 1;
-      const x = tr.fromX + (DETAIL.cx - tr.fromX) * lap;
-      const y = (BACKBONE_Y - 8) + (DETAIL.cy - (BACKBONE_Y - 8)) * lap;
-      tr.node.setAttribute('visibility', lap < 0.92 ? 'visible' : 'hidden');
-      if (lap < 0.92) lights.push({ x: x, y: y, r: 20, s: 0.5, kind: scene.reporterKind });
-      tr.node.setAttribute('transform', 'translate(' + (x - 7) + ' ' + (y - 7) + ') scale(0.9)');
-    }
-
-    /* Hand the pixel art layer what it needs to light the scene. */
-    if (cellArt) {
-      cellArt.update({
-        frac: frac,
-        reporter: scene.reporterKind,
-        units: scene.units.map(function (u) {
-          return { x0: u.x0, headX: u.headX, active: u.activeNow };
-        }),
-        lights: lights,
-        rising: progress < 1 && frac < 1,
-      });
-    }
 
     /* The counter, and the panel border brightening toward the reporter colour. */
     if (scene.reporter && run) {
@@ -3304,7 +2896,7 @@
       /* The payoff lands when the cell has finished filling, not before. */
       if (outcome.passed || outcome.gained) {
         const ramp = (scene && scene.reporterKind) || 'green';
-        juice('success', el['cutaway-art'] ? el['cutaway-art'].getBoundingClientRect() : null, ramp,
+        juice('success', el.cutaway ? el.cutaway.getBoundingClientRect() : null, ramp,
           { passed: !!outcome.passed });
         el['cell-panel'].classList.remove('is-cheering');
         void el['cell-panel'].offsetWidth;
@@ -4554,11 +4146,6 @@
     const pixel = globalThis.Splice.pixel;
     if (pixel) {
       pixel.init();
-      const canvas = document.getElementById('cutaway-art');
-      if (canvas && canvas.getContext) {
-        cellArt = new pixel.CellArt(canvas);
-        cellArt.start(reducedMotion() || pixel.reducedMotion());
-      }
     }
     audio.init();
     load();
