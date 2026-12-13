@@ -255,6 +255,8 @@
     return lessons.lessonById(state.lessonId + 1) ? state.lessonId + 1 : null;
   }
 
+  function nextJob() { return lessons.nextJob(levelOpen, lessonPassed); }
+
   function inSandbox() {
     return state.lessonId === lessons.SANDBOX.id && !inCustom();
   }
@@ -527,6 +529,7 @@
     refreshMap: function () { if (state.screen === 'map' && el.chapters) renderMap(); },
     chapterShown: chapterShown,
     xp: function () { return state.xp; },
+    nextJob: nextJob,
     addXp: addXp,
     setAnimationScale: function (x) {
       animationScale = typeof x === 'number' && x > 0 && isFinite(x) ? x : 1;
@@ -643,18 +646,6 @@
     state.insertAt = index >= state.construct.length ? null : index;
     audio.play('press');
     renderStrip(lastFlagged);
-  }
-
-  function moveBlock(index, delta) {
-    const target = index + delta;
-    if (target < 0 || target >= state.construct.length) return;
-    const next = state.construct.slice();
-    const held = next[index];
-    next[index] = next[target];
-    next[target] = held;
-    state.selected = target;
-    audio.play('press');
-    setConstruct(next, { focusIndex: target });
   }
 
   function removeBlock(index) {
@@ -3450,6 +3441,12 @@
       if (state.screen === 'map') return;
       audio.play('press');
       toMap();
+    });
+    /* The bench in the room resumes the job: the level on the bench until it is passed,
+     * then the next open one (lessons.nextJob). The map stays a choice, not a detour. */
+    actions.register('to-bench', function () {
+      const id = inSandbox() || inCustom() || !lessonPassed(state.lessonId) ? null : nextJob();
+      if (id) enterLevel(id); else if (state.screen !== 'build') showScreen('build');
     });
     actions.register('to-shelf', function () {
       if (state.screen === 'shelf') return;
