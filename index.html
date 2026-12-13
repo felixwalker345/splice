@@ -212,6 +212,14 @@
     <!-- ------------------------------------ centre: the scope, then the bench -->
     <section class="col col-scope" aria-label="The microscope">
 
+      <!-- One result shows at a time: the cell, or the creature it grew. -->
+      <div class="result-tabs" role="tablist" aria-label="What to look at">
+        <button type="button" class="btn btn-small result-tab" id="view-cell" role="tab"
+                aria-selected="true" aria-controls="cell-panel">Inside the cell</button>
+        <button type="button" class="btn btn-small result-tab" id="view-creature" role="tab"
+                aria-selected="false" aria-controls="creature-panel">Your creature<span class="pip" id="creature-pip" hidden aria-hidden="true"></span></button>
+      </div>
+
       <div class="panel cell-panel scope" id="cell-panel">
         <div class="cell-head">
           <h2>Inside the cell</h2>
@@ -257,13 +265,6 @@
 
     <!-- The workbench: the lab book lies on it, and the construct is built on it. -->
     <section class="bench" aria-labelledby="build-h">
-      <button type="button" class="labbook-prop" id="labbook-open" aria-expanded="false"
-              aria-controls="labbook" title="Open the lab book (L)">
-        <canvas class="prop-art labbook-art" data-prop="book" width="40" height="28" aria-hidden="true"></canvas>
-        <span class="prop-label">Lab book</span>
-        <span class="pip" id="labbook-pip" hidden aria-hidden="true"></span>
-      </button>
-
       <div class="bench-work">
         <div class="bench-head">
           <h2 id="build-h">Your construct</h2>
@@ -276,18 +277,6 @@
             </span>
             <span class="load-text" id="load-text">0.00</span>
           </div>
-          <div class="keep">
-            <label class="keep-label sr-only" for="keep-name">Keep this construct as</label>
-            <input class="keep-name" id="keep-name" type="text" maxlength="48"
-                   placeholder="a name you will recognise">
-            <button type="button" class="btn" id="keep">Keep</button>
-            <span class="keep-said" id="keep-said" role="status" aria-live="polite"></span>
-          </div>
-          <!-- What was kept from this level, read off the shelf by app.js. -->
-          <details class="notebook" id="notebook" hidden>
-            <summary title="What you built on this level before">Notebook (<span id="notebook-count">0</span>)</summary>
-            <ul class="notebook-list" id="notebook-list"></ul>
-          </details>
         </div>
         <!-- What can be done to the blocks in hand. Hidden until something is. -->
         <div class="selection-bar" id="selection-bar" role="group"
@@ -315,7 +304,32 @@
           <button type="button" class="btn" id="undo" disabled>Undo</button>
           <button type="button" class="btn" id="redo" disabled>Redo</button>
           <button type="button" class="btn" id="fix" hidden>Fix order</button>
-          <button type="button" class="btn btn-quiet" id="clear">Clear</button>
+          <!-- Everything else the bench can do, folded away until asked for. -->
+          <details class="bench-more" id="bench-more">
+            <summary class="btn" title="Keep, notebook, lab book, clear">More</summary>
+            <div class="bench-more-menu">
+              <button type="button" class="labbook-prop" id="labbook-open" aria-expanded="false"
+                      aria-controls="labbook" title="Open the lab book (L)">
+                <canvas class="prop-art labbook-art" data-prop="book" width="40" height="28" aria-hidden="true"></canvas>
+                <span class="prop-label">Lab book</span>
+                <span class="pip" id="labbook-pip" hidden aria-hidden="true"></span>
+              </button>
+
+              <div class="keep">
+                <label class="keep-label sr-only" for="keep-name">Keep this construct as</label>
+                <input class="keep-name" id="keep-name" type="text" maxlength="48"
+                       placeholder="a name you will recognise">
+                <button type="button" class="btn" id="keep">Keep</button>
+                <span class="keep-said" id="keep-said" role="status" aria-live="polite"></span>
+              </div>
+              <!-- What was kept from this level, read off the shelf by app.js. -->
+              <details class="notebook" id="notebook" hidden>
+                <summary title="What you built on this level before">Notebook (<span id="notebook-count">0</span>)</summary>
+                <ul class="notebook-list" id="notebook-list"></ul>
+              </details>
+              <button type="button" class="btn btn-quiet" id="clear">Clear the construct</button>
+            </div>
+          </details>
           <div class="messages" id="messages" role="status" aria-live="polite"></div>
         </div>
 
@@ -331,6 +345,8 @@
         <h2 id="mission-h">Make it glow</h2>
         <p class="story" id="story"></p>
         <p class="goal" id="lesson-goal"></p>
+        <button type="button" class="btn btn-small brief-toggle" id="brief-toggle" aria-expanded="false"
+                aria-controls="mission-h" title="The whole brief, its stars and any hint">Full brief</button>
         <p class="intro" id="lesson-intro"></p>
 
         <div class="briefings" id="briefings" hidden>
@@ -801,6 +817,7 @@
 <script src="js/quests-ui.js"></script>
 <script src="js/arc-ui.js"></script>
 <script src="js/lab.js"></script>
+<script src="js/bench-layout.js"></script>
 <script src="js/rooms-ui.js"></script>
 <script src="js/grants.js"></script>
 <script src="js/grants-ui.js"></script>

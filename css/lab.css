@@ -1286,3 +1286,161 @@ html.calm .corkboard .node.is-here { animation: none; }
 .notice-idea[hidden], .notice-part[hidden], .notice-sub[hidden] { display: none; }
 .notice-pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; }
 .notice-count { font-family: var(--font-label); font-size: 15px; min-width: 64px; text-align: center; }
+
+/* ======================================================== the calm bench
+ * (js/bench-layout.js) Four areas instead of eight panels: the brief as a strip
+ * across the top, the construct big in the middle with the reagent rack beside it,
+ * and one results panel below (the cell or the creature, picked by tabs). The rest
+ * of the clipboard drops down on "Full brief"; the loupe pops up only while a block
+ * is picked; Keep, notebook, lab book and Clear wait under More.
+ */
+.columns.lab {
+  position: relative;
+  grid-template-columns: 220px minmax(0, 1fr) 260px;
+  grid-template-rows: var(--brief-h, auto) auto minmax(0, 1fr);
+  grid-template-areas:
+    "drawer brief brief"
+    "drawer bench rack"
+    "drawer result rack";
+}
+.col-mission.col-mission, .col-scope.col-scope.col-scope { display: contents; }
+
+/* -- the brief strip -- */
+.clipboard {
+  grid-area: brief;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas:
+    "eye  goal obj tog adv"
+    "name goal obj tog adv";
+  align-items: center;
+  column-gap: 16px;
+  overflow: visible;
+  border-top-width: 10px;
+  padding: 4px 12px;
+}
+.clipboard > * { margin: 0; }
+.clipboard .clip,
+.clipboard .story,
+.clipboard .intro,
+.clipboard .briefings,
+.clipboard #objectives-h,
+.clipboard #panel-stars,
+.clipboard .hint,
+.clipboard .assistant { display: none; }
+.clipboard .eyebrow { grid-area: eye; align-self: end; }
+.clipboard #mission-h { grid-area: name; align-self: start; margin: 0; white-space: nowrap; }
+.clipboard .goal { grid-area: goal; font-size: 19px; }
+.clipboard .objectives { grid-area: obj; display: flex; flex-wrap: wrap; gap: 2px 14px; max-width: 420px; }
+.clipboard .objectives li { border: 0; padding: 0; white-space: nowrap; }
+.clipboard .brief-toggle { grid-area: tog; position: relative; white-space: nowrap; }
+.clipboard .btn-advance { grid-area: adv; margin: 0; white-space: nowrap; }
+.clipboard .btn-advance[hidden] { display: none; }
+/* A hint waiting, or ideas not yet read: a pip on the button. */
+.clipboard:has(.hint:not([hidden])) .brief-toggle::after {
+  content: ""; position: absolute; top: -5px; right: -5px; width: 10px; height: 10px;
+  background: var(--lemon); border: 2px solid var(--ink);
+}
+
+/* -- the whole clipboard, dropped down over the bench -- */
+.clipboard.brief-open {
+  grid-row: 1 / -1;
+  grid-column: 2 / 4;
+  align-self: start;
+  justify-self: start;
+  width: min(640px, 100%);
+  max-height: 100%;
+  z-index: 20;
+  display: block;
+  overflow-y: auto;
+  padding: 8px 14px 12px;
+  box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 2px var(--fawn), 6px 10px 0 color-mix(in srgb, var(--ink) 70%, transparent);
+}
+.clipboard.brief-open > * { margin: revert; }
+.clipboard.brief-open .story,
+.clipboard.brief-open .intro,
+.clipboard.brief-open #objectives-h,
+.clipboard.brief-open .assistant { display: block; }
+.clipboard.brief-open .briefings:not([hidden]),
+.clipboard.brief-open #panel-stars:not([hidden]),
+.clipboard.brief-open .hint:not([hidden]) { display: block; }
+.clipboard.brief-open .objectives { display: block; max-width: none; }
+.clipboard.brief-open .objectives li { border-bottom: 2px dashed var(--fawn); padding: 3px 0; white-space: normal; }
+.clipboard.brief-open .brief-toggle { position: absolute; top: 8px; right: 12px; margin: 0; }
+.clipboard.brief-open #mission-h { white-space: normal; }
+
+/* -- the construct, with the rack beside it -- */
+.bench { grid-template-columns: minmax(0, 1fr); }
+.bench-work { grid-template-columns: minmax(0, 1fr); }
+.bench .strip-wrap { min-height: 132px; }
+html.onb:not(.has-1) .bench,
+html.onb:not(.has-1) #cell-panel,
+html.onb:not(.has-1) #creature-panel { grid-column: 2 / 4; }
+.rack { grid-area: rack; align-self: stretch; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.drawer > .hint-line, .drawer .part .name-small { display: none; }
+
+.bench .controls { align-items: stretch; }
+.bench .controls > .btn, .bench .bench-more > summary { align-self: center; }
+.bench .messages { height: 60px; }
+.bench-more { position: relative; flex: none; align-self: center; }
+.bench-more > summary { list-style: none; cursor: pointer; }
+.bench-more > summary::-webkit-details-marker { display: none; }
+.bench-more > summary::after { content: " \25BE"; }
+.bench-more[open] > summary::after { content: " \25B4"; }
+.bench-more:has(#labbook-pip:not([hidden])) > summary { box-shadow: 0 0 0 2px var(--lemon); }
+.bench-more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 15;
+  display: grid;
+  gap: 8px;
+  width: 300px;
+  padding: 10px;
+  background: var(--leather) var(--tex-wood, none) 0 0 / 192px 48px repeat;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 3px 0 var(--tan), inset 0 -4px 0 var(--umber), 0 6px 0 var(--plum);
+}
+.bench-more-menu .labbook-prop {
+  display: flex; align-items: center; gap: 8px; margin: 0; transform: none; justify-items: start;
+}
+.bench-more-menu .labbook-prop .prop-art { width: 48px; height: 34px; }
+.bench-more-menu .keep { display: flex; gap: 6px; }
+.bench-more-menu .keep-name { flex: 1; width: auto; }
+.bench-more-menu .keep-said { position: static; }
+.bench-more-menu .notebook summary { color: var(--sand); }
+.bench-more-menu #clear { justify-self: start; }
+
+/* -- one results panel: the cell or the creature -- */
+.col-scope.col-scope.col-scope > .result-tabs { grid-area: result; align-self: start; justify-self: start; z-index: 2; }
+.result-tabs { display: flex; gap: 6px; margin: 12px 0 0 16px; }
+.result-tab { position: relative; }
+.result-tab[aria-selected="true"] { background: var(--sand); color: var(--ink); }
+.result-tab .pip {
+  position: absolute; top: -5px; right: -5px; width: 10px; height: 10px; margin: 0;
+  background: var(--lemon); border: 2px solid var(--ink);
+}
+.result-tab .pip[hidden] { display: none; }
+#cell-panel, #creature-panel { grid-area: result; min-height: 0; }
+/* The tabs sit in the top-left corner of the panel, so its own head starts after them. */
+.scope .cell-head, .incubator .creature-head { padding-left: 300px; min-height: 34px; }
+.scope .cell-head { flex-wrap: wrap; row-gap: 4px; }
+.scope .chassis { order: 10; flex: 1 0 100%; margin-left: -286px; -webkit-line-clamp: 2; }
+.incubator { max-height: none; }
+.col-scope:not(.show-creature) #creature-panel,
+.col-scope.show-creature #cell-panel { display: none; }
+.scope .cell-head h2, .incubator .creature-head h2 { display: none; }
+.scope .cell-head, .incubator .creature-head { justify-content: flex-end; }
+
+/* -- the loupe pops up over the results while a block is picked -- */
+.loupe.inspector {
+  grid-area: result;
+  align-self: start;
+  justify-self: end;
+  z-index: 5;
+  width: 320px;
+  max-height: 220px;
+  margin: 8px 10px 0 0;
+  box-shadow: inset 0 0 0 2px var(--steel), 0 0 0 3px var(--panel), 4px 6px 0 var(--ink);
+}
+#inspector:has(#inspector-empty:not([hidden])) { display: none; }
