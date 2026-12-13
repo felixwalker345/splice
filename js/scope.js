@@ -1,7 +1,7 @@
 /*
  * The scope: one big living cell, and the run played out on the player's own strand.
  *
- * The cell is a sprite (assets/bench/cell-pixel.png, SpriteCook, approved art). Only
+ * The cell is a sprite (assets/bench/cell-body.png + cell-flagella.png, SpriteCook). Only
  * the abstract things are drawn here (rules 3 and 16): the plasmid ring inside the
  * cell, protein beads, the glow, the polymerase riding the strand on the bench, and
  * ribosomes that cannot land. Nothing in this file decides biology: app.js hands in
@@ -23,12 +23,14 @@
   const SVGNS = 'http://www.w3.org/2000/svg';
 
   /* The frame: a square lens. The sprites are pixel art, scaled by whole numbers:
-     the lens (116 px) six times, the cell (112 by 50) four times, the tails twice. The
-     cell and tails are clipped to the glass, so the tails run off the edge of view. */
+     the lens (116 px) six times, the cell twice. E. coli is peritrichous, so its
+     flagella leave from all round the body (a separate layer, on the body's canvas,
+     so they can beat); they are clipped to the glass and run off the edge of view. */
   const VIEW = { w: 700, h: 700 };
   const LENS = { x: 2, y: 2, w: 696, h: 696 };
-  const CELL = { x: 96, y: 250, w: 448, h: 200, cx: 320, cy: 350 };
-  const TAILS = { x: 532, y: 299, w: 252, h: 102 };
+  const CELL = { x: 92, y: 249, w: 456, h: 202, cx: 320, cy: 350 };
+  /* The 326 by 168 canvas the body and flagella share, drawn twice size. */
+  const SPRITE = { x: 52, y: 181, w: 652, h: 336 };
   const GLASS = { cx: 350, cy: 350, r: 300 };
   /* Where the other cells of a flask sit, around the big one, at one screen unit a pixel. */
   const CROWD = [[150, 120], [294, 92], [438, 120], [190, 186], [400, 190],
@@ -132,11 +134,11 @@
     const view = el('g', { 'clip-path': 'url(#scope-glass)' });
     svg.appendChild(view);
     const wobble = el('g', { class: 'scope-cell' });
-    const tails = el('image', { href: 'assets/bench/tails-pixel.png', x: TAILS.x, y: TAILS.y, width: TAILS.w, height: TAILS.h, class: 'scope-tails' });
+    const tails = el('image', { href: 'assets/bench/cell-flagella.png', x: SPRITE.x, y: SPRITE.y, width: SPRITE.w, height: SPRITE.h, class: 'scope-tails' });
     wobble.appendChild(tails);
     wobble.appendChild(el('image', {
-      href: 'assets/bench/cell-pixel.png', x: CELL.x, y: CELL.y, width: CELL.w, height: CELL.h,
-      preserveAspectRatio: 'none', class: 'scope-cell-art',
+      href: 'assets/bench/cell-body.png', x: SPRITE.x, y: SPRITE.y, width: SPRITE.w, height: SPRITE.h,
+      class: 'scope-cell-art',
     }));
     const wash = el('ellipse', { cx: INSIDE.cx, cy: INSIDE.cy, rx: INSIDE.rx + 20, ry: INSIDE.ry + 22, fill: 'url(#scope-glow-grad)', opacity: 0, class: 'scope-wash' });
     wobble.appendChild(wash);
@@ -237,7 +239,7 @@
     const crowd = [];
     const crowdLayer = el('g', { class: 'scope-crowd' });
     for (const spot of CROWD) {
-      const g = el('image', { href: 'assets/bench/cell-pixel.png', x: spot[0], y: spot[1], width: 112, height: 50, visibility: 'hidden', class: 'scope-mini' });
+      const g = el('image', { href: 'assets/bench/cell-peri.png', x: spot[0] - 10, y: spot[1] - 17, width: 160, height: 82, visibility: 'hidden', class: 'scope-mini' });
       crowdLayer.appendChild(g);
       crowd.push(g);
     }
@@ -472,9 +474,9 @@
       node.style.filter = 'brightness(' + (0.55 + 0.35 * Math.min(1, glow)).toFixed(2) + ') drop-shadow(0 0 ' + (glow * 9).toFixed(1) + 'px var(--reporter))';
     });
 
-    /* The tails beat faster the busier the cell. */
+    /* The flagella beat faster the busier the cell. */
     const beat = Math.sin(t / (160 - 60 * frac));
-    scene.tails.setAttribute('transform', 'translate(' + TAILS.x + ' ' + (TAILS.y + TAILS.h / 2) + ') skewY(' + (beat * 6).toFixed(2) + ') translate(' + -TAILS.x + ' ' + -(TAILS.y + TAILS.h / 2) + ')');
+    scene.tails.setAttribute('transform', 'translate(' + CELL.cx + ' ' + CELL.cy + ') scale(' + (1 + beat * 0.035).toFixed(4) + ' ' + (1 - beat * 0.035).toFixed(4) + ') skewY(' + (beat * 2).toFixed(2) + ') translate(' + -CELL.cx + ' ' + -CELL.cy + ')');
     scene.wash.setAttribute('opacity', (0.5 * frac).toFixed(3));
     scene.halo.setAttribute('opacity', (0.75 * frac).toFixed(3));
     scene.svg.style.setProperty('--glow', frac.toFixed(3));
