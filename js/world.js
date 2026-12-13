@@ -222,7 +222,7 @@
     { id: 'freezer3', art: 'freezer', x: 11, y: 3, w: 2, h: 2, solid: [11, 4, 2, 1], use: null, label: null },
     { id: 'freezer4', art: 'freezer', x: 13, y: 3, w: 2, h: 2, solid: [13, 4, 2, 1], use: null, label: null },
     { id: 'shelf', x: 6, y: 2, w: 3, h: 3, solid: [6, 4, 3, 1], use: 'to-shelf', label: 'The shelf' },
-    { id: 'bath', art: 'lab-sink', x: 13, y: 8, w: 2, h: 2, solid: [13, 9, 2, 1], use: 'benchwork-shock', label: 'The 42 degree bath: heat-shock cells' },
+    { id: 'bath', art: 'waterbath', x: 13, y: 8, w: 2, h: 2, solid: [13, 9, 2, 1], use: 'benchwork-shock', label: 'The 42 degree bath: heat-shock cells' },
     { id: 'bin', x: 1, y: 9, w: 1, h: 1, solid: [1, 9, 1, 1], use: null, label: null },
   ], [[128, 120, 'paper']]);
 
