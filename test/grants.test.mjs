@@ -65,13 +65,13 @@ test('closing a term pays funding once, resets the tally and keeps history', () 
 });
 
 test('building spends funding, refuses when poor or twice, and bonuses follow', () => {
-  let r = grants.sanitise({ started: true, funds: 20 });
+  let r = grants.sanitise({ started: true, funds: 30 });
   const poor = grants.build(r, 'greenhouse');
   assert.equal(poor.ok, false);
   assert.equal(poor.reason, 'poor');
   const ok = grants.build(r, 'kettle');
   assert.equal(ok.ok, true);
-  assert.equal(ok.record.funds, 5);
+  assert.equal(ok.record.funds, 8);
   assert.equal(grants.build(ok.record, 'kettle').reason, 'owned');
   assert.equal(grants.bonusFor(ok.record, 'vigour'), 0.03);
   assert.deepEqual(grants.bonuses(ok.record), { vigour: 0.03 });

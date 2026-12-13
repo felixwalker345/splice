@@ -160,8 +160,9 @@ to 3). The grade is Outstanding (85+), Excellent (70+), Strong (50+) or Promisin
 fails. The council pays **funding**: £10k plus £1k for every 5 marks, so £10k-£30k a term.
 
 Funding is a third purse on purpose. It pays no XP and no coins, and it buys only the
-campus list (kettle 15, library 25, market licence 30, fountain 35, greenhouse 40,
-observatory 50; £195k in all). The curve had no slack left after the clients pass, and
+campus list (kettle 22, library 36, market licence 44, fountain 51, greenhouse 58,
+observatory 72; £283k in all, raised from £195k once chapters six and seven paid terms
+too, so the last piece is chapter seven's to buy). The curve had no slack left after the clients pass, and
 in-game days and growing cultures are next in line for an income, so grant season takes
 none of it. The three campus perks use bonus kinds the shop already reads and stay small:
 the kettle adds 3% vigour, the library 15% off hints, the market licence one stall slot.
@@ -170,7 +171,8 @@ the kettle adds 3% vigour, the library 15% off hints, the market licence one sta
 | --- | --- | --- |
 | A term | Excellent, 72-82, £24k-£26k | Outstanding, 90-100, £28k-£30k |
 | Funding by the end of chapter two | about £102k (four pieces) | about £118k |
-| Funding by the end of chapter four | about £202k (the whole campus) | about £234k |
+| Funding by the end of chapter four | about £202k (four pieces) | about £236k |
+| Funding by the end of chapter seven | about £287k (the whole campus, £4k over) | about £373k |
 
 The test holds a typical term to Strong or Excellent, keeps Outstanding for the
 completionist, lets the first review buy something and the campus finish only in chapter
