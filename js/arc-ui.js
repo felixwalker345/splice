@@ -22,7 +22,7 @@
   if (!app || !arc) return;
 
   const STORAGE_KEY = 'splice.arc.v1';
-  const LAST_BOSS = 104;
+  const LAST_BOSS = 106;
 
   let record = arc.sanitise(null);
   /* Where the ending stands: nothing, the last boss passed, or the open day told. */
@@ -36,7 +36,7 @@
       record = arc.sanitise(null);
     }
     if (arc.isTold(record, 'the-open-day')) ending = 'open-day';
-    else if (arc.isTold(record, 'the-week-before')) ending = 'last-boss';
+    else if (arc.isTold(record, 'nobody-works-alone')) ending = 'last-boss';
   }
 
   function save() {
@@ -153,7 +153,7 @@
       return [];
     }
     /* The open day comes after the last boss, on the next thing you clear. */
-    if (ending === 'last-boss' && arc.isTold(record, 'the-week-before')) {
+    if (ending === 'last-boss' && arc.isTold(record, 'nobody-works-alone')) {
       if (beat('finale')) ending = 'open-day';
     }
     return [];

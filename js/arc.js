@@ -6,7 +6,9 @@
  * the spine. The teaching lab in the corner of the building is under review, the
  * department has four terms to decide whether to keep it, and everything the player
  * already does — levels, bosses, grant reviews, the argument with Dr Vance — is the
- * evidence either way. It ends on the open day, in front of the people deciding.
+ * evidence either way. Four terms buy a reprieve and a condition at boss 104: the rest
+ * of the building has to need this room too. The last two chapters are that condition
+ * being met, and it ends on the open day, in front of the people deciding.
  *
  * Nothing here is a mechanic. No beat gates a level, pays anything, or has to be read
  * to play; js/arc-ui.js shows each one once, at a moment the game was going to reach
@@ -179,17 +181,81 @@
       ]),
     }),
     Object.freeze({
-      id: 'the-week-before',
+      id: 'a-year-to-prove-it',
       at: Object.freeze({ kind: 'boss', key: 104 }),
-      title: 'The week before',
+      title: 'A year to prove it',
+      who: 'Professor Ode',
+      lines: Object.freeze([
+        'The decision comes back in the afternoon post, and it is not a decision.',
+        'Teaching laboratory, east corridor: retained under review, one further year.',
+        'Priya reads it twice and says the second reading is worse than the first.',
+        '"They have given us a year and a condition," says Professor Ode. "The condition ' +
+          'is that the rest of the building needs this room, not only us."',
+        '"So we stop building things for ourselves. The open day is where this ends, and ' +
+          'it is no longer in the spring."',
+      ]),
+    }),
+    Object.freeze({
+      id: 'anything-at-all',
+      at: Object.freeze({ kind: 'chapter', key: 6 }),
+      title: 'Anything at all',
+      who: 'Dr Fae Fife',
+      lines: Object.freeze([
+        'Dr Fife stands in the doorway for a while before she asks anything, which is ' +
+          'her way of asking something.',
+        '"Every lab in this building has a strain it cannot touch. Including mine."',
+        '"What I want is not another marker. It is a tool that works on a strain nobody ' +
+          'designed for it. Cut, swap, count, and hold a number."',
+        'She puts a card on the bench with four jobs on it, in a hand like a museum label.',
+        '"If this room can do that, the building cannot afford to lose it. That is the ' +
+          'whole of my argument, and I intend to make it loudly."',
+      ]),
+    }),
+    Object.freeze({
+      id: 'the-hand-over',
+      at: Object.freeze({ kind: 'boss', key: 105 }),
+      title: 'Out of your hands',
+      who: 'Dr Fae Fife',
+      lines: Object.freeze([
+        'The form is signed in three places and the strain goes into a padded box with ' +
+          'a label on it that is not your handwriting.',
+        '"It will be on the second floor by Friday, in a case, with your name under it, ' +
+          'spelt correctly."',
+        'Professor Ode watches the box leave the room and says nothing for a moment.',
+        '"That is the first thing built on that bench that will outlast the bench," she ' +
+          'says. "Do you see why I will not fold the teaching rooms into the group upstairs?"',
+      ]),
+    }),
+    Object.freeze({
+      id: 'a-flask-full-of-neighbours',
+      at: Object.freeze({ kind: 'chapter', key: 7 }),
+      title: 'A flask full of neighbours',
+      who: 'Dr Imogen Vance',
+      lines: Object.freeze([
+        'Imogen arrives with a flask she has not been asked to bring, and sets it down ' +
+          'in the middle of your bench.',
+        '"My strain and your strain. One flask. Before you say anything: it is not a ' +
+          'favour, it is an experiment, and I have already had the argument with myself."',
+        '"They are deciding whether a room full of people who share things is worth ' +
+          'keeping. So share something, in front of them, with me."',
+        '"Do not answer my post by accident. I will hear about it for years."',
+      ]),
+    }),
+    Object.freeze({
+      id: 'nobody-works-alone',
+      at: Object.freeze({ kind: 'boss', key: 106 }),
+      title: 'Nobody works alone',
       who: 'The lab',
       lines: Object.freeze([
-        'The lab stays late all week without anybody asking it to.',
-        'Priya makes a list of every question a visitor might ask and answers them in ' +
-          'order of how annoying they are.',
+        'The flask does the thing neither strain can do on its own, and does it twice ' +
+          'more while everybody watches to be sure.',
+        'Priya writes the time on the board. Imogen does not say well done, and stays ' +
+          'two hours longer than she needs to, which is the same thing.',
         'Pellet sits on the open day plan until it is moved, then sits on it again.',
         'On the windowsill of the corner office there is a dish that has not glowed ' +
           'since 2003, and Professor Ode has started looking at it.',
+        '"Twenty minutes, next Thursday," she says. "We have four runs and one question. ' +
+          'I know what the question is now."',
       ]),
     }),
     Object.freeze({
