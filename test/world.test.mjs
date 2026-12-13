@@ -169,7 +169,7 @@ test('every room is a whole rectangle, and every prop has a sprite', () => {
     assert.equal(r.id, id);
     const w = r.tiles[0].length;
     r.tiles.forEach((row, i) => assert.equal(row.length, w, id + ' row ' + i));
-    for (const p of r.props) assert.ok(art.atlas[p.art || p.id], id + ': ' + p.id + ' has a sprite');
+    for (const p of r.props) assert.ok(p.grey || art.atlas[p.art || p.id], id + ': ' + p.id + ' has a sprite or a greybox');
   }
   assert.ok(art.atlas.doorshut);
 });
@@ -227,7 +227,7 @@ test('footsteps know wood from tile, and path from grass', () => {
   assert.equal(world.surfaceAt(world.ROOMS.main, 100, 100), 'wood');
   assert.equal(world.surfaceAt(world.ROOMS.hall, 100, 100), 'tile');
   assert.equal(world.surfaceAt(world.ROOMS['corner-office'], 100, 100), 'carpet');
-  assert.equal(world.surfaceAt(world.ROOMS.campus, 16 * 16 + 4, 10 * 16 + 8), 'stone');
+  assert.equal(world.surfaceAt(world.ROOMS.campus, 13 * 16 + 4, 10 * 16 + 8), 'stone');
   assert.equal(world.surfaceAt(world.ROOMS.campus, 3 * 16, 3 * 16), 'grass');
 });
 
@@ -260,4 +260,24 @@ test('walking off something on your feet never lets you slip through a wall', ()
   let s = p;
   for (let i = 0; i < 600; i++) s = world.step(boxed, s, { up: true, down: false, left: false, right: false }, 1 / 60);
   assert.ok(s.y > world.TILE, 'still inside the room, not through the top wall');
+});
+
+test('every place on the campus can be walked to from the lab door', async () => {
+  const explore = (await import('../js/explore.js')).default;
+  const c = world.ROOMS.campus, H = c.tiles.length, W = c.tiles[0].length;
+  const free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !world.collides(c, x * 16 + 8, y * 16 + 12);
+  const seen = new Set(), todo = [[22, 9]];
+  while (todo.length) {
+    const [x, y] = todo.pop(), k = x + ',' + y;
+    if (seen.has(k) || !free(x, y)) continue;
+    seen.add(k);
+    todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
+  const near = (x, y, w, h) => {
+    for (let yy = y - 1; yy <= y + h; yy++) for (let xx = x - 1; xx <= x + w; xx++) if (seen.has(xx + ',' + yy)) return true;
+    return false;
+  };
+  for (const p of c.props) if (p.use) assert.ok(near(p.solid[0], p.solid[1], p.solid[2], p.solid[3]), p.id + ' can be reached');
+  for (const n of explore.NOTES) if (n.room === 'campus') assert.ok(seen.has(n.x + ',' + n.y), n.id + ' can be picked up');
+  for (const [x, y] of world.SPOTS.campus) assert.ok(near(x, y, 1, 1), 'someone at ' + x + ',' + y + ' can be talked to');
 });
