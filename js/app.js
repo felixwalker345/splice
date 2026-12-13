@@ -1198,9 +1198,7 @@
     host.appendChild(section);
   }
 
-  let noteTimer = null;
-  let baseNote = '';
-  /* The line under the cell: one short line (rule 10). */
+  let noteTimer = null, baseNote = '';
   function note(text) { el['cutaway-note'].textContent = globalThis.Splice.words.headline(text); }
   function setBaseNote(text) {
     baseNote = text;
@@ -1210,9 +1208,7 @@
     if (state.running) return;
     note(text);
     if (noteTimer) globalThis.clearTimeout(noteTimer);
-    noteTimer = globalThis.setTimeout(function () {
-      if (!state.running) note(baseNote);
-    }, 4000);
+    noteTimer = globalThis.setTimeout(function () { if (!state.running) note(baseNote); }, 4000);
   }
 
   /* ================================================================ strip */
@@ -2297,8 +2293,7 @@
         'stroke-width': '4',
         fill: 'none',
         'stroke-linecap': 'square',
-        'stroke-linejoin': 'round',
-        'data-index': index,
+        'stroke-linejoin': 'round', 'data-index': index, // js/cell-talk.js asks by index
       });
       g.style.stroke = orphan.has(index) ? 'var(--faint)' : colourFor(part);
       const inner = svgEl('g', { transform: 'translate(0 ' + spec.dy + ')' });
