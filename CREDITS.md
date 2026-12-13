@@ -421,3 +421,11 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/deco-trophy-wall.png` | `871138b5-0346-44dc-a7e6-cd6d0fffaa90` | the trophy cabinet (shop) |
 | `assets/world/spritecook/deco-lamp-neon.png` | `871138b5-0346-44dc-a7e6-cd6d0fffaa90` | the neon tube (shop), same sheet, turned on its side |
 | `assets/world/spritecook/deco-rug.png` | `ce439627-fa6e-46d7-ae84-9fac8d60d293` | the threadbare rug (shop) |
+
+## Bench work close-ups (SpriteCook)
+
+`assets/bench/benchwork/` (painted, gemini-nano-banana-3, style ref the painted cell slide):
+`plate.png` (asset `01e9bd94-600f-4ecc-ba81-c9070a7e3f1a`), `water-bath.png` (`dcd29165-2f78-454d-a213-5298b2da4bad`),
+`ice-bucket.png` (`3a33733d-24fd-4d45-8574-1283c1a4eed1`), `tube.png` (`dcf218e1-120e-4848-836f-125402133da2`), scaled down.
+The cold room's pixel water bath `assets/world/spritecook/waterbath.png` (`c644e00f-6a2f-4c20-b23c-862bf7cd13a3`,
+style refs the porters' lodge and signpost). Colonies, glow and the review figure are drawn by code.
