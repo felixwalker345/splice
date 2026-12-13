@@ -1,0 +1,107 @@
+/*
+ * Browser smoke test (rule 17). Boots the real game in Chromium, makes a scientist,
+ * walks into the lab, opens level 1, builds the glow circuit, runs it and waits for
+ * the pass. Fails on any console error or page error, and saves screenshots.
+ *
+ *   npm i --no-save playwright && npx playwright install chromium
+ *   node tools/smoke.mjs [outDir]
+ *
+ * It serves the repository itself on a free port, so it needs no other server.
+ * Not part of `node --test`: that suite needs no browser and no install.
+ */
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { extname, join, normalize, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = process.argv[2] || join(ROOT, 'smoke-shots');
+const TYPES = {
+  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png',
+  '.json': 'application/json', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf',
+  '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav',
+};
+
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  try {
+    const body = await readFile(join(ROOT, path === '/' ? 'index.html' : path));
+    res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' });
+    res.end(body);
+  } catch (e) {
+    res.writeHead(404);
+    res.end();
+  }
+});
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+const url = 'http://127.0.0.1:' + server.address().port + '/index.html';
+await mkdir(OUT, { recursive: true });
+
+const errors = [];
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+page.on('pageerror', (e) => errors.push('page: ' + e.message));
+page.on('requestfailed', (r) => errors.push('request: ' + r.url()));
+
+function step(name) { console.log('- ' + name); }
+async function shot(name) { await page.screenshot({ path: join(OUT, name + '.png') }); }
+
+let failed = null;
+try {
+  step('title');
+  await page.goto(url);
+  await page.waitForSelector('#title-start', { state: 'visible' });
+  await shot('1-title');
+
+  step('make a scientist');
+  await page.click('#title-start');
+  await page.waitForSelector('.creator-go', { state: 'visible' });
+  await page.click('.creator-go');
+  await page.waitForSelector('#world:not([hidden])');
+  await page.waitForTimeout(800);
+  await shot('2-room');
+
+  step('walk to the bench and press E');
+  await page.keyboard.down('w');
+  await page.waitForTimeout(300);
+  await page.keyboard.up('w');
+  await page.keyboard.press('e');
+  await page.waitForTimeout(1200);
+  /* A fresh player lands on level 1 or on the chapter board: open level 1 either way. */
+  if (await page.$('#map .node:visible')) await page.click('#map .node');
+  await page.waitForSelector('#run', { state: 'visible' });
+
+  step('build the glow circuit');
+  for (let i = 0; i < 3; i++) {
+    const id = await page.evaluate(() => {
+      const el = [...document.querySelectorAll('[data-part]')]
+        .find((e) => e.getBoundingClientRect().width > 0 && e.closest('#palette, .drawer, #drawer'));
+      return el ? el.dataset.part : null;
+    });
+    if (!id) throw new Error('no part to pick at step ' + (i + 1));
+    await page.click('[data-part="' + id + '"]');
+    await page.waitForTimeout(400);
+  }
+  await shot('3-built');
+
+  step('run and wait for the pass');
+  await page.click('#run');
+  await page.waitForSelector('#advance:not([hidden])', { timeout: 30000 });
+  await shot('4-passed');
+} catch (e) {
+  failed = e;
+  await shot('fail').catch(() => {});
+}
+
+await browser.close();
+server.close();
+
+if (failed) console.error('FAILED: ' + failed.message);
+for (const e of errors) console.error(e);
+if (failed || errors.length) process.exit(1);
+console.log('Smoke test passed. Screenshots in ' + OUT);

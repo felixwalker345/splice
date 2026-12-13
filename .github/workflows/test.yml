@@ -20,3 +20,20 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
       - run: node --test
+
+  smoke:
+    # Rule 17: boot the real game in a browser, play level 1, fail on any console error.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/smoke.mjs smoke-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-shots
+          path: smoke-shots/
