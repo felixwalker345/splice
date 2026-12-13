@@ -20,6 +20,7 @@
   const achievements = globalThis.Splice.achievements;
   const audio = globalThis.Splice.audio;
   const editor = globalThis.Splice.editor;
+  const saveFile = globalThis.Splice.save;
 
   const { CONSTANTS, HOST, INDUCERS, ENVIRONMENT, DEFAULT_ENVIRONMENT, PARTS, TYPE_ORDER, TYPE_LABELS, getPart } = parts;
 
@@ -158,7 +159,6 @@
 
   /* ================================================================== state */
 
-  const STORAGE_KEY = 'splice.progress.v1';
   const HISTORY_LIMIT = 24; /* the brief asks for at least 20 */
   const FIRST_LESSON = lessons.LESSONS[0];
 
@@ -170,7 +170,7 @@
   let LESSON = FIRST_LESSON;
   let UNLOCKED = new Set(lessons.unlockedThrough(LESSON.id));
   let CHEMS = new Set(lessons.chemicalsThrough(LESSON.id));
-  const RUNS_KEPT = 12;
+  const RUNS_KEPT = globalThis.Splice.save.RUNS_KEPT;
 
   const state = {
     lessonId: FIRST_LESSON.id,
@@ -589,131 +589,17 @@
 
   /* ---------------------------------------------------------- persistence */
 
+  /* The progress save lives in js/save.js; app.js only hands it the state. */
   function load() {
-    let raw = null;
-    try {
-      raw = globalThis.localStorage.getItem(STORAGE_KEY);
-    } catch (e) {
-      return; /* storage unavailable: carry on with the defaults */
-    }
-    if (!raw) return;
-    let data = null;
-    try {
-      data = JSON.parse(raw);
-    } catch (e) {
-      return; /* unreadable: carry on with the defaults */
-    }
-    if (!data || typeof data !== 'object') return;
-
-    /*
-     * Restore the lesson first, so UNLOCKED is right before the saved construct is
-     * filtered against it below. A save from before lessons were tracked, or one
-     * naming an unbuilt lesson, falls back to the first lesson.
-     */
-    if (typeof data.lessonId === 'number' && lessons.lessonById(data.lessonId)) {
-      applyLesson(data.lessonId);
-    }
-
-    if (typeof data.xp === 'number' && isFinite(data.xp) && data.xp >= 0) {
-      state.xp = Math.floor(data.xp);
-    }
-    if (data.naming === 'lab' || data.naming === 'plain') state.naming = data.naming;
-    if (data.objectives && typeof data.objectives === 'object') {
-      for (const key of Object.keys(data.objectives)) {
-        if (data.objectives[key]) state.objectivesMet[key] = true;
-      }
-    }
-    if (data.badges && typeof data.badges === 'object') {
-      for (const key of Object.keys(data.badges)) {
-        if (data.badges[key]) state.badges[key] = true;
-      }
-    }
-    /*
-     * The achievement counters arrived with payload 4. An older save simply starts
-     * them at nothing, which costs a player only the counting achievements, and a
-     * payload too mangled to read is treated the same way rather than being fatal.
-     */
-    if (data.stats && typeof data.stats === 'object') {
-      try {
-        state.stats = achievements.cloneStats(data.stats);
-      } catch (e) {
-        state.stats = achievements.newStats();
-      }
-    }
-    if (typeof data.failedRuns === 'number' && data.failedRuns >= 0) {
-      state.failedRuns = Math.floor(data.failedRuns);
-    }
-    /*
-     * Stars arrived with payload 3. A payload 2 save has no grades, so every lesson it
-     * records as passed is credited with its first star: the pass it genuinely earned,
-     * and nothing it cannot be shown to have earned.
-     */
-    if (data.stars && typeof data.stars === 'object') {
-      for (const key of Object.keys(data.stars)) {
-        const n = Math.floor(data.stars[key]);
-        if (isFinite(n) && n > 0) {
-          state.stars[key] = Math.min(lessons.STARS_PER_LESSON, n);
-        }
-      }
-    } else {
-      for (const lesson of lessons.LESSONS) {
-        if (lessonPassed(lesson.id)) state.stars[lesson.id] = 1;
-      }
-    }
-    if (Array.isArray(data.runs)) {
-      state.runs = data.runs.filter(function (run) {
-        return run && Array.isArray(run.construct) && run.final && typeof run.final === 'object' &&
-          run.chemicals && typeof run.chemicals === 'object';
-      }).slice(-RUNS_KEPT);
-    }
-    if (data.seenPages && typeof data.seenPages === 'object') {
-      for (const key of Object.keys(data.seenPages)) {
-        if (data.seenPages[key]) state.seenPages[key] = true;
-      }
-    }
-    if (Array.isArray(data.construct)) {
-      const kept = data.construct.filter(function (id) {
-        return typeof id === 'string' && getPart(id) && UNLOCKED.has(id);
-      });
-      state.construct = kept;
-    }
-    /* The sandbox construct is held apart, and is only filtered against the parts
-       that exist, because the sandbox grants every one of them. */
-    if (Array.isArray(data.sandbox)) {
-      state.sandboxConstruct = data.sandbox.filter(function (id) {
-        return typeof id === 'string' && !!getPart(id);
-      });
-    }
-    if (data.screen === 'build' || data.screen === 'map') state.screen = data.screen;
-    if (inSandbox()) {
-      /* A save made in the sandbox reopens there, with the right construct in hand. */
-      state.campaignConstruct = state.construct.slice();
-      state.construct = state.sandboxConstruct.slice();
-    }
+    saveFile.load(globalThis.localStorage, state, {
+      lessons: lessons, achievements: achievements, getPart: getPart,
+      applyLesson: applyLesson, lessonPassed: lessonPassed, inSandbox: inSandbox,
+      unlocked: function () { return UNLOCKED; },
+    });
   }
 
   function save() {
-    const data = {
-      v: 4,
-      lessonId: state.lessonId,
-      xp: state.xp,
-      naming: state.naming,
-      objectives: state.objectivesMet,
-      stars: state.stars,
-      badges: state.badges,
-      stats: state.stats,
-      failedRuns: state.failedRuns,
-      runs: state.runs,
-      construct: inSandbox() || inCustom() ? (state.campaignConstruct || []) : state.construct,
-      sandbox: inSandbox() ? state.construct : state.sandboxConstruct,
-      screen: state.screen,
-      seenPages: state.seenPages,
-    };
-    try {
-      globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch (e) {
-      /* Nothing to do. Progress simply will not survive a reload. */
-    }
+    saveFile.store(globalThis.localStorage, state, { sandbox: inSandbox(), custom: inCustom() });
   }
 
   /* ------------------------------------------------------------- the strip */
@@ -4294,246 +4180,15 @@
     render();
   }
 
-  /* A row of three stars, filled to the count held. */
-  function starRow(count) {
-    const wrap = document.createElement('span');
-    wrap.className = 'node-stars';
-    for (let i = 0; i < lessons.STARS_PER_LESSON; i++) {
-      const star = document.createElement('span');
-      star.className = i < count ? 'node-star is-earned' : 'node-star';
-      star.setAttribute('aria-hidden', 'true');
-      star.textContent = i < count ? '★' : '☆';
-      wrap.appendChild(star);
-    }
-    wrap.setAttribute('aria-label', count + ' of ' + lessons.STARS_PER_LESSON + ' stars');
-    return wrap;
-  }
-
-  /* The rank panel on the map: where you are, and what the next promotion hands over. */
-  function renderRankPanel() {
-    const rank = ranks.rankFor(state.xp);
-    el['rank-name'].textContent = rank.name;
-    el['rank-blurb'].textContent = rank.blurb;
-    el['rank-next'].textContent = rank.next
-      ? rank.toNext + ' XP to ' + rank.next.name + '.'
-      : 'Nothing left to be promoted to.';
-
-    const host = el['rank-cosmetics'];
-    host.textContent = '';
-    for (const rankStep of ranks.RANKS) {
-      for (const item of rankStep.unlocks) {
-        const held = state.xp >= rankStep.at;
-        const li = document.createElement('li');
-        li.className = held ? 'cosmetic is-held' : 'cosmetic';
-        const mark = document.createElement('span');
-        mark.className = 'cosmetic-mark';
-        mark.setAttribute('aria-hidden', 'true');
-        mark.textContent = item.kind === 'hat' ? '\u25D4' : item.kind === 'room' ? '\u25EB' : '\u25A3';
-        const body = document.createElement('span');
-        const name = document.createElement('span');
-        name.className = 'cosmetic-name';
-        name.textContent = item.name + (held ? '' : ', at ' + rankStep.name);
-        const desc = document.createElement('span');
-        desc.className = 'cosmetic-desc';
-        desc.textContent = item.desc;
-        body.appendChild(name);
-        body.appendChild(desc);
-        li.appendChild(mark);
-        li.appendChild(body);
-        li.setAttribute(
-          'aria-label',
-          item.name + ', ' + (held ? 'unlocked' : 'unlocks at ' + rankStep.name) + '. ' + item.desc
-        );
-        host.appendChild(li);
-      }
-    }
-  }
-
-  /* A chapter's finale, on the map. */
-  function bossNode(chapter, boss) {
-    const isOpen = bossOpen(chapter);
-    const held = state.stars[boss.id] || 0;
-    const node = document.createElement('button');
-    node.type = 'button';
-    node.className = 'node node-boss';
-    if (!isOpen) node.classList.add('is-locked');
-    if (held >= lessons.STARS_PER_LESSON) node.classList.add('is-full');
-    if (boss.id === state.lessonId && state.screen === 'build' && !inCustom()) {
-      node.classList.add('is-here');
-    }
-    node.disabled = !isOpen;
-
-    const number = document.createElement('span');
-    number.className = 'node-number';
-    number.textContent = 'Finale';
-    const title = document.createElement('span');
-    title.className = 'node-title';
-    title.textContent = boss.title;
-    const goal = document.createElement('span');
-    goal.className = 'node-goal';
-    goal.textContent = isOpen
-      ? boss.goal + ' Three stages, and chaos on.'
-      : 'Pass every level in this chapter to open the finale.';
-
-    node.appendChild(number);
-    node.appendChild(title);
-    node.appendChild(goal);
-    node.appendChild(starRow(held));
-    node.setAttribute(
-      'aria-label',
-      'Chapter ' + chapter.id + ' finale, ' + boss.title + ', ' + held + ' of ' +
-        lessons.STARS_PER_LESSON + ' stars' + (isOpen ? '' : ', locked')
-    );
-    node.addEventListener('click', function () {
-      audio.play('press');
-      enterLevel(boss.id);
-    });
-    return node;
-  }
-
-  /* The chapter the map is showing; null picks the chapter of the level in play. */
-  let mapChapter = null;
-
+  /* The map lives in js/map-ui.js; app.js hands it the state and the rules. */
+  let mapContext = null;
   function renderMap() {
-    renderRankPanel();
-    const total = lessons.totalStars(state.stars);
-    /* The first-week opening only while it is still true; after that the stars say it. */
-    el['opening'].textContent = story.OPENING.lines.join(' ');
-    el['opening'].hidden = total > 0;
-    const most = lessons.LESSONS.length * lessons.STARS_PER_LESSON;
-    el['map-total'].textContent = total + ' of ' + most + ' stars.';
-
-    const host = el.chapters;
-    host.textContent = '';
-
-    /*
-     * One chapter at a time. Every chapter's card at once was a wall: five boards of
-     * levels, most of them locked. Now a row of tabs names the chapters, and the board
-     * below shows the one picked: by default the chapter of the level in play.
-     */
-    const shownChapters = lessons.CHAPTERS.filter(chapterShown);
-    const here = shownChapters.find(function (c) {
-      return c.levels.indexOf(state.lessonId) >= 0 || c.boss === state.lessonId;
-    }) || shownChapters[0];
-    if (!shownChapters.some(function (c) { return c.id === mapChapter; })) mapChapter = here ? here.id : null;
-    const tabs = document.createElement('div');
-    tabs.className = 'chapter-tabs';
-    tabs.setAttribute('role', 'tablist');
-    tabs.setAttribute('aria-label', 'Chapters');
-    for (const chapter of lessons.CHAPTERS) {
-      /* A hidden chapter keeps its place, so the numbers run on without a gap. */
-      if (!chapterShown(chapter)) {
-        const shut = document.createElement('button');
-        shut.type = 'button';
-        shut.className = 'chapter-tab is-locked is-hidden-chapter';
-        shut.disabled = true;
-        shut.textContent = 'Chapter ' + chapter.id + ' \u00b7 ?';
-        shut.title = 'Not on any list. Not yet.';
-        tabs.appendChild(shut);
-        continue;
-      }
-      const open = lessons.chapterOpen(chapter, state.stars);
-      const tab = document.createElement('button');
-      tab.type = 'button';
-      tab.className = 'chapter-tab' + (open ? '' : ' is-locked') + (chapter.id === mapChapter ? ' is-on' : '');
-      tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-selected', chapter.id === mapChapter ? 'true' : 'false');
-      const ids = chapter.levels.concat(chapter.boss ? [chapter.boss] : []);
-      const got = ids.reduce(function (n, id) { return n + (state.stars[id] || 0); }, 0);
-      tab.textContent = 'Chapter ' + chapter.id + (open ? ' \u00b7 ' + got + '/' + ids.length * lessons.STARS_PER_LESSON + ' \u2605' : ' \u00b7 locked');
-      tab.title = chapter.title;
-      tab.addEventListener('click', function () {
-        mapChapter = chapter.id;
-        audio.play('press');
-        renderMap();
-        const again = host.querySelector('.chapter-tab.is-on');
-        if (again) again.focus();
-      });
-      tabs.appendChild(tab);
-    }
-    host.appendChild(tabs);
-
-    for (const chapter of shownChapters) {
-      if (chapter.id !== mapChapter) continue;
-      const open = lessons.chapterOpen(chapter, state.stars);
-      const section = document.createElement('section');
-      section.className = open ? 'panel chapter' : 'panel chapter is-locked';
-
-      const head = document.createElement('h3');
-      head.textContent = 'Chapter ' + chapter.id + '. ' + chapter.title;
-      const tale = document.createElement('p');
-      tale.className = 'chapter-story';
-      tale.textContent = story.chapterStory(chapter.id) || '';
-      const blurb = document.createElement('p');
-      blurb.className = 'chapter-blurb';
-      blurb.textContent = open
-        ? chapter.blurb
-        : 'Locked. ' + chapter.starsNeeded + ' stars opens this chapter, and you have ' +
-          lessons.totalStars(state.stars) + '.';
-      section.appendChild(head);
-      if (open && tale.textContent) section.appendChild(tale);
-      section.appendChild(blurb);
-
-      const list = document.createElement('div');
-      list.className = 'nodes';
-
-      for (const id of chapter.levels) {
-        const lesson = lessons.lessonById(id);
-        if (!lesson) continue;
-        const isOpen = levelOpen(id);
-        const held = state.stars[id] || 0;
-
-        const node = document.createElement('button');
-        node.type = 'button';
-        node.className = 'node';
-        if (!isOpen) node.classList.add('is-locked');
-        if (held >= lessons.STARS_PER_LESSON) node.classList.add('is-full');
-        if (id === state.lessonId && state.screen === 'build' && !inCustom()) node.classList.add('is-here');
-        node.disabled = !isOpen;
-
-        const number = document.createElement('span');
-        number.className = 'node-number';
-        number.textContent = String(id);
-        const title = document.createElement('span');
-        title.className = 'node-title';
-        title.textContent = lesson.title;
-        const goal = document.createElement('span');
-        goal.className = 'node-goal';
-        goal.textContent = isOpen
-          ? lesson.goal
-          : open
-            ? 'Pass the level before it to open this.'
-            : 'Chapter ' + chapter.id + ' opens at ' + chapter.starsNeeded + ' stars.';
-
-        node.appendChild(number);
-        node.appendChild(title);
-        node.appendChild(goal);
-        node.appendChild(starRow(held));
-        node.setAttribute(
-          'aria-label',
-          'Level ' + id + ', ' + lesson.title + ', ' + held + ' of ' +
-            lessons.STARS_PER_LESSON + ' stars' + (isOpen ? '' : ', locked')
-        );
-        node.addEventListener('click', function () {
-          audio.play('press');
-          enterLevel(id);
-        });
-        list.appendChild(node);
-      }
-
-      /* The boss sits under its chapter's levels, wider, and opens last. */
-      const boss = lessons.bossOf(chapter.id);
-      if (boss) list.appendChild(bossNode(chapter, boss));
-
-      section.appendChild(list);
-      host.appendChild(section);
-    }
-
-    const open = sandboxOpen();
-    el['sandbox-state'].textContent = open
-      ? story.SANDBOX_STORY + ' Every part, every chemical, and your construct is kept here.'
-      : 'Opens once every level in chapter one is passed.';
-    el['enter-sandbox'].disabled = !open;
+    mapContext = mapContext || {
+      state: state, el: el, lessons: lessons, story: story, ranks: ranks, audio: audio,
+      bossOpen: bossOpen, levelOpen: levelOpen, chapterShown: chapterShown,
+      inCustom: inCustom, sandboxOpen: sandboxOpen, enterLevel: enterLevel,
+    };
+    globalThis.Splice.mapView.render(mapContext);
   }
 
   /*
