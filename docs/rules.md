@@ -10,7 +10,7 @@ Why they exist, in three lines:
 
 ## Art
 
-> **Decided 2026-12-13 (rule 2): the style changes to one code does well.** Felix chose this over drawing by hand or commissioning an artist. The v4 hand-finish bar is lowered on purpose. Until the new style is picked and written in docs/art-style.md, rules 1, 4, 5 and 16 are on hold: code may draw again, but only in the chosen style, and no more v4-style sprite passes are made.
+> **Decided 2026-12-13 (rule 2): Felix will draw all the art by hand, once the core of the game is solid.** Until then, art stays simple and code-drawn: greybox and plain placeholders that code does well, with no more v4-style polish passes. Rules 1, 4 and 5 apply from the moment hand-drawing starts. Rule 16 applies now in this sense: assistants make placeholders only, never finished art.
 
 1. **No script draws a sprite.** Code may pack atlases, check the palette, recolour and test. It may not place the pixels of a person, prop, tile or building. Every finished sprite is drawn by hand in Aseprite (or the free LibreSprite or Pixelorama). The drawing half of `tools/art/` is retired; the packing and palette checks stay.
 2. **Decide who holds the pencil before phase one.** Felix draws, a commissioned pixel artist draws to a style sheet Felix writes, or the style changes to one code does well. If none is chosen, lower the bar on purpose rather than by drift.
