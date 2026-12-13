@@ -1499,3 +1499,18 @@ html.onb:not(.has-1) #view-dish, html.onb:not(.has-1) #view-book { display: none
   color: var(--sand); background: var(--ink); padding: 1px 8px; text-shadow: none;
 }
 .bench .load-text { font-family: var(--font-read); font-size: 20px; background: var(--ink); padding: 1px 6px; text-shadow: none; }
+
+/* The cell fills the results panel; the graph of the run is behind "Graph". */
+.scope .replay:not(.show-graph) .replay-chart,
+.scope .replay:not(.show-graph) .replay-now { display: none; }
+.scope .replay-graph[aria-pressed="true"] { background: var(--sand); color: var(--ink); }
+.scope .cutaway-note { min-height: 0; }
+
+/* The cell talks back (js/cell-talk.js): parts can be asked, starters pulse, the break is marked. */
+#cutaway .cell-part { cursor: help; pointer-events: bounding-box; }
+#cutaway .cell-part.is-firing { animation: cell-pulse var(--pulse, 1s) ease-in-out infinite; }
+@keyframes cell-pulse { 50% { filter: brightness(1.8) drop-shadow(0 0 4px var(--lemon)); } }
+#cutaway .cell-part.is-broken { stroke: var(--orange) !important; animation: cell-broken 0.8s steps(2) infinite; }
+@keyframes cell-broken { 50% { opacity: 0.35; } }
+html.calm #cutaway .cell-part { animation: none; }
+.cell-says { max-width: 260px; }

@@ -1200,16 +1200,18 @@
 
   let noteTimer = null;
   let baseNote = '';
+  /* The line under the cell: one short line (rule 10). */
+  function note(text) { el['cutaway-note'].textContent = globalThis.Splice.words.headline(text); }
   function setBaseNote(text) {
     baseNote = text;
-    if (!state.running) el['cutaway-note'].textContent = text;
+    if (!state.running) note(text);
   }
   function showPartNote(text) {
     if (state.running) return;
-    el['cutaway-note'].textContent = text;
+    note(text);
     if (noteTimer) globalThis.clearTimeout(noteTimer);
     noteTimer = globalThis.setTimeout(function () {
-      if (!state.running) el['cutaway-note'].textContent = baseNote;
+      if (!state.running) note(baseNote);
     }, 4000);
   }
 
@@ -2296,6 +2298,7 @@
         fill: 'none',
         'stroke-linecap': 'square',
         'stroke-linejoin': 'round',
+        'data-index': index,
       });
       g.style.stroke = orphan.has(index) ? 'var(--faint)' : colourFor(part);
       const inner = svgEl('g', { transform: 'translate(0 ' + spec.dy + ')' });
