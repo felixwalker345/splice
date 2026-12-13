@@ -4,7 +4,8 @@
  * A reskin only, like css/bench-kit.css: every class and id is the one the dialogs
  * already use. Pop-ups become oak frames around parchment, with dark ink for text and
  * wood buttons. The pieces live in assets/popups/; frame.png is the kit's notice frame
- * with the wax seal lifted off (seal.png, the wax disc alone), so the frame can stretch to any size and the
+ * with the wax seal lifted off, so the frame can stretch to any size. seal.png is a plainer 32 px pixel-art seal
+ * (SpriteCook, 2026-12-13: Felix found the painted one far too detailed), and the
  * seal sits on the boxes that announce something.
  */
 
@@ -52,17 +53,18 @@
 .notice-kicker { color: var(--rust); }
 
 /* The boxes that announce something wear the wax seal at the top. */
-.notice { position: relative; padding-top: 54px; overflow-x: hidden; }
+.notice { position: relative; padding-top: 66px; overflow-x: hidden; }
 .notice::before {
   display: block;
   content: '';
   position: absolute;
   top: 0;
   left: 50%;
-  width: 52px;
-  height: 52px;
+  width: 64px;
+  height: 64px;
   transform: translateX(-50%);
-  background: url(../assets/popups/seal.png) center / contain no-repeat;
+  background: url(../assets/popups/seal.png) center / 64px 64px no-repeat;
+  image-rendering: pixelated;   /* a 32 px pixel-art seal at exactly 2x */
   pointer-events: none;
 }
 
