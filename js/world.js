@@ -273,7 +273,7 @@
    * south with a bridge from town and the boathouse on its north bank.
    * Tiles:  .  grass   ,  wild flowers   =  stone path   T  hedge
    */
-  const CAMPUS_W = 64, CAMPUS_H = 40;
+  const CAMPUS_W = 72, CAMPUS_H = 40;
   /*
    * Laid out like Edinburgh's Old College (Felix, 2026-12-13): one great quad, its buildings
    * round it, entered through a gate in the middle of the south range. Every sprite faces
@@ -284,7 +284,7 @@
    */
   const LAWN = [14, 13, 30, 6];       // the quad's lawn [x, y, w, h]; a path rings it
   const AXIS = [31, 32];              // the axis's two columns
-  const LAB_DOOR = [54, 12];          // the tile below the lab building's door (two wide)
+  const LAB_DOOR = [61, 12];          // the tile below the lab building's door (two wide)
   const STREET_Y = 28;                // the gate street's first row (it wanders round here)
   const RIVER = [33, 36];             // the river's rows, running east to west
 
@@ -295,11 +295,11 @@
    */
   const TRAILS = [
     { w: 1.1, pts: [[1, 28.6], [8, 28.2], [16, 29], [24, 28.4], [31.5, 28.8], [40, 28.3], [46, 29], [49.5, 28.6]] },  // the gate street
-    { w: 0.8, pts: [[54.5, 12.6], [50, 13.2], [47, 12.6], [44.5, 12.5]] },                                          // lab door to the quad
-    { w: 0.65, pts: [[20, 12], [20.2, 7], [20.6, 3], [30, 2.6], [42, 2.5], [48, 2.4], [53, 2.6]] },                                    // behind the lab
+    { w: 0.8, pts: [[61.5, 12.6], [50, 13.2], [47, 12.6], [44.5, 12.5]] },                                          // lab door to the quad
+    { w: 0.65, pts: [[20, 12], [20.2, 7], [20.6, 3], [30, 2.6], [42, 2.5], [52, 2.4], [60, 2.6]] },                                    // behind the lab
     { w: 0.7, pts: [[13, 19.5], [12.4, 22], [12.7, 25], [12.3, 28.4]] },                                           // the quad's west corner to the street
     { w: 0.6, pts: [[7.5, 12.4], [10, 12.7], [13, 12.5]] },                                                         // the library door to the quad
-    { w: 0.6, pts: [[52, 13], [52.2, 18], [52.6, 23.5], [61, 23.6]] },                                              // down to the botanic garden
+    { w: 0.6, pts: [[52, 13], [52.2, 18], [52.6, 23.5], [69, 23.6]] },                                              // down to the botanic garden
     { w: 0.62, pts: [[1, 37.4], [20, 37.6], [31.5, 37.4], [50, 37.6], [63, 37.5]] },                               // the towpath
   ];
 
@@ -371,9 +371,9 @@
       // the north side of the quad, fronts to the lawn
       { id: 'chapel', x: 12, y: 3, w: 8, h: 9, solid: [12, 7, 8, 5], use: 'story', label: 'The chapel: the story so far' },
       { id: 'dininghall', x: 21, y: 3, w: 22, h: 9, solid: [21, 7, 22, 5], use: 'events-info', label: 'The dining hall' },
-      { id: 'tower', x: 44, y: 0, w: 3, h: 12, solid: [44, 10, 3, 2], use: 'ranks', label: 'The ivory tower: the ranks',
-        // one window lit per rank above undergraduate, bottom up, the balcony last (the professor's)
-        rankLights: { src: 62, glass: [[28, 213, 6, 12], [28, 184, 6, 12], [28, 154, 6, 12], [28, 124, 6, 12], [27, 86, 8, 10]] } },
+      { id: 'tower', x: 44, y: 1, w: 9, h: 11, solid: [44, 7, 9, 5], use: 'ranks', label: 'The ivory tower: the ranks',
+        // one window lit per rank, bottom tier first, the dome last (source px of the drawing)
+        rankLights: { src: 202, glass: [[48, 170, 7, 16], [147, 170, 7, 16], [62, 115, 7, 16], [133, 115, 7, 16], [97, 70, 7, 16]] } },
       // the founder in the middle of the quad, benches along the lawn's north edge
       { id: 'statue', x: 31, y: 15, w: 2, h: 1, solid: [31, 15, 2, 1], use: 'read', label: 'The founder',
         text: 'Dr Isobel Glenbrae, founder of the Glenbrae Institute of Living Light, 1911. She holds the first glowing flask.' },
@@ -384,7 +384,7 @@
       { id: 'range-west', art: 'range', x: 8, y: 13, w: 4, h: 12, solid: [8, 13, 4, 12], use: null, label: null },
       { id: 'range-east', art: 'range', x: 47, y: 14, w: 4, h: 12, solid: [47, 14, 4, 12], use: null, label: null },
       // the east side: the lab building, grey until it is drawn
-      { id: 'labhouse', x: 47, y: 3, w: 16, h: 9, solid: [47, 5, 16, 7], use: null, label: null },
+      { id: 'labhouse', x: 54, y: 3, w: 16, h: 9, solid: [54, 5, 16, 7], use: null, label: null },
       // the south range, fronts to the gate street: the lodge, the gate, the buttery
       { id: 'lodge', x: 19, y: 20, w: 9, h: 8, solid: [19, 24, 9, 4], use: 'board-open', label: "The porters' lodge: the post" },
       // the domed arch on the axis: the way into the quad (gap: the walk-through under it)
@@ -403,7 +403,7 @@
       { id: 'boathouse', x: 51, y: 25, w: 9, h: 8, solid: [51, 25, 9, 7], use: 'punt', label: 'The boathouse: punt down the river', to: [6, 37] },
       tree('oak1', 4, 30, 'oak'), tree('willow1', 14, 30, 'willow'), tree('willow2', 46, 30, 'willow'),
       { id: 'bridge', x: AXIS[0], y: RIVER[0] - 1, w: 2, h: 5, decal: true, solid: null, use: null, label: null },
-      tree('apple1', 6, 14, 'appletree'), tree('apple2', 60, 11, 'appletree'),
+      tree('apple1', 6, 14, 'appletree'), tree('apple2', 67, 11, 'appletree'),
       // the fellows' garden, west of the quad: the groundskeeper's shed, the pond, the Glow Stones
       { id: 'shed', x: 2, y: 13, w: 3, h: 3, solid: [2, 14, 3, 2], use: 'shed', label: "The groundskeeper's shed" },
       { id: 'pond', x: 2, y: 17, w: 4, h: 4, solid: [2, 17, 4, 4], use: null, label: null },
@@ -411,12 +411,12 @@
         text: 'Nobody knows who set these up. On the darkest night of the year, students swear the moss on them glows a faint green.' },
       // the botanic garden, east of the quad
       { id: 'greenhouse', x: 53, y: 15, w: 9, h: 8, solid: [53, 19, 9, 4], use: 'soon', label: 'The greenhouse: a grant would open it', grant: 'greenhouse', always: true },
-      Object.assign(grey('allotments', 57, 12, 3, 2, '#8b6b4a', { use: 'read', label: 'The allotments',
+      Object.assign(grey('allotments', 64, 12, 3, 2, null, { art: 'allotments', use: 'read', label: 'The allotments',
         text: 'Each bed belongs to whoever weeded it last. This year: radishes, a stubborn pumpkin, and a row of potatoes somebody is sure will glow.' }), { solid: [57, 13, 3, 1] }),
       // bought with grants (js/grants.js): only there once they are
       { id: 'fountain', x: 38, y: 15, w: 3, h: 3, solid: [38, 16, 3, 2], use: 'grant-info', label: 'The fountain', grant: 'fountain' },
-      grey('market', 24, 30, 3, 2, '#c9873c', { use: 'grant-info', label: 'The market stall', grant: 'market' }),
-      { id: 'dome', art: 'observatory', x: 43, y: 6, w: 4, h: 6, solid: [43, 9, 4, 3], use: 'grant-info', label: 'The observatory', grant: 'observatory' },
+      grey('market', 24, 30, 3, 2, null, { art: 'market', use: 'grant-info', label: 'The market stall', grant: 'market' }),
+      { id: 'dome', art: 'observatory', x: 64, y: 15, w: 4, h: 6, solid: [64, 18, 4, 3], use: 'grant-info', label: 'The observatory', grant: 'observatory' },
     ],
     exits: [{ x: LAB_DOOR[0], y: LAB_DOOR[1], w: 2, h: 1, to: 'hall', label: 'Into the lab building' }],
     entries: { hall: { x: (LAB_DOOR[0] + 1) * 16, y: (LAB_DOOR[1] + 1) * 16 + 14, facing: 'down' } },

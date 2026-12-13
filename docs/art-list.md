@@ -29,7 +29,7 @@ buildings about 9 tiles wide, doors the height of a person. Step one is the way 
 
 - [x] Botanic garden greenhouse, fellows' garden (shed, pond, Glow Stones) (SpriteCook).
 - [x] Grant pieces: fountain and observatory (SpriteCook).
-- [ ] Allotments, 3 x 2, and the market stall (a grant), 3 x 2: grey boxes.
+- [x] Allotments and the market stall (SpriteCook).
 
 ## Rooms not built yet
 
@@ -49,7 +49,7 @@ These have the hand-coded v4 art. Redo them only if the SpriteCook style replace
 - [ ] The culture room: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
 - [ ] The corner office: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
 
-Old pieces still to draw: kettle (grant), desk (grants office, teaching room), plaques, freezer, boxes, chalkboard, lectern, books, globe, big desk; campus allotments and market stall (grey).
+Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 
 ## People and creatures
 

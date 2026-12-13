@@ -348,3 +348,16 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/door.png` | `293ad270-252a-41db-b367-8bb1f48e6747` | the corridor doors (open) |
 | `assets/world/spritecook/doorshut.png` | `119b4b36-0a08-4663-abac-0b81383bb52c` | the corridor doors (locked) |
 | `assets/world/spritecook/doormat.png` | `8f74f176-e0a4-44e4-ae6e-d8806d182147` | the doormat |
+| `assets/world/spritecook/tower.png` | `84d0caa4-a255-48ca-b96f-f5be361f03dc` | the ivory tower (wider) |
+| `assets/world/spritecook/kettle.png` | `d5ff0587-078d-4064-805e-df2e16f80786` | kettle |
+| `assets/world/spritecook/desk.png` | `bbdd3bbf-eab8-440d-be33-6fb22f4a6e0b` | desk |
+| `assets/world/spritecook/plaque.png` | `ec14e2ed-395b-4df7-8d67-cff9dc9a7275` | plaque |
+| `assets/world/spritecook/freezer.png` | `2ee184c3-f50f-481b-979d-c7f8454e9362` | freezer |
+| `assets/world/spritecook/boxes.png` | `5c284280-6de4-4ab0-91dd-10e4238cb4ba` | boxes |
+| `assets/world/spritecook/chalkboard.png` | `9c726ae1-70c3-473a-870b-764ed8f324c0` | chalkboard |
+| `assets/world/spritecook/lectern.png` | `af4ca8ff-509c-4d4e-8ced-08e856b4f14d` | lectern |
+| `assets/world/spritecook/books.png` | `82b13d1f-edfd-4c73-aa24-ec8896a75daf` | bookcase |
+| `assets/world/spritecook/globe.png` | `af77c8de-0ad1-4770-b54b-ba735fe5f808` | globe |
+| `assets/world/spritecook/bigdesk.png` | `9fe6692f-abd2-447e-929c-ab8eb45725d7` | profdesk |
+| `assets/world/spritecook/allotments.png` | `1be6ec55-2f6f-48be-907b-b51ad28577c9` | allotments |
+| `assets/world/spritecook/market.png` | `ba939f20-f528-4344-a6f0-cb4e9378462f` | stall |
