@@ -22,8 +22,8 @@ ROW = 740          # room px: the first free row under the older sprites
 
 # name: (atlas x in room px, width in room px, height in room px)
 SPRITES = {
-    'lodge': (0, 64, 56),
-    'signpost': (64, 24, 42),
+    'lodge': (0, 144, 126),
+    'signpost': (144, 24, 42),
 }
 
 

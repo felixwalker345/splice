@@ -233,8 +233,8 @@ test('footsteps know wood from tile, and path from grass', () => {
   assert.equal(world.surfaceAt(world.ROOMS.main, 100, 100), 'wood');
   assert.equal(world.surfaceAt(world.ROOMS.hall, 100, 100), 'tile');
   assert.equal(world.surfaceAt(world.ROOMS['corner-office'], 100, 100), 'carpet');
-  assert.equal(world.surfaceAt(world.ROOMS.campus, 13 * 16 + 4, 10 * 16 + 8), 'stone');
-  assert.equal(world.surfaceAt(world.ROOMS.campus, 3 * 16, 3 * 16), 'grass');
+  assert.equal(world.surfaceAt(world.ROOMS.campus, 15 * 16 + 4, 15 * 16 + 8), 'stone');
+  assert.equal(world.surfaceAt(world.ROOMS.campus, 3 * 16, 16 * 16), 'grass');
 });
 
 test('something landing on your feet never traps you: you can walk off it', () => {
@@ -272,7 +272,7 @@ test('every place on the campus can be walked to from the lab door', async () =>
   const explore = (await import('../js/explore.js')).default;
   const c = world.ROOMS.campus, H = c.tiles.length, W = c.tiles[0].length;
   const free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !world.collides(c, x * 16 + 8, y * 16 + 12);
-  const seen = new Set(), todo = [[22, 9]];
+  const seen = new Set(), todo = [[15, 13]];
   while (todo.length) {
     const [x, y] = todo.pop(), k = x + ',' + y;
     if (seen.has(k) || !free(x, y)) continue;

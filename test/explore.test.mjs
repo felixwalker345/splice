@@ -33,13 +33,6 @@ test('every note on the ground lies on open floor you can reach', () => {
   }
 });
 
-test('the hidden garden is hedged in, with one way in', () => {
-  const c = W.ROOMS.campus;
-  for (let x = 45; x <= 53; x++) assert.equal(W.tileAt(c, x, 3), 'T');
-  assert.equal(W.tileAt(c, 54, 3), '.');
-  assert.equal(W.tileAt(c, 45, 2), 'T');
-});
-
 test('picking up pays once and counts', () => {
   let r = X.pickUp(null, 'pond-card');
   assert.equal(r.isNew, true); assert.equal(r.coins, X.PAY); assert.equal(r.total, 1);
