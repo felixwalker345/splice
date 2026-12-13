@@ -35,16 +35,6 @@ html.calm .title-sign { animation: none; }
   color: var(--lemon);
   font-size: 18px;
 }
-.title.over-room .title-hook {
-  color: var(--plum);
-  text-shadow: none;
-  background: var(--sand);
-  border: 3px solid var(--umber);
-  box-shadow: inset 0 -4px 0 var(--tan), 4px 4px 0 var(--ink);
-  padding: 10px 16px 12px;
-  font-size: 20px;
-  line-height: 1.15;
-}
 .title.over-room .title-player {
   color: var(--sand);
   text-shadow: 2px 2px 0 var(--ink);

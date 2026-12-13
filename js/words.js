@@ -43,20 +43,22 @@
   }
 
   /* The line to show for a full text: itself if short, else its first sentence or clause. */
-  function headline(text) {
+  /* limit: words allowed, LIMIT unless a heading beside the line already uses some. */
+  function headline(text, limit) {
+    const max = limit || LIMIT;
     const full = String(text || '').trim();
-    if (count(full) <= LIMIT) return full;
+    if (count(full) <= max) return full;
     const sentence = full.split(/(?<=[.!?])\s+/)[0];
-    if (count(sentence) <= LIMIT) return sentence;
+    if (count(sentence) <= max) return sentence;
     const clause = sentence.split(/(?<=[,:;])\s+/)[0].replace(/[,:;]$/, '.');
-    if (count(clause) <= LIMIT && count(clause) >= 3) return clause;
-    return firstWords(full, LIMIT - 2) + '…';
+    if (count(clause) <= max && count(clause) >= 3) return clause;
+    return firstWords(full, Math.max(2, max - 2)) + '…';
   }
 
   /* A message as {line, detail}: detail is null when the line already says it all. */
-  function shorten(text, code) {
+  function shorten(text, code, limit) {
     const full = String(text || '').trim();
-    const line = (code && SHORT[code]) || headline(full);
+    const line = (code && SHORT[code]) || headline(full, limit);
     return { line: line, detail: line === full ? null : full };
   }
 
@@ -96,13 +98,107 @@
     106: 'Keep to your own channel, be heard, and hear the answer.',
   };
 
+  /* Each idea a briefing teaches, by its id in story.js, in one line. The full text sits behind "Why?". */
+  const IDEAS = Object.freeze({
+    'unit': 'Start, Volume, gene, Stop: the cell reads them in that order.',
+    'reporter': 'A glow lets you see the circuit working.',
+    'burden': 'Everything you make costs the cell. Too much and it slows.',
+    'repressor': 'A blocker sits on a start and holds it shut.',
+    'inducer': 'Some chemicals pull a blocker off, so a dark cell lights.',
+    'sensing': 'Some starts read the dish itself: warmth, light, crowding.',
+    'two-genes': 'One stretch can carry several genes. Copies of one gene add up.',
+    'activator': 'This start stays shut until its chemical arrives to open it.',
+    'scent': 'Some genes make a smell you can check with the lid off.',
+    'feedback': 'Your circuit can make the blocker that shuts its own start.',
+    'debugging': 'Run it first, then change one thing at a time.',
+    'band': 'Some targets have a top too: too bright fails as well.',
+    'tuning': 'Brightness is start strength times Volume strength. Tune either.',
+    'budget': 'Some briefs cap the blocks. Fewer blocks is the better circuit.',
+    'two-inputs': 'Two stretches can make one protein. Either one lights the cell.',
+    'routing': 'Give each chemical its own start and colour to tell them apart.',
+    'dose': 'How much chemical you add decides how far a switch opens.',
+    'noise': 'Every cell lands a bit differently, so leave a margin.',
+    'spoiling': 'A tag makes a protein break down fast, so it clears quickly.',
+    'inverting': 'A signal that makes a blocker turns the output off.',
+    'latching': 'Two blockers that shut each other pick a side and hold it.',
+    'ring': 'Three blockers in a ring never settle, so the glow keeps time.',
+    'leaking': 'A Stop is not perfect: some reading leaks into the next stretch.',
+    'output': 'A gene can do a job: this one makes the cell swim.',
+    'pigment': 'A pigment is a colour you can see with the lamp off.',
+    'calling': 'A cell can make a signal and leak it out for neighbours.',
+    'crowding': 'Neighbours leak the signal too, so a crowd makes more of it.',
+    'containment': 'A cell that dies outside your conditions is safe to take out.',
+    'crispr': 'A guide sends dCas9 to any start you name and shuts it.',
+    'recombinase': 'A recombinase cuts out the DNA between two sites, for good.',
+    'counting': 'Cut out a Stop and the next stretch reads: the cell remembers.',
+    'sharing': 'Genes share the ribosomes: more of one means less of another.',
+    'dials': 'Copy number sets overall loudness. A spacer tunes one start.',
+    'coculture': 'Two strains can split a job and talk through small molecules.',
+    'channels': 'Two circuits in one flask need different signals, or they mix up.',
+    'relay': 'A cell can hear one signal and pass on a different one.',
+    'company': 'Test it with neighbours, and alone, where it should do nothing.',
+    'roundtrip': 'One cell calls on one channel and hears the reply on another.',
+    'division': 'Too much for one cell? Split the work between two strains.',
+    'headroom': 'The same glow from fewer stretches costs the cell less.',
+    'labelling': 'One colony can show a pigment and a glow at once.',
+    'turnover': 'What stays is the balance of making it and losing it.',
+  });
+
+  function ideaLine(item) {
+    const short = item && IDEAS[item.id];
+    const full = item ? item.line : '';
+    if (short) return { line: short, detail: short === full ? null : full };
+    return shorten(full);
+  }
+
+  /* Each chapter's set-up on the map, where cutting at a clause would break off. */
+  const CHAPTERS = {
+    3: 'The requests want decisions now: say no, pick a side, keep time.',
+    5: 'A stuck drawer, three parts with no paperwork, three problems.',
+  };
+
+  function chapterLine(id, full) {
+    const short = CHAPTERS[id];
+    if (short) return { line: short, detail: full };
+    return shorten(full);
+  }
+
   function goalLine(lesson) {
     const short = lesson && GOALS[lesson.id];
     if (short) return { line: short, detail: short === lesson.goal ? null : lesson.goal };
     return shorten(lesson ? lesson.goal : '');
   }
 
-  const api = { LIMIT: LIMIT, SHORT: SHORT, GOALS: GOALS, count: count, headline: headline, shorten: shorten, goalLine: goalLine };
+  /*
+   * A run's report as one row (rule 10). Rows are {kind, text, code}. The row shown is
+   * the first error, else the first warning the model raised (code set), else the first
+   * row; everything else waits behind a "+N" tap. Rewards repeat in the level-passed box.
+   */
+  function lead(rows) {
+    const list = (rows || []).filter(function (r) { return r && r.text; });
+    if (!list.length) return { row: null, rest: [] };
+    const row = list.find(function (r) { return r.kind === 'error'; }) ||
+      list.find(function (r) { return r.kind === 'warning' && r.code; }) || list[0];
+    return { row: row, rest: list.filter(function (r) { return r !== row; }) };
+  }
+
+  /* The level-passed box's one line: XP, achievements and the next star, in 12 words. */
+  function passLine(n) {
+    const bits = [];
+    if (n.gained) bits.push('+' + n.gained + ' XP');
+    const b = (n.badges || []).length;
+    if (b) bits.push(b === 1 ? 'an achievement' : b + ' achievements');
+    let line = bits.length ? bits.join(', ') + '.' : '';
+    const next = (n.missed || [])[0];
+    if (next) {
+      const low = /^[A-Z][a-z]/.test(next) ? next.charAt(0).toLowerCase() + next.slice(1) : next;
+      const more = 'Next star: ' + low.replace(/\.$/, '') + '.';
+      line = count(line + ' ' + more) <= LIMIT ? (line + ' ' + more).trim() : (line || more);
+    }
+    return line;
+  }
+
+  const api = { LIMIT: LIMIT, lead: lead, passLine: passLine, SHORT: SHORT, GOALS: GOALS, CHAPTERS: CHAPTERS, chapterLine: chapterLine, IDEAS: IDEAS, ideaLine: ideaLine, count: count, headline: headline, shorten: shorten, goalLine: goalLine };
   globalThis.Splice = globalThis.Splice || {};
   globalThis.Splice.words = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

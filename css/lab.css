@@ -760,6 +760,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 .notice-badge { color: var(--gold); }
 .notice-rank { color: var(--cyan); }
 .notice-missed { color: var(--mist); }
+.notice-line { font-size: 19px; line-height: 1.2; margin: 8px 0 0; color: var(--lemon); text-align: center; }
 .notice-result .notice-actions { justify-content: center; }
 
 /* Big pixel stars, stamped in one after another. */
@@ -804,7 +805,6 @@ h3 { font-size: 15px; margin-top: 10px; }
 .labbook-entry { font-size: 19px; line-height: 1.1; }
 .labbook-page p { font-size: 20px; line-height: 1.2; }
 .set-note, .set-slider, .key-guide { font-size: 18px; }
-.title-hook { font-size: 22px; line-height: 1.2; }
 .title-tag { font-size: 16px; }
 .title-word { font-family: var(--font-label); font-weight: 700; }
 .wordmark { font-family: var(--font-label); font-weight: 700; }
@@ -1443,7 +1443,7 @@ html.onb:not(.has-1) #view-dish, html.onb:not(.has-1) #view-book { display: none
   font: inherit; color: var(--sky); text-decoration: underline dotted; text-underline-offset: 3px;
 }
 .why:hover, .why[aria-expanded="true"] { color: var(--lemon); }
-.why-pop { z-index: 60; font-size: 18px; line-height: 1.15; }
+.why-pop { z-index: 60; white-space: pre-line; font-size: 18px; line-height: 1.15; }
 .why-pop[hidden] { display: none; }
 
 /* The bench's own labels: reading type on a dark plate, not tiny caps on the wood. */

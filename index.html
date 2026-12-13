@@ -27,7 +27,6 @@
     <p class="title-tag">Snap genes together. Light up a cell.</p>
     <!-- The story hook. Filled from the story, if there is one; this is the fallback. -->
     <!-- The storyline's opening, kept in js/story.js and written in here at load. -->
-    <p class="title-hook" id="title-hook">You have a bench in the corner of a teaching lab, a drawer of parts, and one cell to try them in. What the cell does next is the only thing anybody is going to ask you about.</p>
     <button type="button" class="btn btn-run title-start" id="title-start">Start</button>
     <button type="button" class="btn btn-quiet title-music" id="title-music" aria-pressed="false">&#9835; Music off</button>
     <p class="title-keys" aria-hidden="true">Press Enter to begin</p>
@@ -365,7 +364,7 @@
     </header>
     <p class="arc-who" id="arc-who"></p>
     <div class="arc-lines" id="arc-lines"></div>
-    <div class="arc-so-far" id="arc-so-far"></div>
+    <div class="arc-foot"><button type="button" class="btn btn-run" id="arc-next">Next &#9656;</button></div>
   </dialog>
 
   <!-- The badge wall: every achievement as a plaque, earned ones in brass. -->
@@ -691,7 +690,7 @@
 </div>
 
 <section class="world" id="world" hidden aria-label="The lab: walk with WASD or the arrow keys, press E to use what you face">
-  <p class="world-intro" id="world-intro" hidden>Walk with <kbd>W A S D</kbd> or the arrow keys. Press <kbd>E</kbd> at the computer on the big bench to start.</p>
+  <p class="world-intro" id="world-intro" hidden><kbd>W A S D</kbd> to walk. <kbd>E</kbd> at the computer to start.</p>
   <canvas class="world-canvas" id="world-canvas" tabindex="0" role="img" aria-label="The lab. Walk with WASD or the arrow keys; press E to use what you are next to."></canvas>
   <p class="world-hint is-empty" id="world-hint" aria-live="polite"><kbd id="world-hint-key">E</kbd> <span id="world-hint-text"></span></p>
   <p class="world-decor" id="world-decor" hidden></p>

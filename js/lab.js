@@ -491,6 +491,13 @@
     function openBox(spec) {
       if (!host) return;
       if (modal) { queue.push(spec); return; }
+      /* One box at a time: wait for a story scene to finish before opening. */
+      const scene = doc.getElementById('arc-scene');
+      if (scene && scene.open) {
+        queue.push(spec);
+        scene.addEventListener('close', function () { if (!modal && queue.length) openBox(queue.shift()); }, { once: true });
+        return;
+      }
       lastFocus = doc.activeElement;
       const wrap = el('div', 'notice-veil');
       const box = el('div', 'notice panel notice-' + (spec.kind || 'info'));
@@ -528,6 +535,7 @@
       modal.wrap.remove();
       modal = null;
       if (queue.length) { openBox(queue.shift()); return; }
+      if (heldToasts.length) root.setTimeout(flushToasts, 400);
       if (lastFocus && lastFocus.focus && doc.contains(lastFocus)) lastFocus.focus();
     }
 
@@ -544,8 +552,24 @@
     }, true);
 
     /* A small card in the corner that goes by itself. For news that needs no answer. */
+    /* Toasts wait while a box is open, so only one thing talks at once (rule 10). */
+    const heldToasts = [];
+    let boxDue = false;     // a level-passed box is waiting for the run to finish
+    function flushToasts() {
+      if (modal || boxDue || !heldToasts.length) return;
+      const t = heldToasts.shift();
+      toast(t[0], t[1]);
+      if (heldToasts.length) root.setTimeout(flushToasts, 1200);
+    }
     function toast(title, line) {
       if (!host) return;
+      const app = root.Splice.app;
+      const scene = doc.getElementById('arc-scene');
+      if (modal || boxDue || (scene && scene.open) || (app && app.isRunning && app.isRunning())) {
+        heldToasts.push([title, line]);
+        if (!modal && !boxDue) root.setTimeout(flushToasts, 800);
+        return;
+      }
       let tray = host.querySelector('.toasts');
       if (!tray) { tray = el('div', 'toasts'); host.appendChild(tray); }
       const card = el('div', 'toast panel');
@@ -617,9 +641,9 @@
     }
 
     /* One short line (js/words.js), with the rest behind "Why?". */
-    function shortLine(text) {
+    function shortLine(item) {
       const words = root.Splice.words;
-      const said = words ? words.shorten(text) : { line: text, detail: null };
+      const said = words ? words.ideaLine(item) : { line: item.line, detail: null };
       const line = el('span', 'notice-idea-line', said.line);
       if (said.detail && root.Splice.why) line.appendChild(root.Splice.why.button(said.detail));
       return line;
@@ -627,13 +651,13 @@
 
     function briefingBox(detail) {
       const body = [];
-      if (detail.goal) body.push(el('p', 'notice-goal', detail.goal));
+      /* The goal is on the strip the moment the box closes, so the box keeps to the ideas. */
       if (detail.items.length) {
         const list = el('ul', 'notice-ideas');
         for (const item of detail.items) {
           const li = el('li', 'notice-idea');
           li.appendChild(el('span', 'notice-idea-title', item.title));
-          li.appendChild(shortLine(item.line));
+          li.appendChild(shortLine(item));
           if (item.lab && typeof root.Splice.openLabBook === 'function') {
             const more = el('button', 'btn btn-quiet btn-small', 'Read more in the lab book');
             more.type = 'button';
@@ -648,14 +672,13 @@
         body.push(list);
       }
       /* The drawer marks its new parts itself; one line says to look, not a page each. */
-      if (detail.parts.length) {
-        const n = detail.parts.length;
-        body.push(el('p', 'notice-new', (n === 1 ? 'One new part' : n + ' new parts') + ' in the drawer, marked with a dot.'));
-      }
+      const n = detail.parts.length;
+      const parts = n === 1 ? 'one new part' : n + ' new parts';
+      if (n && !detail.items.length) body.push(el('p', 'notice-new', 'The drawer has ' + parts + ', marked with a dot.'));
       pageThrough(body);
       openBox({
         kind: 'brief',
-        kicker: 'Level ' + detail.level + (detail.items.length ? ', new ideas' : ', new parts'),
+        kicker: 'Level ' + detail.level + (n && detail.items.length ? ', ' + parts : ''),
         title: detail.title,
         body: body,
         actions: [{ label: 'To the bench', primary: true }],
@@ -765,22 +788,20 @@
         return;
       }
       const body = [starRow(n.stars, 3)];
-      const lines = el('ul', 'notice-lines');
-      if (n.gained) lines.appendChild(el('li', 'notice-xp', '+' + n.gained + ' XP'));
-      /* One badge gets its reason; several fold into one line so the box stays short. */
-      if (n.badges.length === 1) {
-        lines.appendChild(el('li', 'notice-badge', 'Achievement: ' + n.badges[0].name + '. ' + n.badges[0].desc));
-      } else if (n.badges.length > 1) {
-        lines.appendChild(el('li', 'notice-badge', n.badges.length + ' achievements: ' +
-          n.badges.map(function (b) { return b.name; }).join(', ') + '.'));
-      }
+      /* One line (rule 10): XP, achievements, the next star. The rest behind "Why?". */
+      const W = root.Splice.words;
+      const full = [];
+      if (n.gained) full.push('+' + n.gained + ' XP.');
+      for (const b of n.badges) full.push('Achievement: ' + b.name + '. ' + b.desc);
       if (n.promoted) {
         const unlocks = (n.promoted.unlocks || []).map(function (u) { return u.name; });
-        lines.appendChild(el('li', 'notice-rank', 'Promoted to ' + n.promoted.name + '!' +
-          (unlocks.length ? ' You get ' + unlocks.join(' and ').toLowerCase() + '.' : '')));
+        full.push('Promoted to ' + n.promoted.name + '!' +
+          (unlocks.length ? ' You get ' + unlocks.join(' and ').toLowerCase() + '.' : ''));
       }
-      for (const m of n.missed) lines.appendChild(el('li', 'notice-missed', 'Next star: ' + m + '.'));
-      body.push(lines);
+      for (const m of n.missed) full.push('Next star: ' + m + '.');
+      const line = el('p', 'notice-line', W ? W.passLine(n) : full.join(' '));
+      if (full.length > 1 && root.Splice.why) line.appendChild(root.Splice.why.button(full.join('\n')));
+      body.push(line);
       const actions = [];
       const advance = $('advance');
       if (n.hasNext && advance) {
@@ -790,7 +811,9 @@
       }
       actions.push({ label: n.stars < 3 ? 'Try for more stars' : 'Keep tinkering' });
       /* Let the run play out first: the lit cell is the reward, the box comes after. */
+      boxDue = true;
       afterRun(function () {
+        boxDue = false;
         openBox({ kind: 'result', kicker: 'Level passed', title: n.title, body: body, actions: actions });
       });
     });

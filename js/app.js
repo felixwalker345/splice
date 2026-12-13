@@ -949,7 +949,7 @@
       'stars', 'stars-count', 'load-bar', 'load-fill', 'load-par', 'load-text',
       'map', 'columns', 'chapters', 'map-total', 'sandbox-card', 'sandbox-state',
       'enter-sandbox', 'panel-stars', 'panel-chemicals',
-      'opening', 'story', 'briefings', 'briefing-list', 'title-hook',
+      'opening', 'story', 'briefings', 'briefing-list',
       'music-volume', 'effects-volume',
       'shelf', 'shelf-note', 'shelf-back', 'kept', 'shelf-empty',
       'keep', 'keep-name', 'keep-said', 'nameplate', 'rank-panel', 'rank-name',
@@ -1011,8 +1011,6 @@
     button.appendChild(names);
     button.setAttribute('aria-label', nameOf(part) + ', ' + otherNameOf(part) + '. ' + part.desc);
     button.addEventListener('click', function () { addPart(part.id); });
-    button.addEventListener('focus', function () { showPartNote(part.desc); });
-    button.addEventListener('mouseenter', function () { showPartNote(part.desc); });
     return button;
   }
 
@@ -1422,31 +1420,45 @@
 
   /* ============================================================= messages */
 
+  /* Every row of the current report; only the lead one shows (rule 10, js/words.js). */
+  let messageRows = [];
+
   function renderMessages(validation, extra) {
-    el.messages.textContent = '';
     const row = function (kind, mark) {
       return function (item) { return { kind: kind, mark: mark, text: item.message, code: item.code }; };
     };
+    messageRows = [];
     appendMessages(validation.errors.map(row('error', '✕'))
       .concat(validation.warnings.map(row('warning', '!')), extra || []));
   }
 
-  /* Add message rows, one short line each (js/words.js), the rest behind "Why?". */
+  /*
+   * Add rows to the report and show its lead row as one short line, with the rest of that
+   * line behind "Why?" and the other rows behind "+N".
+   */
   function appendMessages(lines) {
-    for (const item of lines || []) {
-      const said = globalThis.Splice.words.shorten(item.text, item.code);
-      const row = document.createElement('div');
-      row.className = 'msg msg-' + item.kind;
-      const m = document.createElement('span');
-      m.className = 'msg-mark';
-      m.setAttribute('aria-hidden', 'true');
-      m.textContent = item.mark;
-      const t = document.createElement('span');
-      t.textContent = said.line;
-      if (said.detail) t.appendChild(globalThis.Splice.why.button(said.detail));
-      row.append(m, t);
-      el.messages.appendChild(row);
+    const W = globalThis.Splice.words;
+    messageRows = messageRows.concat(lines || []);
+    el.messages.textContent = '';
+    const pick = W.lead(messageRows);
+    if (!pick.row) return;
+    const item = pick.row;
+    const said = W.shorten(item.text, item.code);
+    const row = document.createElement('div');
+    row.className = 'msg msg-' + item.kind;
+    const m = document.createElement('span');
+    m.className = 'msg-mark';
+    m.setAttribute('aria-hidden', 'true');
+    m.textContent = item.mark;
+    const t = document.createElement('span');
+    t.textContent = said.line;
+    if (said.detail) t.appendChild(globalThis.Splice.why.button(said.detail));
+    if (pick.rest.length) {
+      const all = pick.rest.map(function (r) { return W.shorten(r.text, r.code).line; }).join('\n');
+      t.appendChild(globalThis.Splice.why.button(all, '+' + pick.rest.length));
     }
+    row.append(m, t);
+    el.messages.appendChild(row);
   }
 
   /* ============================================================ objectives */
@@ -4554,7 +4566,6 @@
     loadCassettes();
 
     /* The title card carries the storyline's opening, from the one place it lives. */
-    if (el['title-hook']) el['title-hook'].textContent = story.OPENING.lines.join(' ');
 
     renderLessonHeader();
     renderChassis();

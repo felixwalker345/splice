@@ -53,42 +53,57 @@
     return document.getElementById('arc-scene');
   }
 
+  /*
+   * A talk box: one line per tap (Felix, 2026-12-13, rule 10). Next, a click on the
+   * line, Enter or Space moves on; Close skips the rest. It waits while another box
+   * (a level-passed box, a briefing) is open, so only one thing talks at once.
+   */
+  let talk = null;
+
+  function showLine() {
+    const lines = document.getElementById('arc-lines');
+    const next = document.getElementById('arc-next');
+    if (!talk || !lines) return;
+    lines.textContent = '';
+    const p = document.createElement('p');
+    p.className = 'arc-line';
+    p.textContent = talk.lines[talk.at];
+    lines.appendChild(p);
+    const last = talk.at >= talk.lines.length - 1;
+    if (next) {
+      next.hidden = last;
+      if (!last) next.focus();
+    }
+    if (last) {
+      const close = document.getElementById('arc-close');
+      if (close) close.focus();
+    }
+  }
+
+  function advance() {
+    if (!talk || talk.at >= talk.lines.length - 1) return;
+    talk.at += 1;
+    showLine();
+  }
+
   function show(beat) {
     const box = dialog();
     if (!box) return;
+    if (document.querySelector('.notice-veil')) {
+      globalThis.setTimeout(function () { show(beat); }, 400);
+      return;
+    }
     const title = document.getElementById('arc-title');
     const who = document.getElementById('arc-who');
-    const lines = document.getElementById('arc-lines');
     if (title) title.textContent = beat.title;
     if (who) who.textContent = beat.who;
-    if (lines) {
-      lines.textContent = '';
-      for (const text of beat.lines) {
-        const p = document.createElement('p');
-        p.className = 'arc-line';
-        p.textContent = text;
-        lines.appendChild(p);
-      }
-    }
-    renderSoFar();
+    talk = { lines: beat.lines.slice(), at: 0 };
     if (typeof box.showModal === 'function') {
       if (!box.open) box.showModal();
     } else {
       box.setAttribute('open', '');
     }
-  }
-
-  function renderSoFar() {
-    const host = document.getElementById('arc-so-far');
-    if (!host) return;
-    host.textContent = '';
-    const list = arc.told(record);
-    const head = document.createElement('p');
-    head.className = 'hint-line';
-    head.textContent = list.length
-      ? 'The story so far: ' + list.map(function (b) { return b.title; }).join(' · ')
-      : arc.PREMISE;
-    host.appendChild(head);
+    showLine();
   }
 
   /* Tell a beat, if it is due. */
@@ -161,6 +176,10 @@
     });
     document.addEventListener('splice:profile', function () { load(); });
 
+    const next = document.getElementById('arc-next');
+    if (next) next.addEventListener('click', advance);
+    const said = document.getElementById('arc-lines');
+    if (said) said.addEventListener('click', advance);
     const close = document.getElementById('arc-close');
     if (close) {
       close.addEventListener('click', function () {
