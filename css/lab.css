@@ -1446,3 +1446,24 @@ html.calm #cutaway .cell-part { animation: none; }
 #run.is-nudged { animation: run-nudge 0.5s ease-out 2; }
 @keyframes run-nudge { 50% { transform: scale(1.06); box-shadow: 0 0 0 4px var(--lemon); } }
 html.calm #run.is-nudged { animation: none; }
+
+/* -- the free build's goal card (js/goals-ui.js) --
+   It stands where a lesson's objectives would be, because the free build has none. */
+.goal-card[hidden] { display: none; }
+.goal-card {
+  display: flex; flex-direction: column; gap: 2px;
+  max-width: 460px; min-width: 0;
+}
+.goal-card .goal-head { margin: 0; color: var(--rust); font-size: 14px; }
+.goal-card .goal-tally { color: var(--umber); }
+.goal-card .goal-line { margin: 0; color: var(--ink); font-size: 19px; line-height: 1.05; }
+.goal-card .goal-why { margin: 0; color: var(--umber); font-size: 15px; line-height: 1.05; }
+.goal-card .goal-progress { margin: 0; color: var(--umber); font-size: 17px; }
+.goal-card .goal-progress.is-met { color: var(--pine); }
+.goal-card .goal-offers { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.goal-card .goal-pick, .goal-card .goal-swap { font-size: 15px; padding: 2px 8px; }
+.goal-card.is-met { animation: goal-met 0.6s steps(3); }
+@keyframes goal-met { 50% { background: var(--lemon); } }
+.columns.lab .clipboard .goal-card { grid-area: obj; }
+/* In the dropped-down brief the card is one more block, not a strip cell. */
+.clipboard.brief-open .goal-card { max-width: none; margin: 8px 0; }

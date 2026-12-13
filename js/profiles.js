@@ -49,6 +49,7 @@
     'splice.cassettes.v1',
     'splice.bestiary.v1',
     'splice.challenges.v1',
+    'splice.goals.v1',
     'splice.daily.v1',
     'splice.microscope.v1',
     'splice.gel.v1',

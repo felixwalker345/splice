@@ -3171,7 +3171,7 @@
   const SANDBOX = Object.freeze({
     id: 0,
     title: 'Sandbox',
-    goal: 'No objectives here. Build whatever you like.',
+    goal: 'Every part is yours. Nothing is marked.',
     intro:
       'Every part and every chemical is on the bench, the fine control is open, and ' +
       'nothing is being marked. The cell behaves exactly as it does in a lesson.',
