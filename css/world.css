@@ -95,3 +95,12 @@ body:has(.world-decor:not([hidden])) #world-intro { visibility: hidden; }
 @keyframes sleep-in { from { opacity: 0; } }
 @keyframes sleep-bob { to { transform: translateY(-6px); } }
 @keyframes sleep-z { 0% { opacity: 0.3; } 50% { opacity: 1; } }
+
+/* The founder's statue, up close (js/world-view.js statueView): click or any key to go back. */
+.world-statue { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 16px;
+  background: color-mix(in srgb, var(--ink) 88%, transparent); cursor: pointer; animation: sleep-in 0.25s steps(3) both; }
+.world-statue canvas { height: min(66vh, 600px); width: auto; image-rendering: pixelated; filter: drop-shadow(0 8px 0 rgba(0,0,0,0.35)); }
+.world-statue-plinth { max-width: min(560px, 90vw); text-align: center; padding: 10px 22px 12px; background: var(--sand);
+  color: var(--ink); box-shadow: 0 0 0 3px var(--umber), 0 6px 0 var(--ink); font-family: var(--font-read); }
+.world-statue-plinth h2 { margin: 0 0 4px; font-family: var(--font-label); font-size: 18px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--umber); }
+.world-statue-plinth p { margin: 0; font-size: 22px; line-height: 1.15; }

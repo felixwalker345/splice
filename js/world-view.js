@@ -198,6 +198,12 @@
     if (prop.rankLights) drawRankLights(prop, s);
   }
 
+  /* The punt, slid along the water by the ride's offset. */
+  function drawPunt(p) {
+    if (!puntDX) { drawProp(p); return; }
+    ctx.save(); ctx.translate(Math.round(puntDX * TILE), 0); drawProp(p); ctx.restore();
+  }
+
   /* The ivory tower: a window lights for each rank you climb, from the bottom up. `rankLights`
    * are the glass of each window on the sprite, [x, y, w, h] in its source pixels, lowest first. */
   function drawRankLights(prop, s) {
@@ -539,6 +545,7 @@
       if (p.wall) drawProp(p);
       else if (p.npc) floor.push({ y: W.sortY(p) - 2, draw: drawPerson.bind(null, p, t) });
       else if (p.tank !== undefined) floor.push({ y: W.sortY(p), draw: function () { drawProp(p); drawTank(p, t); } });
+      else if (p.id === 'punt') floor.push({ y: W.sortY(p) - (ride ? 40 : 0), draw: drawPunt.bind(null, p) });
       else floor.push({ y: W.sortY(p), draw: drawProp.bind(null, p) });
     }
     floor.push({ y: player.y, draw: function () { drawPlayer(t); } });
@@ -715,7 +722,8 @@
       }
       checkWeather(t);
       hearRain();
-      if (!fade) {
+      if (ride) rideStep(dt);
+      else if (!fade) {
         player = W.step(room, player, walkIn > 0 ? { up: true } : {
           up: held.has('up'), down: held.has('down'), left: held.has('left'), right: held.has('right'),
         }, dt, shut);
@@ -725,7 +733,7 @@
         if (out && out.to && !(out.lock && shut.has(out.lock))) go(out.to);
       }
       if (!player.moving && t > nextBlink) { blinkUntil = t + 0.15; nextBlink = t + 2.5 + Math.random() * 3; }
-      const thing = fade || deco ? null : (W.usable(room, player) || petAhead());
+      const thing = fade || deco || ride ? null : (W.usable(room, player) || petAhead());
       const exit = W.exitAt(room, player);
       target = thing;
       if (deco) hint(decoHint(), true, 'F');
@@ -829,10 +837,30 @@
   }
 
   /* The boathouse: a punt drifts you across the river to the Backs. */
-  function punt(prop) {
-    player = Object.assign(player, { x: prop.to[0] * TILE + TILE / 2, y: prop.to[1] * TILE + TILE - 2, facing: 'right', moving: false });
+  /*
+   * You step into the moored punt and it glides down the river and back, on the water the
+   * whole way (Felix: it used to jump you over the river). The punt's offset is in tiles.
+   */
+  let ride = null, puntDX = 0;
+  function punt() {
+    const boat = room.props.find(function (p) { return p.id === 'punt'; });
+    if (ride || !boat) return;
+    held.clear();
+    ride = { t: 0, dur: 7, reach: -7, back: { x: player.x, y: player.y, facing: player.facing },
+      cx: (boat.x + boat.w / 2) * TILE, cy: (boat.y + boat.h) * TILE - 6 };
     if (S.audio && S.audio.play) S.audio.play('press');
-    if (S.lab && S.lab.toast) S.lab.toast('Across the river', 'The punt drifts you over to the Backs.');
+  }
+  function rideStep(dt) {
+    ride.t += dt;
+    const k = Math.min(1, ride.t / ride.dur);
+    puntDX = ride.reach * (1 - Math.cos(k * Math.PI * 2)) / 2;     // out and home again, easing at both ends
+    const goingOut = k < 0.5;
+    player = Object.assign(player, { x: ride.cx + puntDX * TILE, y: ride.cy, facing: goingOut ? 'left' : 'right', moving: false });
+    if (k >= 1) {
+      puntDX = 0;
+      player = Object.assign(player, ride.back, { moving: false });
+      ride = null;
+    }
   }
 
   /* The buttery: a rumour a day about a secret you have not found. */
@@ -1369,6 +1397,7 @@
       return;
     }
     if (prop.use === 'grants-open') { if (S.grantsUI && S.grantsUI.open) S.grantsUI.open(); return; }
+    if (prop.use === 'read' && prop.id === 'statue') { statueView(prop); return; }
     if (prop.use === 'read') { if (lab && lab.toast) lab.toast(prop.label, prop.text); return; }
     if (prop.use === 'soon') { if (lab && lab.toast) lab.toast('Not open yet', prop.label); return; }
     if (prop.use === 'room-info') {
@@ -1396,6 +1425,41 @@
     if (S.actions.run(prop.use)) return;
     const btn = doc.getElementById(prop.use);
     if (btn) btn.click();
+  }
+
+  /*
+   * The founder's statue, up close: the sprite filling the screen with its inscription under
+   * it. A click or any key puts the world back.
+   */
+  function statueView(prop) {
+    const a = ART.atlas[prop.art || prop.id];
+    if (!a || !sheets.props || doc.querySelector('.world-statue')) return;
+    held.clear();
+    const veil = doc.createElement('div');
+    veil.className = 'world-statue';
+    veil.setAttribute('role', 'dialog');
+    veil.setAttribute('aria-label', prop.label);
+    const c = doc.createElement('canvas');
+    c.width = Math.round(a[2] * AS); c.height = Math.round(a[3] * AS);
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(sheets.props, a[0] * AS, a[1] * AS, c.width, c.height, 0, 0, c.width, c.height);
+    const cap = doc.createElement('div');
+    cap.className = 'world-statue-plinth';
+    const h = doc.createElement('h2'); h.textContent = prop.label;
+    const p = doc.createElement('p'); p.textContent = prop.text;
+    cap.append(h, p);
+    veil.append(c, cap);
+    doc.body.appendChild(veil);
+    if (S.audio && S.audio.play) S.audio.play('open');
+    function shut(e) {
+      if (e && e.type === 'keydown') { e.preventDefault(); e.stopPropagation(); }
+      veil.remove();
+      doc.removeEventListener('keydown', shut, true);
+      el.canvas.focus({ preventScroll: true });
+    }
+    veil.addEventListener('click', shut);
+    root.setTimeout(function () { doc.addEventListener('keydown', shut, true); }, 0);   // not the E that opened it
   }
 
   /*
