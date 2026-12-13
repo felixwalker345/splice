@@ -54,7 +54,10 @@
     pctx.fillRect(25, 70, 22, 3); pctx.fillRect(27, 69, 18, 5);
     S.lookView.draw(pctx, look, dir, frame, 24, 24, 1, false);
     const pr = L.petRow(look);
-    if (pr >= 0) {
+    if (pr >= 0 && S.lookView.drawnPet(pctx, L.normalise(look).pet, 64, 72)) {
+      pctx.fillStyle = 'rgba(24,20,37,0.4)';
+      pctx.fillRect(56, 70, 16, 3);
+    } else if (pr >= 0) {
       S.lookView.pets(function (img) {
         pctx.fillStyle = 'rgba(24,20,37,0.4)';
         pctx.fillRect(56, 70, 16, 3);
@@ -182,6 +185,7 @@
       const wrap = make('span', 'creator-pet');
       if (item.id !== 'none') {
         const c = iconCanvas(function (ctx) {
+          if (S.lookView.drawnPet(ctx, item.id, 12, 24, 24)) return;
           S.lookView.pets(function (img) {
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(img, 48, L.petRow({ pet: item.id }) * 24, 24, 24, 0, 0, 24, 24);
