@@ -78,6 +78,8 @@ js/chaos.js         chaos events and how a run survives them. Pure
 js/challenges.js    speedruns, personal bests, and the collectable parts. Pure
 js/challenge-ui.js  the challenge panel and the daily puzzle; feeds the Collection tab
 js/daily.js         the daily puzzle: made from the date, streaks, share text. Pure
+js/problems.js      the problem board: stated problems, judged on behaviour. Pure
+js/problems-ui.js   the board inside the Challenges panel, and what has been solved
 js/reverse.js       reverse engineering: the case files and how a dish is matched. Pure
 js/reverse-ui.js    the library's card catalogue, and the record of cracked cases
 js/story.js         the storyline and the one-sentence briefings. Plain data
@@ -895,6 +897,25 @@ B0012. One drops, at random from those not yet owned, the first time each level 
 three stars, and one more the first time every chaos event has been survived. A part
 found goes straight into the palette. A collectable part never shows as a padlock: the
 album is where the missing ones are.
+
+### The problem board
+
+Stated biological problems, outside the campaign, posted on the lab clock's Challenges
+panel (`js/problems.js`, `js/problems-ui.js`). A problem says what the cell has to do
+and leaves how to it: nothing is seeded, no answer is shown, and it is judged on what
+the dish does, so any circuit that behaves right is right. They are harder than the
+levels beside them on purpose, because a level teaches one idea and a problem asks for
+a working strain: smell the cold room, a light that comes on in the dark, both inputs
+or nothing, bright on a load under 1.5, a reading in four blocks, a latch that holds
+after the wash.
+
+Each goal is a small spec, turned into an objective of the shape the mission panel
+already draws: a `reading` (a colour, on or off or inside a band, in named conditions),
+a `scent` with the lid off, a `budget` of blocks, a `load`, or a `hold`, which reads the
+time course at one minute so a scripted wash can be judged. A problem is posted once
+enough levels are passed to have been given its parts, and a test plays every problem
+with a reference answer, checks the bench holds it, and checks that circuits doing the
+wrong thing are refused. Solved problems are kept per player in `splice.problems.v1`.
 
 ### Reverse engineering: the case files
 
