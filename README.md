@@ -78,6 +78,8 @@ js/chaos.js         chaos events and how a run survives them. Pure
 js/challenges.js    speedruns, personal bests, and the collectable parts. Pure
 js/challenge-ui.js  the challenge panel and the daily puzzle; feeds the Collection tab
 js/daily.js         the daily puzzle: made from the date, streaks, share text. Pure
+js/reverse.js       reverse engineering: the case files and how a dish is matched. Pure
+js/reverse-ui.js    the library's card catalogue, and the record of cracked cases
 js/story.js         the storyline and the one-sentence briefings. Plain data
 js/shelf.js         kept constructs. Plain data and pure helpers
 js/profiles.js      player profiles and save files. Pure; takes the store as an argument
@@ -893,6 +895,29 @@ B0012. One drops, at random from those not yet owned, the first time each level 
 three stars, and one more the first time every chaos event has been survived. A part
 found goes straight into the palette. A collectable part never shows as a padlock: the
 album is where the missing ones are.
+
+### Reverse engineering: the case files
+
+Somebody else's circuit, hidden, and the readings their dish gave. The library's card
+catalogue (`js/reverse.js`, `js/reverse-ui.js`) hands you the notebook and nothing
+else: a row per condition, with what that plate read in it. Build anything that reads
+the same and the case is cracked.
+
+Nothing compares your parts with theirs. A case is judged on behaviour alone: every
+colour the hidden dish shows must read the same in yours, within a quarter either way
+or 40 AU on a dim plate, whichever is kinder, and two dark dishes count as the same
+whatever the numbers. A colour of your own that their plate never showed is a miss. So
+a weak starter on a strong site and a strong starter on a weak site are both right if
+the light comes out the same, and the late case is built so that several answers do.
+
+The readings are never written by hand. Each case carries a hidden construct that is
+run through the engine when the case is opened, so a change to the simulation moves
+the case rather than making it unsolvable. A test plays every case with its own answer,
+checks that each bench holds an answer and asks for nothing the player has not been
+given by then, and that a circuit which behaves differently is refused.
+
+A case is played as a custom level, like the daily puzzle, with one objective per
+dish. The record is per player, in `splice.reverse.v1`.
 
 ### The daily puzzle
 
