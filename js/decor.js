@@ -365,6 +365,17 @@
     return { ok: true, why: '', record: rec };
   }
 
+  /*
+   * What a click does in room design. `holding` is the piece in hand (or null), `fits`
+   * says whether it would go down at the pointer, `under` is the piece under the pointer.
+   * A piece that will not go down never sticks to your hand: click another to take that.
+   */
+  function clickDoes(holding, fits, under) {
+    if (holding && fits) return 'drop';
+    if (under && under !== holding) return 'lift';
+    return holding ? 'refuse' : 'nothing';
+  }
+
   return { KEY, ROOMS, ITEMS, ORDER, sanitise, where, propOf, propsFor, at, reachable, check, place, remove, pocket, load, save,
-    movable, footprint, layout, checkMove, move };
+    movable, footprint, layout, checkMove, move, clickDoes };
 });

@@ -137,3 +137,24 @@ test('the rug, the stools and the wall pieces move too', () => {
   assert.ok(D.checkMove(room, null, 'clock', clock.x + 1, clock.y).ok, 'a wall piece slides along the wall');
   assert.equal(D.checkMove(room, null, 'map', map.x, map.y + 4).ok, false, 'wall pieces stay on the wall');
 });
+
+test('room design: a click never leaves you stuck holding something (Felix: "i cant move anything")', () => {
+  const rec = D.sanitise(null);
+  const bench = main.props.find((p) => p.id === 'bench');
+  const tv = main.props.find((p) => p.id === 'tv');
+  // empty-handed, a click on furniture lifts it
+  assert.equal(D.clickDoes(null, false, 'prop:bench'), 'lift');
+  assert.equal(D.clickDoes(null, false, null), 'nothing');
+  // a bought decoration in hand that will not fit on the bench: the click lifts the bench instead
+  assert.equal(D.check(main, rec, 'mug', bench.solid[0], bench.solid[1]).ok, false);
+  assert.equal(D.clickDoes('mug', false, 'prop:bench'), 'lift');
+  // the bench held over a refused spot (the tv): the click takes the tv instead
+  assert.equal(D.checkMove(main, rec, 'bench', tv.x, tv.y).ok, false);
+  assert.equal(D.clickDoes('prop:bench', false, 'prop:tv'), 'lift');
+  // over bare floor that refuses it, the piece stays in hand with the reason shown
+  assert.equal(D.clickDoes('prop:bench', false, null), 'refuse');
+  assert.equal(D.clickDoes('prop:bench', false, 'prop:bench'), 'refuse');
+  // where it fits, it goes down
+  assert.equal(D.clickDoes('prop:bench', true, 'prop:bench'), 'drop');
+  assert.equal(D.clickDoes('mug', true, null), 'drop');
+});
