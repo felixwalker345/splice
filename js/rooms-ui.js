@@ -184,44 +184,6 @@
   function dialog() { return doc.getElementById('rooms-dialog'); }
   function body() { return doc.getElementById('rooms-body'); }
 
-  function renderWall() {
-    const rooms = mod('rooms');
-    const host = body();
-    if (!rooms || !host) return;
-    host.textContent = '';
-
-    const have = xp();
-    const next = rooms.nextRoom(have);
-    const lead = el('p', 'hint-line', next
-      ? next.toGo + ' XP to ' + next.room.name.toLowerCase() + '.'
-      : 'Every door in the corridor is yours.');
-    host.appendChild(lead);
-
-    const list = el('ul', 'rooms-list');
-    for (const row of rooms.roomsFor(have)) {
-      const room = row.room;
-      const li = el('li', row.open ? 'room-card is-open' : 'room-card');
-      li.appendChild(art(room.art, room.name));
-      const text = el('div', 'room-text');
-      text.appendChild(el('h4', 'room-name', room.name));
-      text.appendChild(el('p', 'room-blurb', room.blurb));
-      if (row.open) {
-        const holds = el('ul', 'room-holds');
-        for (const line of room.holds) holds.appendChild(el('li', null, line));
-        text.appendChild(holds);
-        text.appendChild(button('Look inside', 'btn', function () { renderInside(room.id); }));
-      } else {
-        text.appendChild(el('p', 'room-locked',
-          'Locked. ' + room.rankName + ', at ' + room.at + ' XP.'));
-      }
-      li.appendChild(text);
-      li.setAttribute('aria-label', room.name + '. ' +
-        (row.open ? 'Yours. ' : 'Locked until ' + room.rankName + '. ') + room.blurb);
-      list.appendChild(li);
-    }
-    host.appendChild(list);
-  }
-
   function renderInside(id) {
     const rooms = mod('rooms');
     const host = body();
@@ -229,7 +191,8 @@
     const room = rooms.roomById(id);
     if (!room) return;
     host.textContent = '';
-    host.appendChild(button('← All the rooms', 'btn btn-quiet', renderWall));
+    const title = doc.getElementById('rooms-h');
+    if (title) title.textContent = room.name;
     const head = el('div', 'room-inside-head');
     head.appendChild(art(room.art, room.name));
     const text = el('div', 'room-text');
@@ -246,11 +209,11 @@
     if (fill) fill(inside);
   }
 
-  function openWall(id) {
+  /* A room's plaque, freezer, lectern or desk opens what that room holds. */
+  function openRoom(id) {
     const d = dialog();
-    if (!d) return;
-    if (id) renderInside(id);
-    else renderWall();
+    if (!d || !id) return;
+    renderInside(id);
     if (typeof d.showModal === 'function' && !d.open) d.showModal();
   }
 
@@ -280,7 +243,7 @@
         actions.push({
           label: 'Look inside',
           primary: true,
-          run: function () { openWall(scene.room.id); },
+          run: function () { openRoom(scene.room.id); },
         });
         actions.push({ label: 'Later' });
       }
@@ -326,7 +289,6 @@
   function init() {
     const d = dialog();
     if (d) {
-      Splice.actions.register('rooms-open', function () { openWall(); });
       for (const close of d.querySelectorAll('[data-close]')) {
         close.addEventListener('click', function () { d.close(); });
       }
@@ -335,9 +297,8 @@
   }
 
   Splice.roomsUI = {
-    open: openWall,
+    open: openRoom,
     scene: playScene,
-    refresh: function () { if (dialog() && dialog().open) renderWall(); },
   };
 
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init);

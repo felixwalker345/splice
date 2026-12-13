@@ -451,13 +451,12 @@
   <!-- The noticeboard: your corner of the lab, and who and what has come by. -->
   <!-- ------------------------------------------------------- the rooms of the lab
 
-   Every rank above the first opens a room. They are all shown here, open or locked,
-   with what is in them. Filled in by js/rooms-ui.js from js/rooms.js.
+   What a rank room holds, opened from that room's plaque, freezer, lectern or desk.
+   Locked rooms are shown by padlocked doors in the corridor. Filled in by js/rooms-ui.js.
   -->
   <dialog class="prop-dialog panel rooms-dialog" id="rooms-dialog" aria-labelledby="rooms-h">
     <header class="prop-dialog-head">
-      <h2 id="rooms-h">The rooms of the lab</h2>
-      <button type="button" class="btn" data-open-grants title="Grant funding, and what it builds on campus">Grants office</button>
+      <h2 id="rooms-h">Your room</h2>
       <button type="button" class="btn btn-quiet" data-close>Close</button>
     </header>
     <div class="rooms-body" id="rooms-body"></div>

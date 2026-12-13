@@ -1330,7 +1330,10 @@
     const audio = S.audio;
     const lab = S.lab;
     if (prop.use === 'door') {
-      if (prop.lock && shut.has(prop.lock)) { if (lab && lab.toast) lab.toast('Locked', lockOf(prop.lock)); }
+      if (prop.lock && shut.has(prop.lock)) {
+        const r = S.rooms && S.rooms.roomById(prop.lock);
+        if (lab && lab.toast) lab.toast(r ? r.name : 'Locked', r ? 'Padlocked until ' + r.rankName + ', ' + r.at + ' XP.' : 'Padlocked.');
+      }
       else go(prop.to);
       return;
     }

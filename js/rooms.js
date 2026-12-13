@@ -177,7 +177,7 @@
     return ROOMS.find(function (room) { return room.rank === rankId; }) || null;
   }
 
-  /* Every room, each marked open or not, for the wall where they are all shown. */
+  /* Every room, each marked open or not, for the corridor doors. */
   function roomsFor(xp) {
     const have = clampXp(xp);
     return ROOMS.map(function (room) {
@@ -187,13 +187,6 @@
 
   function openRooms(xp) {
     return roomsFor(xp).filter(function (r) { return r.open; }).map(function (r) { return r.room; });
-  }
-
-  /* The next room, and what it costs, for the line that says why to carry on. */
-  function nextRoom(xp) {
-    const have = clampXp(xp);
-    const row = ROOMS.find(function (room) { return have < room.at; });
-    return row ? { room: row, toGo: row.at - have } : null;
   }
 
   /*
@@ -247,7 +240,6 @@
     roomOfRank: roomOfRank,
     roomsFor: roomsFor,
     openRooms: openRooms,
-    nextRoom: nextRoom,
     perksFor: perksFor,
     sceneFor: sceneFor,
     promotionFor: promotionFor,
