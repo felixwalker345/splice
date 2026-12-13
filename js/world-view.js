@@ -1359,6 +1359,8 @@
       if (audio && audio.play) audio.play('press');
       return;
     }
+    // A culture tank opens just that tank.
+    if (prop.use === 'cultures-open' && S.farm && typeof prop.tank === 'number') { S.farm.open(prop.tank); return; }
     // A screen registered by name (js/actions.js), else a real button by that id.
     if (S.actions.run(prop.use)) return;
     const btn = doc.getElementById(prop.use);

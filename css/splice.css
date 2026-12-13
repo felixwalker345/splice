@@ -2424,18 +2424,18 @@ html.calm .wordmark.is-crooked { animation: none; }
   gap: 6px;
   align-content: start;
   padding: 8px 10px;
-  background: var(--slate);
-  border: 3px solid var(--ink);
+  background: color-mix(in srgb, var(--white) 45%, var(--tan));
+  border: 2px solid color-mix(in srgb, var(--text) 35%, transparent);
+  border-radius: 4px;
 }
 .cultures-tank.is-ready { border-color: var(--gold); }
-.cultures-tank h3 { margin: 0; font-size: 16px; color: var(--paper); }
+.cultures-tank h3 { margin: 0; font-size: 16px; color: var(--text); }
 .cultures-portrait { width: 180px; height: auto; image-rendering: pixelated; border: 2px solid var(--ink); }
-.cultures-note { margin: 0; color: var(--mist); font-size: 14px; }
+.cultures-note { margin: 0; color: var(--text); font-size: 14px; }
 .cultures-more { align-self: center; }
 .cultures-treatments { display: flex; flex-wrap: wrap; gap: 6px; }
 .cultures-treatments .btn { font-size: 13px; padding: 3px 7px; }
 .cultures-treatments .is-done { outline: 2px solid var(--green); }
-.cultures-album h3 { margin: 0 0 4px; font-size: 16px; color: var(--gold); }
 .cultures-variants { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 14px; }
 .cultures-variants li { color: var(--muted); }
 .cultures-variants li.is-found strong { color: var(--lemon); }
@@ -2485,3 +2485,5 @@ html.calm .wordmark.is-crooked { animation: none; }
 .notebook-item .btn { grid-column: 2; grid-row: 1 / span 2; }
 .kept-group { list-style: none; font-size: 15px; color: var(--muted); margin: 10px 0 2px; text-transform: uppercase; letter-spacing: 1px; }
 .kept-group:first-child { margin-top: 0; }
+.cultures-album summary { cursor: pointer; font-size: 16px; color: var(--gold); }
+.cultures-album[open] summary { margin-bottom: 4px; }
