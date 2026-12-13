@@ -1636,6 +1636,19 @@ html.calm *, html.calm *::before, html.calm *::after { transition: none !importa
   text-shadow: 2px 2px 0 var(--ink);
   animation: blink 1.2s steps(1) infinite;
 }
+/* The byline sits in the bottom corner, quiet enough to read past. */
+.title-by {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--mist);
+  opacity: 0.6;
+  text-shadow: 2px 2px 0 var(--ink);
+}
 .title.is-leaving { animation: title-out 0.42s steps(6) forwards; }
 @keyframes title-out {
   to { clip-path: inset(50% 0 50% 0); }
