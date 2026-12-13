@@ -95,3 +95,31 @@ test('sanitise drops junk, and lamps can be switched', () => {
   assert.equal(D.propOf('lamp-desk', { x: 4, y: 12 }).use, 'lamp');
   assert.equal(D.propOf('lamp-neon', { x: 4, y: 1 }).wall, true);
 });
+
+/* ---- moving the room's own furniture ---- */
+
+test('the lab bench can move to clear floor, and the move is kept', () => {
+  const room = W.ROOMS.main;
+  const bench = room.props.find((p) => p.id === 'bench');
+  assert.ok(D.movable(room, bench));
+  const r = D.move(room, D.sanitise(null), 'bench', bench.x, bench.y + 3);
+  assert.ok(r.ok, r.why);
+  const moved = D.layout(r.record, 'main', room.props).find((p) => p.id === 'bench');
+  assert.equal(moved.y, bench.y + 3);
+  assert.equal(moved.solid[1], bench.solid[1] + 3);
+});
+
+test('furniture cannot block the door, sit on the wall, or leave anything out of reach', () => {
+  const room = W.ROOMS.main;
+  const exit = room.exits[0];
+  const bench = room.props.find((p) => p.id === 'bench');
+  const dy = bench.solid[1] - bench.y;
+  assert.equal(D.checkMove(room, null, 'bench', exit.x, exit.y - dy).ok, false);
+  assert.equal(D.checkMove(room, null, 'bench', bench.x, 0).ok, false);
+  assert.equal(D.checkMove(room, null, 'frames', 3, 6).ok, false, 'wall pieces stay on the wall');
+});
+
+test('the corridor is not yours to rearrange', () => {
+  const hall = W.ROOMS.hall;
+  assert.equal(D.movable(hall, hall.props.find((p) => p.id === 'bin')), false);
+});

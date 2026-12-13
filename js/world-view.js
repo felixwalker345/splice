@@ -137,7 +137,7 @@
         if (ch === 'D') tile(T.wainscot, px, py);
         else if (y === 0) tile(T.top, px, py);
         else if (y < WALL_ROWS) {
-          if (edge >= 0 && y === WALL_ROWS - 1) tile(edge, px, py);
+          if (edge >= 0) tile(edge, px, py);   // the side walls run up to the top: a corner, not a wall past the end
           else tile(y === WALL_ROWS - 1 ? T.wainscot : y === 1 ? T.cornice : T.plaster, px, py);
         }
         else if (ch === 'd') tile(T.mat, px, py);
@@ -979,7 +979,8 @@
   function dress(id) {
     const base = W.ROOMS[id];
     if (!S.decor) return Object.assign({}, base, { props: built(base.props).concat(notes(id), people(id)) });
-    return Object.assign({}, base, { props: built(base.props).concat(notes(id), people(id), S.decor.propsFor(decorRec(), id)) });
+    const own = S.decor.layout ? S.decor.layout(decorRec(), id, built(base.props)) : built(base.props);
+    return Object.assign({}, base, { props: own.concat(notes(id), people(id), S.decor.propsFor(decorRec(), id)) });
   }
   function canDecorate() {
     return !!S.decor && S.decor.ROOMS.indexOf(room.id) >= 0 && !shut.has(room.id);
@@ -997,6 +998,12 @@
   }
   /* Where the piece in hand would go: the tile in front of you, or the wall above it. */
   function cursor(id) {
+    if (deco && deco.mouse) {
+      const m = deco.mouse, base = inHand(id);
+      if (base) return { x: m.x - (base.solid[0] - base.x), y: m.y - (base.solid[1] - base.y) };
+      const it = id ? S.decor.ITEMS[id] : null;
+      return { x: m.x, y: it && it.kind === 'wall' ? 1 : m.y };
+    }
     const p = W.lookPoint(player);
     const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE);
     const it = id ? S.decor.ITEMS[id] : null;
@@ -1005,9 +1012,22 @@
     if (it.kind === 'decal') return { x: tx - 1, y: player.facing === 'up' ? ty - 1 : ty };
     return { x: tx, y: ty };
   }
+  /* A piece of the room's own furniture in hand is picked as 'prop:<id>'. */
+  function inHand(id) {
+    if (!id || id.indexOf('prop:') !== 0) return null;
+    const pid = id.slice(5);
+    return room.props.find(function (p) { return p.id === pid; }) || null;
+  }
+  function furnitureAt(tx, ty) {
+    return room.props.find(function (p) {
+      return S.decor.movable(room, p) && tx >= p.x && tx < p.x + p.w && ty >= p.y && ty < p.y + p.h;
+    }) || null;
+  }
   function decoHint() {
     if (deco.why) return deco.why;
-    if (deco.pick) return nameOf(deco.pick) + ': E puts it down, Q swaps, F is done';
+    if (inHand(deco.pick)) return 'Click to put it down. Esc puts it back.';
+    if (deco.pick) return nameOf(deco.pick) + ': click or E puts it down, Q swaps, F is done';
+    if (deco.mouse) return 'Click any furniture to lift it. F is done.';
     const c = cursor(null);
     const here = S.decor.at(decorRec(), room, c.x, c.y);
     if (here) return nameOf(here) + ': E picks it up, F is done';
@@ -1050,6 +1070,7 @@
       }
       return false;
     }
+    if (k === 'Escape' && inHand(deco.pick)) { deco.pick = null; return true; }
     if (k === 'f' || k === 'F' || k === 'Escape') { deco = null; decoStrip(); lastHint = null; return true; }
     deco.why = '';
     const audio = S.audio;
@@ -1063,6 +1084,7 @@
     if (USE_KEYS.has(k) || up) {
       if (e.repeat) return true;
       const rec = decorRec();
+      if (inHand(deco.pick) && !up) return dropFurniture();
       if (deco.pick && !up) {
         const c = cursor(deco.pick);
         const r = S.decor.place(room, rec, deco.pick, c.x, c.y);
@@ -1094,8 +1116,66 @@
     }
     return false;
   }
+  function dropFurniture() {
+    const base = inHand(deco.pick), c = cursor(deco.pick), rec = decorRec(), audio = S.audio;
+    const r = S.decor.move(room, rec, base.id, c.x, c.y);
+    if (!r.ok) { deco.why = r.why; if (audio && audio.play) audio.play('error'); return true; }
+    S.decor.save(storage(), r.record);
+    redress();
+    if (W.collides(room, player.x, player.y, shut)) {
+      S.decor.save(storage(), rec);
+      redress();
+      deco.why = 'You are standing there';
+      if (audio && audio.play) audio.play('error');
+      return true;
+    }
+    deco.pick = null;
+    if (audio && audio.play) audio.play('success');
+    return true;
+  }
+  /* Stardew-style: in decorating, the mouse points and a click lifts or drops. */
+  function mouseTile(e) {
+    const r = el.canvas.getBoundingClientRect();
+    return {
+      x: Math.floor((cam.x + (e.clientX - r.left) / r.width * view.w) / TILE),
+      y: Math.floor((cam.y + (e.clientY - r.top) / r.height * view.h) / TILE),
+    };
+  }
+  function decoMouse(e) {
+    if (!deco) return;
+    deco.mouse = mouseTile(e);
+    if (e.type !== 'click') return;
+    deco.why = '';
+    if (deco.pick) { decoKey({ key: 'e', repeat: false }); return; }
+    const rec = decorRec();
+    const piece = S.decor.at(rec, room, deco.mouse.x, deco.mouse.y);
+    if (piece) {
+      S.decor.save(storage(), S.decor.remove(rec, piece));
+      deco.pick = piece;
+      redress();
+    } else {
+      const f = furnitureAt(deco.mouse.x, deco.mouse.y);
+      if (f) deco.pick = 'prop:' + f.id;
+    }
+    if (deco.pick && S.audio && S.audio.play) S.audio.play('press');
+  }
   /* The piece in hand, faint, where it would go: green if it fits, red if not. */
   function drawGhost(t) {
+    const base = inHand(deco.pick);
+    if (base) {
+      const c = cursor(deco.pick);
+      const ok = S.decor.checkMove(room, decorRec(), base.id, c.x, c.y).ok;
+      const dx = c.x - base.x, dy = c.y - base.y;
+      box(base.solid[0] + dx, base.solid[1] + dy, base.solid[2], base.solid[3], ok ? HEX.green : '#e43b44');
+      ctx.globalAlpha = 0.55 + 0.15 * Math.sin(t * 6);
+      drawProp(Object.assign({}, base, { x: c.x, y: c.y }));
+      ctx.globalAlpha = 1;
+      return;
+    }
+    if (deco.mouse && !deco.pick) {
+      const f = furnitureAt(deco.mouse.x, deco.mouse.y);
+      if (f) { box(f.x, f.y, f.w, f.h, HEX.lemon); return; }
+    }
     if (!deco.pick) {
       const c = cursor(null);
       const here = S.decor.at(decorRec(), room, c.x, c.y);
@@ -1273,7 +1353,8 @@
     wear(S.look && S.look.load(storage()));
     doc.addEventListener('splice:look', function (e) { wear(e.detail && e.detail.look); });
     el.back.addEventListener('click', back);
-    el.canvas.addEventListener('click', function () { el.canvas.focus(); });
+    el.canvas.addEventListener('click', function (e) { el.canvas.focus(); decoMouse(e); });
+    el.canvas.addEventListener('mousemove', decoMouse);
     root.addEventListener('keydown', onKey, true);
     root.addEventListener('keyup', onKeyUp, true);
     root.addEventListener('blur', function () { held.clear(); });

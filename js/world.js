@@ -380,6 +380,54 @@
   };
 
   /*
+   * The campus hedge is a living border, not a ruled line: two tiles deep where there is
+   * room, three in a few bulges, thinning back to one beside anything you can walk up to.
+   * Paths and the river run out through it, so they lead somewhere.
+   */
+  function hedged(tiles, keepClear) {
+    const H = tiles.length, W = tiles[0].length;
+    const g = tiles.map(function (r) { return r.split(''); });
+    const near = function (x, y) {
+      return keepClear.some(function (k) {
+        return x >= k[0] - 2 && x < k[0] + k[2] + 2 && y >= k[1] - 2 && y < k[1] + k[3] + 2;
+      });
+    };
+    for (let pass = 0; pass < 3; pass++) for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const edge = Math.min(x, y, W - 1 - x, H - 1 - y);
+        if (edge !== pass) continue;
+        if (edge === 0) {
+          /* a path or the river meeting the edge carries on out through the hedge */
+          const inward = y === 0 ? g[1][x] : y === H - 1 ? g[H - 2][x] : null;
+          if (inward === '=' || inward === 'r') g[y][x] = inward;
+          continue;
+        }
+        if (g[y][x] !== '.' && g[y][x] !== ',') continue;
+        const along = y === edge || y === H - 1 - edge ? x : y;
+        const bulge = Math.sin(along / 3.1) + Math.sin(along / 1.7 + 2) > 0.9;
+        /* one step further out, towards the border: a bulge only grows from hedge */
+        const ox = x === edge ? x - 1 : x === W - 1 - edge ? x + 1 : x;
+        const oy = y === edge ? y - 1 : y === H - 1 - edge ? y + 1 : y;
+        if (g[oy][ox] !== 'T' || near(x, y)) continue;
+        if (edge === 1 || bulge) g[y][x] = 'T';
+      }
+    }
+    /* a lone bump reads as a post, not a hedge: trim it */
+    for (let y = 1; y < H - 1; y++) {
+      for (let x = 1; x < W - 1; x++) {
+        const edge = Math.min(x, y, W - 1 - x, H - 1 - y);
+        if (g[y][x] !== 'T' || tiles[y][x] === 'T') continue;
+        const alongX = y === edge || y === H - 1 - edge;
+        if ((alongX ? g[y][x - 1] : g[y - 1][x]) !== 'T' && (alongX ? g[y][x + 1] : g[y + 1][x]) !== 'T') g[y][x] = '.';
+      }
+    }
+    return g.map(function (r) { return r.join(''); });
+  }
+  CAMPUS.tiles = hedged(CAMPUS.tiles, CAMPUS.props.map(function (p) { return [p.x, p.y, p.w, p.h]; })
+    .concat([[9, 16, 1, 1], [28, 1, 1, 1], [3, 2, 1, 1], [20, 1, 1, 1]])   // the notes of js/explore.js
+    .concat([[6, 12, 1, 1], [20, 13, 1, 1], [29, 11, 1, 1], [3, 16, 1, 1], [14, 15, 1, 1]]));  // SPOTS.campus
+
+  /*
    * Where the people of js/friends.js stand in each room, in tiles, taken in cast
    * order: [x, y, facing]. Each is a 1-tile solid you talk to with E.
    */
