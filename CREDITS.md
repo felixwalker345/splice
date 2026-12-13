@@ -1,8 +1,8 @@
 # Credits
 
-Every asset in this repository, with its source, author, and licence. Nothing generated
-by an image model is used anywhere, and nothing is included whose licence could not be
-read in full.
+Every asset in this repository, with its source, author, and licence. The only sprites
+made by an image model are the SpriteCook ones listed under their own heading, each
+approved by Felix before it went in (docs/rules.md).
 
 ## Part glyphs
 
@@ -241,3 +241,17 @@ is no longer needed. It is not declared any more.
 | Kenney Digital Audio | CC0 | Not read, site returned 403 | No |
 | Sprites, sounds, and music | Same terms as this repository | Written for this project | Yes |
 | Walkable lab tiles, props, player | Same terms as this repository | Drawn by hand for this project | Yes |
+
+## SpriteCook sprites
+
+Made with [SpriteCook](https://spritecook.ai) on Felix's own account, model
+`gemini-nano-banana-3`, pixel art mode, and approved by Felix on 2026-12-13. The full-size
+originals are in `assets/world/spritecook/`; `tools/art/spritecook.py` shrinks them to the
+game's 24 px tiles and packs them into `assets/world/props.png`. Use is under SpriteCook's
+terms of service for assets generated on that account; the terms page could not be opened
+from the build environment, so Felix to confirm they allow use in a published game.
+
+| File | SpriteCook asset id | Used as |
+|---|---|---|
+| `assets/world/spritecook/lodge.png` | `da538195-639e-4bc9-8b23-83156f23840c` | the porters' lodge on the campus |
+| `assets/world/spritecook/signpost.png` | `1bb51735-de9a-4457-b9bf-1e86f3b1a0b5` | the campus signpost |

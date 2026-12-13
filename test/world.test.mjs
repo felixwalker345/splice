@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -135,10 +135,16 @@ const PALETTE128 = hexes('E64').concat(hexes('MIDS'));
 test('every sprite pixel is an Endesga 32 or 128-palette colour, or fully clear', () => {
   assert.equal(new Set(PALETTE128).size, 128);
   const ok = new Set(Object.values(pixel.ENDESGA32).map((h) => h.toLowerCase()).concat(PALETTE128));
+  // Approved SpriteCook sprites keep their own colours (the new look); their sources sit in
+  // assets/world/spritecook/, and tools/art/spritecook.py packs them into props.png.
+  const scale = art.scale;
+  const own = readdirSync(join(root, 'assets', 'world', 'spritecook')).map((f) => art.atlas[f.replace(/\.png$/, '')]);
+  const ownPixel = (x, y) => own.some((a) => x >= a[0] * scale && x < (a[0] + a[2]) * scale && y >= a[1] * scale && y < (a[1] + a[3]) * scale);
   for (const name of ['tiles', 'props', 'player', 'pets', 'ground-campus']) {
     const png = readPng(readFileSync(join(root, 'assets', 'world', name + '.png')));
     for (let i = 0; i < png.data.length; i += png.bpp) {
       if (png.bpp === 4 && png.data[i + 3] === 0) continue;
+      if (name === 'props' && ownPixel((i / png.bpp) % png.w, Math.floor(i / png.bpp / png.w))) continue;
       if (png.bpp === 4) assert.equal(png.data[i + 3], 255, name + ': no half-clear pixels');
       const hex = '#' + [0, 1, 2].map((k) => png.data[i + k].toString(16).padStart(2, '0')).join('');
       assert.ok(ok.has(hex), name + ' uses ' + hex);

@@ -340,7 +340,7 @@
       { id: 'fountain', x: 21, y: 13, w: 3, h: 3, solid: [21, 14, 3, 2], grant: 'fountain', use: 'grant-info', label: 'The fountain' },
       lamp('lamppost', 14, 10), lamp('lamppost2', 29, 10), lamp('lamppost3', 14, 19), lamp('lamppost4', 29, 19),
       grey('range-west', 12, 22, 7, 3, '#c0cbdc'),
-      grey('lodge', 22, 22, 4, 3, '#b86f50', { use: 'board-open', label: "The porters' lodge: the post" }),
+      { id: 'lodge', x: 22, y: 22, w: 4, h: 3, solid: [22, 23, 4, 2], use: 'board-open', label: "The porters' lodge: the post" },
       grey('range-east', 27, 22, 5, 3, '#c0cbdc'),
       { id: 'booth', x: 33, y: 18, w: 2, h: 2, solid: [33, 19, 2, 1], event: true, use: 'event-open', label: 'The stand' },
       // the professors' lodgings: a window lights for each rank you reach

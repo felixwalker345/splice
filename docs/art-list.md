@@ -14,7 +14,7 @@ The `grey` props in js/world.js.
 - [ ] Professors' lodgings, 12 x 5: a row of windows, one lit per rank reached. The code lights them, so the sprite needs window slots.
 - [ ] Chapel, 7 x 5. It has a bell tower and keeps the hours.
 - [ ] Dining hall, 5 x 10. The event stand goes up at its south door.
-- [ ] Porters' lodge, 4 x 3: a gatehouse beside the arch.
+- [x] Porters' lodge, 4 x 3: a gatehouse beside the arch.
 - [ ] College range, west side, 7 x 3.
 - [ ] College range, east side, 5 x 3.
 - [ ] Buttery, 6 x 3: a cafe.
@@ -23,7 +23,7 @@ The `grey` props in js/world.js.
 ## Campus pieces with placeholder or out-of-date art
 
 - [ ] Hedge: the outline is tile-blocky and wants an autotile set.
-- [ ] Signpost: still says LAB and POND, with arrows from the old layout. It should point to the quad, the gate and the Backs.
+- [x] Signpost: redrawn with blank boards. (Words on the boards could come later.)
 - [ ] Quad lawns: plain grass for now. They want mown stripes.
 - [ ] Punts on the river, by the boathouse (new).
 
