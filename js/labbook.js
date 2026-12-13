@@ -1126,6 +1126,27 @@
       related.push('terminator', 'readthrough', 'units');
     }
 
+    /*
+     * Where the part comes from (rule 20). A Registry part name, with the figure the
+     * Registry publishes for it where there is one, and otherwise a plain admission
+     * that this one is not traced yet: an invented citation would be worse than none.
+     */
+    if (part.registry) {
+      let line = 'Registry part ' + part.registry + '.';
+      if (part.measured) {
+        line += ' The Registry measures it at ' + part.measured + ', by fluorescence ' +
+          'in E. coli TG1 grown in LB to saturation (Anderson, Berkeley iGEM 2006).';
+      }
+      if (part.type === 'promoter' && part.measured) {
+        line += ' Splice puts J23119 at 1.00 instead, so the numbers are the same ' +
+          'family on a different scale.';
+      }
+      inSplice.push(line);
+    } else if (!part.secret && !part.collectable) {
+      inSplice.push('Not traced to a Registry part or a paper yet. The behaviour here ' +
+        'is the model\u2019s, not a measurement.');
+    }
+
     return {
       id: part.id,
       section: part.type,

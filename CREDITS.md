@@ -35,6 +35,18 @@ waiver**. Only glyphs are used here, so only the CC0 exception applies. No speci
 text, PDF, or other material from that repository is included. The attribution above is
 given regardless, because it costs nothing and tells a reader where the shapes come from.
 
+### Registry part data
+
+The Registry part names in `js/parts.js` (`BBa_J231xx`, `BBa_B00xx`, `BBa_pSB…`) and the
+relative promoter strengths carried beside them are the iGEM Registry of Standard
+Biological Parts' own published figures, measured by Chris Anderson and the 2006
+Berkeley iGEM team by fluorescence in *E. coli* TG1 grown in LB to saturation.
+Source: <https://parts.igem.org/Promoters/Catalog/Anderson>.
+
+Only parts whose own name is a Registry part name carry a Registry id. Every other part
+says in the lab book that it is not traced to a part or a paper, rather than carrying a
+citation nobody checked.
+
 ### The marks that are not SBOL
 
 Degradation tags have no glyph in the set used here, so the tag block is marked with a
