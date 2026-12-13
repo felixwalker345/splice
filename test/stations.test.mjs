@@ -166,3 +166,90 @@ test('the lesson keeps its place per player, not per device', () => {
   assert.ok(profiles.PLAYER_KEYS.includes('splice.firstday.v1'));
   assert.equal(profiles.DEVICE_KEYS.includes('splice.firstday.v1'), false);
 });
+
+/* ------------------------------------------------------------ the bench surface */
+
+const art = require('../js/station-art.js');
+
+const DRAWERS = stations.drawers({ unlocked: ['J23119', 'GFP', 'B0015'] });
+
+test('the station-art module touches neither window nor document', () => {
+  const raw = readFileSync(new URL('../js/station-art.js', import.meta.url), 'utf8');
+  const source = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  assert.equal(/\bdocument\b/.test(source), false);
+  assert.equal(/\bwindow\b/.test(source), false);
+});
+
+test('every role has a silhouette', () => {
+  for (const role of stations.ROLES) assert.ok(art.shapeFor(role).length >= 4, role);
+});
+
+test('a silhouette stays inside its piece box', () => {
+  for (const role of stations.ROLES) {
+    for (const [x, y] of art.shapeFor(role)) {
+      assert.ok(x >= 0 && x <= art.PIECE.w, role + ' x');
+      assert.ok(y >= 0 && y <= art.PIECE.h, role + ' y');
+    }
+  }
+});
+
+test('there is a drawer front per role, left to right, none overlapping', () => {
+  const lay = art.layout(DRAWERS, 'start', []);
+  assert.equal(lay.fronts.length, stations.ROLES.length);
+  for (let i = 1; i < lay.fronts.length; i += 1) {
+    assert.ok(lay.fronts[i].x >= lay.fronts[i - 1].x + lay.fronts[i - 1].w, 'fronts overlap');
+  }
+  assert.ok(lay.fronts[lay.fronts.length - 1].x + lay.fronts[0].w <= art.SURFACE.w);
+});
+
+test('only the open drawer lays its pieces out', () => {
+  assert.deepEqual(art.layout(DRAWERS, 'start', []).tray.map((p) => p.id), ['J23119']);
+  assert.deepEqual(art.layout(DRAWERS, 'make', []).tray.map((p) => p.id), ['GFP']);
+  assert.deepEqual(art.layout(DRAWERS, 'loud', []).tray, []);
+});
+
+test('a shut drawer cannot be the open one', () => {
+  const lay = art.layout(stations.drawers({ unlocked: [] }), 'start', []);
+  assert.equal(lay.open, null);
+  assert.deepEqual(lay.tray, []);
+});
+
+test('the pointer finds the piece it is over, and nothing where there is none', () => {
+  const lay = art.layout(DRAWERS, 'start', ['J23119', 'GFP']);
+  const second = lay.rail[1];
+  assert.equal(art.hitPiece(lay, second.x + 2, second.y + 2).index, 1);
+  assert.equal(art.hitPiece(lay, art.SURFACE.w - 1, art.SURFACE.h - 1), null);
+});
+
+test('the pointer finds a drawer front', () => {
+  const lay = art.layout(DRAWERS, 'start', []);
+  const front = lay.fronts[2];
+  assert.equal(art.hitFront(lay, front.x + 1, front.y + 1).role, front.role);
+});
+
+test('a drop lands in the gap it is nearest, and never off the rail', () => {
+  const lay = art.layout(DRAWERS, 'start', ['J23119', 'GFP']);
+  assert.equal(art.slotAt(lay, art.RAIL.left + 1), 0);
+  assert.equal(art.slotAt(lay, art.RAIL.left + art.PIECE.w + 1), 1);
+  assert.equal(art.slotAt(lay, -500), 0);
+  assert.equal(art.slotAt(lay, 5000), 2);
+});
+
+test('a drop far from the rail is not over it', () => {
+  const lay = art.layout(DRAWERS, 'start', []);
+  assert.equal(art.overRail(lay, art.RAIL.left + 4, art.RAIL.top + 4), true);
+  assert.equal(art.overRail(lay, art.RAIL.left + 4, 0), false);
+});
+
+test('the surface letterboxes into a window too narrow for it', () => {
+  const got = art.fit({ w: 200, h: 400 });
+  assert.ok(got.w <= 200 && got.h <= 400);
+  assert.ok(got.x >= 0 && got.y >= 0);
+  assert.ok(got.scale >= 1);
+});
+
+test('the surface is scaled up by whole numbers only', () => {
+  const got = art.fit({ w: 900, h: 600 });
+  assert.equal(got.scale, Math.floor(got.scale));
+  assert.equal(got.w % art.SURFACE.w, 0);
+});
