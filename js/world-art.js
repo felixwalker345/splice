@@ -31,6 +31,7 @@
     "ground-tower": "assets/world/ground-tower.png",
     "ground-college-room": "assets/world/ground-college-room.png",
     "ground-common-room": "assets/world/ground-common-room.png",
+    "ground-greenhouse": "assets/world/ground-greenhouse.png",
     "base-short": "assets/world/base-short.png",
     "base-long": "assets/world/base-long.png",
     "base-curly": "assets/world/base-curly.png",

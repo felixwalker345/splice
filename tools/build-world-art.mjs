@@ -18,7 +18,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'assets', 'world');
 const sheets = {};
 const paths = {};
-for (const name of ['tiles', 'props', 'player', 'pets', 'ground-campus', 'ground-main', 'ground-hall', 'ground-own-bench', 'ground-cold-room', 'ground-teaching-room', 'ground-culture-room', 'ground-corner-office', 'ground-lodge', 'ground-library', 'ground-chapel', 'ground-dininghall', 'ground-buttery', 'ground-tower', 'ground-college-room', 'ground-common-room', 'base-short', 'base-long', 'base-curly', 'base-buzz', 'base-tails', 'walk-short', 'walk-long', 'walk-curly', 'walk-buzz', 'walk-tails']) {
+for (const name of ['tiles', 'props', 'player', 'pets', 'ground-campus', 'ground-main', 'ground-hall', 'ground-own-bench', 'ground-cold-room', 'ground-teaching-room', 'ground-culture-room', 'ground-corner-office', 'ground-lodge', 'ground-library', 'ground-chapel', 'ground-dininghall', 'ground-buttery', 'ground-tower', 'ground-college-room', 'ground-common-room', 'ground-greenhouse', 'base-short', 'base-long', 'base-curly', 'base-buzz', 'base-tails', 'walk-short', 'walk-long', 'walk-curly', 'walk-buzz', 'walk-tails']) {
   sheets[name] = 'data:image/png;base64,' + readFileSync(join(dir, name + '.png')).toString('base64');
   paths[name] = 'assets/world/' + name + '.png';
 }

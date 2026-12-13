@@ -672,8 +672,10 @@
     const R = S.rooms;
     if (!R) return;
     shut = new Set(R.roomsFor(xp()).filter(function (r) { return !r.open; }).map(function (r) { return r.room.id; }));
+    if (!owns('greenhouse')) shut.add('greenhouse');     // a grant opens it (js/grants.js)
   }
   function lockOf(id) {
+    if (id === 'greenhouse') return 'Locked. A grant would open it.';
     const R = S.rooms, r = R && R.roomById(id);
     return r ? 'Locked. ' + r.name + ' opens at ' + r.rankName + ', ' + r.at + ' XP.' : 'Locked.';
   }
@@ -1081,7 +1083,7 @@
 
   /* ---- culture tanks (js/cultures.js): what is growing in each ---- */
 
-  let tankRead = -1, tankData = null, tankOpen = 3;
+  let tankRead = -1, tankData = null, tankOpen = [0, 1, 2];
   function tanks(t) {
     if (t - tankRead < 1 && tankData) return;
     tankRead = t;
@@ -1092,7 +1094,7 @@
       tankData = C.sanitise(raw ? JSON.parse(raw) : null).tanks || [];
     } catch (e) { tankData = []; }
     const perks = S.rooms && S.rooms.perksFor ? S.rooms.perksFor(xp()) : null;
-    tankOpen = C.tanksFor(perks);
+    tankOpen = C.openSlots(perks, owns('greenhouse'));
   }
   /* The water and the culture inside are drawn by js/world-tanks.js. */
   function drawTank(prop, t) {
@@ -1100,7 +1102,7 @@
     if (!s || !S.cultures || !S.worldTanks) return;
     tanks(t);
     const glass = { x: s.x + 4, y: s.y + 8, w: 11, h: 17 };   // the glass of the SpriteCook tank, in room pixels
-    S.worldTanks.draw(ctx, glass, t, tankData ? tankData[prop.tank] : null, prop.tank >= tankOpen, prop.tank || 0, 1 / AS);
+    S.worldTanks.draw(ctx, glass, t, tankData ? tankData[prop.tank] : null, tankOpen.indexOf(prop.tank) < 0, prop.tank || 0, 1 / AS);
   }
 
   /* ---- decorating (js/decor.js) ---- */

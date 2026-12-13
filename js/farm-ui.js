@@ -84,13 +84,23 @@
     }
   }
 
+  /* The open slots: the lab's, the culture room's at that rank, the greenhouse's once funded. */
   function openTanks() {
     const rooms = ns.rooms;
     const app = ns.app;
-    if (!rooms || typeof rooms.perksFor !== 'function' || !app || typeof app.xp !== 'function') {
-      return cultures.BASE_TANKS;
-    }
-    return cultures.tanksFor(rooms.perksFor(app.xp()));
+    const perks = rooms && typeof rooms.perksFor === 'function' && app && typeof app.xp === 'function'
+      ? rooms.perksFor(app.xp()) : null;
+    const g = ns.grantsUI;
+    return cultures.openSlots(perks, !!(g && g.owns && g.owns('greenhouse')));
+  }
+  /* How many more nights of care, counting the warm beds' double step. */
+  function nightsLeft(slot, tank) {
+    const step = cultures.isWarm(slot) ? 2 : 1;
+    const n = Math.ceil((cultures.GROW_NIGHTS - tank.growth) / step);
+    return n === 1 ? 'One more night' : n + ' more nights';
+  }
+  function tankName(slot) {
+    return cultures.isWarm(slot) ? 'Warm bed ' + (slot - cultures.GREENHOUSE_FIRST + 1) : 'Tank ' + (slot + 1);
   }
 
   function nameOf(kind) {
@@ -121,11 +131,11 @@
       message = 'Too tired to plant. Sleep, and the tanks will be here in the morning.';
       return render();
     }
-    const step = cultures.plant(tanks, slot, kind, today.day, { tanks: openTanks(), known: known });
+    const step = cultures.plant(tanks, slot, kind, today.day, { open: openTanks(), known: known });
     if (!step.ok) return render();
     today = paid.record;
     tanks = step.record;
-    message = nameOf(kind) + ' is in tank ' + (slot + 1) + '. Planting counts as today’s care.';
+    message = nameOf(kind) + ' is in ' + tankName(slot).toLowerCase() + '. Planting counts as today’s care.';
     sound('press');
     save();
     render();
@@ -141,7 +151,7 @@
     if (!step.ok) return render();
     today = paid.record;
     tanks = step.record;
-    message = treatment(id).name + ' for tank ' + (slot + 1) + '. ' + treatment(id).note;
+    message = treatment(id).name + ' for ' + tankName(slot).toLowerCase() + '. ' + treatment(id).note;
     sound('press');
     save();
     render();
@@ -274,13 +284,13 @@
 
   function renderEmpty(slot, known) {
     const card = node('div', 'cultures-tank is-empty');
-    card.appendChild(node('h3', '', 'Tank ' + (slot + 1)));
+    card.appendChild(node('h3', '', tankName(slot)));
     if (!known.length) {
       card.appendChild(node('p', 'cultures-note', 'Grow a creature at the bench first, then plant it here.'));
       return card;
     }
     const pick = node('select', 'cultures-pick');
-    pick.setAttribute('aria-label', 'Creature to plant in tank ' + (slot + 1));
+    pick.setAttribute('aria-label', 'Creature to plant in ' + tankName(slot).toLowerCase());
     for (const kind of known) {
       const opt = node('option', '', nameOf(kind));
       opt.value = kind;
@@ -294,11 +304,11 @@
 
   function renderGrowing(slot, tank) {
     const card = node('div', 'cultures-tank');
-    card.appendChild(node('h3', '', 'Tank ' + (slot + 1) + ': ' + nameOf(tank.kind)));
+    card.appendChild(node('h3', '', tankName(slot) + ': ' + nameOf(tank.kind)));
     card.appendChild(portrait(tank.kind, false));
     const grow = node('p', 'cultures-note');
     grow.append(pips(tank.growth, cultures.GROW_NIGHTS, 'cultures-growth'),
-      document.createTextNode(' Night ' + tank.growth + ' of ' + cultures.GROW_NIGHTS +
+      document.createTextNode(' ' + nightsLeft(slot, tank) +
         (tank.tended ? ', cared for today.' : ', waiting for care.')));
     card.appendChild(grow);
     const lean = cultures.variantOf(tank);
@@ -320,7 +330,7 @@
   function renderReady(slot, tank) {
     const v = cultures.variantOf(tank);
     const card = node('div', 'cultures-tank is-ready');
-    card.appendChild(node('h3', '', 'Tank ' + (slot + 1) + ': ready'));
+    card.appendChild(node('h3', '', tankName(slot) + ': ready'));
     card.appendChild(portrait(tank.kind, true));
     card.appendChild(node('p', 'cultures-note', 'A ' + v.rarity + ' culture of ' + nameOf(tank.kind) + '.'));
     card.appendChild(button('Harvest', 'cultures-harvest', function () { harvest(slot); }));
@@ -357,14 +367,17 @@
     const grid = node('div', 'cultures-grid');
     const known = creature.TYPES.map(function (t) { return t.id; }).filter(function (id) { return book()[id]; });
     const open = openTanks();
-    const one = focus !== null && focus < open;
-    if (el.title) el.title.textContent = one ? 'A culture tank' : 'The culture tanks';
-    for (let i = one ? focus : 0; i < (one ? focus + 1 : open); i++) {
+    const one = focus !== null && open.indexOf(focus) >= 0;
+    if (el.title) el.title.textContent = one ? (cultures.isWarm(focus) ? 'A warm bed' : 'A culture tank') : 'The culture tanks';
+    for (const i of one ? [focus] : open) {
       const t = tanks.tanks[i];
       const state = cultures.stateOf(t);
       grid.appendChild(state === 'empty' ? renderEmpty(i, known) : state === 'ready' ? renderReady(i, t) : renderGrowing(i, t));
     }
-    if (!one && open < cultures.MAX_TANKS) {
+    if (one && cultures.isWarm(focus)) {
+      grid.appendChild(node('p', 'cultures-note', 'Under warm glass: ready in two nights, not three.'));
+    }
+    if (!one && open.indexOf(cultures.GREENHOUSE_FIRST - 1) < 0) {
       grid.appendChild(node('p', 'cultures-note cultures-more',
         cultures.ROOM_TANKS + ' more tanks come with the culture room, when your rank opens it.'));
     }

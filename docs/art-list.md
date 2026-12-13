@@ -47,6 +47,7 @@ Every campus building opens onto a room (Felix, 2026-12-13). Each starts as a gr
 - [x] Your college room: drawn (bed = sleep till morning, desk, wardrobe).
 - [x] Common room: drawn (fireplace, low table, card table; armchairs drawn).
 - [x] Each building has its own floor and wall (SpriteCook textures): lodge quarry tiles, library parquet and damask, chapel flagstones and arcade, hall stone flags and linenfold, buttery chequers and glazed brick, tower marble and gilt, college-room carpet and wallpaper, common-room carpet and oxblood.
+- [ ] The greenhouse interior (warm beds, PR for item 5 of the 2026-12-13 list): greybox floor and wall, borrowed from the lab. Wants its own SpriteCook pair (terracotta tile floor, glass-and-iron wall), room-greenhouse-floor/wall.png, then rerun tools/art/room_ground.py and tools/build-world-art.mjs.
 - [ ] More pieces per building, when credits allow: library ladder, hall candelabra and sideboard, buttery coffee urn, lodge umbrella stand and parcels (the parcels use the lab's boxes for now).
 - [ ] Greenhouse interior (opens with a grant).
 
