@@ -536,7 +536,7 @@
     const props = lifted ? room.props.filter(function (p) { return p.id !== lifted && p.on !== lifted; }) : room.props;
     for (const p of props) if (p.decal) drawProp(p);
     for (const p of props) {
-      if (p.wall || p.decal || p.over || p.npc) continue;
+      if (p.wall || p.decal || p.over || p.npc || (p.id === 'punt' && puntDX)) continue;   // a moving punt leaves no shadow behind
       const sp = spritePos(p);
       if (sp) oval(sp.x + sp.a[2] / 2, sp.y + sp.a[3] - 1, sp.a[2] / 2 - 1, 2.5);
     }
