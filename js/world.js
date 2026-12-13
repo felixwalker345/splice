@@ -95,7 +95,7 @@
       // window, the incubator on the bare wall just behind the bench, the sink under the poster
       { id: 'shelf',      x: 3,  y: 2, w: 2, h: 3, solid: [3, 4, 2, 1],  use: 'to-shelf',  label: 'The shelf' },
       { id: 'bin', art: 'lab-bin', x: 8,  y: 4, w: 1, h: 1, solid: [8, 4, 1, 1],  use: null,        label: null },
-      { id: 'incubator',  x: 9,  y: 3, w: 2, h: 2, solid: [9, 4, 2, 1],  use: 'incubator', label: 'Check your creature' },
+      { id: 'incubator',  x: 9,  y: 3, w: 2, h: 2, solid: [9, 4, 2, 1],  use: 'incubator', label: 'Check your cultures' },
       { id: 'sink', art: 'lab-sink', x: 14, y: 3, w: 2, h: 2, solid: [14, 4, 2, 1], use: 'drawer-open', label: 'The drawer under the sink' },
       { id: 'bigplant', art: 'lab-plant-tall', x: 16, y: 3, w: 1, h: 2, solid: [16, 4, 1, 1], use: null,        label: null },
       // the middle of the room: the bench, with the microscope on it (`over`: drawn after it);
@@ -115,7 +115,7 @@
       // the right: somewhere to sit
       { id: 'tv', art: 'lab-tv', x: 15, y: 6, w: 2, h: 2, solid: [15, 6, 2, 2], use: 'battle-open', label: 'The glow-off' },
       { id: 'radio', art: 'lab-radio', x: 16, y: 8, w: 1, h: 1, solid: [16, 8, 1, 1], use: 'settings-open', label: 'Settings' },
-      { id: 'armchair', art: 'lab-armchair', x: 13, y: 10, w: 2, h: 1, solid: [13, 10, 2, 1], use: 'bed-sleep', label: 'Nap in the armchair: end the day' },
+      { id: 'armchair', art: 'lab-armchair', x: 13, y: 10, w: 2, h: 1, solid: [13, 10, 2, 1], use: 'bed-sleep', label: 'Sleep in the armchair till morning' },
       { id: 'floorlamp', art: 'lab-lamp', x: 15, y: 10, w: 1, h: 1, solid: [15, 10, 1, 1], use: 'lamp',   label: 'The lamp' },
       { id: 'plant', art: 'lab-plant-small', x: 16, y: 10, w: 1, h: 1, solid: [16, 10, 1, 1], use: null,      label: null },
       // bought with a grant (js/grants.js): only there once it is
@@ -569,7 +569,7 @@
     art('bed', 'room-bed', 1, 4, 2, 3, [1, 5, 2, 2], { use: 'bed-sleep', label: 'Your bed: sleep till morning' }),
     art('desk', 'desk', 10, 4, 2, 2, [10, 5, 2, 1]),
     art('wardrobe', 'room-wardrobe', 13, 2, 2, 3, [13, 4, 2, 1]),
-    { id: 'rug', x: 5, y: 6, w: 4, h: 2, solid: null, use: null, label: null },
+    { id: 'rug', x: 5, y: 6, w: 4, h: 2, decal: true, solid: null, use: null, label: null },
     { id: 'floorlamp', x: 14, y: 8, w: 1, h: 1, solid: [14, 8, 1, 1], use: 'lamp', label: 'The lamp' },
   ]);
 

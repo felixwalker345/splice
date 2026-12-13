@@ -494,6 +494,11 @@
   loadRecord();
   if (!build()) return;
   refreshOffer();
+  /* The walkable lab's microscope prop: the slide when there is one, else one line why not. */
+  if (ns.actions) ns.actions.register('scope-open', function () {
+    if (last && model.readable(last.result)) { openSlide(); return; }
+    if (ns.lab && ns.lab.toast) ns.lab.toast('The microscope', 'Nothing on the slide. Run a circuit that makes something first.');
+  });
   app.on('run', function (payload) {
     last = payload && payload.result
       ? { result: payload.result, construct: payload.construct, chemicals: payload.chemicals }
