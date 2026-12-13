@@ -43,6 +43,12 @@ SPRITES = {
     'lamppost': (66, ROW + 948, 16, 68),     # replaces the older v4 lamppost everywhere
     'busstop': (82, ROW + 948, 50, 48),      # replaces the older v4 bus stop
     'noticeboard': (132, ROW + 948, 46, 42),
+    # the lab (batch 6): bench.png is two benches side by side, the second mirrored
+    'bench': (0, ROW + 1018, 104, 32),
+    'scope': (170, ROW + 1018, 10, 18),
+    'incubator': (104, ROW + 1018, 22, 36),
+    'shelf': (126, ROW + 1018, 26, 52),
+    'culturetank': (152, ROW + 1018, 18, 42),
 }
 
 

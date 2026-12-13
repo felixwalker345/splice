@@ -24,7 +24,6 @@ buildings about 9 tiles wide, doors the height of a person. Step one is the way 
 - [x] Quad lawn with mown stripes, gravel paths, founder's statue, benches, lampposts, bus stop, noticeboard (SpriteCook).
 - [ ] Lab building, 16 x 9: grey box. Its door leads into the corridor.
 - [ ] Trees and the event stand: older v4 art, to redraw in the new look.
-- [ ] Culture tank for the lab (SpriteCook, approved, not placed yet: the lab room is its own job).
 - [ ] Campus hedge: older code-painted art, tile-blocky.
 - [x] Domed arch (the gate), west and east ranges, wall and railing, library, punt (SpriteCook).
 
@@ -40,7 +39,7 @@ botanic garden and greenhouse, the fellows' garden (pond, shed, Glow Stones).
 
 These have the hand-coded v4 art. Redo them only if the SpriteCook style replaces it.
 
-- [ ] The lab
+- [ ] The lab: bench, microscope, incubator, shelf and culture tanks are SpriteCook now; the rest is older v4 art.
 - [ ] The corridor
 - [ ] Your own bench
 - [ ] The cold room

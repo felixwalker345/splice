@@ -88,7 +88,6 @@
       { id: 'poster',     x: 15, y: 1, w: 1, h: 2, wall: true, use: null,            label: null },
       { id: 'noticeboard', x: 21, y: 1, w: 2, h: 2, wall: true, use: 'board-open',   label: 'Visitors and contracts' },
       // standing against the back wall
-      { id: 'scope',      x: 3,  y: 4, w: 2, h: 2, solid: [3, 4, 2, 2],  use: 'scope',     label: 'Look down the microscope' },
       { id: 'sink',       x: 9,  y: 3, w: 2, h: 2, solid: [9, 4, 2, 1],  use: null,        label: null },
       { id: 'shelf',      x: 16, y: 2, w: 3, h: 3, solid: [16, 4, 3, 1], use: 'to-shelf',  label: 'The shelf' },
       { id: 'incubator',  x: 19, y: 3, w: 2, h: 2, solid: [19, 4, 2, 1], use: 'incubator', label: 'Check your creature' },
@@ -97,6 +96,8 @@
       { id: 'bin',        x: 7,  y: 4, w: 1, h: 1, solid: [7, 4, 1, 1],  use: null,        label: null },
       // the middle of the room
       { id: 'rug',        x: 8,  y: 9, w: 7, h: 4, decal: true,          use: null,        label: null },
+      // the microscope stands on the bench (`over`: drawn after it); face it from behind the bench
+      { id: 'scope', x: 13, y: 7, w: 1, h: 1, over: true, use: 'scope', label: 'Look down the microscope' },
       { id: 'bench',      x: 9,  y: 7, w: 6, h: 2, solid: [9, 7, 6, 2],  use: 'bench',     label: 'Build a circuit' },
       { id: 'stool',      x: 8,  y: 8, w: 1, h: 1, solid: null,          use: null,        label: null },
       { id: 'stool2', art: 'stool', x: 15, y: 8, w: 1, h: 1, solid: null, use: null,       label: null },
@@ -237,8 +238,8 @@
   const CULTURE_ROOM = rankRoom('culture-room', 'The culture room', 'culture', [], [
     { id: 'plaque', x: 8, y: 1, w: 1, h: 1, wall: true, use: INFO, label: 'What this room gives you' },
     { id: 'culturetank', tank: 3, x: 1, y: 3, w: 2, h: 2, solid: [1, 4, 2, 1], use: 'cultures-open', label: 'The tanks: watch your cultures grow' },
-    { id: 'culturetank2', tank: 4, x: 4, y: 3, w: 2, h: 2, solid: [4, 4, 2, 1], use: 'cultures-open', label: 'The tanks: watch your cultures grow' },
-    { id: 'culturetank3', x: 10, y: 3, w: 2, h: 2, solid: [10, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
+    { id: 'culturetank2', art: 'culturetank', tank: 4, x: 4, y: 3, w: 2, h: 2, solid: [4, 4, 2, 1], use: 'cultures-open', label: 'The tanks: watch your cultures grow' },
+    { id: 'culturetank3', art: 'culturetank', x: 10, y: 3, w: 2, h: 2, solid: [10, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
     { id: 'culturetank4', art: 'culturetank', x: 13, y: 3, w: 2, h: 2, solid: [13, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
     { id: 'armchair', x: 6, y: 8, w: 2, h: 1, solid: [6, 8, 2, 1], use: null, label: null },
     { id: 'floorlamp', x: 9, y: 8, w: 1, h: 1, solid: [9, 8, 1, 1], use: 'lamp', label: 'The lamp' },

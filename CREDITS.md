@@ -272,4 +272,9 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/noticeboard.png` | `25b46064-546b-4488-a6f2-4dc6a9508d58` | the noticeboard |
 | `assets/world/spritecook/ground-lawn.png` | `f2aa03e2-f36b-48a9-8600-49ffc8e9b6a0` | the quad lawn, mown stripes (recoloured to the buildings) |
 | `assets/world/spritecook/ground-gravel.png` | `62503185-28fc-4652-b288-b4e0876a97b5` | the gravel paths (recoloured to the buildings) |
+| `assets/world/spritecook/bench.png` | `e578421e-f014-4b95-8ca4-a51fd4659825` | the lab bench, twice, the second mirrored |
+| `assets/world/spritecook/scope.png` | `21cf94f6-6c9e-47f8-a4fe-2b784761a980` | the microscope on the bench |
+| `assets/world/spritecook/incubator.png` | `13e51ed7-52f4-435a-a8e3-a18654587815` | the incubator |
+| `assets/world/spritecook/shelf.png` | `8d9bd660-54d2-40cd-82ff-59b26ca702b4` | the shelf |
+| `assets/world/spritecook/culturetank.png` | `a52c9533-65db-4548-9bbf-b1e06ee3a25c` | the culture tanks |
 | `assets/world/spritecook/ground-grass-path.png` | `d7e795b4-1ebf-478f-b047-5e357b0a1ce0` | grass and gravel textures for the campus ground (tileset) |
