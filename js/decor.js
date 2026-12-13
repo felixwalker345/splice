@@ -12,7 +12,11 @@
  * piece must sit on plain free floor, off the doors, and once it is down every door
  * and every thing you can use must still be reachable from where you come in.
  *
- * Store: splice.decor.v1 = { v: 1, placed: { itemId: { room, x, y } } }, in tiles.
+ * The room's own furniture (the bench, the tanks, the shelf) can be moved too, in the
+ * rooms that are yours, under the same rule: nothing may end up out of reach.
+ *
+ * Store: splice.decor.v1 = { v: 1, placed: { itemId: { room, x, y } },
+ *   moved: { roomId: { propId: { x, y } } } }, in tiles.
  */
 (function (factory) {
   'use strict';
@@ -52,19 +56,29 @@
   };
   const ORDER = Object.keys(ITEMS);
 
-  function empty() { return { v: 1, placed: {} }; }
+  function empty() { return { v: 1, placed: {}, moved: {} }; }
 
   /* Read whatever was stored, dropping anything that no longer makes sense. */
   function sanitise(raw) {
     const out = empty();
-    const placed = raw && typeof raw === 'object' && raw.placed;
-    if (!placed || typeof placed !== 'object') return out;
+    if (!raw || typeof raw !== 'object') return out;
+    const placed = raw.placed && typeof raw.placed === 'object' ? raw.placed : {};
     for (const id of ORDER) {
       const p = placed[id];
       if (!p || ROOMS.indexOf(p.room) < 0) continue;
       const x = Math.floor(Number(p.x)), y = Math.floor(Number(p.y));
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
       out.placed[id] = { room: p.room, x: x, y: y };
+    }
+    const moved = raw.moved && typeof raw.moved === 'object' ? raw.moved : {};
+    for (const roomId of ROOMS) {
+      const m = moved[roomId];
+      if (!m || typeof m !== 'object') continue;
+      for (const pid of Object.keys(m)) {
+        const x = Math.floor(Number(m[pid] && m[pid].x)), y = Math.floor(Number(m[pid] && m[pid].y));
+        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+        (out.moved[roomId] = out.moved[roomId] || {})[pid] = { x: x, y: y };
+      }
     }
     return out;
   }
@@ -251,5 +265,65 @@
     try { if (storage) storage.setItem(KEY, JSON.stringify(sanitise(record))); } catch (e) { /* private mode */ }
   }
 
-  return { KEY, ROOMS, ITEMS, ORDER, sanitise, where, propOf, propsFor, at, reachable, check, place, remove, pocket, load, save };
+  /* ---- the room's own furniture ---- */
+
+  /* Can this prop of the room be picked up and moved? Floor furniture only, in your rooms. */
+  function movable(room, prop) {
+    return !!room && ROOMS.indexOf(room.id) >= 0 && !!prop && !prop.wall && !prop.decor &&
+      !prop.npc && !prop.note && prop.use !== 'door' && !!prop.solid;
+  }
+
+  /* A prop shifted to (x, y), its solid footprint carried with it. */
+  function shifted(prop, x, y) {
+    const dx = x - prop.x, dy = y - prop.y;
+    const out = Object.assign({}, prop, { x: x, y: y });
+    if (prop.solid) out.solid = [prop.solid[0] + dx, prop.solid[1] + dy, prop.solid[2], prop.solid[3]];
+    return out;
+  }
+
+  /* The room's props with your moves applied. */
+  function layout(record, roomId, props) {
+    const m = (record && record.moved && record.moved[roomId]) || {};
+    return props.map(function (p) { return m[p.id] ? shifted(p, m[p.id].x, m[p.id].y) : p; });
+  }
+
+  /* May the room's prop `propId` stand at (x, y)? `room.props` is the room as it is now. */
+  function checkMove(room, record, propId, x, y) {
+    const prop = room && room.props.find(function (p) { return p.id === propId; });
+    if (!movable(room, prop)) return { ok: false, why: 'That stays where it is' };
+    const next = shifted(prop, x, y);
+    const foot = { x: next.solid[0], y: next.solid[1], w: next.solid[2], h: next.solid[3] };
+    const wallRows = room.wallRows || 0;
+    for (let ty = foot.y; ty < foot.y + foot.h; ty++) {
+      for (let tx = foot.x; tx < foot.x + foot.w; tx++) {
+        if (ty < wallRows || world.tileAt(room, tx, ty) !== '.') return { ok: false, why: 'It needs clear floor' };
+      }
+    }
+    if (onExit(room, foot.x, foot.y, foot.w, foot.h)) return { ok: false, why: 'That would block the door' };
+    if (onArrival(room, foot)) return { ok: false, why: 'That is where you walk in' };
+    const others = room.props.filter(function (p) { return p.id !== propId; });
+    for (const p of others) {
+      if (p.wall || p.decal || !p.solid) continue;
+      if (overlaps(foot, { x: p.solid[0], y: p.solid[1], w: p.solid[2], h: p.solid[3] })) {
+        return { ok: false, why: 'Something is already there' };
+      }
+    }
+    if (!reachable(room, others.concat([next]))) return { ok: false, why: 'That would block the way' };
+    return { ok: true, why: '' };
+  }
+
+  /* Move the room's prop. Returns {ok, why, record}; a NEW record when it moved. */
+  function move(room, record, propId, x, y) {
+    const rec = sanitise(record);
+    const c = checkMove(room, rec, propId, x, y);
+    if (!c.ok) return { ok: false, why: c.why, record: rec };
+    const base = world.ROOMS[room.id].props.find(function (p) { return p.id === propId; });
+    const m = (rec.moved[room.id] = rec.moved[room.id] || {});
+    if (base && base.x === x && base.y === y) delete m[propId];
+    else m[propId] = { x: x, y: y };
+    return { ok: true, why: '', record: rec };
+  }
+
+  return { KEY, ROOMS, ITEMS, ORDER, sanitise, where, propOf, propsFor, at, reachable, check, place, remove, pocket, load, save,
+    movable, layout, checkMove, move };
 });

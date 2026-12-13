@@ -67,7 +67,10 @@ html.in-room .app { z-index: auto; }
 
 /* Decorating: the pieces in your pocket, under the hint. Fixed to the bottom so the
    room does not move up when the strip opens. */
-.world-decor { position: fixed; left: 12px; right: 12px; bottom: 8px; z-index: 6; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+/* The decorating tray: across the top of the room, clear of the hint line below it. */
+.world-decor { position: fixed; left: 50%; transform: translateX(-50%); top: 8px; z-index: 7; margin: 0;
+  display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: min(900px, 90vw);
+  padding: 6px 10px; background: var(--ink); box-shadow: 0 0 0 3px var(--slate);
   font-family: var(--font-read); font-size: 18px; color: var(--paper); }
 .world-decor[hidden] { display: none; }
 .world-decor-item { font-family: var(--font-label); font-size: 14px; color: var(--ink);
@@ -77,3 +80,5 @@ html.in-room .app { z-index: auto; }
 /* The room holds every prop now, so the old wall of prop buttons stays out of sight when
    you step up to the bench; js/world-view.js still presses those buttons for you. */
 #wall .props { display: none; }
+/* The tray takes the top line while decorating. */
+body:has(.world-decor:not([hidden])) #world-intro { visibility: hidden; }
