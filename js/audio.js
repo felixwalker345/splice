@@ -194,6 +194,63 @@
     src.start(now); src.stop(now + 0.08);
   }
 
+  /*
+   * Decor answering a poke (js/world-fidget.js): small sounds made of filtered noise and
+   * plain tones. Each kind is a list of hits: ['n', start ms, length ms, filter, Hz, Q, level, end Hz]
+   * for noise, ['t', start ms, length ms, wave, Hz, end Hz, level] for a tone.
+   */
+  const FIDGETS = {
+    rustle: [['n', 0, 70, 'highpass', 3200, 0.7, 0.07], ['n', 80, 60, 'highpass', 4200, 0.7, 0.05], ['n', 150, 90, 'highpass', 3600, 0.7, 0.06]],
+    tick: [['n', 0, 25, 'bandpass', 3200, 9, 0.5], ['n', 500, 25, 'bandpass', 2300, 9, 0.5], ['n', 1000, 25, 'bandpass', 3200, 9, 0.5], ['n', 1500, 25, 'bandpass', 2300, 9, 0.5]],
+    creak: [['n', 0, 80, 'lowpass', 260, 1, 0.16], ['t', 40, 260, 'sawtooth', 150, 105, 0.025]],
+    thud: [['n', 0, 90, 'lowpass', 320, 1, 0.2], ['n', 110, 70, 'lowpass', 260, 1, 0.12]],
+    knock: [['n', 0, 40, 'bandpass', 700, 3, 0.25], ['n', 160, 40, 'bandpass', 650, 3, 0.25]],
+    clank: [['n', 0, 60, 'bandpass', 1800, 4, 0.2], ['t', 0, 120, 'square', 610, 600, 0.03], ['t', 30, 160, 'square', 870, 860, 0.02]],
+    whirr: [['n', 0, 280, 'bandpass', 500, 5, 0.18, 1500]],
+    jingle: [['t', 0, 90, 'sine', 2600, 2600, 0.05], ['t', 60, 90, 'sine', 3100, 3100, 0.05], ['t', 130, 120, 'sine', 2850, 2850, 0.05], ['t', 200, 140, 'sine', 3300, 3300, 0.04]],
+    plop: [['t', 0, 110, 'sine', 900, 240, 0.12], ['n', 20, 120, 'highpass', 2500, 0.7, 0.03]],
+    tap: [['n', 0, 30, 'bandpass', 1300, 5, 0.25], ['n', 120, 30, 'bandpass', 1200, 5, 0.18]],
+    hum: [['t', 0, 600, 'sine', 110, 112, 0.08], ['t', 0, 600, 'sine', 220, 221, 0.03]],
+    ting: [['t', 0, 450, 'sine', 1760, 1755, 0.07], ['t', 0, 300, 'sine', 2640, 2635, 0.025]],
+    squeak: [['t', 0, 160, 'sine', 2100, 2500, 0.04], ['t', 180, 120, 'sine', 2300, 2000, 0.035]],
+    steam: [['n', 0, 280, 'highpass', 5000, 0.7, 0.05, 7000]],
+  };
+  function fidget(kind) {
+    lastAsked += 1;
+    if (muted) return;
+    const spec = FIDGETS[kind];
+    const audio = spec && context();
+    if (!audio) return;
+    if (audio.state === 'suspended' && audio.resume) audio.resume();
+    const now = audio.currentTime;
+    for (const h of spec) {
+      const start = now + h[1] / 1000, len = h[2] / 1000, gain = audio.createGain();
+      let src;
+      if (h[0] === 'n') {
+        src = audio.createBufferSource();
+        src.buffer = noise(audio);
+        const f = audio.createBiquadFilter();
+        f.type = h[3]; f.Q.value = h[5];
+        f.frequency.setValueAtTime(h[4], start);
+        if (h[7]) f.frequency.linearRampToValueAtTime(h[7], start + len);
+        src.connect(f); f.connect(gain);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.setValueAtTime(h[6], start);
+      } else {
+        src = audio.createOscillator();
+        src.type = h[3];
+        src.frequency.setValueAtTime(h[4], start);
+        src.frequency.linearRampToValueAtTime(h[5], start + len);
+        src.connect(gain);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.setValueAtTime(h[6], start + 0.003);
+      }
+      gain.gain.exponentialRampToValueAtTime(0.0005, start + len);
+      gain.connect(effectsBus(audio));
+      src.start(start); src.stop(start + len + 0.02);
+    }
+  }
+
   /* Rain: a soft bed of filtered noise while it is raining and you can hear it. */
   let rainNodes = null;
   function rain(on, level) {
@@ -1625,6 +1682,8 @@
     init: init,
     play: play,
     step: step,
+    fidget: fidget,
+    fidgets: Object.keys(FIDGETS),
     rain: rain,
     isMuted: isMuted,
     answerClicks: answerClicks,
