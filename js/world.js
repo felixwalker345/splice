@@ -83,6 +83,7 @@
     start: { x: 144, y: 168, facing: 'up' },
     props: [
       // on the back wall
+      { id: 'window', art: 'lab-window', x: 3, y: 0, w: 2, h: 4, wall: true, solid: null, use: null, label: null },
       { id: 'frames',     x: 1,  y: 1, w: 1, h: 2, wall: true, use: 'ach-open',      label: 'Awards' },
       { id: 'coathook',   x: 2,  y: 1, w: 1, h: 2, wall: true, use: 'profile-open',  label: 'Your lab coat: players and saves' },
       { id: 'map',        x: 5,  y: 1, w: 3, h: 2, wall: true, use: 'to-map',        label: 'The map' },
@@ -93,30 +94,30 @@
       // standing against the back wall, clear of the things you use there: the shelf under the
       // window, the incubator on the bare wall just behind the bench, the sink under the poster
       { id: 'shelf',      x: 3,  y: 2, w: 2, h: 3, solid: [3, 4, 2, 1],  use: 'to-shelf',  label: 'The shelf' },
-      { id: 'bin',        x: 8,  y: 4, w: 1, h: 1, solid: [8, 4, 1, 1],  use: null,        label: null },
+      { id: 'bin', art: 'lab-bin', x: 8,  y: 4, w: 1, h: 1, solid: [8, 4, 1, 1],  use: null,        label: null },
       { id: 'incubator',  x: 9,  y: 3, w: 2, h: 2, solid: [9, 4, 2, 1],  use: 'incubator', label: 'Check your creature' },
-      { id: 'sink',       x: 14, y: 3, w: 2, h: 2, solid: [14, 4, 2, 1], use: null,        label: null },
-      { id: 'bigplant',   x: 16, y: 3, w: 1, h: 2, solid: [16, 4, 1, 1], use: null,        label: null },
+      { id: 'sink', art: 'lab-sink', x: 14, y: 3, w: 2, h: 2, solid: [14, 4, 2, 1], use: null,        label: null },
+      { id: 'bigplant', art: 'lab-plant-tall', x: 16, y: 3, w: 1, h: 2, solid: [16, 4, 1, 1], use: null,        label: null },
       // the middle of the room: the bench, with the microscope on it (`over`: drawn after it);
       // face the microscope from behind the bench. `on`: it moves when the bench is moved
-      { id: 'rug',        x: 5,  y: 8, w: 7, h: 4, decal: true,          use: null,        label: null },
+      { id: 'rug', art: 'lab-rug', x: 5,  y: 8, w: 7, h: 4, decal: true,          use: null,        label: null },
       { id: 'scope',      x: 10, y: 6, w: 1, h: 1, over: true, on: 'bench', use: 'scope',     label: 'Look down the microscope' },
       { id: 'bench',      x: 6,  y: 6, w: 6, h: 2, solid: [6, 6, 6, 2],  use: 'bench',     label: 'Build a circuit' },
-      { id: 'stool',      x: 12, y: 7, w: 1, h: 1, solid: null,          use: null,        label: null },
-      { id: 'stool2', art: 'stool', x: 5, y: 7, w: 1, h: 1, solid: null, use: null,        label: null },
+      { id: 'stool', art: 'lab-stool', x: 12, y: 7, w: 1, h: 1, solid: null,          use: null,        label: null },
+      { id: 'stool2', art: 'lab-stool', x: 5, y: 7, w: 1, h: 1, solid: null, use: null,        label: null },
       // the left: the shop till, the gel tank, and the culture tanks in a row
-      { id: 'till',       x: 1,  y: 6, w: 2, h: 2, solid: [1, 6, 2, 2],  use: 'shop-open', label: 'The shop' },
-      { id: 'tank',       x: 1,  y: 8, w: 2, h: 2, solid: [1, 8, 2, 2],  use: 'gel-open',  label: 'Gel tank' },
+      { id: 'till', art: 'lab-till', x: 1, y: 6, w: 4, h: 2, solid: [1, 6, 4, 2],  use: 'shop-open', label: 'The shop' },
+      { id: 'tank', art: 'lab-gel', x: 1,  y: 8, w: 2, h: 2, solid: [1, 8, 2, 2],  use: 'gel-open',  label: 'Gel tank' },
       // `tank` is the slot in js/cultures.js
       { id: 'labtank1', art: 'culturetank', tank: 0, x: 1, y: 10, w: 1, h: 2, solid: [1, 11, 1, 1], use: 'cultures-open', label: 'Your culture tanks' },
       { id: 'labtank2', art: 'culturetank', tank: 1, x: 2, y: 10, w: 1, h: 2, solid: [2, 11, 1, 1], use: 'cultures-open', label: 'Your culture tanks' },
       { id: 'labtank3', art: 'culturetank', tank: 2, x: 3, y: 10, w: 1, h: 2, solid: [3, 11, 1, 1], use: 'cultures-open', label: 'Your culture tanks' },
       // the right: somewhere to sit
-      { id: 'tv',         x: 15, y: 6, w: 2, h: 2, solid: [15, 6, 2, 2], use: 'battle-open', label: 'The glow-off' },
-      { id: 'radio',      x: 16, y: 8, w: 1, h: 1, solid: [16, 8, 1, 1], use: 'settings-open', label: 'Settings' },
-      { id: 'armchair',   x: 13, y: 10, w: 2, h: 1, solid: [13, 10, 2, 1], use: 'bed-sleep', label: 'Nap in the armchair: end the day' },
-      { id: 'floorlamp',  x: 15, y: 10, w: 1, h: 1, solid: [15, 10, 1, 1], use: 'lamp',   label: 'The lamp' },
-      { id: 'plant',      x: 16, y: 10, w: 1, h: 1, solid: [16, 10, 1, 1], use: null,      label: null },
+      { id: 'tv', art: 'lab-tv', x: 15, y: 6, w: 2, h: 2, solid: [15, 6, 2, 2], use: 'battle-open', label: 'The glow-off' },
+      { id: 'radio', art: 'lab-radio', x: 16, y: 8, w: 1, h: 1, solid: [16, 8, 1, 1], use: 'settings-open', label: 'Settings' },
+      { id: 'armchair', art: 'lab-armchair', x: 13, y: 10, w: 2, h: 1, solid: [13, 10, 2, 1], use: 'bed-sleep', label: 'Nap in the armchair: end the day' },
+      { id: 'floorlamp', art: 'lab-lamp', x: 15, y: 10, w: 1, h: 1, solid: [15, 10, 1, 1], use: 'lamp',   label: 'The lamp' },
+      { id: 'plant', art: 'lab-plant-small', x: 16, y: 10, w: 1, h: 1, solid: [16, 10, 1, 1], use: null,      label: null },
       // bought with a grant (js/grants.js): only there once it is
       { id: 'kettle',     x: 12, y: 4, w: 1, h: 1, solid: [12, 4, 1, 1], grant: 'kettle', use: 'grant-info', label: 'The kettle' },
     ],

@@ -62,6 +62,20 @@ SPRITES = {
     'appletree': (164, ROW + 1336, 58, 64),
     'fountain': (222, ROW + 1336, 50, 54),
     'observatory': (272, ROW + 1336, 60, 100),
+    # batch 8: the lab room's own furniture (lab-*, so the other rooms keep theirs for now)
+    'lab-till': (0, ROW + 1436, 60, 30),
+    'lab-sink': (60, ROW + 1436, 30, 28),
+    'lab-gel': (90, ROW + 1436, 26, 30),
+    'lab-tv': (116, ROW + 1436, 34, 34),
+    'lab-armchair': (150, ROW + 1436, 26, 30),
+    'lab-lamp': (176, ROW + 1436, 14, 46),
+    'lab-plant-tall': (190, ROW + 1436, 18, 34),
+    'lab-plant-small': (208, ROW + 1436, 16, 16),
+    'lab-bin': (224, ROW + 1436, 10, 12),
+    'lab-stool': (234, ROW + 1436, 10, 16),
+    'lab-radio': (244, ROW + 1436, 12, 10),
+    'lab-window': (256, ROW + 1436, 32, 54),
+    'lab-rug': (0, ROW + 1490, 110, 62),
 }
 
 

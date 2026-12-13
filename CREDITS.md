@@ -310,3 +310,18 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/appletree.png` | `9f67a8bd-a07f-4f39-9f13-b7a7231a66fc` | the apple trees |
 | `assets/world/spritecook/fountain.png` | `92e84cb1-989b-4db2-a669-6c27639c89aa` | the fountain (a grant) |
 | `assets/world/spritecook/observatory.png` | `6dc8aa98-a644-4ca3-a381-1f83b23a7327` | the observatory (a grant) |
+| `assets/world/spritecook/lab-floor.png` | `f53fc200-b4cd-477d-98a0-90b69fa0a4be` | the lab room: floor |
+| `assets/world/spritecook/lab-wall.png` | `c36fd604-b923-4275-8601-dc6bc16bdb67` | the lab room: wall |
+| `assets/world/spritecook/lab-window.png` | `e339e1b4-c5ae-401f-aadc-fb55fca02543` | the lab room: window |
+| `assets/world/spritecook/lab-sink.png` | `91ddcff2-0421-4e20-8b93-da474c94bc45` | the lab room: sink |
+| `assets/world/spritecook/lab-till.png` | `d4e12f54-b4ae-423d-ba3f-f2603ccf5d2f` | the lab room: till |
+| `assets/world/spritecook/lab-gel.png` | `3a8d1191-b08a-4f4f-aae2-147a570b8966` | the lab room: gel |
+| `assets/world/spritecook/lab-tv.png` | `c4bdbabc-85e0-423d-af1f-106880031d45` | the lab room: tv |
+| `assets/world/spritecook/lab-radio.png` | `b06c9004-13e1-4068-902d-696779b2d6e2` | the lab room: radio |
+| `assets/world/spritecook/lab-armchair.png` | `d9587dfa-54b7-43c6-903f-a64526b4223b` | the lab room: armchair |
+| `assets/world/spritecook/lab-lamp.png` | `00e797db-e210-4899-9c86-07d3116d756c` | the lab room: lamp |
+| `assets/world/spritecook/lab-plant-small.png` | `7eae43e4-86f8-46fa-86c5-2f5614d9c473 (left half)` | the lab room: plant small |
+| `assets/world/spritecook/lab-plant-tall.png` | `7eae43e4-86f8-46fa-86c5-2f5614d9c473 (right half)` | the lab room: plant tall |
+| `assets/world/spritecook/lab-bin.png` | `d08741a2-3ccd-4d63-9f2f-68959ad6ff44` | the lab room: bin |
+| `assets/world/spritecook/lab-stool.png` | `9cdad7e8-0db3-473a-bc0c-19e5d6784f9d` | the lab room: stool |
+| `assets/world/spritecook/lab-rug.png` | `f7804048-cf4f-48fe-bdcc-2159046c2443` | the lab room: rug |
