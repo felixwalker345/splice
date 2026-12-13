@@ -189,7 +189,7 @@ body:has(#columns:not([hidden])) .app {
   box-shadow: none;
 }
 #columns .bench::before, #columns .bench::after { display: none; }
-#columns .drawer, #columns .scope {
+#columns .drawer, #columns .scope, #columns .rack {
   background:
     linear-gradient(color-mix(in srgb, var(--ink) 45%, transparent), color-mix(in srgb, var(--ink) 45%, transparent)),
     url(../assets/bench/desk.png) 0 0 / 205px 350px repeat;
@@ -236,3 +236,41 @@ body:has(#columns:not([hidden])) :is(#wall, #columns, .tut) .btn:not(.btn-run):d
 #columns .drawer-tab { background: color-mix(in srgb, var(--ink) 35%, transparent); box-shadow: none; border: 0; }
 #columns .drawer-tab[aria-selected="true"] { background: color-mix(in srgb, var(--gold) 35%, transparent); box-shadow: 0 0 0 2px var(--gold); }
 #columns .drawer #palette { background: none; }
+
+/* ---------------------------------------------- the painted cell (scope) */
+
+/* The scope looks down a microscope at a slide; the painted cell sits where the old
+   pixel capsule was (58, 44, 150 by 234 in the cutaway's 900 by 320 frame), and glows
+   in its reporter's colour as js/pixelart.js reports the level (--cell-glow). */
+#columns .scope {
+  background: var(--ink) url(../assets/bench/slide.jpg) center / cover no-repeat;
+}
+#columns .scope .cutaway-stage { background: none; border: 0; box-shadow: none; }
+.cutaway-stage::before, .cutaway-stage::after {
+  content: "";
+  position: absolute;
+  left: 3.2%; top: 6%; width: 22%; height: 90%;
+  pointer-events: none;
+}
+.cutaway-stage::before { background: url(../assets/bench/cell.png) center top / contain no-repeat; }
+.cutaway-stage::after {
+  left: 6.4%; top: 13.75%; width: 16.7%; height: 56%;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, var(--reporter, var(--green)), transparent);
+  opacity: min(1, calc(var(--cell-glow, 0) * 1.3));
+  mix-blend-mode: screen;
+  filter: blur(4px);
+}
+.cutaway-stage[data-reporter="cyan"] { --reporter: var(--cyan); }
+.cutaway-stage[data-reporter="red"] { --reporter: var(--red); }
+.cutaway-stage[data-reporter="warm"] { --reporter: var(--gold); }
+.cutaway-stage[data-reporter="sand"] { --reporter: var(--sand); }
+
+#columns .rack { background-image: linear-gradient(color-mix(in srgb, var(--ink) 45%, transparent), color-mix(in srgb, var(--ink) 45%, transparent)), url(../assets/bench/desk.png); }
+#columns .messages {
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+  border: 10px solid transparent;
+  border-image: url(../assets/bench/label-wood.png) 15 / 10px stretch;
+  box-shadow: none;
+}
+#columns .selection-bar { background: var(--plum); box-shadow: 0 0 0 3px var(--umber); }
