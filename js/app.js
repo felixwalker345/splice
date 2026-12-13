@@ -93,6 +93,16 @@
         'm 22.5,32 4,-4',
       ],
     },
+    /*
+     * The backbone mark is SBOL Visual's origin of replication: a circle sitting on
+     * the DNA line, which is what tells one ring from another.
+     */
+    backbone: {
+      dy: 0,
+      paths: [
+        'm 22.5,45 a 7,7 0 1 1 0.01,0',
+      ],
+    },
     site: {
       dy: 0,
       paths: [

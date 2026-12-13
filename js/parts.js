@@ -483,6 +483,35 @@
       unlockedIn: 24, shown: true,
     },
 
+    /*
+     * The ring the construct rides in. A backbone is not read by the cell: it decides
+     * how many copies of the whole construct the cell carries, so everything on it
+     * gets louder or quieter together, and the load rises with it.
+     *
+     * Copy numbers from the iGEM Registry's own pages for these three backbones
+     * (pSB1C3 pUC19-derived pMB1, high; pSB3K3 p15A, medium; pSB4K5 pSC101, low).
+     * The factors here are not those counts: protein does not rise in step with copy
+     * number, and the lab book says so on the backbone page.
+     */
+    {
+      id: 'pSB3K3', type: 'backbone', plain: 'Ring, usual', lab: 'pSB3K3',
+      desc: 'The everyday ring. About twenty copies in the cell, which is what every level so far has assumed.',
+      copies: 1.0, registry: 'BBa_pSB3K3', origin: 'p15A', realCopies: '20 to 30',
+      unlockedIn: 28, shown: true,
+    },
+    {
+      id: 'pSB1C3', type: 'backbone', plain: 'Ring, many', lab: 'pSB1C3',
+      desc: 'A high-copy ring: far more of the construct in each cell, so everything on it is louder, and heavier.',
+      copies: 2.0, registry: 'BBa_pSB1C3', origin: 'pMB1 (pUC19)', realCopies: '100 to 300',
+      unlockedIn: 28, shown: true,
+    },
+    {
+      id: 'pSB4K5', type: 'backbone', plain: 'Ring, few', lab: 'pSB4K5',
+      desc: 'A low-copy ring: only a handful in the cell, so everything on it is quieter, and cheap to carry.',
+      copies: 0.4, registry: 'BBa_pSB4K5', origin: 'pSC101', realCopies: 'about 5',
+      unlockedIn: 28, shown: true,
+    },
+
     {
       id: 'dialHalf', type: 'tune', plain: 'Dial, half', lab: 'Spacer \u221250%',
       desc: 'Goes straight after a starter and makes that one starter half as busy. Nothing else in the cell notices.',
@@ -718,7 +747,9 @@
   }
 
   /* Type order, used for the palette and for the Fix order button. */
-  const TYPE_ORDER = Object.freeze(['promoter', 'tune', 'rbs', 'cds', 'guide', 'site', 'tag', 'terminator']);
+  const TYPE_ORDER = Object.freeze(
+    ['promoter', 'tune', 'rbs', 'cds', 'guide', 'site', 'tag', 'terminator', 'backbone']
+  );
 
   const TYPE_LABELS = Object.freeze({
     promoter: { plain: 'Starters', lab: 'Promoters' },
@@ -729,6 +760,7 @@
     site: { plain: 'Landing sites', lab: 'Recombinase sites' },
     tag: { plain: 'Spoil quickly', lab: 'Degradation tags' },
     terminator: { plain: 'Stoppers', lab: 'Terminators' },
+    backbone: { plain: 'Rings', lab: 'Plasmid backbones' },
   });
 
   const byId = Object.freeze(

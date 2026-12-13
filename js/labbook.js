@@ -48,6 +48,7 @@
     Object.freeze({ id: 'site', title: 'Landing sites' }),
     Object.freeze({ id: 'tag', title: 'Spoil quickly blocks' }),
     Object.freeze({ id: 'terminator', title: 'Stoppers' }),
+    Object.freeze({ id: 'backbone', title: 'Rings' }),
     Object.freeze({ id: 'chemicals', title: 'Chemicals' }),
   ]);
 
@@ -402,6 +403,33 @@
       'applied, so turning a starter down genuinely leaves more of the cell for the rest.',
     ],
     related: ['strength', 'promoter', 'burden'],
+  });
+
+  page({
+    id: 'backbone', section: 'cell', plain: 'The ring it all rides in',
+    lab: 'Plasmid backbones', unlockedIn: 28,
+    summary: 'A plasmid is a ring of DNA, and which ring you use sets how many copies the cell carries.',
+    body: [
+      'A construct is not loose in the cell. It is cloned into a plasmid: a small ring ' +
+      'of DNA that the cell copies and passes on. The ring carries an origin of ' +
+      'replication, and that origin decides how many copies of the ring, and so of ' +
+      'everything written on it, each cell holds.',
+      'The iGEM Registry ships its parts in standard backbones for exactly this reason. ' +
+      'pSB1C3 is high copy (a pUC19-derived pMB1 origin, in the region of 100 to 300 ' +
+      'copies), pSB3K3 is medium (p15A, 20 to 30) and pSB4K5 is low (pSC101, about ' +
+      'five). The same construct is louder in the first and quieter in the last.',
+    ],
+    inSplice: [
+      'The three rings multiply every starter on the construct at once: many 2.00 ' +
+      'times, usual 1.00, few 0.40. Those are not the real copy counts, and on purpose. ' +
+      'A hundred times the DNA is nowhere near a hundred times the protein, because the ' +
+      'cell runs out of ribosomes long before that; the load rises with the copies, so ' +
+      'a high-copy ring is heavier to carry as well as brighter.',
+      'With no ring in the construct the cell carries the usual number, which is what ' +
+      'every level before this one assumed. Two rings is an error: a construct rides ' +
+      'in one plasmid.',
+    ],
+    related: ['dials', 'burden', 'strength', 'dna'],
   });
 
   page({
@@ -1047,6 +1075,15 @@
         Math.round((CONSTANTS.ktl * 1) / (CONSTANTS.kdm * (Math.LN2 / part.halfLife))) +
         ' AU instead of ' + FULL + ' AU.');
       related.push('degradation', 'gene', 'inverter');
+    } else if (part.type === 'backbone') {
+      body.push('Not read by the cell: it is the ring the whole construct sits in. Its ' +
+        part.origin + ' origin holds ' + part.realCopies + ' copies in a cell, against ' +
+        'the usual twenty or so.');
+      inSplice.push('Every starter on the construct reads ' + part.copies.toFixed(2) +
+        ' times over, and the load rises with it. The real copy count is compressed: ' +
+        'protein does not rise in step with DNA.');
+      inSplice.push('Registry part ' + part.registry + '.');
+      related.push('backbone', 'dna', 'burden');
     } else if (part.type === 'terminator') {
       body.push('Readthrough ' + part.readthrough + ', so about ' +
         Math.round(part.readthrough * 100) + ' per cent of polymerases carry on past it ' +

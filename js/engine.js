@@ -52,6 +52,7 @@
     const units = [];
     const orphans = [];
     const sites = [];
+    const backbones = [];
     let unit = null;
     let pendingRbs = null;
 
@@ -89,6 +90,16 @@
           terminator: null,
           end: null,
         };
+        continue;
+      }
+
+      /*
+       * The backbone is the ring the whole construct rides in, not a stretch the cell
+       * reads. It sets how many copies of everything the cell carries, so it belongs
+       * to no unit either.
+       */
+      if (part.type === 'backbone') {
+        backbones.push(block);
         continue;
       }
 
@@ -211,9 +222,20 @@
       orphans: orphans,
       blocks: blocks,
       sites: sites,
+      backbones: backbones,
       regions: regions,
       loneSites: loneSites,
     };
+  }
+
+  /*
+   * How many copies of the construct the cell carries: the ring it rides in decides it,
+   * and with no ring named the cell carries the usual number, as every level did before
+   * backbones existed. Two rings is an error, so the first one wins here.
+   */
+  function copiesOf(tree) {
+    const first = (tree.backbones || [])[0];
+    return first && typeof first.part.copies === 'number' ? first.part.copies : 1;
   }
 
   /* The rate a gene is transcribed at, summed over every unit that drives it. */
@@ -522,6 +544,16 @@
      * Recombinase and sites. A site on its own has nothing to pair with, a pair with
      * no enzyme is never cut, and an enzyme with no pair has nowhere to work.
      */
+    /* One ring to a construct: two of them is not a plasmid, it is two plasmids. */
+    if ((tree.backbones || []).length > 1) {
+      errors.push({
+        code: 'two-backbones',
+        message:
+          'A construct rides in one ring. Keep the backbone you want and take the other out.',
+        indices: tree.backbones.slice(1).map(function (b) { return b.index; }),
+      });
+    }
+
     if ((tree.loneSites || []).length) {
       warnings.push({
         code: 'lone-site',
@@ -1125,7 +1157,9 @@
     const tEnd = opts.tEnd === undefined ? CONSTANTS.tEnd : opts.tEnd;
     const events = Array.isArray(opts.events) ? opts.events : [];
     const crowd = typeof opts.crowd === 'number' && opts.crowd >= 0 ? opts.crowd : 1;
-    const copies = typeof opts.copies === 'number' && opts.copies > 0 ? opts.copies : 1;
+    let copies = typeof opts.copies === 'number' && opts.copies > 0 ? opts.copies : 1;
+    /* Both strains share one copy number here, taken from your own strain's ring. */
+    copies *= copiesOf(parse(idsA));
     const wanted = Array.isArray(opts.share) && opts.share.length === 2
       ? opts.share.slice() : [0.5, 0.5];
     const sum = wanted[0] + wanted[1];
@@ -1282,9 +1316,11 @@
      * ordinary plasmid. Every starter on it reads that many times over, so it is a
      * dial on the whole circuit at once, and the load rises with it.
      */
-    const copies = typeof opts.copies === 'number' && opts.copies > 0 ? opts.copies : 1;
+    let copies = typeof opts.copies === 'number' && opts.copies > 0 ? opts.copies : 1;
 
     const tree = parse(ids);
+    /* The ring the construct rides in multiplies that: no ring means the usual number. */
+    copies *= copiesOf(tree);
     const plan = layout(tree);
     plan.units = tree.units;
     applyMutations(plan, opts.mutations);

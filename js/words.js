@@ -26,6 +26,7 @@
     'no-activator': 'Nothing makes what opens this switch.',
     'no-scissors': 'Nothing makes dCas9, so the guide does nothing.',
     'no-guide': 'dCas9 is made, but no guide aims it.',
+    'two-backbones': 'A construct rides in one ring, not two.',
     'lone-site': 'This landing site has no partner.',
     'no-flipper': 'Nothing makes the recombinase these sites need.',
     'no-sites': 'This recombinase has no sites to work on.',
