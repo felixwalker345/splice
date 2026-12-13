@@ -432,7 +432,7 @@
   }
 
   /* Is this tile blocked, by the walls or by a prop's solid part? */
-  function blocked(room, tx, ty, shut) {
+  function blocked(room, tx, ty, shut, ignore) {
     if (SOLID_TILES.has(tileAt(room, tx, ty))) return true;
     if (shut && shut.size) {
       for (const e of room.exits || []) {
@@ -441,6 +441,7 @@
     }
     for (const p of room.props) {
       const s = p.solid;
+      if (ignore && ignore.has(p)) continue;
       if (s && tx >= s[0] && tx < s[0] + s[2] && ty >= s[1] && ty < s[1] + s[3]) return true;
     }
     return false;
@@ -451,14 +452,30 @@
   }
 
   /* Does the feet box at (x, y) overlap anything solid? */
-  function collides(room, x, y, shut) {
+  function collides(room, x, y, shut, ignore) {
     const b = feetBox(x, y);
     const tx0 = Math.floor(b.x0 / TILE), tx1 = Math.floor((b.x1 - 0.001) / TILE);
     const ty0 = Math.floor(b.y0 / TILE), ty1 = Math.floor((b.y1 - 0.001) / TILE);
     for (let ty = ty0; ty <= ty1; ty++) {
-      for (let tx = tx0; tx <= tx1; tx++) if (blocked(room, tx, ty, shut)) return true;
+      for (let tx = tx0; tx <= tx1; tx++) if (blocked(room, tx, ty, shut, ignore)) return true;
     }
     return false;
+  }
+
+  /*
+   * The props whose solid part is under the feet box at (x, y): something put down
+   * where you stand, or a prop that appeared. You can walk off these (they are ignored
+   * while you are on them), so you are never stuck; walls still hold.
+   */
+  function underFeet(room, x, y) {
+    const b = feetBox(x, y), out = new Set();
+    const tx0 = Math.floor(b.x0 / TILE), tx1 = Math.floor((b.x1 - 0.001) / TILE);
+    const ty0 = Math.floor(b.y0 / TILE), ty1 = Math.floor((b.y1 - 0.001) / TILE);
+    for (const p of room.props) {
+      const s = p.solid;
+      if (s && s[0] <= tx1 && s[0] + s[2] > tx0 && s[1] <= ty1 && s[1] + s[3] > ty0) out.add(p);
+    }
+    return out;
   }
 
   function newPlayer(room) {
@@ -471,6 +488,20 @@
    * Each axis moves on its own, so walking into a wall at an angle slides along it.
    * Diagonals are normalised so they are not faster. Returns a new state.
    */
+  /*
+   * The world's clock runs faster than real time: DAY_SECONDS of play is a whole day.
+   * A new player starts at START_HOUR, mid-morning.
+   */
+  const DAY_SECONDS = 20 * 60;
+  const START_HOUR = 9;
+  function hourAt(seconds) {
+    const h = START_HOUR + (Math.max(0, seconds || 0) / DAY_SECONDS) * 24;
+    return h % 24;
+  }
+  function dayAt(seconds) {
+    return Math.floor((START_HOUR / 24) + Math.max(0, seconds || 0) / DAY_SECONDS);
+  }
+
   function step(room, state, input, dt, shut) {
     let dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     let dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
@@ -488,8 +519,9 @@
     const len = Math.hypot(dx, dy);
     const dist = SPEED * Math.min(dt, 0.1);
     const mx = (dx / len) * dist, my = (dy / len) * dist;
-    if (!collides(room, next.x + mx, next.y, shut)) next.x += mx;
-    if (!collides(room, next.x, next.y + my, shut)) next.y += my;
+    const on = underFeet(room, next.x, next.y);
+    if (!collides(room, next.x + mx, next.y, shut, on)) next.x += mx;
+    if (!collides(room, next.x, next.y + my, shut, on)) next.y += my;
     next.clock = state.clock + dt;
     next.frame = Math.floor(next.clock / FRAME_TIME) % 4;
     return next;
@@ -552,6 +584,7 @@
 
   return {
     TILE, SPEED, FEET, DIRS, ROOMS, MAIN_LAB, DOORS, SPOTS,
+    DAY_SECONDS, START_HOUR, hourAt, dayAt,
     tileAt, blocked, collides, newPlayer, entry, weather, surfaceAt, step, lookPoint, facingProp, exitAt, usable, sortY,
   };
 });
