@@ -91,6 +91,11 @@ Felix on 2026-12-13. The files were scaled down, and the rail was cut into its t
 ends around one long tray. The kit's promoter, RBS and terminator follow the SBOL Visual
 shapes. Its gene piece is a set of chevrons, not the SBOL arrow block.
 
+`desk.png` is cut from that kit's approved concept (asset `58b7fdf2-f072-4013-a534-9296f3d71a4b`)
+and mirror-tiled. `slide.jpg` (asset `edeef947-2f89-4ff0-9a20-51748dfae4a7`) and `cell.png`
+(asset `ca252a04-5b90-424b-b7b7-7d18fe3f8719`, turned upright) were made with SpriteCook
+(gpt-image-2.5-flare) for this game and approved by Felix on 2026-12-13.
+
 ## Palette
 
 **Endesga 32**, by Endesga. Source: <https://lospec.com/palette-list/endesga-32>.
