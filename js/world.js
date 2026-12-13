@@ -125,8 +125,6 @@
       { x: 8, y: 12, w: 2, h: 1, to: 'hall', label: 'Out to the corridor' },
     ],
     entries: { hall: { x: 144, y: 180, facing: 'up' } },
-    // warm lamp light pools hanging over the room, in room pixels
-    lamps: [[64, 96], [176, 88], [240, 168]],
   };
 
 
