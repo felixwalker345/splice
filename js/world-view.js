@@ -1045,8 +1045,8 @@
   function dress(id) {
     const base = W.ROOMS[id];
     if (!S.decor) return Object.assign({}, base, { props: built(base.props).concat(notes(id), people(id)) });
-    const own = S.decor.layout ? S.decor.layout(decorRec(), id, built(base.props)) : built(base.props);
-    return Object.assign({}, base, { props: own.concat(notes(id), people(id), S.decor.propsFor(decorRec(), id)) });
+    const own = S.decor.layout ? S.decor.layout(decorRec(), id, built(base.props), base) : built(base.props);
+    return Object.assign({}, base, { props: own.concat(notes(id), people(id), S.decor.propsFor(decorRec(), id, base)) });
   }
   function canDecorate() {
     return !!S.decor && S.decor.ROOMS.indexOf(room.id) >= 0 && !shut.has(room.id);

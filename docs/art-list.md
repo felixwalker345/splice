@@ -39,7 +39,7 @@ botanic garden and greenhouse, the fellows' garden (pond, shed, Glow Stones).
 
 These have the hand-coded v4 art. Redo them only if the SpriteCook style replaces it.
 
-- [ ] The lab: bench, microscope, incubator, shelf and culture tanks are SpriteCook now; the rest is older v4 art.
+- [ ] The lab (resized to 18 x 13 around the life-size furniture): bench, microscope, incubator, shelf and culture tanks are SpriteCook; still v4 and now too big for them: sink, till, gel tank, TV, radio, armchair, floor lamp, plants, bin, stools, rug and the wall pieces.
 - [ ] The corridor
 - [ ] Your own bench
 - [ ] The cold room
