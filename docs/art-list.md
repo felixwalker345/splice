@@ -68,14 +68,14 @@ These have the hand-coded v4 art. Redo them only if the SpriteCook style replace
 
 ### Workbench panels
 
-- [ ] The bench surface behind everything: wood with a brick wall above it.
-- [ ] Parts drawer panel, with its role tabs and the Start, Volume, Make, Stop card at the foot.
-- [ ] Goal strip: the level name, goal rows with ticks, and the Full brief drop-down.
-- [ ] Construct mat (Your construct), with the load meter and the run messages box under it.
-- [ ] Results panel frame: Cell, Creature, Dish and Collection views, plus the replay bar.
+- [x] The bench surface behind everything: wood with a brick wall above it.
+- [x] Parts drawer panel, with its role tabs and the Start, Volume, Make, Stop card at the foot.
+- [x] Goal strip: the level name, goal rows with ticks, and the Full brief drop-down.
+- [x] Construct mat (Your construct), with the load meter and the run messages box under it.
+- [x] Results panel frame: Cell, Creature, Dish and Collection views, plus the replay bar.
 - [ ] Reagent rack and The dish is in, with their switches and sliders.
-- [ ] Top bar: logo plate, Back to the room, coin chip, rank and XP bar, and the Plain words / Lab words switch.
-- [ ] Brick cards in the drawer and on the construct, one colour per role.
+- [x] Top bar: logo plate, Back to the room, coin chip, rank and XP bar, and the Plain words / Lab words switch.
+- [x] Brick cards in the drawer and on the construct, one colour per role.
 
 ### Pop-ups
 
