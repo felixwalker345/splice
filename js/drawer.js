@@ -45,6 +45,42 @@
     return role ? (NEXT[role] || 'start') : 'start';
   }
 
+  /*
+   * Late levels put seven Always-on promoters or six Switch, needs ... promoters in
+   * one tab, and the tiles read as a wall of the same words with the difference
+   * clipped off the bottom. So a name is split: the family ("Always-on") becomes a
+   * heading over the group, and the tile keeps only what tells it from its siblings.
+   *
+   * A name splits at its first comma or colon. A family of one keeps its whole name,
+   * because a heading over a single tile says nothing. Lab names (J23119) have no
+   * family, so switching to lab words simply leaves the names alone.
+   */
+  function familyOf(name) {
+    const cut = String(name || '').search(/[,:]/);
+    if (cut <= 0) return null;
+    const head = name.slice(0, cut).trim();
+    const tail = name.slice(cut + 1).trim();
+    return head && tail ? { head: head, tail: tail } : null;
+  }
+
+  function groupNames(names) {
+    const order = [];
+    const counts = new Map();
+    for (const name of names) {
+      const split = familyOf(name);
+      const head = split ? split.head : null;
+      if (!counts.has(head)) { counts.set(head, 0); order.push(head); }
+      counts.set(head, counts.get(head) + 1);
+    }
+    return names.map(function (name) {
+      const split = familyOf(name);
+      const head = split ? split.head : null;
+      if (!split || counts.get(head) < 2) return { head: null, label: name };
+      /* "Volume, strong" under a Volume heading reads as "Strong". */
+      return { head: head, label: split.tail.charAt(0).toUpperCase() + split.tail.slice(1) };
+    });
+  }
+
   let open = null;      // the tab showing
   let followKey = null; // the construct state the drawer last followed
   let shownLevel = null;
@@ -120,9 +156,28 @@
     }
 
     const body = make('div', 'drawer-body');
-    const grid = make('div', 'drawer-grid');
-    for (const item of byRole.get(open) || []) grid.appendChild(item.button);
-    body.appendChild(grid);
+    const here = byRole.get(open) || [];
+    const names = here.map(function (item) {
+      const big = item.button.querySelector('.name-big');
+      return (big && big.textContent) || item.name || item.part.plain;
+    });
+    const groups = groupNames(names);
+    let grid = null;
+    let heading = undefined;
+    here.forEach(function (item, i) {
+      const group = groups[i];
+      const big = item.button.querySelector('.name-big');
+      if (big) big.textContent = group.label;
+      if (group.head !== heading) {
+        heading = group.head;
+        const box = make('div', 'part-group');
+        if (group.head) box.appendChild(make('h3', null, group.head));
+        grid = make('div', 'drawer-grid');
+        box.appendChild(grid);
+        body.appendChild(box);
+      }
+      grid.appendChild(item.button);
+    });
 
     const card = make('div', 'drawer-card');
     const rail = make('div', 'drawer-rail');
@@ -169,7 +224,7 @@
     return body;
   }
 
-  const api = { ROLES: ROLES, roleOf: roleOf, nextRole: nextRole, layout: layout,
+  const api = { ROLES: ROLES, roleOf: roleOf, nextRole: nextRole, layout: layout, groupNames: groupNames,
     open: function () { return open; } };
   globalThis.Splice = globalThis.Splice || {};
   globalThis.Splice.drawer = api;
