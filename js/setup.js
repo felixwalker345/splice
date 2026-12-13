@@ -13,6 +13,9 @@
   const ns = root.Splice = root.Splice || {};
 
   function lessonNow() {
+    /* A custom level, such as a case file, carries its own objectives. */
+    const level = ns.app && ns.app.level ? ns.app.level() : null;
+    if (level && level.custom) return level;
     const bench = ns.app && ns.app.bench ? ns.app.bench() : null;
     return bench && ns.lessons ? ns.lessons.lessonById(bench.lessonId) : null;
   }
@@ -21,9 +24,19 @@
   function apply(setup) {
     const chems = Array.from(document.querySelectorAll('#chemicals .chem[data-chem]')).map(function (b) { return b.dataset.chem; });
     for (const id of chems) {
+      const want = setup.chemicals[id];
+      /* A dose given as a number goes in on the slider; on and off are a click. */
+      if (typeof want === 'number') {
+        const slider = document.getElementById('slider-' + id);
+        if (slider) {
+          slider.value = String(want);
+          slider.dispatchEvent(new Event('input', { bubbles: true }));
+          continue;
+        }
+      }
       const button = document.querySelector('#chemicals .chem[data-chem="' + id + '"]');
       const on = button && button.getAttribute('aria-pressed') === 'true';
-      if (button && on !== (setup.chemicals[id] === 'on')) button.click();   // the rack redraws itself
+      if (button && on !== (want === 'on')) button.click();   // the rack redraws itself
     }
     const usual = (ns.parts && ns.parts.DEFAULT_ENVIRONMENT) || {};
     document.querySelectorAll('#conditions input[type="range"][id^="condition-"]').forEach(function (range) {
