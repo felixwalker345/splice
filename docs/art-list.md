@@ -33,6 +33,9 @@ buildings about 9 tiles wide, doors the height of a person. Step one is the way 
 
 ## Rooms not built yet
 
+Every campus building opens onto a room (Felix, 2026-12-13). Each starts as a greybox.
+
+- [ ] Porters' lodge interior: greybox done (pigeonholes = the post, counter, key rack, waiting bench). Needs pigeonholes, counter, key rack and bench drawn.
 - [ ] Library interior (opens with a grant).
 - [ ] Greenhouse interior (opens with a grant).
 
