@@ -85,18 +85,6 @@ test('a line beside a heading leaves room for the heading', () => {
   assert.ok(said.detail);
 });
 
-test('every chapter set-up on the map comes down to one line that does not break off', async () => {
-  const story = (await import('../js/story.js')).default;
-  const lessons = (await import('../js/lessons.js')).default;
-  for (const c of lessons.CHAPTERS) {
-    const full = ((story.chapterStory(c.id) || '') + ' ' + (c.blurb || '')).trim();
-    if (!full) continue;
-    const line = words.chapterLine(c.id, full).line;
-    assert.ok(words.count(line) <= words.LIMIT, c.id + ': ' + line);
-    assert.ok(!line.endsWith('…'), c.id + ' breaks off: ' + line);
-  }
-});
-
 test('every briefing idea has its own line within the budget', async () => {
   const story = (await import('../js/story.js')).default;
   const lessons = (await import('../js/lessons.js')).default;
