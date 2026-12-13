@@ -20,10 +20,12 @@ SCALE = 1.5
 
 ROW = 740          # room px: the first free row under the older sprites
 
-# name: (atlas x in room px, width in room px, height in room px)
+# name: (atlas x, atlas y, width, height), all in room px. Buildings keep the lodge's pixel
+# size: 144/214 room px per source px (the lodge is 214 px wide at source, 9 tiles in game).
 SPRITES = {
-    'lodge': (0, 144, 126),
-    'signpost': (144, 24, 42),
+    'lodge': (0, ROW, 144, 126),
+    'signpost': (144, ROW, 24, 42),
+    'chapel': (0, ROW + 126, 122, 138),
 }
 
 
@@ -38,16 +40,16 @@ def fit(name, w, h):
 def main():
     sheet = Image.open(os.path.join(WORLD, 'props.png')).convert('RGBA')
     atlas = json.load(open(os.path.join(WORLD, 'props.json')))
-    bottom = round((ROW + max(h for _, _, h in SPRITES.values())) * SCALE)
+    bottom = round(max(y + h for _, y, _, h in SPRITES.values()) * SCALE)
     if sheet.height < bottom:
         grown = Image.new('RGBA', (sheet.width, bottom))
         grown.paste(sheet, (0, 0))
         sheet = grown
-    for name, (x, w, h) in SPRITES.items():
-        box = (round(x * SCALE), round(ROW * SCALE), round((x + w) * SCALE), round((ROW + h) * SCALE))
+    for name, (x, y, w, h) in SPRITES.items():
+        box = (round(x * SCALE), round(y * SCALE), round((x + w) * SCALE), round((y + h) * SCALE))
         sheet.paste(Image.new('RGBA', (box[2] - box[0], box[3] - box[1])), box[:2])
         sheet.paste(fit(name, w, h), box[:2])
-        atlas[name] = [x, ROW, w, h]
+        atlas[name] = [x, y, w, h]
     sheet.save(os.path.join(WORLD, 'props.png'))
     with open(os.path.join(WORLD, 'props.json'), 'w') as f:
         json.dump(atlas, f, indent=1)

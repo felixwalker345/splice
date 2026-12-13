@@ -264,25 +264,35 @@
    * the porters' lodge (9 tiles wide, its door the height of a person).
    *
    * Step one is the way in: the lab building's door, a stone path south past the lodge,
-   * and the gate street with the front gate, the bus stop and the stand.
+   * and the gate street with the front gate, the bus stop and the stand. Step two adds
+   * the quad to the west, with the chapel.
    * Tiles:  .  grass   ,  wild flowers   =  stone path   T  hedge
    */
-  const CAMPUS_W = 32, CAMPUS_H = 27;
-  const LAB_DOOR = [15, 12];          // the tile below the lab building's door (two wide)
+  const CAMPUS_W = 52, CAMPUS_H = 27;
+  const LAB_DOOR = [35, 12];          // the tile below the lab building's door (two wide)
   const STREET = [21, 22];            // the gate street's two rows
+  // Step two: the quad, west of the lab, with the chapel on its north side. The lawn is the
+  // porter's pride (keep off it); a path rings it, and one crosses it to the chapel door.
+  const LAWN = [4, 13, 14, 7];        // [x, y, w, h]
+  const CHAPEL_DOOR = [10, 11];       // the chapel's door path, two wide
 
   function campusTiles() {
     const g = [];
+    const lawn = function (x, y) { return x >= LAWN[0] && x < LAWN[0] + LAWN[2] && y >= LAWN[1] && y < LAWN[1] + LAWN[3]; };
+    const ring = function (x, y) { return x >= LAWN[0] - 1 && x <= LAWN[0] + LAWN[2] && y >= LAWN[1] - 1 && y <= LAWN[1] + LAWN[3]; };
     for (let y = 0; y < CAMPUS_H; y++) {
       let row = '';
       for (let x = 0; x < CAMPUS_W; x++) {
         let c = '.';
         if (y === 0 || y === CAMPUS_H - 1 || x === 0 || x === CAMPUS_W - 1) c = 'T';
+        else if (lawn(x, y)) c = (x === CHAPEL_DOOR[0] || x === CHAPEL_DOOR[1]) ? '=' : (y === LAWN[1] || y === LAWN[1] + LAWN[3] - 1) && x % 2 === 0 ? ',' : '.';
+        else if (ring(x, y)) c = '=';                                                       // round the quad
+        else if ((x === CHAPEL_DOOR[0] || x === CHAPEL_DOOR[1]) && y === LAWN[1] - 1) c = '=';
         else if ((x === LAB_DOOR[0] || x === LAB_DOOR[0] + 1) && y >= LAB_DOOR[1] && y <= STREET[1]) c = '=';   // door to street
         else if ((y === STREET[0] || y === STREET[1]) && x >= 2 && x <= CAMPUS_W - 3) c = '=';                  // the gate street
         else if ((x === LAB_DOOR[0] || x === LAB_DOOR[0] + 1) && y > STREET[1]) c = '=';                        // out through the gate
-        else if (y === 2 && x >= 6 && x <= 27) c = '=';                                     // the back path, behind the lab
-        else if ((x === 6 || x === 27) && y >= 2 && y <= STREET[0]) c = '=';                // round both sides of the lab
+        else if (y === 2 && x >= 26 && x <= 47) c = '=';                                    // the back path, behind the lab
+        else if ((x === 26 || x === 47) && y >= 2 && y <= STREET[0]) c = '=';               // round both sides of the lab
         else if ((x * 7 + y * 13) % 11 === 0 && (y < 3 || y > 12)) c = ',';
         row += c;
       }
@@ -306,21 +316,25 @@
     outdoor: true,
     wallRows: 0,
     tiles: campusTiles(),
-    start: { x: 256, y: 350, facing: 'up' },
+    lawn: LAWN,
+    start: { x: 576, y: 350, facing: 'up' },
     props: [
+      // the quad: the chapel on its north side keeps the story so far
+      { id: 'chapel', x: 7, y: 3, w: 8, h: 9, solid: [7, 7, 8, 5], use: 'story', label: 'The chapel: the story so far' },
+      lamp('lamppost5', 3, 11), lamp('lamppost6', 18, 11),
       // the lab building: grey until it is drawn
-      grey('labhouse', 8, 3, 16, 9, '#b8a27a'),
-      lamp('lamppost', 13, 13), lamp('lamppost2', 17, 13),
+      grey('labhouse', 28, 3, 16, 9, '#b8a27a'),
+      lamp('lamppost', 33, 13), lamp('lamppost2', 37, 13),
       // the porters' lodge, its door on the gate street
-      { id: 'lodge', x: 18, y: 13, w: 9, h: 8, solid: [18, 17, 9, 4], use: 'board-open', label: "The porters' lodge: the post" },
-      { id: 'signpost', x: 12, y: 19, w: 2, h: 1, solid: [12, 19, 2, 1], use: null, label: null },
-      tree('tree1', 3, 12), tree('tree2', 9, 15), tree('tree3', 28, 9),
+      { id: 'lodge', x: 38, y: 13, w: 9, h: 8, solid: [38, 17, 9, 4], use: 'board-open', label: "The porters' lodge: the post" },
+      { id: 'signpost', x: 32, y: 19, w: 2, h: 1, solid: [32, 19, 2, 1], use: null, label: null },
+      tree('tree1', 23, 12), tree('tree2', 29, 15), tree('tree3', 48, 9), tree('tree4', 20, 4), tree('tree5', 2, 4),
       // the gate street: the way in from town
-      { id: 'booth', x: 4, y: 19, w: 2, h: 2, solid: [4, 20, 2, 1], event: true, use: 'event-open', label: 'The stand' },
-      { id: 'gate', x: 14, y: 23, w: 4, h: 3, solid: [14, 25, 4, 1], use: 'read', label: 'The front gate',
+      { id: 'booth', x: 22, y: 19, w: 2, h: 2, solid: [22, 20, 2, 1], event: true, use: 'event-open', label: 'The stand' },
+      { id: 'gate', x: 34, y: 23, w: 4, h: 3, solid: [34, 25, 4, 1], use: 'read', label: 'The front gate',
         text: 'Glenbrae Institute of Living Light. Founded 1911. Visitors welcome. Glowing samples are not to leave the grounds.' },
-      { id: 'busstop', x: 19, y: 23, w: 2, h: 2, solid: [19, 24, 2, 1], use: 'daily', label: "The bus stop: today's puzzle from town" },
-      lamp('lamppost3', 11, 23), lamp('lamppost4', 22, 23),
+      { id: 'busstop', x: 39, y: 23, w: 2, h: 2, solid: [39, 24, 2, 1], use: 'daily', label: "The bus stop: today's puzzle from town" },
+      lamp('lamppost3', 31, 23), lamp('lamppost4', 42, 23),
     ],
     exits: [{ x: LAB_DOOR[0], y: LAB_DOOR[1], w: 2, h: 1, to: 'hall', label: 'Into the lab building' }],
     entries: { hall: { x: (LAB_DOOR[0] + 1) * 16, y: (LAB_DOOR[1] + 1) * 16 + 14, facing: 'down' } },
@@ -373,7 +387,7 @@
     return g.map(function (r) { return r.join(''); });
   }
   CAMPUS.tiles = hedged(CAMPUS.tiles, CAMPUS.props.map(function (p) { return [p.x, p.y, p.w, p.h]; })
-      .concat([[21, 2, 1, 1]]));   // the note of js/explore.js behind the lab building
+      .concat([[41, 2, 1, 1]]));   // the note of js/explore.js behind the lab building
 
   /*
    * Where the people of js/friends.js stand in each room, in tiles, taken in cast

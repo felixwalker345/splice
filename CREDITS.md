@@ -255,3 +255,4 @@ from the build environment, so Felix to confirm they allow use in a published ga
 |---|---|---|
 | `assets/world/spritecook/lodge.png` | `da538195-639e-4bc9-8b23-83156f23840c` | the porters' lodge on the campus |
 | `assets/world/spritecook/signpost.png` | `1bb51735-de9a-4457-b9bf-1e86f3b1a0b5` | the campus signpost |
+| `assets/world/spritecook/chapel.png` | `f0c4020b-84b9-4b64-87f5-6802d9b5b2bb` | the chapel on the quad |
