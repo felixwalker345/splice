@@ -312,3 +312,6 @@ body:has(#columns:not([hidden])) .wall .xp-fill {
   border-image: url(../assets/bench/bar-full.png) 15 20 fill / 11px 14px stretch;
 }
 body:has(#columns:not([hidden])) .wall.bar { box-shadow: inset 0 -6px 0 var(--umber), inset 0 -9px 0 var(--plum); }
+/* The blocks in hand sit at the right end of the construct's head row, clear of its
+   name plate and the load meter, rather than over them. */
+#columns .bench .selection-bar { left: auto; right: 0; max-width: 62%; }
