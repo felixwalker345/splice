@@ -10,9 +10,9 @@ Why they exist, in three lines:
 
 ## Art
 
-> **Decided 2026-12-13 (rule 2): Felix will draw all the art by hand, once the core of the game is solid.** Until then, art stays simple and code-drawn: greybox and plain placeholders that code does well, with no more v4-style polish passes. Rules 1, 4 and 5 apply from the moment hand-drawing starts. Rule 16 applies now in this sense: assistants make placeholders only, never finished art.
+> **Changed 2026-12-13 01:10 by Felix ("replace for now"):** for now, sprites come from the SpriteCook plugin instead of being drawn by hand. Every sprite needs Felix's approval before it goes into the game. There is no rule against AI-generated assets. Rules 1, 4, 5 and 16 below are replaced by this until Felix says otherwise; code still packs atlases, checks the palette and tests.
 
-1. **No script draws a sprite.** Code may pack atlases, check the palette, recolour and test. It may not place the pixels of a person, prop, tile or building. Every finished sprite is drawn by hand in Aseprite (or the free LibreSprite or Pixelorama). The drawing half of `tools/art/` is retired; the packing and palette checks stay.
+1. **(Replaced for now, see the note above.) No script draws a sprite.** Code may pack atlases, check the palette, recolour and test. It may not place the pixels of a person, prop, tile or building. Every finished sprite is drawn by hand in Aseprite (or the free LibreSprite or Pixelorama). The drawing half of `tools/art/` is retired; the packing and palette checks stay.
 2. **Decide who holds the pencil before phase one.** Felix draws, a commissioned pixel artist draws to a style sheet Felix writes, or the style changes to one code does well. If none is chosen, lower the bar on purpose rather than by drift.
 3. **Procedural only where the subject is abstract.** The living cell, protein beads, glow, light through the incubator glass, weather and particles can stay code (canvas or shaders). People, props and places are hand-drawn.
 4. **If hand-drawing, consider 16 px people** on the existing 24 px tiles. Decide once and write it in docs/art-style.md.
@@ -36,7 +36,7 @@ Why they exist, in three lines:
 
 ## Working with coding assistants
 
-16. **Assistants never draw art.** Rule 1 applies to them first.
+16. **(Replaced for now.) Assistants never draw art.** For now: assistants may make sprites with SpriteCook, and none goes into the game until Felix approves it.
 17. **Show, then claim.** Any change a player can see comes with a screenshot from the browser smoke test before it is called done. Passing unit tests is not done; Felix playing it is.
 18. **One task per session, from the plan.** A session that finds new work writes it into docs/later.md and stops, rather than building it.
 
