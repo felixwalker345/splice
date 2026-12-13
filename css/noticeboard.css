@@ -85,5 +85,4 @@
 .cork .contract-state.is-met, .cork .quest-step.is-done { color: var(--pine); }
 .cork > ul > li.hint-line { grid-column: 1 / -1; color: var(--white); }
 
-#board-dialog .challenge-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
-#board-dialog .challenge-row .btn { margin-left: auto; }
+#board-dialog #lab-board-note { margin: 10px 0 0; }

@@ -295,6 +295,7 @@
     { id: 'hat', name: 'Hats' },
     { id: 'part', name: 'Parts' },
     { id: 'service', name: 'Priya' },
+    { id: 'gear', name: 'Gear' },
   ]);
 
   function renderShop() {
@@ -320,6 +321,10 @@
 
     if (shopTab === 'today') {
       renderStall(list);
+      return;
+    }
+    if (shopTab === 'gear') {
+      if (ns.labUI && ns.labUI.gearInto) ns.labUI.gearInto(list);
       return;
     }
     const kinds = shopTab === 'lab' ? ['decoration'] : [shopTab];
@@ -794,6 +799,18 @@
       else closeShopDialog();
     });
     el['shop-close'].addEventListener('click', closeShopDialog);
+    /* Goods sit on the shelves showing a name and a price tag; a click takes one down to
+       read it and buy it. Buttons inside keep their own clicks. */
+    el['shop-list'].addEventListener('click', function (event) {
+      if (event.target.closest('button')) return;
+      const item = event.target.closest('li.shop-row, li.gear-card');
+      if (!item) return;
+      const was = item.classList.contains('is-down');
+      for (const n of el['shop-list'].querySelectorAll('li.is-down')) n.classList.remove('is-down');
+      if (!was) item.classList.add('is-down');
+      const audio = ns.audio;
+      if (audio && typeof audio.play === 'function') audio.play('press');
+    });
     el['shop-veil'].addEventListener('click', closeShopDialog);
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape' && !el.shop.hidden) {
