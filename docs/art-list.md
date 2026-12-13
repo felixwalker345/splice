@@ -63,6 +63,8 @@ These have the hand-coded v4 art. Redo them only if the SpriteCook style replace
 
 Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 
+- [x] The late shop: brass orrery, the last head in oils, gown and tam (SpriteCook, 2026-12-13).
+
 ## People and creatures
 
 - [x] The cast (SpriteCook, chunky people style): front-facing idles. Still to draw: walk frames.

@@ -383,3 +383,6 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/pet-dog.png` | `2ead1d62-2dde-4216-bc2d-f7b6ccde3067` | your dog |
 | `assets/world/spritecook/range-porch.png`, `range-porch-m.png` (mirrored) | SpriteCook, sprites thread 2026-12-13 | the side ranges' porch door |
 | `assets/world/spritecook/lodge-*`, `library-*`, `chapel-*`, `hall-*`, `buttery-*`, `tower-*`, `room-*`, `common-*` | SpriteCook, sprites thread 2026-12-13 (interiors) | the building interiors' furniture |
+| `assets/world/spritecook/deco-orrery.png` | `d8adad7d-20ca-4297-95f5-3d74b1d79bf1` | the brass orrery, sold to a Head of Department (made 2026-12-13 under Felix's full-autonomy go-ahead) |
+| `assets/world/spritecook/deco-portrait-oils.png` | `65199e82-07be-4f30-8c59-d97ed868d350` | the last head, in oils, sold to a Head of Department |
+| `assets/world/spritecook/deco-gown-stand.png` | `c8f8cac5-268d-4496-b57b-79ff806cdde7` | the gown and tam, sold to a Dean |

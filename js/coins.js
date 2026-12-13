@@ -192,6 +192,40 @@
       desc: 'Hung from the ceiling, which is not what it was designed for. Nobody has ' +
         'got any work done since it went up.',
     }),
+    /*
+     * The late shop. Sold only to the two ranks past Professor (`rank`), so chapters
+     * six and seven have something to spend on: about a thousand coins, which is what a
+     * typical player banks after the ordinary list is bought (docs/economy.md).
+     */
+    Object.freeze({
+      id: 'orrery',
+      kind: 'decoration',
+      slot: 'floor',
+      name: 'Brass orrery',
+      price: 320,
+      rank: 'head-of-department',
+      desc: 'The planets on wires, wound by a key. Every head of department has one; ' +
+        'none of them has ever said why.',
+    }),
+    Object.freeze({
+      id: 'portrait-oils',
+      kind: 'decoration',
+      slot: 'wall',
+      name: 'The last head, in oils',
+      price: 300,
+      rank: 'head-of-department',
+      desc: 'Your predecessor, gilt-framed and faintly disapproving. It comes with the job ' +
+        'if you pay for the frame.',
+    }),
+    Object.freeze({
+      id: 'gown-stand',
+      kind: 'decoration',
+      slot: 'floor',
+      name: 'Gown and tam',
+      price: 380,
+      rank: 'dean',
+      desc: 'Black and gold, on a coat stand by the door, for the days you hand out degrees.',
+    }),
     /* ------------------------------------------------------------- hats */
     Object.freeze({
       id: 'hat-sou-wester',
@@ -407,7 +441,9 @@
     const size = STALL_SIZE + Math.round(bonusFor(Object.assign({}, now, { campus: record && record.campus }), 'stall'));
 
     /* The ordinary stock, shuffled by the day and cut down to what is not owned. */
-    const pool = ITEMS.filter(function (i) { return !i.limited && !owns(now, i.id); });
+    const pool = ITEMS.filter(function (i) {
+      return !i.limited && !owns(now, i.id) && rankOpen(i, record && record.reached);
+    });
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1));
       const swap = pool[i];
@@ -457,6 +493,14 @@
   function isLimited(id) {
     const spec = item(id);
     return !!(spec && spec.limited);
+  }
+
+  /*
+   * Whether a rank's own stock is open: `reached` is the rank ids a player holds (the
+   * shop hands it in as record.reached, like record.campus). Everything else is open.
+   */
+  function rankOpen(spec, reached) {
+    return !spec || !spec.rank || (Array.isArray(reached) && reached.indexOf(spec.rank) !== -1);
   }
 
   /* Whether something can be bought at all today: limited stock, only while it is in. */
@@ -570,6 +614,7 @@
     const now = sanitise(record);
     if (!spec) return { record: now, ok: false, reason: 'unknown' };
     if (owns(now, id)) return { record: now, ok: false, reason: 'owned' };
+    if (!rankOpen(spec, record && record.reached)) return { record: now, ok: false, reason: 'rank', item: spec };
     /* Limited stock is not stock at all unless it is on the stall today. */
     if (!onSale(id, stall)) return { record: now, ok: false, reason: 'not-today', item: spec };
     const price = priceFor(now, spec, stall);
@@ -743,6 +788,7 @@
     isLimited: isLimited,
     onSale: onSale,
     limitedItems: limitedItems,
+    rankOpen: rankOpen,
     boughtParts: boughtParts,
     boughtHats: boughtHats,
     sanitise: sanitise,
