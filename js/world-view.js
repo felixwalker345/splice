@@ -130,10 +130,20 @@
   function drawRoom() {
     if (room.outdoor) { drawOutdoors(); return; }
     const rows = room.tiles, h = rows.length, w = rows[0].length;
+    // a room with its own painted floor and wall (tools/art/room_ground.py): only the frame on top
+    const painted = sheets['ground-' + room.id];
+    const laid = painted && painted.complete && painted.width;
+    if (laid) blit(painted, 0, 0, RW, RH, 0, 0);
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const ch = rows[y][x], px = x * TILE, py = y * TILE;
         const edge = x === 0 ? T.sideL : x === w - 1 ? T.sideR : -1;
+        if (laid) {
+          if (ch === 'd') tile(T.mat, px, py);
+          else if (ch === '#' && y === h - 1) tile(T.front, px, py);
+          else if (edge >= 0) tile(edge, px, py);
+          continue;
+        }
         if (ch === 'D') tile(T.wainscot, px, py);
         else if (y === 0) tile(T.top, px, py);
         else if (y < WALL_ROWS) {
@@ -147,7 +157,7 @@
       }
     }
     // windows go on after the wall: 48x48 with curtains, the glass over the 'w' tiles
-    for (let y = 1; y < WALL_ROWS; y++) {
+    for (let y = 1; y < WALL_ROWS && !laid; y++) {
       for (let x = 0; x < w; x++) {
         if (rows[y][x] === 'w' && rows[y - 1][x] !== 'w' && rows[y][x - 1] !== 'w') {
           blit(sheets.tiles, night() ? 48 : 0, 16, 48, 48, x * TILE - 8, y * TILE - 4);

@@ -40,7 +40,8 @@ buildings about 9 tiles wide, doors the height of a person. Step one is the way 
 
 These have the hand-coded v4 art. Redo them only if the SpriteCook style replaces it.
 
-- [ ] The lab (resized to 18 x 13 around the life-size furniture): bench, microscope, incubator, shelf and culture tanks are SpriteCook; still v4 and now too big for them: sink, till, gel tank, TV, radio, armchair, floor lamp, plants, bin, stools, rug and the wall pieces.
+- [x] The lab (18 x 13): floor, wall, window and all the furniture are SpriteCook (floor and wall laid by tools/art/room_ground.py).
+- [ ] The lab's seven wall pieces (awards, coat hook, map, clock, whiteboard, poster, noticeboard): still v4.
 - [ ] The corridor
 - [ ] Your own bench
 - [ ] The cold room
