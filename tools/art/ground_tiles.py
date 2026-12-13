@@ -16,6 +16,10 @@ potted plants for the grass, their honey stone for the gravel.
 
 The quad's lawn (mown stripes) and the gravel come from their own seamless SpriteCook textures
 (ground-lawn.png, ground-gravel.png), drawn at the lodge's pixel size, so they tile 1:1.
+
+The boundary hedge (the T tiles: see ringed() in js/world.js) is laid last from SpriteCook's
+hedge pieces (hedge-*.png), also 1:1, mirrored where a piece faces the other way, and recoloured
+together onto the same ivy ramp as the grass.
 """
 import colorsys
 import json
@@ -83,6 +87,56 @@ def recolour(img, ramp, lo, hi):
     return Image.fromarray(a.astype(np.uint8))
 
 
+def recolour_set(imgs, ramp, lo, hi):
+    """recolour() for pieces that must match each other: one brightness scale across all of them."""
+    arrs = [np.array(i).astype(float) for i in imgs]
+    lums = [a[..., :3] @ [0.3, 0.59, 0.11] for a in arrs]
+    pool = np.sort(np.concatenate([l[a[..., 3] > 0] for l, a in zip(lums, arrs)]))
+    out = []
+    for a, l in zip(arrs, lums):
+        rank = np.searchsorted(pool, l) / (len(pool) - 1)
+        idx = ((lo + np.clip(rank, 0, 1) * (hi - lo)) * (len(ramp) - 1)).round().astype(int)
+        a[..., :3] = ramp[idx]
+        out.append(Image.fromarray(a.astype(np.uint8)))
+    return out
+
+
+def lay_hedge(ground, tiles, greens):
+    """The ring: top corners and run, both sides down to the river, the foot below the towpath."""
+    H, W = len(tiles), len(tiles[0])
+    Wp, Hp = W * T, H * T
+    names = ('hedge', 'hedge-end', 'hedge-corner', 'hedge-ns', 'hedge-corner-top')
+    raw = [Image.open(os.path.join(WORLD, 'spritecook', n + '.png')).convert('RGBA') for n in names]
+    # half its own leafy colour, half the ivy ramp: it sits with the buildings but still reads as hedge
+    run, end, corner, ns, top = [Image.blend(r, c, 0.5) for r, c in zip(raw, recolour_set(raw, greens, 0.05, 1.0))]
+    m = ImageOps.mirror
+
+    def span(img, x0, x1, y):          # repeat a piece from x0 to x1, the last one cut short
+        for x in range(x0, x1, img.width):
+            piece = img.crop((0, 0, min(img.width, x1 - x), img.height))
+            ground.alpha_composite(piece, (x, y))
+
+    river = next(y for y in range(H) if tiles[y][0] in 'rb') * T
+    # the top run, then the sides (the north-south piece is shaded on its right, the inner side
+    # of the west hedge), then the corners over the joins
+    span(run, top.width - 4, Wp - top.width + 4, 4)
+    for x, piece in ((0, ns), (Wp - ns.width, m(ns))):
+        for y in range(top.height - 4, river, ns.height - 4):
+            ground.alpha_composite(piece.crop((0, 0, ns.width, min(ns.height, river - y))), (x, y))
+    ground.alpha_composite(top, (0, 0))
+    ground.alpha_composite(m(top), (Wp - top.width, 0))
+    # the foot, open where the path runs south
+    gap = [x for x in range(W) if tiles[H - 1][x] == '=']
+    g0, g1 = gap[0] * T, (gap[-1] + 1) * T
+    y = Hp - run.height
+    span(run, corner.width - 4, g0 - end.width, y)
+    ground.alpha_composite(end, (g0 - end.width, y))
+    ground.alpha_composite(m(end), (g1, y))
+    span(run, g1 + end.width, Wp - corner.width + 4, y)
+    ground.alpha_composite(m(corner), (0, Hp - corner.height))
+    ground.alpha_composite(corner, (Wp - corner.width, Hp - corner.height))
+
+
 def turned(img, k):
     """One of the tile's eight mirrorings, so the repeat does not show."""
     if k & 1: img = ImageOps.mirror(img)
@@ -130,7 +184,7 @@ def main():
     out = ground.load()
     for y in range(H * T):
         for x in range(W * T):
-            if tiles[y // T][x // T] not in '.,=':
+            if tiles[y // T][x // T] not in '.,=T':     # T: grass under the hedge, laid after
                 continue
             if path_here(x, y):
                 out[x, y] = gravel_tex[x % gw, y % gh]
@@ -138,6 +192,7 @@ def main():
                 out[x, y] = lawn_tex[x % 214, y % 214]
             else:
                 out[x, y] = g[x, y]
+    lay_hedge(ground, tiles, greens)
     ground.save(os.path.join(WORLD, 'ground-campus.png'))
 
 

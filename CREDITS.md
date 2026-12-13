@@ -277,4 +277,9 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/incubator.png` | `13e51ed7-52f4-435a-a8e3-a18654587815` | the incubator |
 | `assets/world/spritecook/shelf.png` | `8d9bd660-54d2-40cd-82ff-59b26ca702b4` | the shelf |
 | `assets/world/spritecook/culturetank.png` | `a52c9533-65db-4548-9bbf-b1e06ee3a25c` | the culture tanks |
+| `assets/world/spritecook/hedge.png` | `34813c83-aa9d-4800-a97f-848925336116` | the boundary hedge: straight run |
+| `assets/world/spritecook/hedge-end.png` | `25c0a510-155b-494b-af00-86c3068283af` | the hedge: rounded end |
+| `assets/world/spritecook/hedge-corner.png` | `c479f30a-e229-4191-b4c0-ef3eb7f4c633` | the hedge: bottom corners |
+| `assets/world/spritecook/hedge-ns.png` | `5999d485-ecc9-417b-86ff-47ac79c0f8e2` | the hedge: north-south run |
+| `assets/world/spritecook/hedge-corner-top.png` | `a6777faa-f6b1-4dce-b7c3-c1069cb8a2b2` | the hedge: top corners |
 | `assets/world/spritecook/ground-grass-path.png` | `d7e795b4-1ebf-478f-b047-5e357b0a1ce0` | grass and gravel textures for the campus ground (tileset) |

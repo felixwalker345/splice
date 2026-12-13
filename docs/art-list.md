@@ -24,7 +24,7 @@ buildings about 9 tiles wide, doors the height of a person. Step one is the way 
 - [x] Quad lawn with mown stripes, gravel paths, founder's statue, benches, lampposts, bus stop, noticeboard (SpriteCook).
 - [ ] Lab building, 16 x 9: grey box. Its door leads into the corridor.
 - [ ] Trees and the event stand: older v4 art, to redraw in the new look.
-- [ ] Campus hedge: older code-painted art, tile-blocky.
+- [x] Campus hedge: SpriteCook pieces laid round the edge by tools/art/ground_tiles.py.
 - [x] Domed arch (the gate), west and east ranges, wall and railing, library, punt (SpriteCook).
 
 Places still to rebuild, each with a sprite at the lodge's scale: the
