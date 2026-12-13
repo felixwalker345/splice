@@ -32,7 +32,7 @@
   const OUT = { grass: [0, 1, 2], path: 3, hedge: 4, flowers: 5, water: 6 };
   const ROWS = { down: 0, left: 1, right: 2, up: 3 };
   // Uses that are a whole screen of the old lab, so the room steps aside for them.
-  const SCREENS = new Set(['bench', 'scope', 'incubator', 'to-map', 'to-shelf']);
+  const SCREENS = new Set(['bench', 'to-map', 'to-shelf']);
   // Single-key lab shortcuts that would change the hidden screen under the room.
   const SWALLOW = new Set(['r', 'R', 'u', 'U', 'c', 'C', 'p', 'P', 'm', 'M', '[', ']',
     '1', '2', '3', '4', '5', '6', '7', '8', '9']);
@@ -525,13 +525,16 @@
     ctx.setTransform(AS, 0, 0, AS, -cam.x * AS, -cam.y * AS);
     drawRoom();
     const floor = [];
-    for (const p of room.props) if (p.decal) drawProp(p);
-    for (const p of room.props) {
+    // furniture lifted while decorating is drawn only as the ghost under the pointer
+    const lifted = deco && deco.pick && deco.pick.indexOf('prop:') === 0 ? deco.pick.slice(5) : null;
+    const props = lifted ? room.props.filter(function (p) { return p.id !== lifted && p.on !== lifted; }) : room.props;
+    for (const p of props) if (p.decal) drawProp(p);
+    for (const p of props) {
       if (p.wall || p.decal || p.over || p.npc) continue;
       const sp = spritePos(p);
       if (sp) oval(sp.x + sp.a[2] / 2, sp.y + sp.a[3] - 1, sp.a[2] / 2 - 1, 2.5);
     }
-    for (const p of room.props) {
+    for (const p of props) {
       if (p.decal || p.over) continue;
       if (p.wall) drawProp(p);
       else if (p.npc) floor.push({ y: W.sortY(p) - 2, draw: drawPerson.bind(null, p, t) });
@@ -543,7 +546,7 @@
     floor.sort(function (a, b) { return a.y - b.y; });
     for (const f of floor) f.draw();
     for (const p of room.props) if (p.gap && p.opening) throughArch(p, t);
-    for (const p of room.props) if (p.over) drawProp(p);
+    for (const p of props) if (p.over) drawProp(p);
     drawLight();
     drawRain(t, dt);
     drawMotes(t, dt);
@@ -956,7 +959,7 @@
       }
       if (!npcFacing[c.id]) npcFacing[c.id] = spot[2];
       out.push({ id: 'npc-' + c.id, npc: c.id, pet: pet || null, x: spot[0], y: spot[1], w: 1, h: 1,
-        solid: [spot[0], spot[1], 1, 1], use: 'talk', label: 'Talk to ' + c.name });
+        solid: null, use: 'talk', label: 'Talk to ' + c.name });
     }
     return out;
   }
@@ -1372,22 +1375,51 @@
       if (S.roomsUI && S.roomsUI.open) S.roomsUI.open(room.id);
       return;
     }
-    if (prop.use === 'incubator' && S.labUI && lab && lab.toast) lab.toast('The incubator', S.labUI.driftLine());
+    // The microscope opens the slide of the last run; the incubator opens the culture tanks.
+    if (prop.use === 'scope') { S.actions.run('scope-open'); return; }
+    if (prop.use === 'incubator') {
+      if (S.farm && S.farm.open) S.farm.open();
+      else if (S.labUI && lab && lab.toast) lab.toast('The incubator', S.labUI.driftLine());
+      return;
+    }
     if (SCREENS.has(prop.use)) {
       leave();
-      const shelfBack = doc.getElementById('shelf-back');
-      if (prop.use.startsWith('to-')) S.actions.run(prop.use);
-      else if (prop.use === 'bench') S.actions.run('to-bench');
-      else if (shelfBack && shelfBack.offsetParent) shelfBack.click();
+      if (prop.use === 'bench') S.actions.run('to-bench');
+      else S.actions.run(prop.use);
       if (audio && audio.play) audio.play('press');
       return;
     }
+    if (prop.use === 'bed-sleep') { sleepNow(); return; }
     // A culture tank opens just that tank.
     if (prop.use === 'cultures-open' && S.farm && typeof prop.tank === 'number') { S.farm.open(prop.tank); return; }
     // A screen registered by name (js/actions.js), else a real button by that id.
     if (S.actions.run(prop.use)) return;
     const btn = doc.getElementById(prop.use);
     if (btn) btn.click();
+  }
+
+  /*
+   * Sleeping, so you see it happen: the screen goes dark, a moon and a Zzz, the night
+   * passes (the day and the cultures move on under the dark), then morning comes up.
+   */
+  let sleeping = false;
+  function sleepNow() {
+    if (sleeping) return;
+    sleeping = true;
+    held.clear();
+    const veil = doc.createElement('div');
+    veil.className = 'world-sleep';
+    veil.setAttribute('aria-live', 'polite');
+    veil.innerHTML = '<span class="world-sleep-moon"></span><span class="world-sleep-z">Z z z</span>';
+    doc.body.appendChild(veil);
+    if (S.audio && S.audio.play) S.audio.play('press');
+    root.setTimeout(function () {
+      S.actions.run('bed-sleep');            // the new day's toast waits under the dark
+      veil.classList.add('is-morning');
+      veil.querySelector('.world-sleep-z').textContent = 'Morning';
+    }, 1400);
+    root.setTimeout(function () { veil.classList.add('is-gone'); }, 2400);
+    root.setTimeout(function () { veil.remove(); sleeping = false; }, 3000);
   }
 
   function leave() {
@@ -1399,7 +1431,7 @@
   function back() {
     away = false;
     sync();
-    el.canvas.focus();
+    el.canvas.focus({ preventScroll: true });
   }
 
   function sync() {

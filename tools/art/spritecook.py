@@ -101,7 +101,7 @@ SPRITES = {
     'doorshut': (252, ROW + 1554, 32, 48),
     'doormat': (284, ROW + 1554, 30, 16),
     # batch 11 (approved 14:56): the wider ivory tower, and the rooms' last old pieces
-    'tower': (0, ROW + 1604, 134, 182),
+    'tower': (0, ROW + 1840, 134, 182),   # its own row: the interiors' rows were packed over its old spot
     'kettle': (134, ROW + 1604, 10, 10),
     'desk': (144, ROW + 1604, 32, 18),
     'plaque': (176, ROW + 1604, 12, 16),

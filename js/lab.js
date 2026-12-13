@@ -537,7 +537,7 @@
       modal = null;
       if (queue.length) { openBox(queue.shift()); return; }
       if (heldToasts.length) root.setTimeout(flushToasts, 400);
-      if (lastFocus && lastFocus.focus && doc.contains(lastFocus)) lastFocus.focus();
+      if (lastFocus && lastFocus.focus && doc.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
     }
 
     doc.addEventListener('keydown', function (event) {
