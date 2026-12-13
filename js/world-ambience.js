@@ -20,6 +20,11 @@
   const CHIMNEYS = { lodge: [101.7, 1], buttery: [140.3, 1], boathouse: [98.3, 1] };
   /* Open fires indoors: the flame's centre on the sprite, as a fraction of its size. */
   const FIRES = { 'common-fireplace': [0.5, 0.68] };
+  /* Candle flames, room px on the sprite (found from the art: its brightest warm pixels). */
+  const CANDLES = { 'chapel-altar': [[8, 27], [11, 27.5], [33, 27], [36, 27]],
+    'chapel-candles': [[1, 3.5], [4, 2.5], [7, 1], [9.5, 2.5], [13, 3.5]] };
+  /* Glass screens that glow and roll: [x, y, w, h] in room px on the sprite. */
+  const SCREENS = { 'lab-tv': [6, 7, 17, 11] };
 
   const WATER = { deep: '#163238', light: '#3d7a80', bright: '#6fb3b0', glint: '#c8ecdf', moon: '#dfe8ff' };
   const SMOKE = ['#d8d2c4', '#bdb6ab', '#9c968f'];
@@ -206,6 +211,35 @@
         }
         ctx.globalAlpha = 1;
       }
+      // candles: each its own breathing halo, and the flame's tip leaning in a draught
+      for (const s of sc.sprites) {
+        for (const c of CANDLES[s.key] || []) {
+          const k = flicker(t, c[0] * 1.7 + s.x), x = s.x + c[0], y = s.y + c[1];
+          blob(ctx, x, y, 9, '255,190,90', (0.22 + 0.3 * n) * k);
+          ctx.globalAlpha = k; ctx.fillStyle = '#fff2b0';
+          ctx.fillRect(snap(x + Math.round(Math.sin(t * 7 + c[0]) * 0.7) * px), snap(y - 2 * px), px, px);
+          ctx.globalAlpha = 1;
+        }
+      }
+      // screens: a soft flicker, a rolling bar and a sprinkle of static
+      for (const s of sc.sprites) {
+        const r = SCREENS[s.key];
+        if (!r) continue;
+        const x = s.x + r[0], y = s.y + r[1], w = r[2], h = r[3];
+        ctx.globalAlpha = 0.06 + 0.05 * flicker(t * 1.6, s.x) + n * 0.1;
+        ctx.fillStyle = '#a8e0ff'; ctx.fillRect(x, y, w, h);
+        const bar = y + ((t * 6) % (h + 3)) - 2;
+        ctx.globalAlpha = 0.14; ctx.fillRect(x, Math.max(y, bar), w, Math.max(0, Math.min(2 * px * 2, y + h - bar)));
+        ctx.fillStyle = '#ffffff';
+        const seed = Math.floor(t * 14);
+        for (let i = 0; i < 14; i++) {
+          const hsh = ((seed * 31 + i) * 2654435761) >>> 0;
+          ctx.globalAlpha = 0.18 + (hsh % 5) * 0.06;
+          ctx.fillRect(snap(x + (hsh % 1000) / 1000 * w), snap(y + ((hsh >>> 10) % 1000) / 1000 * h), px, px);
+        }
+        if (n > 0.3) blob(ctx, x + w / 2, y + h + 6, 26, '140,190,255', (n - 0.3) * 0.25);
+        ctx.globalAlpha = 1;
+      }
       // lanterns flicker once it gets dark
       if (n > 0.3) {
         for (const s of sc.sprites) {
@@ -307,6 +341,6 @@
   }
 
   S.worldAmbience = { create: create, riverRuns: riverRuns, chimneysIn: chimneysIn, sunSlant: sunSlant, flicker: flicker,
-    CHIMNEYS: CHIMNEYS, FIRES: FIRES };
+    CHIMNEYS: CHIMNEYS, FIRES: FIRES, CANDLES: CANDLES, SCREENS: SCREENS };
   if (typeof module === 'object' && module.exports) module.exports = S.worldAmbience;
 })(typeof window !== 'undefined' ? window : globalThis);
