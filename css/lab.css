@@ -1382,7 +1382,9 @@ html.onb:not(.has-1) #view-dish, html.onb:not(.has-1) #view-book { display: none
 .drawer-theme b { font: 16px var(--font-label); color: var(--family, var(--paper)); font-weight: normal; }
 .drawer-theme span { font-size: 18px; line-height: 1.05; color: var(--paper); }
 .drawer-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--steel) var(--ink); }
-.drawer-grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 116px; gap: 6px; align-content: start; }
+.drawer-grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(104px, auto); gap: 6px; align-content: start; }
+/* A family of parts under one heading: "Always-on" said once, not on every tile. */
+.drawer .part-group > h3 { color: var(--sand); letter-spacing: 1px; }
 /* Every brick the same size, however long its name: glyph on top, name below. */
 .drawer .drawer-grid .part { height: 100%; align-content: start; }
 .drawer .drawer-grid .part {
