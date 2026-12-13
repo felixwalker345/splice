@@ -297,3 +297,16 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/hedge-ns.png` | `5999d485-ecc9-417b-86ff-47ac79c0f8e2` | the hedge: north-south run |
 | `assets/world/spritecook/hedge-corner-top.png` | `a6777faa-f6b1-4dce-b7c3-c1069cb8a2b2` | the hedge: top corners |
 | `assets/world/spritecook/ground-grass-path.png` | `d7e795b4-1ebf-478f-b047-5e357b0a1ce0` | grass and gravel textures for the campus ground (tileset) |
+| `assets/world/spritecook/labhouse.png` | `d4dbb986-8f8f-4377-97b3-7b559ec35eee` + `11964b27-5a64-433f-ac60-b4796d61199e` | the lab building (centre, with the wing either side) |
+| `assets/world/spritecook/greenhouse.png` | `23375d13-35e4-4f8c-b242-dfe1a4e4c3f5` | the greenhouse |
+| `assets/world/spritecook/oak.png` | `87293f15-c8e3-4947-94d7-7e58a6294c72` | the oak |
+| `assets/world/spritecook/willow.png` | `ec4c6289-0ca3-46b0-bd1c-895857557c39` | the willows |
+| `assets/world/spritecook/booth.png` | `0792dad9-52a1-4fb0-8343-69553b82b6bf` | the event stand |
+| `assets/world/spritecook/shed.png` | `46d34bc1-8dca-4046-aa80-b32f1f76b38d` | the groundskeeper's shed |
+| `assets/world/spritecook/pond.png` | `6647b9f8-69b3-4726-8665-81d660849b43` | the pond |
+| `assets/world/spritecook/glowstones.png` | `a44cab5a-6e55-400b-86a2-7e8b4c3cae15` | the Glow Stones |
+| `assets/world/spritecook/bridge.png` | `6e4c54cc-e431-40f3-9118-ae7fd87a19dc` | the bridge |
+| `assets/world/spritecook/ground-water.png` | `eb767a9b-5700-40fa-bb74-e9328c423fb5` | the river's water |
+| `assets/world/spritecook/appletree.png` | `9f67a8bd-a07f-4f39-9f13-b7a7231a66fc` | the apple trees |
+| `assets/world/spritecook/fountain.png` | `92e84cb1-989b-4db2-a669-6c27639c89aa` | the fountain (a grant) |
+| `assets/world/spritecook/observatory.png` | `6dc8aa98-a644-4ca3-a381-1f83b23a7327` | the observatory (a grant) |

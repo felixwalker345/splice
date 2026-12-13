@@ -36,7 +36,7 @@
   const NOTES = Object.freeze([
     Object.freeze({ id: 'bench-slip', room: 'hall', x: 7, y: 7, secret: 'rainbow',
       title: 'A slip under the bench', text: 'Torn from a lab book, the corner of a page in green biro:' }),
-    Object.freeze({ id: 'pond-card', room: null, x: 0, y: 0,   // back when the pond is rebuilt (docs/later.md)
+    Object.freeze({ id: 'pond-card', room: 'campus', x: 6, y: 19,   // on the pond's bank
       secret: 'nolamp',
       title: 'A card by the pond', text: 'Damp, and signed only with a drawing of a duck:' }),
     Object.freeze({ id: 'cold-label', room: 'cold-room', x: 13, y: 8, secret: 'brink',
@@ -44,7 +44,7 @@
     Object.freeze({ id: 'garden-letter', room: null, x: 0, y: 0,   // back with the hidden garden
       secret: 'echo',
       title: 'A letter in the hidden garden', text: 'Somebody sat on this bench to write it, and never sent it:' }),
-    Object.freeze({ id: 'library-scrap', room: null, x: 0, y: 0,   // back with the library
+    Object.freeze({ id: 'library-scrap', room: 'campus', x: 2, y: 11,   // tucked by the library's west wall
       secret: 'ghost',
       title: 'A scrap behind the library', text: 'Blown against the wall, folded twice:' }),
     Object.freeze({ id: 'office-memo', room: 'corner-office', x: 13, y: 9, secret: 'tower',

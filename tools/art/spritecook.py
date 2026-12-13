@@ -49,6 +49,19 @@ SPRITES = {
     'incubator': (104, ROW + 1018, 22, 36),
     'shelf': (126, ROW + 1018, 26, 52),
     'culturetank': (152, ROW + 1018, 18, 42),
+    # batch 7: the lab building, the gardens, the trees, the stand and the bridge
+    'labhouse': (0, ROW + 1070, 258, 140),
+    'oak': (258, ROW + 1070, 82, 84),
+    'greenhouse': (0, ROW + 1210, 138, 126),
+    'willow': (138, ROW + 1210, 76, 78),
+    'booth': (214, ROW + 1210, 56, 52),
+    'shed': (270, ROW + 1210, 52, 48),
+    'pond': (0, ROW + 1336, 64, 58),
+    'glowstones': (64, ROW + 1336, 68, 56),
+    'bridge': (132, ROW + 1336, 32, 80),
+    'appletree': (164, ROW + 1336, 58, 64),
+    'fountain': (222, ROW + 1336, 50, 54),
+    'observatory': (272, ROW + 1336, 60, 100),
 }
 
 

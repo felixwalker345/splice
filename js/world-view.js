@@ -191,6 +191,21 @@
     if (artOf(prop) === 'tree') drawTreeVariety(prop, s);
     if (flip) ctx.restore();
     if (prop.id === 'fountain' && !calm()) drawSpray(s);
+    if (prop.rankLights) drawRankLights(prop, s);
+  }
+
+  /* The ivory tower: a window lights for each rank you climb, from the bottom up. `rankLights`
+   * are the glass of each window on the sprite, [x, y, w, h] in its source pixels, lowest first. */
+  function drawRankLights(prop, s) {
+    const R = S.ranks, lit = R ? R.rankFor(xp()).index : 0;
+    const k = s.a[2] / prop.rankLights.src;
+    prop.rankLights.glass.forEach(function (g, i) {
+      if (i >= lit) return;
+      ctx.fillStyle = hexA('#feae34', 0.85);
+      ctx.fillRect(s.x + g[0] * k, s.y + g[1] * k, g[2] * k, g[3] * k);
+      ctx.fillStyle = hexA('#fee761', 0.25);
+      ctx.fillRect(s.x + (g[0] - 2) * k, s.y + (g[1] - 2) * k, (g[2] + 4) * k, (g[3] + 4) * k);
+    });
   }
 
   /* A building with no art yet: a flat box, roof line, and lit windows if it has them. */
