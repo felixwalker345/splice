@@ -1239,6 +1239,7 @@
   }
 
   function standAt() {
+    doc.documentElement.classList.add('at-station');
     arriving = false;
     zoom = 1;
     zoomTo = 1;
@@ -1247,6 +1248,7 @@
   }
 
   function unfocus() {
+    doc.documentElement.classList.remove('at-station');
     atStation = null;
     arriving = false;
     zoom = 1;

@@ -1286,3 +1286,7 @@ html.calm .corkboard .node.is-here { animation: none; }
 .notice-idea[hidden], .notice-part[hidden], .notice-sub[hidden] { display: none; }
 .notice-pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; }
 .notice-count { font-family: var(--font-label); font-size: 15px; min-width: 64px; text-align: center; }
+
+/* At a bench in the new lab, the room's own hints get out of the way. */
+html.at-station #world-intro,
+html.at-station .tut { display: none; }

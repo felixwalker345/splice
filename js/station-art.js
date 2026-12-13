@@ -43,7 +43,7 @@
   /* The benchtop, seen edge on, and the apron of drawers beneath it. */
   const BENCH = Object.freeze({ y: 160, h: 12 });
   const APRON = Object.freeze({ y: 172, h: 52 });
-  const DRAWER = Object.freeze({ w: 62, h: 36, gap: 6, top: 180 });
+  const DRAWER = Object.freeze({ w: 62, h: 24, gap: 6, top: 176 });
 
   /* Where the open drawer's pieces stand, on the benchtop in front of you. */
   const TRAY = Object.freeze({ y: 142, left: 24, gap: 14 });
