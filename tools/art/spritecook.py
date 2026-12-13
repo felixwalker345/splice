@@ -97,6 +97,10 @@ SPRITES = {
     'npc-eilidh': (176, ROW + 1554, 16, 32),
     'npc-rab': (192, ROW + 1554, 16, 32),
     'npc-pellet': (208, ROW + 1554, 12, 16),
+    # doors (doors/, approved 14:49): the corridor's doors and the doormat in a front wall
+    'door': (220, ROW + 1554, 32, 48),
+    'doorshut': (252, ROW + 1554, 32, 48),
+    'doormat': (284, ROW + 1554, 30, 16),
 }
 
 

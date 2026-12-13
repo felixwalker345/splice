@@ -345,3 +345,6 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/npc-eilidh.png` | `bedc7614-90ad-48a4-ada6-53c97147e574` | Eilidh |
 | `assets/world/spritecook/npc-rab.png` | `26cb2028-b22e-4730-ad04-d09d4feeeebe` | Rab |
 | `assets/world/spritecook/npc-pellet.png` | `ba8227cf-1f13-423c-a1f4-a9d5187c7b13` | Pellet the cat (full-detail version) |
+| `assets/world/spritecook/door.png` | `293ad270-252a-41db-b367-8bb1f48e6747` | the corridor doors (open) |
+| `assets/world/spritecook/doorshut.png` | `119b4b36-0a08-4663-abac-0b81383bb52c` | the corridor doors (locked) |
+| `assets/world/spritecook/doormat.png` | `8f74f176-e0a4-44e4-ae6e-d8806d182147` | the doormat |
