@@ -401,7 +401,7 @@
       { id: 'booth', x: 3, y: 25, w: 4, h: 3, solid: [3, 27, 4, 1], event: true, use: 'event-open', label: 'The stand' },
       { id: 'noticeboard', x: 20, y: 29, w: 3, h: 2, solid: [20, 30, 3, 1], use: 'board-open', label: 'The noticeboard: the post' },
       { id: 'punt', x: 40, y: 33, w: 11, h: 2, use: null, label: null },
-      { id: 'boathouse', x: 51, y: 25, w: 9, h: 8, solid: [51, 25, 9, 7], use: 'punt', label: 'The boathouse: punt down the river', to: [6, 37] },
+      { id: 'boathouse', x: 51, y: 25, w: 9, h: 8, solid: [51, 25, 9, 7], use: 'punt', label: 'The boathouse: take the punt out' },
       tree('oak1', 4, 30, 'oak'), tree('willow1', 14, 30, 'willow'), tree('willow2', 46, 30, 'willow'),
       { id: 'bridge', x: AXIS[0], y: RIVER[0] - 1, w: 2, h: 5, decal: true, solid: null, use: null, label: null },
       tree('apple1', 6, 14, 'appletree'), tree('apple2', 67, 11, 'appletree'),
