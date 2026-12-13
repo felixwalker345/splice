@@ -938,7 +938,7 @@
       'opening', 'story', 'briefings', 'briefing-list',
       'music-volume', 'effects-volume',
       'shelf', 'shelf-note', 'shelf-back', 'kept', 'shelf-empty',
-      'keep', 'keep-name', 'keep-said', 'nameplate', 'rank-panel', 'rank-name',
+      'keep', 'keep-name', 'keep-said', 'rank-panel', 'rank-name',
       'rank-blurb', 'rank-next', 'rank-cosmetics',
       'app',
       'labbook', 'labbook-open', 'labbook-close', 'labbook-veil', 'labbook-contents',
@@ -1691,26 +1691,19 @@
     el['xp-text'].title = ranks.nextLine(rank, function (id) { return lessons.LESSON_TITLES[id]; });
     document.getElementById('xp-bar').setAttribute('aria-label',
       'Rank ' + rank.name + ', ' + state.xp + ' experience points. ' + el['xp-text'].title);
-    renderBench(rank);
+    renderBench();
   }
 
   /*
    * The bench dressing a rank has handed over. Each cosmetic is a class on the app, so
    * the drawing stays in the stylesheet and this only says which ones are earned.
    */
-  function renderBench(rank) {
+  function renderBench() {
     const held = ranks.cosmeticsOfKind(state.xp, 'bench');
     const have = new Set(held.map(function (item) { return item.id; }));
     for (const id of Object.keys(ranks.COSMETICS)) {
       if (ranks.COSMETICS[id].kind !== 'bench') continue;
       el.app.classList.toggle('bench-' + id, have.has(id));
-    }
-    /* The nameplate carries the rank itself, so a promotion is visible on the bench. */
-    if (el.nameplate) {
-      el.nameplate.hidden = !have.has('nameplate');
-      const ui = globalThis.Splice.profileUI;
-      const who = ui ? ui.activeName() : null;
-      el.nameplate.textContent = who ? who + ', ' + rank.name : rank.name;
     }
     wearEarnedHat();
   }
@@ -1831,11 +1824,6 @@
     host.textContent = '';
     host.hidden = senses.length === 0;
     if (!senses.length) return;
-
-    const heading = document.createElement('h4');
-    heading.className = 'conditions-head';
-    heading.textContent = 'The dish is in';
-    host.appendChild(heading);
 
     for (const key of senses) {
       const spec = ENVIRONMENT[key];
@@ -3467,7 +3455,7 @@
    * into the achievement notes.
    */
   function wireAchievements() {
-    /* A new name belongs on the nameplate straight away. */
+    /* A new name shows straight away. */
     document.addEventListener('splice:profile', renderProgress);
     document.addEventListener('splice:creature', function (event) {
       const detail = event.detail || {};

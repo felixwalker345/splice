@@ -123,9 +123,11 @@
     return Math.sqrt(dx * dx + dy * dy) - radius;
   }
 
+  /* The creature swims in a drop of water under a cover slip: the slide itself is the
+     canvas's painted backdrop (assets/bench/slide.png), so only the water is drawn. */
   function drawWater(ctx, w, h, pal, t, swim, seed) {
-    ctx.fillStyle = mix(pal.ink, pal.panel, 0.35);
-    ctx.fillRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalAlpha = 0.5;
     /* Motes in the water drift past faster the better it swims. */
     const random = rng(seed ^ 0x9e3779b9);
     const speed = 0.004 + 0.03 * swim;
@@ -137,6 +139,7 @@
       const x = Math.floor((((x0 - t * speed * depth) % w) + w) % w);
       ctx.fillRect(x, y, depth > 0.8 ? 2 : 1, 1);
     }
+    ctx.globalAlpha = 1;
   }
 
   /*
@@ -428,26 +431,9 @@
     const cy = Math.floor(h / 2);
     const scale = DISH_PX.r / model.DISH.radius;
 
-    ctx.fillStyle = mix(pal.ink, pal.panel, 0.5);
-    ctx.fillRect(0, 0, w, h);
-
-    /* Agar, a rim of glass, and a highlight on the rim at the top left. */
-    const agar = mix(pal.ink, pal.slate, 0.45);
-    const agarDeep = mix(agar, pal.ink, 0.3);
-    const rim = mix(pal.paper, pal.slate, 0.55);
-    for (let y = cy - DISH_PX.r - 3; y <= cy + DISH_PX.r + 3; y++) {
-      for (let x = cx - DISH_PX.r - 3; x <= cx + DISH_PX.r + 3; x++) {
-        const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
-        if (d > DISH_PX.r + 2.5) continue;
-        if (d > DISH_PX.r) {
-          const top = (x - cx) + (y - cy) < -DISH_PX.r * 0.6;
-          ctx.fillStyle = top ? pal.paper : rim;
-        } else {
-          ctx.fillStyle = bayer(x, y) < (d / DISH_PX.r) * 0.5 ? agarDeep : agar;
-        }
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
+    /* The dish and its agar are the canvas's painted backdrop (assets/bench/dish.png);
+       only the drops and the cells growing on it are drawn. */
+    ctx.clearRect(0, 0, w, h);
 
     /* Chemical drops: a dithered stain that widens and fades as it spreads. */
     for (const drop of colony.drops) {

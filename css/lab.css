@@ -325,7 +325,6 @@ h3 { font-size: 15px; margin-top: 10px; }
 .bench-work { position: relative; min-width: 0; display: grid; gap: 6px; }
 .bench-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .bench-head h2 { margin: 0; font-size: 14px; color: var(--sand); white-space: nowrap; text-shadow: 2px 2px 0 var(--ink); }
-.bench-head .nameplate { margin: 0; font-size: 14px; }
 .bench-head .load { margin: 0 0 0 auto; flex: 0 1 auto; }
 .bench-head .keep { position: relative; }
 .bench-head .keep-said { position: absolute; right: 0; top: -20px; font-size: 16px; }
@@ -1060,30 +1059,7 @@ html.calm .scope { transition: none; }
 
 /* ------------------------------------------------------------- idle motion */
 
-/* Bubbles rise up the incubator's back wall, a pixel step at a time. */
 .incubator { position: relative; }
-.incubator::after {
-  content: '';
-  position: absolute;
-  right: 14px;
-  bottom: 8px;
-  width: 4px;
-  height: 4px;
-  pointer-events: none;
-  background: color-mix(in srgb, var(--green) 50%, var(--paper));
-  box-shadow:
-    -10px -18px 0 -1px color-mix(in srgb, var(--green) 40%, var(--paper)),
-    -4px -40px 0 0 color-mix(in srgb, var(--green) 35%, var(--paper)),
-    -14px -64px 0 -1px color-mix(in srgb, var(--green) 30%, var(--paper));
-  opacity: 0.55;
-  animation: bubbles 3.6s steps(18, end) infinite;
-}
-@keyframes bubbles {
-  from { transform: translateY(0); opacity: 0.6; }
-  80% { opacity: 0.45; }
-  to { transform: translateY(-72px); opacity: 0; }
-}
-html.calm .incubator::after { animation: none; opacity: 0; }
 
 /* The current level on the map breathes, so the eye finds where to go next. */
 .corkboard .node.is-here { animation: here-pulse 1.6s steps(2, end) infinite; }
@@ -1401,10 +1377,6 @@ html.onb:not(.has-1) #view-dish, html.onb:not(.has-1) #view-book { display: none
 .drawer .drawer-grid .name-big { font-size: 17px; }
 .drawer .drawer-grid .new-tag { color: var(--lemon); }
 .drawer-body .cassette-group { margin-top: 8px; }
-.drawer-card { flex: none; margin-top: 6px; padding: 6px; background: var(--ink); border-top: 3px solid var(--steel); }
-.drawer-rail { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin-bottom: 4px; }
-.drawer-rail span { padding: 2px 0; text-align: center; font: 11px var(--font-label); color: var(--steel); background: var(--panel); }
-.drawer-rail span.is-on { background: var(--lemon); color: var(--ink); }
 .drawer-line { margin: 0; min-height: 36px; font-size: 17px; line-height: 1.05; color: var(--paper); }
 .drawer-line b { color: var(--lemon); font-weight: normal; }
 .drawer-tab { position: relative; }

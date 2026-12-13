@@ -23,8 +23,6 @@
   ]);
 
   /* Where each role sits on the four-step rail. Switches start a gene; extras sit nowhere. */
-  const RAIL = Object.freeze({ start: 0, switch: 0, volume: 1, make: 2, stop: 3 });
-  const RAIL_LABELS = ['Start', 'Volume', 'Make', 'Stop'];
   const NEXT = Object.freeze({ start: 'volume', switch: 'volume', volume: 'make', make: 'stop', stop: 'start' });
 
   function roleOf(part) {
@@ -181,35 +179,9 @@
       grid.appendChild(item.button);
     });
 
-    const card = make('div', 'drawer-card');
-    const rail = make('div', 'drawer-rail');
-    RAIL_LABELS.forEach(function (label) { rail.appendChild(make('span', null, label)); });
-    const line = make('p', 'drawer-line');
-    card.appendChild(rail);
-    card.appendChild(line);
-    const show = function (part) {
-      const at = part ? RAIL[roleOf(part)] : RAIL[open];
-      rail.querySelectorAll('span').forEach(function (s, i) { s.classList.toggle('is-on', i === at); });
-      line.textContent = '';
-      if (part) {
-        line.appendChild(make('b', null, part.name + '. '));
-        line.appendChild(doc.createTextNode(part.desc));
-      } else {
-        line.textContent = 'Pick a part to see where it goes.';
-      }
-    };
-    for (const item of items) {
-      const part = { name: item.name || item.part.plain, desc: item.part.desc, type: item.part.type,
-        regulation: item.part.regulation };
-      item.button.addEventListener('mouseenter', function () { show(part); });
-      item.button.addEventListener('focus', function () { show(part); });
-    }
-    show(null);
-
     host.appendChild(tabs);
     host.appendChild(theme);
     host.appendChild(body);
-    host.appendChild(card);
 
     /* Each glyph sits on its own DNA baseline; in the tabs, centre each on its own
        shape so the icons line up along one row. */

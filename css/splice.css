@@ -1030,18 +1030,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 /* ---- bench dressing, unlocked by rank ---- */
 
-/* A nameplate on the edge of the bench, carrying the rank. */
-.nameplate {
-  display: inline-block;
-  margin: 0 0 8px;
-  padding: 2px 10px;
-  color: var(--ink);
-  background: var(--gold);
-  border: 2px solid var(--ink);
-  font-size: 14px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
 /* A lamp over the construct: light falling from above, in flat bands. */
 .bench-lamp .strip-wrap {
   background:
@@ -1054,7 +1042,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 /* The brass plaque: the bench frame itself goes gold. */
 .bench-plaque .col-build > .panel { border-color: var(--gold); }
-.bench-plaque .nameplate { background: var(--paper); }
 
 /* ----------------------------------------------------------- the shelf */
 
