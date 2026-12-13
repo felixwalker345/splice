@@ -189,11 +189,13 @@
     const a = ART.atlas[artOf(prop)];
     if (a !== s.a) s.a = a;
     const flip = FLIPS.has(artOf(prop)) && hash(prop.x + 3, prop.y + 5) % 2 === 1;
+    const fx = fidgets && fidgets.begin(ctx, prop, s, now);
     if (flip) { ctx.save(); ctx.translate(snap(s.x) * 2 + s.a[2], 0); ctx.scale(-1, 1); }
     if (artOf(prop) === 'tree' && !calm()) drawSway(prop, s);
     else blit(sheets.props, s.a[0], s.a[1], s.a[2], s.a[3], s.x, s.y);
     if (artOf(prop) === 'tree') drawTreeVariety(prop, s);
     if (flip) ctx.restore();
+    if (fx) fidgets.end(ctx);
     if (prop.id === 'fountain' && !calm()) drawSpray(s);
     if (prop.rankLights) drawRankLights(prop, s);
   }
@@ -510,6 +512,19 @@
     }
   }
 
+  /* Decor that answers a poke: js/world-fidget.js. */
+  let fidgets = null;
+  function fidgetAhead() {
+    if (!S.worldFidget) return null;
+    if (!fidgets) fidgets = S.worldFidget.create({ world: W, scale: AS });
+    return fidgets.ahead(room, player);
+  }
+  function poke(thing) {
+    const s = spritePos(thing.prop);
+    const said = fidgets.poke(thing, now, calm() ? null : s, hour());
+    if (said && S.lab && S.lab.toast) S.lab.toast(said.title, said.text);
+  }
+
   /* Smoke, water, fireflies, sunbeams and swallows: js/world-ambience.js; the sky beyond the room too. */
   let ambience = null;
   function ambienceScene(t, dt) {
@@ -562,6 +577,7 @@
     for (const p of room.props) if (p.gap && p.opening) throughArch(p, t);
     for (const p of props) if (p.over) drawProp(p);
     if (sc) ambience.draw('air', ctx, sc);
+    if (fidgets && !calm()) fidgets.draw(ctx, t, dt);
     drawLight();
     if (sc) ambience.draw('glow', ctx, sc);
     drawRain(t, dt);
@@ -742,7 +758,7 @@
         if (out && out.to && !(out.lock && shut.has(out.lock))) go(out.to);
       }
       if (!player.moving && t > nextBlink) { blinkUntil = t + 0.15; nextBlink = t + 2.5 + Math.random() * 3; }
-      const thing = fade || deco || ride ? null : (W.usable(room, player) || petAhead());
+      const thing = fade || deco || ride ? null : (W.usable(room, player) || petAhead() || fidgetAhead());
       const exit = W.exitAt(room, player);
       target = thing;
       if (deco) hint(decoHint(), true, 'F');
@@ -1388,6 +1404,7 @@
       return;
     }
     if (prop.use === 'pet') { cuddle(); return; }
+    if (prop.use === 'fidget') { poke(prop); return; }
     if (prop.use === 'talk') { talk(prop); return; }
     if (prop.use === 'note') { readNote(prop); return; }
     if (prop.use === 'event-open') { if (S.eventsUI) S.eventsUI.open(); return; }
@@ -1633,7 +1650,7 @@
 
   S.worldView = { use: use, back: back, leave: leave, arrive: arrive, wear: wear, go: go,
     room: function () { return room.id; }, enter: function (id) { enter(id, null, true); },
-    player: function () { return player; }, pet: function () { return pet; }, hour: function () { return hour(); } };
+    player: function () { return player; }, cam: function () { return { x: cam.x, y: cam.y, w: view.w, h: view.h }; }, pet: function () { return pet; }, hour: function () { return hour(); } };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount);
   else mount();
 })();
