@@ -41,7 +41,7 @@ buildings about 9 tiles wide, doors the height of a person. Step one is the way 
 These have the hand-coded v4 art. Redo them only if the SpriteCook style replaces it.
 
 - [x] The lab (18 x 13): floor, wall, window and all the furniture are SpriteCook (floor and wall laid by tools/art/room_ground.py).
-- [ ] The lab's seven wall pieces (awards, coat hook, map, clock, whiteboard, poster, noticeboard): still v4.
+- [x] The lab's seven wall pieces (awards, coat hook, map, clock, whiteboard, poster, noticeboard) (SpriteCook).
 - [ ] The corridor
 - [ ] Your own bench
 - [ ] The cold room

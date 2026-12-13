@@ -76,6 +76,13 @@ SPRITES = {
     'lab-radio': (244, ROW + 1436, 12, 10),
     'lab-window': (256, ROW + 1436, 32, 54),
     'lab-rug': (0, ROW + 1490, 110, 62),
+    'lab-wall-frames': (112, ROW + 1490, 12, 32),
+    'lab-wall-coat': (124, ROW + 1490, 16, 28),
+    'lab-wall-map': (140, ROW + 1490, 44, 32),
+    'lab-wall-clock': (184, ROW + 1490, 14, 16),
+    'lab-wall-poster': (198, ROW + 1490, 16, 24),
+    'lab-wall-whiteboard': (214, ROW + 1490, 48, 28),
+    'lab-wall-noticeboard': (262, ROW + 1490, 32, 28),
 }
 
 

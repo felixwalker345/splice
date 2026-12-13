@@ -84,13 +84,13 @@
     props: [
       // on the back wall
       { id: 'window', art: 'lab-window', x: 3, y: 0, w: 2, h: 4, wall: true, solid: null, use: null, label: null },
-      { id: 'frames',     x: 1,  y: 1, w: 1, h: 2, wall: true, use: 'ach-open',      label: 'Awards' },
-      { id: 'coathook',   x: 2,  y: 1, w: 1, h: 2, wall: true, use: 'profile-open',  label: 'Your lab coat: players and saves' },
-      { id: 'map',        x: 5,  y: 1, w: 3, h: 2, wall: true, use: 'to-map',        label: 'The map' },
-      { id: 'clock',      x: 8,  y: 1, w: 1, h: 1, wall: true, use: 'chal-open',     label: 'Challenges' },
-      { id: 'whiteboard', x: 11, y: 1, w: 3, h: 2, wall: true, use: 'labbook-open',  label: 'The lab book' },
-      { id: 'poster',     x: 14, y: 1, w: 1, h: 2, wall: true, use: null,            label: null },
-      { id: 'noticeboard', x: 15, y: 1, w: 2, h: 2, wall: true, use: 'board-open',   label: 'Visitors and contracts' },
+      { id: 'frames', art: 'lab-wall-frames', x: 1,  y: 1, w: 1, h: 2, wall: true, use: 'ach-open',      label: 'Awards' },
+      { id: 'coathook', art: 'lab-wall-coat', x: 2,  y: 1, w: 1, h: 2, wall: true, use: 'profile-open',  label: 'Your lab coat: players and saves' },
+      { id: 'map', art: 'lab-wall-map', x: 5,  y: 1, w: 3, h: 2, wall: true, use: 'to-map',        label: 'The map' },
+      { id: 'clock', art: 'lab-wall-clock', x: 8,  y: 1, w: 1, h: 1, wall: true, use: 'chal-open',     label: 'Challenges' },
+      { id: 'whiteboard', art: 'lab-wall-whiteboard', x: 11, y: 1, w: 3, h: 2, wall: true, use: 'labbook-open',  label: 'The lab book' },
+      { id: 'poster', art: 'lab-wall-poster', x: 14, y: 1, w: 1, h: 2, wall: true, use: null,            label: null },
+      { id: 'noticeboard', art: 'lab-wall-noticeboard', x: 15, y: 1, w: 2, h: 2, wall: true, use: 'board-open',   label: 'Visitors and contracts' },
       // standing against the back wall, clear of the things you use there: the shelf under the
       // window, the incubator on the bare wall just behind the bench, the sink under the poster
       { id: 'shelf',      x: 3,  y: 2, w: 2, h: 3, solid: [3, 4, 2, 1],  use: 'to-shelf',  label: 'The shelf' },

@@ -325,3 +325,10 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/lab-bin.png` | `d08741a2-3ccd-4d63-9f2f-68959ad6ff44` | the lab room: bin |
 | `assets/world/spritecook/lab-stool.png` | `9cdad7e8-0db3-473a-bc0c-19e5d6784f9d` | the lab room: stool |
 | `assets/world/spritecook/lab-rug.png` | `f7804048-cf4f-48fe-bdcc-2159046c2443` | the lab room: rug |
+| `assets/world/spritecook/lab-wall-frames.png` | `67848fcd-adab-4b0c-81ac-1a4c027a3327` | the lab wall: frames |
+| `assets/world/spritecook/lab-wall-coat.png` | `d7a32355-38f4-45f4-bb18-5ada5cb9e5bc` | the lab wall: coat |
+| `assets/world/spritecook/lab-wall-map.png` | `735e3347-58de-46fc-9a46-124bbc0883db` | the lab wall: map |
+| `assets/world/spritecook/lab-wall-clock.png` | `39c27fc1-6f8f-4994-a365-119445dbd6d7 (left)` | the lab wall: clock |
+| `assets/world/spritecook/lab-wall-poster.png` | `39c27fc1-6f8f-4994-a365-119445dbd6d7 (right)` | the lab wall: poster |
+| `assets/world/spritecook/lab-wall-whiteboard.png` | `aea15d63-4f56-46fe-8cdd-28e7db45897b (from raw)` | the lab wall: whiteboard |
+| `assets/world/spritecook/lab-wall-noticeboard.png` | `bcb9498b-b2fa-4aea-ae61-e64cc300657f` | the lab wall: noticeboard |
