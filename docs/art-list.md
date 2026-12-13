@@ -53,3 +53,19 @@ These have the hand-coded v4 art. Redo them only if the SpriteCook style replace
 ## Interface
 
 - [ ] Part icons: drawer tabs, bricks and the construct strip (also noted in docs/later.md).
+
+### Buttons
+
+- [ ] Main action button: Run, To the bench and Start (`.btn-run`), with normal, hover, pressed and disabled states.
+- [ ] Standard and small buttons (`.btn`, `.btn-small`), the quiet text-like button (`.btn-quiet`) and the "Why?" link.
+- [ ] Tabs: Cell, Creature, Dish and Collection; the drawer's role tabs; the map's chapter tabs.
+- [ ] Toggles and dials: the reagent rack switches and the dish's sliders.
+- [ ] The key-cap chips in hints (E, F, Esc, WASD).
+
+### Pop-ups
+
+- [ ] The pop-up box frame (`.notice`): briefings, level passed, story scenes, promotions. It needs a 9-slice frame.
+- [ ] Toasts (`.onb-toast` and the lab toasts) at the top of the screen.
+- [ ] The small "Why?" and cell-talk speech bubbles (`.term-pop`).
+- [ ] Dialogs: settings, shop, lab book and grants (`dialog`).
+- [ ] The world hint bar and the decorating tray (`.world-decor`).
