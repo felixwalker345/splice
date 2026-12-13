@@ -6,13 +6,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import onboarding from '../js/onboarding.js';
+import registered from './registered-actions.mjs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../css/onboarding.css', import.meta.url), 'utf8');
 
-test('every gate names a real element, and the stylesheet hides it until it opens', () => {
+test('every gate names a registered action, or a real element the stylesheet hides until it opens', () => {
   for (const g of onboarding.GATES) {
-    assert.ok(html.includes('id="' + g.id + '"'), g.id + ' is not in index.html');
+    if (registered.has(g.id)) continue;
+    assert.ok(html.includes('id="' + g.id + '"'), g.id + ' is neither an action nor in index.html');
     assert.ok(css.includes('html.onb:not(.has-' + g.after + ') #' + g.id + ' '), g.id + ' has no rule');
   }
 });

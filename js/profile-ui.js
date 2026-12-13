@@ -498,6 +498,13 @@
     }, true);
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('splice:profile', stampTitle);
+    /* The coat hook in the walkable lab opens it by name (js/actions.js). */
+    if (ns.actions) {
+      ns.actions.register('profile-open', function () {
+        if (open && asDialog) close();
+        else openPanel();
+      });
+    }
   }
 
   ns.profileUI = {

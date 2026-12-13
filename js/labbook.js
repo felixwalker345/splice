@@ -493,7 +493,7 @@
       'reading. Sensors like these are how an engineered cell can be useful somewhere ' +
       'nobody is standing over it with a pipette.',
       'A sensor is not a sharp line. There is a reading it is half open at, and a width ' +
-      'over which it turns: a degree or two, a tenth of a pH point. Below that band it ' +
+      'over which it turns: a degree or two, or a little more light. Below that band it ' +
       'still leaks a little, because no promoter is ever entirely shut.',
     ],
     inSplice: [
@@ -501,7 +501,7 @@
       'can read, and no dials at all when nothing reads one. A dial is where the dish is, ' +
       'not something you added, so moving it costs you nothing and no chemical shows.',
       'An untouched dish is at ' + ENVIRONMENT.temperature.default + ' ' +
-      ENVIRONMENT.temperature.unit + ', in the dark, at neutral pH, with air in it.',
+      ENVIRONMENT.temperature.unit + ', in the dark.',
     ],
     related: ['promoter', 'inducer', 'activator'],
   });
@@ -931,7 +931,7 @@
     }
     if (r.kind === 'sensed') {
       const spec = ENVIRONMENT[r.sense] || { plain: r.sense, unit: '', default: 0 };
-      const unit = spec.unit && spec.unit !== 'pH' ? ' ' + spec.unit : '';
+      const unit = spec.unit ? ' ' + spec.unit : '';
       const way = r.direction === 'down' ? 'falls below' : 'climbs past';
       return 'Reads the world rather than the dish: it opens as ' + spec.plain.toLowerCase() +
         ' ' + way + ' ' + r.at + unit + '. Regulation is ' + (r.leak || 0) + ' + ' +

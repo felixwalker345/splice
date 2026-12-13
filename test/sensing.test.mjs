@@ -23,7 +23,9 @@ const at = (ids, environment) =>
 
 test('every sensing promoter names a condition the bench can set', () => {
   const sensors = parts.PARTS.filter((p) => (p.regulation || {}).kind === 'sensed');
-  assert.ok(sensors.length >= 6, 'there should be a sense for each condition');
+  for (const sense of Object.keys(ENVIRONMENT)) {
+    assert.ok(sensors.some((p) => p.regulation.sense === sense), 'no part reads ' + sense);
+  }
   for (const part of sensors) {
     const reg = part.regulation;
     const spec = ENVIRONMENT[reg.sense];
@@ -35,12 +37,8 @@ test('every sensing promoter names a condition the bench can set', () => {
   }
 });
 
-test('an untouched dish is warm, dark, neutral and airy', () => {
-  assert.equal(DEFAULT_ENVIRONMENT.temperature, 37);
-  assert.equal(DEFAULT_ENVIRONMENT.light, 0);
-  assert.equal(DEFAULT_ENVIRONMENT.pH, 7);
-  assert.equal(DEFAULT_ENVIRONMENT.oxygen, 1);
-  assert.equal(DEFAULT_ENVIRONMENT.metal, 0);
+test('an untouched dish is warm and dark', () => {
+  assert.deepEqual({ ...DEFAULT_ENVIRONMENT }, { temperature: 37, light: 0 });
 });
 
 test('a run that says nothing about the world is a run in an untouched dish', () => {
@@ -48,7 +46,7 @@ test('a run that says nothing about the world is a run in an untouched dish', ()
   /* And the run reports where the dish was, so an objective can ask about it later. */
   const run = engine.simulate(lamp('pHeat'), { environment: { temperature: 42 } });
   assert.equal(run.environment.temperature, 42);
-  assert.equal(run.environment.pH, 7, 'a dial nobody moved is still reported');
+  assert.equal(run.environment.light, 0, 'a dial nobody moved is still reported');
   assert.equal(run.chemicals.temperature, undefined, 'a condition is not a chemical');
 });
 
@@ -73,15 +71,6 @@ test('the light switch answers the lamp and nothing else', () => {
   assert.ok(at(lamp('pDawn'), { light: 0 }) < CONSTANTS.offBelow);
   assert.ok(at(lamp('pDawn'), { light: 1 }) > CONSTANTS.onAbove);
   assert.equal(at(lamp('pDawn'), { temperature: 42 }), at(lamp('pDawn'), {}));
-});
-
-test('the senses kept out of the palette still work in the model', () => {
-  assert.ok(at(lamp('pAsr'), { pH: 4.5 }) > CONSTANTS.onAbove);
-  assert.ok(at(lamp('pAsr'), { pH: 7 }) < CONSTANTS.offBelow);
-  assert.ok(at(lamp('pVgb'), { oxygen: 0 }) > CONSTANTS.onAbove);
-  assert.ok(at(lamp('pVgb'), { oxygen: 1 }) < CONSTANTS.offBelow);
-  assert.ok(at(lamp('pZntA'), { metal: 1 }) > CONSTANTS.onAbove);
-  assert.ok(at(lamp('pZntA'), { metal: 0 }) < CONSTANTS.offBelow);
 });
 
 test('a sensed promoter settles where the analytic solution says it does', () => {

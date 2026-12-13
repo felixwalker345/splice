@@ -44,7 +44,6 @@ test('every room has a drawing, and js/lab.js draws it', () => {
     const picture = lab.PROPS[room.art]();
     assert.ok(picture.w > 0 && picture.h > 0, room.art + ' draws something');
   }
-  assert.equal(typeof lab.PROPS.door, 'function', 'the corridor door is drawn too');
 });
 
 test('a room is open once its rank is reached, and never shuts again', () => {

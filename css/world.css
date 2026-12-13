@@ -77,8 +77,5 @@ html.in-room .app { z-index: auto; }
   background: var(--sand); border: 0; padding: 4px 8px; box-shadow: 0 2px 0 var(--umber); cursor: pointer; }
 .world-decor-item.is-picked { background: var(--lemon); box-shadow: 0 2px 0 var(--gold); }
 
-/* The room holds every prop now, so the old wall of prop buttons stays out of sight when
-   you step up to the bench; js/world-view.js still presses those buttons for you. */
-#wall .props { display: none; }
 /* The tray takes the top line while decorating. */
 body:has(.world-decor:not([hidden])) #world-intro { visibility: hidden; }

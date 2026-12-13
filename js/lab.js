@@ -1,11 +1,11 @@
 /*
  * Splice: the lab.
  *
- * The game is one room on one screen. The wall carries the props (corkboard, shelf,
- * certificates, clock, radio), the bench carries the lab book and the construct, and
- * the materials (wall tiles, bench wood, cork, clipboard paper, drawer metal) are
- * drawn here a pixel at a time from the Endesga 32 palette, like everything in
- * js/pixelart.js. No image files.
+ * The materials (wall tiles, bench wood, cork, clipboard paper, drawer metal), the
+ * lab book on the bench and the pictures of the rank rooms are drawn here a pixel at
+ * a time from the Endesga 32 palette, like everything in js/pixelart.js. The old
+ * one-screen lab's wall of props is gone: the walkable lab opens each screen through
+ * js/actions.js, and the badge wall, clock and noticeboard dialogs register there.
  *
  * It also owns the pop-up boxes: the ideas a level introduces, a level passed, a
  * promotion, an achievement. app.js announces those as events on the document
@@ -139,148 +139,6 @@
 
   /* ------------------------------------------------------------------ props */
 
-  /* The corkboard, with three level cards pinned up and a string between them. */
-  function drawMap() {
-    const s = Sprite(32, 20);
-    s.rect(0, 0, 32, 20, 'ink');
-    s.rect(1, 1, 30, 18, 'umber');
-    s.rect(1, 1, 30, 1, 'leather');
-    for (let y = 2; y < 18; y++) {
-      for (let x = 2; x < 30; x++) {
-        const n = pixel.hash(x, y, 12);
-        s.px(x, y, n > 0.9 ? 'leather' : n > 0.68 ? 'fawn' : 'tan');
-      }
-    }
-    const notes = [[4, 4, 8, 6], [13, 10, 8, 6], [22, 4, 6, 7]];
-    s.line(8, 4, 17, 10, 'rust', true);
-    s.line(17, 10, 25, 4, 'rust', true);
-    for (const n of notes) {
-      s.rect(n[0] + 1, n[1] + n[3], n[2], 1, 'umber');
-      s.rect(n[0] + n[2], n[1] + 1, 1, n[3], 'umber');
-      s.rect(n[0], n[1], n[2], n[3], 'sand');
-      for (let ly = n[1] + 2; ly < n[1] + n[3] - 1; ly += 2) s.rect(n[0] + 1, ly, n[2] - 2, 1, 'fawn');
-      const pin = n[0] + (n[2] >> 1);
-      s.px(pin, n[1], 'red');
-      s.px(pin, n[1] - 1, 'coral');
-      s.px(pin + 1, n[1] + 1, 'wine');
-    }
-    s.px(24, 8, 'gold'); s.px(25, 8, 'lemon'); s.px(24, 9, 'orange'); s.px(25, 9, 'gold');
-    return s.p;
-  }
-
-  /* A wall shelf of jars, each glowing its own colour. */
-  function drawShelf() {
-    const s = Sprite(32, 20);
-    /* brackets and plank */
-    s.rect(5, 17, 2, 3, 'ink'); s.rect(25, 17, 2, 3, 'ink');
-    s.rect(1, 14, 30, 1, 'tan');
-    s.rect(1, 15, 30, 2, 'leather');
-    s.rect(1, 17, 30, 1, 'umber');
-    s.px(0, 14, 'ink'); s.px(31, 14, 'ink');
-    /* a jar of green */
-    s.rect(3, 5, 7, 2, 'steel'); s.rect(3, 5, 7, 1, 'mist');
-    s.rect(3, 7, 1, 7, 'mist'); s.rect(9, 7, 1, 7, 'steel'); s.rect(4, 13, 5, 1, 'paper');
-    s.rect(4, 7, 5, 3, 'abyss');
-    s.rect(4, 10, 5, 3, 'green'); s.rect(4, 10, 5, 1, 'lemon'); s.px(5, 12, 'moss'); s.px(7, 11, 'white');
-    /* a flask of cyan */
-    s.rect(14, 3, 3, 1, 'mist'); s.rect(15, 4, 1, 4, 'navy'); s.px(14, 4, 'mist'); s.px(16, 4, 'steel');
-    s.rect(14, 5, 1, 3, 'mist'); s.rect(16, 5, 1, 3, 'steel');
-    for (let y = 8; y < 14; y++) {
-      const half = 1 + ((y - 8) >> 1) + 1;
-      s.rect(15 - half, y, half * 2 + 1, 1, y < 10 ? 'navy' : y === 10 ? 'white' : 'cyan');
-      s.px(15 - half, y, 'mist'); s.px(15 + half, y, 'steel');
-    }
-    s.px(15, 12, 'white'); s.px(13, 11, 'sky');
-    /* a jar of orange */
-    s.rect(21, 7, 6, 2, 'steel'); s.rect(21, 7, 6, 1, 'mist');
-    s.rect(21, 9, 1, 5, 'mist'); s.rect(26, 9, 1, 5, 'steel');
-    s.rect(22, 9, 4, 1, 'abyss');
-    s.rect(22, 10, 4, 4, 'orange'); s.rect(22, 10, 4, 1, 'gold'); s.px(23, 12, 'lemon'); s.px(24, 13, 'rust');
-    /* their light on the wall */
-    s.halo(4, 10, 5, 3, 'moss', 2);
-    s.halo(12, 9, 7, 4, 'navy', 2);
-    s.halo(22, 10, 4, 3, 'rust', 2);
-    return s.p;
-  }
-
-  /* Two frames: a certificate with a seal, and a photograph of a glowing cell. */
-  function drawFrames() {
-    const s = Sprite(32, 20);
-    function frame(x, y, w, h) {
-      s.rect(x, y, w, h, 'ink');
-      s.rect(x + 1, y + 1, w - 2, h - 2, 'orange');
-      s.rect(x + 1, y + 1, w - 2, 1, 'lemon');
-      s.rect(x + 1, y + 1, 1, h - 2, 'gold');
-      s.rect(x + 2, y + 2, w - 4, h - 4, 'ink');
-    }
-    frame(1, 1, 14, 17);
-    s.rect(3, 3, 10, 13, 'sand');
-    s.rect(5, 5, 6, 1, 'umber');
-    for (let y = 7; y < 13; y += 2) s.rect(4, y, 8, 1, 'fawn');
-    s.rect(9, 12, 3, 3, 'red'); s.px(9, 12, 'coral'); s.px(11, 14, 'wine'); s.px(10, 15, 'wine');
-    frame(17, 4, 14, 13);
-    s.rect(19, 6, 10, 9, 'abyss');
-    s.rect(22, 9, 4, 3, 'green'); s.rect(23, 8, 2, 5, 'green');
-    s.px(23, 9, 'lemon'); s.px(24, 10, 'white');
-    s.px(21, 10, 'moss'); s.px(26, 10, 'moss'); s.px(24, 7, 'pine'); s.px(23, 13, 'pine');
-    return s.p;
-  }
-
-  /*
-   * The lab clock. `o.running` gives it a lit face and a sweeping red hand (a
-   * speedrun is on); `o.chaos` hangs a hazard sign under it (chaos is switched on).
-   */
-  function drawClock(o) {
-    const opts = o || {};
-    const s = Sprite(32, 20);
-    const cx = 15.5, cy = 9.5;
-    for (let y = 0; y < 20; y++) {
-      for (let x = 0; x < 32; x++) {
-        const d = Math.hypot(x - cx, y - cy);
-        if (d > 9.6) continue;
-        if (d > 8.6) s.px(x, y, 'ink');
-        else if (d > 7.4) s.px(x, y, y < cy ? 'mist' : 'steel');
-        else if (d > 6.6) s.px(x, y, 'ink');
-        else s.px(x, y, opts.running ? (d < 3 ? 'white' : 'lemon') : (d > 5.5 && y > cy ? 'paper' : 'white'));
-      }
-    }
-    s.px(15, 3, 'ink'); s.px(16, 3, 'ink'); s.px(15, 16, 'ink'); s.px(16, 16, 'ink');
-    s.px(9, 9, 'ink'); s.px(9, 10, 'ink'); s.px(22, 9, 'ink'); s.px(22, 10, 'ink');
-    s.line(15, 10, 15, 5, 'ink');
-    s.line(16, 10, 19, 12, 'ink');
-    const a = opts.angle || 0.9;
-    s.line(15, 9, Math.round(15.5 + Math.sin(a) * 5.5), Math.round(9.5 - Math.cos(a) * 5.5), 'red');
-    s.px(15, 9, 'red'); s.px(16, 10, 'wine');
-    if (opts.chaos) {
-      for (let y = 0; y < 8; y++) s.rect(28 - (y >> 1), 12 + y, (y >> 1) * 2 + 1, 1, y === 7 ? 'ink' : 'gold');
-      s.px(28, 14, 'ink'); s.px(28, 15, 'ink'); s.px(28, 17, 'ink');
-      s.halo(25, 12, 7, 8, 'rust', 1);
-    }
-    return s.p;
-  }
-
-  /* A valve radio, its dial lit. Sound, colours and keys live behind it. */
-  function drawRadio(o) {
-    const s = Sprite(32, 20);
-    /* The aerial's tip blinks while the set is idling (o.blink). */
-    s.line(23, 6, 29, 0, 'mist'); s.px(29, 0, o && o.blink ? 'gold' : 'lemon');
-    if (o && o.blink) s.px(28, 0, 'orange');
-    s.rect(2, 6, 28, 14, 'ink');
-    s.rect(3, 7, 26, 12, 'clay');
-    s.rect(3, 7, 26, 1, 'tan');
-    s.rect(3, 17, 26, 1, 'rust'); s.rect(3, 18, 26, 1, 'umber');
-    s.rect(5, 9, 10, 7, 'umber');
-    for (let y = 10; y < 15; y += 2) for (let x = 6; x < 14; x += 2) s.px(x, y, 'plum');
-    s.rect(17, 9, 10, 4, 'ink');
-    s.rect(18, 10, 8, 2, 'navy'); s.px(19, 10, 'sky'); s.px(23, 11, 'sky');
-    s.rect(21, 9, 1, 4, 'cyan');
-    s.halo(17, 9, 10, 4, 'sky', 1);
-    s.rect(18, 14, 3, 3, 'ink'); s.px(19, 15, 'mist');
-    s.rect(23, 14, 3, 3, 'ink'); s.px(24, 15, 'mist');
-    s.px(27, 8, 'green');
-    return s.p;
-  }
-
   /* The lab book, lying on the bench: a marbled notebook with a pencil across it. */
   function drawBook() {
     const s = Sprite(40, 28);
@@ -308,173 +166,8 @@
     return s.p;
   }
 
-  /* A lab coat on a hook by the door: who is playing, and the save file. */
-  function drawCoat() {
-    const s = Sprite(32, 20);
-    s.rect(6, 0, 20, 2, 'umber'); s.rect(6, 0, 20, 1, 'leather'); s.px(6, 0, 'ink'); s.px(25, 1, 'ink');
-    s.rect(15, 2, 2, 2, 'steel'); s.px(15, 2, 'mist');
-    for (let y = 4; y < 20; y++) {
-      const half = Math.min(9, 3 + ((y - 4) >> 0));
-      const left = 16 - half, right = 15 + half;
-      s.rect(left, y, right - left + 1, 1, 'white');
-      s.px(left, y, 'ink'); s.px(right, y, 'ink');
-      s.px(left + 1, y, 'paper'); s.px(right - 1, y, 'mist');
-    }
-    for (let y = 5; y < 12; y++) { s.px(16 - (11 - y) / 2 | 0, y, 'mist'); s.px(15 + (11 - y) / 2 | 0, y, 'mist'); }
-    s.rect(15, 5, 2, 15, 'paper'); s.rect(15, 12, 1, 8, 'mist');
-    s.px(15, 13, 'steel'); s.px(15, 16, 'steel');
-    s.rect(19, 13, 4, 3, 'paper'); s.rect(19, 13, 4, 1, 'mist');
-    s.px(20, 11, 'cyan'); s.px(20, 12, 'navy'); s.px(21, 12, 'red'); s.px(21, 11, 'coral');
-    s.rect(10, 9, 3, 2, 'gold'); s.px(10, 9, 'lemon');
-    return s.p;
-  }
-
-  /* An old brass till, its drawer just open on the coins. */
-  function drawTill() {
-    const s = Sprite(32, 20);
-    s.rect(9, 1, 14, 6, 'ink'); s.rect(10, 2, 12, 4, 'abyss');
-    s.rect(11, 3, 2, 2, 'green'); s.rect(14, 3, 2, 2, 'green'); s.rect(17, 3, 2, 2, 'lemon'); s.px(20, 3, 'green');
-    s.halo(10, 2, 12, 4, 'pine', 1);
-    s.rect(5, 7, 22, 9, 'ink');
-    s.rect(6, 8, 20, 7, 'gold'); s.rect(6, 8, 20, 1, 'lemon'); s.rect(6, 14, 20, 1, 'orange');
-    for (let x = 8; x < 24; x += 3) { s.px(x, 10, 'umber'); s.px(x, 12, 'umber'); s.px(x + 1, 10, 'rust'); }
-    s.rect(3, 16, 26, 4, 'ink'); s.rect(4, 16, 24, 3, 'umber'); s.rect(4, 16, 24, 1, 'leather');
-    s.rect(11, 17, 3, 1, 'lemon'); s.rect(16, 17, 2, 1, 'gold'); s.px(20, 17, 'lemon');
-    return s.p;
-  }
-
-  /* The noticeboard: a visitor's card, a job slip and a photo. */
-  function drawBoard() {
-    const s = Sprite(32, 20);
-    s.rect(1, 1, 30, 18, 'ink'); s.rect(2, 2, 28, 16, 'navy'); s.rect(2, 2, 28, 1, 'sky');
-    for (let y = 3; y < 18; y++) for (let x = 3; x < 29; x++) if (pixel.hash(x, y, 77) > 0.9) s.px(x, y, 'slate');
-    s.rect(4, 4, 8, 9, 'white'); s.rect(5, 5, 6, 4, 'coral'); s.rect(7, 6, 2, 2, 'blush'); s.rect(5, 10, 6, 1, 'mist');
-    s.rect(14, 5, 7, 10, 'sand'); for (let y = 7; y < 14; y += 2) s.rect(15, y, 5, 1, 'fawn'); s.px(17, 5, 'red');
-    s.rect(23, 7, 6, 6, 'paper'); s.rect(24, 8, 4, 4, 'abyss'); s.px(25, 9, 'green'); s.px(26, 10, 'lemon');
-    s.px(8, 4, 'gold'); s.px(26, 7, 'red');
-    return s.p;
-  }
-
-  /*
-   * The glow-off dish: two creatures in one plate, one green and one red, leaning in.
-   * It is the only prop with two things in it, which is the point of the thing.
-   */
-  /*
-   * The bottom drawer of the old filing cabinet, stuck shut for years and open now.
-   * It only hangs on the wall once the first secret has been found.
-   */
-  function drawDrawer() {
-    const s = Sprite(32, 20);
-    s.rect(3, 2, 26, 17, 'ink');
-    s.rect(4, 3, 24, 15, 'umber');
-    s.rect(4, 3, 24, 1, 'tan');
-    /* Two shut drawers above, and the open one at the bottom. */
-    s.rect(6, 5, 20, 4, 'plum');
-    s.rect(6, 5, 20, 1, 'umber');
-    s.rect(13, 7, 6, 1, 'tan');
-    s.rect(6, 10, 20, 3, 'plum');
-    s.rect(6, 10, 20, 1, 'umber');
-    s.rect(13, 11, 6, 1, 'tan');
-    /* The open one, pulled out, with something gold in it. */
-    s.rect(5, 14, 22, 5, 'slate');
-    s.rect(5, 14, 22, 1, 'steel');
-    s.rect(6, 15, 20, 3, 'abyss');
-    s.rect(9, 16, 5, 2, 'gold');
-    s.rect(16, 16, 4, 2, 'lemon');
-    s.px(22, 17, 'cyan');
-    return s.p;
-  }
-
-  function drawDish() {
-    const s = Sprite(32, 20);
-    /* The plate, seen at an angle: a ring of glass with a shallow shadow under it. */
-    s.rect(4, 16, 24, 2, 'ink');
-    s.rect(3, 6, 26, 11, 'panel');
-    s.rect(3, 6, 26, 1, 'steel');
-    s.rect(3, 16, 26, 1, 'slate');
-    s.rect(4, 7, 24, 9, 'abyss');
-    s.px(3, 6, 'ink'); s.px(28, 6, 'ink'); s.px(3, 16, 'ink'); s.px(28, 16, 'ink');
-    /* The broth, and the rim light along the near edge. */
-    s.rect(5, 8, 22, 7, 'navy');
-    s.rect(5, 14, 22, 1, 'slate');
-
-    /* Two creatures, nose to nose. */
-    s.rect(8, 10, 6, 3, 'green');
-    s.rect(8, 10, 6, 1, 'lemon');
-    s.px(13, 11, 'white');
-    s.px(7, 10, 'moss'); s.px(6, 11, 'moss'); s.px(7, 12, 'moss');
-    s.rect(18, 10, 6, 3, 'red');
-    s.rect(18, 10, 6, 1, 'coral');
-    s.px(18, 11, 'white');
-    s.px(24, 10, 'wine'); s.px(25, 11, 'wine'); s.px(24, 12, 'wine');
-    /* The spark between them, and the light each throws on the broth. */
-    s.px(15, 10, 'lemon'); s.px(16, 11, 'white'); s.px(15, 12, 'coral');
-    s.halo(8, 10, 6, 3, 'moss', 2);
-    s.halo(18, 10, 6, 3, 'wine', 2);
-    return s.p;
-  }
-
-  /*
-   * The gel tank: a blue-lit box of buffer with four lanes of bands glowing in it.
-   * The puzzle bench lives behind it.
-   */
-  function drawTank() {
-    const s = Sprite(32, 20);
-    /* the lid, tilted back, and the tank itself */
-    s.rect(3, 2, 26, 2, 'ink'); s.rect(4, 2, 24, 1, 'steel');
-    s.rect(2, 4, 28, 15, 'ink');
-    s.rect(3, 5, 26, 13, 'navy');
-    s.rect(3, 5, 26, 1, 'sky');
-    /* the buffer, a touch lighter near the surface */
-    s.rect(4, 7, 24, 10, 'abyss');
-    for (let x = 4; x < 28; x++) if (pixel.hash(x, 7, 17) > 0.6) s.px(x, 7, 'pine');
-    /* four lanes of bands, the ladder on the left */
-    const lanes = [6, 12, 18, 24];
-    const rows = [[9, 11, 14], [9, 13], [9, 12, 15], [9, 14]];
-    lanes.forEach(function (x, i) {
-      s.rect(x, 8, 4, 1, 'slate'); /* the well */
-      for (const y of rows[i]) {
-        s.rect(x, y, 4, 1, i === 0 ? 'lemon' : 'green');
-        s.rect(x, y + 1, 4, 1, i === 0 ? 'gold' : 'moss');
-        s.halo(x, y, 4, 1, i === 0 ? 'orange' : 'pine', 1);
-      }
-    });
-    /* the electrodes: red one end, black the other */
-    s.rect(1, 6, 2, 2, 'red'); s.px(1, 6, 'coral');
-    s.rect(29, 6, 2, 2, 'ink'); s.px(30, 6, 'steel');
-    return s.p;
-  }
-
-
   /* --------------------------------------------------------------- the rooms */
 
-  /*
-   * The door onto the corridor: the prop that opens the rooms of the lab. Ajar, with
-   * the corridor light on the floor, because there is more of the building to come.
-   */
-  function drawDoor() {
-    const s = Sprite(32, 20);
-    s.rect(4, 0, 24, 20, 'ink');
-    s.rect(5, 1, 22, 19, 'umber');
-    s.rect(5, 1, 22, 1, 'leather');
-    s.rect(7, 3, 8, 7, 'panel'); /* the glass pane */
-    s.rect(8, 4, 6, 5, 'abyss');
-    s.rect(8, 4, 6, 1, 'steel');
-    s.px(10, 6, 'cyan'); s.px(12, 7, 'sky');
-    s.rect(7, 12, 8, 4, 'leather'); s.rect(7, 12, 8, 1, 'tan'); /* the lower panel */
-    s.rect(17, 9, 2, 2, 'gold'); s.px(17, 9, 'lemon'); /* the handle */
-    /* the door standing open, and the light coming through the gap */
-    s.rect(20, 1, 1, 19, 'plum');
-    s.rect(21, 2, 6, 17, 'lemon');
-    s.rect(21, 2, 6, 1, 'white');
-    for (let y = 3; y < 19; y++) for (let x = 21; x < 27; x++) if (pixel.bayer(x, y) > 0.55) s.px(x, y, 'gold');
-    s.rect(27, 1, 1, 19, 'ink');
-    /* a plate with a number on it, which is how corridors name things */
-    s.rect(9, 17, 6, 2, 'mist'); s.rect(10, 18, 4, 1, 'steel');
-    return s.p;
-  }
-
-  /* A room vignette: the back wall, the floor, and the light in the room. */
   function Room() {
     const s = Sprite(48, 30);
     s.rect(0, 0, 48, 30, 'ink');
@@ -612,20 +305,12 @@
   }
 
   const PROPS = {
-    door: drawDoor,
     'room-bench': drawRoomBench,
     'room-cold': drawRoomCold,
     'room-teach': drawRoomTeach,
     'room-culture': drawRoomCulture,
     'room-office': drawRoomOffice,
-    till: drawTill,
-    dish: drawDish,
-    drawer: drawDrawer,
-    tank: drawTank,
-    board: drawBoard,
-    coat: drawCoat,
-    map: drawMap, shelf: drawShelf, frames: drawFrames, clock: drawClock,
-    radio: drawRadio, book: drawBook,
+    book: drawBook,
   };
 
   /* The scale the room is drawn at: 1 when the window is big enough, less when not. */
@@ -734,35 +419,12 @@
       style.setProperty('--tex-metal', dataUrl(metalTexture()));
     }
 
-    const clockState = { running: false, chaos: false, angle: 0.9 };
     function paintProps() {
       for (const canvas of doc.querySelectorAll('canvas[data-prop]')) {
-        const kind = canvas.dataset.prop;
-        const draw = PROPS[kind];
-        if (draw) toCanvas(canvas, kind === 'clock' ? draw(clockState) : draw());
+        const draw = PROPS[canvas.dataset.prop];
+        if (draw) toCanvas(canvas, draw());
       }
     }
-    /*
-     * The room idles: the wall clock keeps real time a second at a time, and the
-     * radio's aerial blinks. Calm effects, or a hidden tab, hold everything still.
-     */
-    let idleBeat = 0;
-    function idle() {
-      if (doc.hidden || doc.documentElement.classList.contains('calm')) return;
-      idleBeat++;
-      if (!clockState.running) {
-        clockState.angle = ((Date.now() / 1000) % 60) / 60 * Math.PI * 2;
-        paintClock();
-      }
-      const radio = doc.querySelector('canvas[data-prop="radio"]');
-      if (radio) toCanvas(radio, drawRadio({ blink: idleBeat % 4 === 0 }));
-    }
-
-    function paintClock() {
-      const canvas = doc.querySelector('canvas[data-prop="clock"]');
-      if (canvas) toCanvas(canvas, drawClock(clockState));
-    }
-
     /* ---- fitting the room to the window ---- */
 
     function fit() {
@@ -770,13 +432,13 @@
       doc.documentElement.style.setProperty('--fit', String(Math.round(z * 1000) / 1000));
     }
 
-    /* ---- the prop dialogs: certificates and clock ---- */
+    /* ---- the dialogs the room opens by name: badges, clock, noticeboard ---- */
 
-    function wireDialog(buttonId, dialogId) {
-      const button = $(buttonId);
+    function wireDialog(action, dialogId) {
       const dialog = $(dialogId);
-      if (!button || !dialog || typeof dialog.showModal !== 'function') return;
-      button.addEventListener('click', function () {
+      const actions = root.Splice.actions;
+      if (!dialog || !actions || typeof dialog.showModal !== 'function') return;
+      actions.register(action, function () {
         if (dialog.open) dialog.close();
         else dialog.showModal();
         const audio = root.Splice.audio;
@@ -789,52 +451,6 @@
       dialog.addEventListener('click', function (event) {
         if (event.target === dialog) dialog.close();
       });
-    }
-
-    /* Keep the props' little readouts in step with the panels they open. */
-    function mirror() {
-      const count = $('ach-count');
-      const out = $('ach-prop-count');
-      if (count && out) {
-        const copy = function () { out.textContent = count.textContent; };
-        copy();
-        new root.MutationObserver(copy).observe(count, { childList: true, characterData: true, subtree: true });
-      }
-      const time = $('speedrun-time');
-      const label = $('chal-prop-label');
-      let ticking = null;
-      if (time && label) {
-        const copy = function () {
-          const live = time.classList.contains('is-live');
-          label.textContent = live ? time.textContent : 'Challenges';
-          label.classList.toggle('is-live', live);
-          if (live !== clockState.running) {
-            clockState.running = live;
-            if (live && !ticking) {
-              ticking = root.setInterval(function () { clockState.angle += Math.PI / 15; paintClock(); }, 500);
-            } else if (!live && ticking) {
-              root.clearInterval(ticking);
-              ticking = null;
-            }
-            paintClock();
-          }
-        };
-        copy();
-        new root.MutationObserver(copy).observe(time, {
-          childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'],
-        });
-      }
-      const chaos = $('chaos-toggle');
-      if (chaos) {
-        const copy = function () {
-          const on = chaos.getAttribute('aria-pressed') === 'true';
-          if (on !== clockState.chaos) { clockState.chaos = on; paintClock(); }
-          const prop = $('chal-open');
-          if (prop) prop.classList.toggle('is-alarmed', on);
-        };
-        copy();
-        new root.MutationObserver(copy).observe(chaos, { attributes: true, attributeFilter: ['aria-pressed'] });
-      }
     }
 
     /* ================================================== the pop-up boxes */
@@ -1170,8 +786,7 @@
       if (n.hasNext && advance) {
         actions.push({ label: 'Next level', primary: true, run: function () { advance.click(); } });
       } else {
-        const toMap = $('to-map');
-        actions.push({ label: 'To the map', primary: true, run: function () { if (toMap) toMap.click(); } });
+        actions.push({ label: 'To the map', primary: true, run: function () { root.Splice.actions.run('to-map'); } });
       }
       actions.push({ label: n.stars < 3 ? 'Try for more stars' : 'Keep tinkering' });
       /* Let the run play out first: the lit cell is the reward, the box comes after. */
@@ -1205,9 +820,7 @@
       wireDialog('ach-open', 'ach-dialog');
       wireDialog('chal-open', 'chal-dialog');
       wireDialog('board-open', 'board-dialog');
-      mirror();
       wireRoomGlow();
-      root.setInterval(idle, 1000);
       /* The bench coming into view (from the map, or past the title) is when a
          level's box can show. */
       const watch = new root.MutationObserver(function () { root.setTimeout(maybeBrief, 60); });

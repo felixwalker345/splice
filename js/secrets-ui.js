@@ -105,7 +105,6 @@
     if (!done.ok) return [];
     held = done.record;
     save();
-    showDrawerProp();
     render();
     const lines = [{ kind: 'good', mark: '✦', text: 'Found: ' + done.secret.name + '. ' + done.secret.told }];
     const paid = pay(done.prize);
@@ -120,9 +119,6 @@
       if (typeof app.refreshMap === 'function') app.refreshMap();
     }
     if (audio && typeof audio.cue === 'function' && !audio.cue('unlock')) audio.play('success');
-    document.dispatchEvent(new CustomEvent('splice:secret', {
-      detail: { id: id, name: done.secret.name, opensChapter: !!done.opensChapter },
-    }));
     return lines;
   }
 
@@ -217,11 +213,6 @@
 
   /* --------------------------------------------------------- the drawer */
 
-  function showDrawerProp() {
-    const prop = document.getElementById('drawer-open');
-    if (prop) prop.hidden = secrets.foundCount(held) === 0;
-  }
-
   function openDrawer() {
     const box = document.getElementById('drawer-dialog');
     if (!box) return;
@@ -275,7 +266,6 @@
   function init() {
     load();
     registerHat();
-    showDrawerProp();
 
     /* The found parts join the bench, and the drawer's chapter joins the map. */
     app.setExtraUnlocked(function () { return secrets.partsFound(held); });
@@ -286,8 +276,7 @@
     }
     app.on('run', onRun);
 
-    const open = document.getElementById('drawer-open');
-    if (open) open.addEventListener('click', openDrawer);
+    globalThis.Splice.actions.register('drawer-open', openDrawer);
     const box = document.getElementById('drawer-dialog');
     if (box) {
       for (const shut of box.querySelectorAll('[data-close]')) {

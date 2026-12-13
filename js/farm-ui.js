@@ -345,14 +345,8 @@
     return wrap;
   }
 
-  function renderCount() {
-    if (!el.count) return;
-    const ready = cultures.readyCount(tanks, openTanks());
-    el.count.textContent = ready ? String(ready) : '';
-  }
 
   function render() {
-    renderCount();
     const body = el.body;
     if (!body) return;
     body.textContent = '';
@@ -388,18 +382,13 @@
   function init() {
     el.dialog = document.getElementById('cultures-dialog');
     el.body = document.getElementById('cultures-body');
-    el.count = document.getElementById('cultures-prop-count');
     load();
-    renderCount();
-    const opener = document.getElementById('cultures-open');
-    if (opener) opener.addEventListener('click', open);
-    const bed = document.getElementById('bed-sleep');
-    if (bed) {
-      bed.addEventListener('click', function () {
-        sleep();
-        open();
-      });
-    }
+    const actions = globalThis.Splice.actions;
+    actions.register('cultures-open', open);
+    actions.register('bed-sleep', function () {
+      sleep();
+      open();
+    });
     if (el.dialog) {
       for (const close of el.dialog.querySelectorAll('[data-close]')) {
         close.addEventListener('click', function () { el.dialog.close(); });

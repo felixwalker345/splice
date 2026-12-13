@@ -162,10 +162,6 @@
     for (const finished of out.finished) {
       document.dispatchEvent(new CustomEvent('splice:fx', { detail: { kind: 'burst' } }));
       if (typeof app.note === 'function') app.note('quests-done', quests.doneCount(record));
-      tell(finished.end + ' ' + finished.keepsake.line);
-    }
-    if (out.moved.length && !out.finished.length) {
-      tell(out.moved[0].step.done);
     }
     if (out.moved.length) render();
   }
@@ -184,14 +180,6 @@
       seam.claim(who, out.gift);
     }
     render();
-  }
-
-  /*
-   * Say what just happened. The panel has already been redrawn, so this is for anything
-   * else that wants the moment: the walkable lab's speech box, or a future log.
-   */
-  function tell(text) {
-    document.dispatchEvent(new CustomEvent('splice:quest', { detail: { text: text } }));
   }
 
   function init() {

@@ -2,15 +2,6 @@
  * Easing a new player in (js/onboarding.js): what is not open yet stays out of the
  * top bar and the map. The root carries has-N for N levels passed.
  */
-html.onb:not(.has-1) #to-shelf { display: none; }
-html.onb:not(.has-1) #ach-open { display: none; }
-html.onb:not(.has-2) #shop-open { display: none; }
-html.onb:not(.has-2) #rooms-open { display: none; }
-html.onb:not(.has-3) #gel-open { display: none; }
-html.onb:not(.has-3) #cultures-open { display: none; }
-html.onb:not(.has-4) #board-open { display: none; }
-html.onb:not(.has-6) #chal-open { display: none; }
-html.onb:not(.has-6) #battle-open { display: none; }
 html.onb:not(.has-6) #map-daily { display: none; }
 
 /* Something that has just opened carries a small lemon star until it is used. */

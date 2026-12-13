@@ -324,27 +324,14 @@
   /* ------------------------------------------------------------------ start */
 
   function init() {
-    const open = doc.getElementById('rooms-open');
     const d = dialog();
-    if (open && d) {
-      open.addEventListener('click', function () { openWall(); });
+    if (d) {
+      Splice.actions.register('rooms-open', function () { openWall(); });
       for (const close of d.querySelectorAll('[data-close]')) {
         close.addEventListener('click', function () { d.close(); });
       }
       d.addEventListener('click', function (event) { if (event.target === d) d.close(); });
     }
-    /* The door shows the next rank, so a glance at the wall says what is coming. */
-    syncLabel();
-    doc.addEventListener('splice:run', syncLabel);
-    doc.addEventListener('splice:award', syncLabel);
-  }
-
-  function syncLabel() {
-    const rooms = mod('rooms');
-    const label = doc.getElementById('rooms-prop-label');
-    if (!rooms || !label) return;
-    const open = rooms.openRooms(xp()).length;
-    label.textContent = 'Rooms ' + open + '/' + rooms.ROOMS.length;
   }
 
   Splice.roomsUI = {

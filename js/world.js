@@ -96,7 +96,7 @@
       { id: 'shelf',      x: 3,  y: 2, w: 2, h: 3, solid: [3, 4, 2, 1],  use: 'to-shelf',  label: 'The shelf' },
       { id: 'bin', art: 'lab-bin', x: 8,  y: 4, w: 1, h: 1, solid: [8, 4, 1, 1],  use: null,        label: null },
       { id: 'incubator',  x: 9,  y: 3, w: 2, h: 2, solid: [9, 4, 2, 1],  use: 'incubator', label: 'Check your creature' },
-      { id: 'sink', art: 'lab-sink', x: 14, y: 3, w: 2, h: 2, solid: [14, 4, 2, 1], use: null,        label: null },
+      { id: 'sink', art: 'lab-sink', x: 14, y: 3, w: 2, h: 2, solid: [14, 4, 2, 1], use: 'drawer-open', label: 'The drawer under the sink' },
       { id: 'bigplant', art: 'lab-plant-tall', x: 16, y: 3, w: 1, h: 2, solid: [16, 4, 1, 1], use: null,        label: null },
       // the middle of the room: the bench, with the microscope on it (`over`: drawn after it);
       // face the microscope from behind the bench. `on`: it moves when the bench is moved

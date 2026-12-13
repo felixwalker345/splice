@@ -503,11 +503,10 @@
   function init() {
     el['battle-dialog'] = document.getElementById('battle-dialog');
     el['battle-body'] = document.getElementById('battle-body');
-    el['battle-open'] = document.getElementById('battle-open');
-    if (!el['battle-dialog'] || !el['battle-open']) return;
+    if (!el['battle-dialog']) return;
     load();
 
-    el['battle-open'].addEventListener('click', show);
+    globalThis.Splice.actions.register('battle-open', show);
     /* A harvest adds runs to a kind's stage in storage: take the new count. */
     document.addEventListener('splice:culture', load);
     for (const close of el['battle-dialog'].querySelectorAll('[data-close]')) {
@@ -526,13 +525,7 @@
     }
 
     document.addEventListener('splice:run', function (event) {
-      const step = takeRun(event.detail);
-      if (step && step.grew && mine) {
-        /* A creature coming of age is worth saying out loud, once. */
-        document.dispatchEvent(new CustomEvent('splice:evolved', {
-          detail: { kind: mine.kind, stage: step.stage, uses: step.uses, name: myName() },
-        }));
-      }
+      takeRun(event.detail);
     });
 
     /* A line in the run's messages when a kind grows up, so it is not missed. */
