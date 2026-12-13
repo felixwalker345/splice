@@ -188,16 +188,18 @@
         head.textContent = 'Chapter ' + chapter.id + '. ' + chapter.title;
         const tale = document.createElement('p');
         tale.className = 'chapter-story';
-        tale.textContent = story.chapterStory(chapter.id) || '';
+        /* One short line (rule 10); the chapter's full set-up sits behind "Why?". */
+        const full = ((story.chapterStory(chapter.id) || '') + (open ? ' ' + chapter.blurb : '')).trim();
+        const said = globalThis.Splice.words.chapterLine(chapter.id, full);
+        tale.textContent = said.line;
+        if (said.detail) tale.appendChild(globalThis.Splice.why.button(said.detail));
         const blurb = document.createElement('p');
         blurb.className = 'chapter-blurb';
-        blurb.textContent = open
-          ? chapter.blurb
-          : 'Locked. ' + chapter.starsNeeded + ' stars opens this chapter, and you have ' +
+        blurb.textContent = open ? '' : 'Locked. ' + chapter.starsNeeded + ' stars opens this chapter, and you have ' +
             lessons.totalStars(state.stars) + '.';
         section.appendChild(head);
         if (open && tale.textContent) section.appendChild(tale);
-        section.appendChild(blurb);
+        if (!open) section.appendChild(blurb);
 
         const list = document.createElement('div');
         list.className = 'nodes';

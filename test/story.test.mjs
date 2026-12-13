@@ -136,10 +136,9 @@ test('an idea can be looked up on its own', () => {
   assert.deepEqual(story.briefingsFor(99), []);
 });
 
-test('the title card hook and the opening are one text, not two', () => {
-  /* index.html carries the opening so the card reads right before scripts run, and
-     app.js writes it again from here at load. The two must not drift apart. */
+test('the opening is one short line (rule 10), and the title card has no second hook', async () => {
+  const words = (await import('../js/words.js')).default;
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const opening = story.OPENING.lines.join(' ');
-  assert.ok(html.indexOf(opening) !== -1, 'index.html carries the storyline opening');
+  assert.ok(words.count(story.OPENING.lines.join(' ')) <= words.LIMIT);
+  assert.ok(html.indexOf('title-hook') === -1, 'the tagline says it; no hook beneath it');
 });

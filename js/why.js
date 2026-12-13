@@ -36,11 +36,13 @@
     pop.style.top = (below + h > globalThis.innerHeight ? Math.max(8, r.top - h - 6) : below) + 'px';
   }
 
-  function button(text) {
+  /* label: the tap's own text, "Why?" unless given (a report's "+2" uses it). */
+  function button(text, label) {
     const btn = doc.createElement('button');
     btn.type = 'button';
     btn.className = 'why';
-    btn.textContent = 'Why?';
+    btn.textContent = label || 'Why?';
+    if (label) btn.setAttribute('aria-label', 'Show ' + label.replace('+', '') + ' more');
     btn.setAttribute('aria-expanded', 'false');
     btn.addEventListener('click', function (event) {
       event.stopPropagation();

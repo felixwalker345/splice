@@ -49,3 +49,56 @@ test('every goal on the strip fits the budget and never breaks off', async () =>
     assert.ok(!g.line.endsWith('…'), l.id + ' breaks off: ' + g.line);
   }
 });
+
+test('a run report shows one row: an error first, then a model warning, else the first', () => {
+  const good = { kind: 'good', text: 'GFP settles at 937 AU.' };
+  const xp = { kind: 'good', text: '150 XP.' };
+  const warn = { kind: 'warning', text: 'The reading never stops.', code: 'no-terminator' };
+  const miss = { kind: 'warning', text: 'Star missed: load.' };
+  const err = { kind: 'error', text: 'Nothing starts.', code: 'no-promoter' };
+  assert.equal(words.lead([good, xp]).row, good);
+  assert.equal(words.lead([good, miss, warn]).row, warn);
+  assert.equal(words.lead([good, warn, err]).row, err);
+  assert.equal(words.lead([good, warn, err]).rest.length, 2);
+  assert.equal(words.lead([]).row, null);
+});
+
+test('the level-passed line fits the budget whatever it carries', () => {
+  const cases = [
+    { gained: 150, badges: [{}, {}], missed: ['Cell load 0.4 or less'] },
+    { gained: 25, badges: [], missed: [] },
+    { gained: 0, badges: [{}], missed: ['GFP above 300 AU with no IPTG and no sugar in the dish at all'] },
+  ];
+  for (const n of cases) assert.ok(words.count(words.passLine(n)) <= words.LIMIT, words.passLine(n));
+  assert.equal(words.passLine(cases[0]), '+150 XP, 2 achievements. Next star: cell load 0.4 or less.');
+});
+
+test('a line beside a heading leaves room for the heading', () => {
+  const said = words.shorten('one two three four five six seven eight nine ten eleven twelve', null, 8);
+  assert.ok(words.count(said.line) <= 8, said.line);
+  assert.ok(said.detail);
+});
+
+test('every chapter set-up on the map comes down to one line that does not break off', async () => {
+  const story = (await import('../js/story.js')).default;
+  const lessons = (await import('../js/lessons.js')).default;
+  for (const c of lessons.CHAPTERS) {
+    const full = ((story.chapterStory(c.id) || '') + ' ' + (c.blurb || '')).trim();
+    if (!full) continue;
+    const line = words.chapterLine(c.id, full).line;
+    assert.ok(words.count(line) <= words.LIMIT, c.id + ': ' + line);
+    assert.ok(!line.endsWith('…'), c.id + ' breaks off: ' + line);
+  }
+});
+
+test('every briefing idea has its own line within the budget', async () => {
+  const story = (await import('../js/story.js')).default;
+  const lessons = (await import('../js/lessons.js')).default;
+  for (const l of lessons.LESSONS) {
+    for (const b of story.briefingsFor(l.id)) {
+      const said = words.ideaLine(b);
+      assert.ok(words.IDEAS[b.id], b.id + ' has no short line');
+      assert.ok(words.count(said.line) <= words.LIMIT, b.id + ': ' + said.line);
+    }
+  }
+});
