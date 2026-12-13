@@ -2133,7 +2133,7 @@ html.calm .purse.is-paid { animation: none; }
 }
 .lab-panel > .hint-line { margin: 2px 0 0; }
 
-.visitors, .board, .drift {
+.visitors, .board {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -2149,10 +2149,8 @@ html.calm .purse.is-paid { animation: none; }
   border-left: 3px solid var(--slate);
   padding-left: 8px;
 }
-.visitor-cat { border-left-color: var(--tan); color: var(--sand); }
 .visitor-rival { border-left-color: var(--orchid); }
 .visitor-rival.is-settled { border-left-color: var(--steel); color: var(--muted); }
-.visitor-none { border-left-color: transparent; padding-left: 0; }
 .visitor-who { color: var(--orchid); letter-spacing: 0.04em; }
 .visitor-said { color: var(--paper); font-style: italic; }
 .visitor-ask { color: var(--muted); font-size: 14px; }
@@ -2161,13 +2159,6 @@ html.calm .purse.is-paid { animation: none; }
 .visitor-tally { font-size: 13px; }
 .contract-recall { color: var(--tan); font-size: 13px; font-style: italic; }
 .contract-said { color: var(--muted); font-size: 13px; }
-.friends { list-style: none; margin: 0; padding: 0; }
-.friend { border-left: 3px solid var(--steel); padding-left: 8px; margin: 8px 0; }
-.friend-who { color: var(--sand); margin: 0; }
-.friend-bar { margin: 0; }
-.friend-facts { color: var(--tan); font-size: 13px; margin: 2px 0 0; }
-.friend-story { color: var(--paper); font-size: 13px; font-style: italic; margin: 2px 0 0; }
-.friend-gift { color: var(--lemon); font-size: 13px; margin: 4px 0 2px; }
 .quests { list-style: none; margin: 0; padding: 0; }
 .quest { border-left: 3px solid var(--rust); padding-left: 8px; margin: 8px 0; }
 .quest.is-done { border-left-color: var(--moss); color: var(--muted); }

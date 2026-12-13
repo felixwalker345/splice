@@ -132,9 +132,8 @@
   const el = {};
   function grab() {
     for (const id of [
-      'lab-panel', 'lab-visitors', 'lab-board', 'lab-board-note', 'lab-drift',
+      'lab-panel', 'lab-visitors', 'lab-board', 'lab-board-note',
       'lab-gear-open', 'lab-gear', 'lab-gear-list', 'lab-gear-close', 'lab-gear-purse',
-      'lab-xp',
     ]) {
       el[id] = document.getElementById(id);
     }
@@ -143,7 +142,6 @@
   function render() {
     renderVisitors();
     renderBoard();
-    renderDrift();
     renderPurse();
   }
 
@@ -154,17 +152,12 @@
     return node;
   }
 
+  /* Only Dr Vance pins anything up: her challenge, as a note on the board. */
   function renderVisitors() {
     const host = el['lab-visitors'];
     if (!host) return;
     host.textContent = '';
-    if (visit.cat) host.appendChild(li('visitor visitor-cat', '🐈 ' + visit.cat));
-    if (visit.rival) {
-      host.appendChild(rivalNode());
-    }
-    if (!visit.cat && !visit.rival) {
-      host.appendChild(li('visitor visitor-none hint-line', 'Nobody about. The corridor is quiet.'));
-    }
+    if (visit.rival) host.appendChild(rivalNode());
   }
 
   /*
@@ -326,38 +319,16 @@
     }
   }
 
-  function renderDrift() {
-    const host = el['lab-drift'];
-    if (!host) return;
-    host.textContent = '';
+  /* How the cells in the incubator are doing, in one line, said when you open it. */
+  function driftLine() {
     const live = mutations.sanitise(record.mutations).live;
-    if (!live.length) {
-      const to = mutations.runsToDrift(record.mutations, currentConstruct(), mutations.SETTLE_RUNS + gear().settleBonus);
-      host.appendChild(li('hint-line', to > 0
-        ? 'The cells are steady. ' + to + (to === 1 ? ' more run' : ' more runs') + ' on this exact construct before they could drift.'
-        : 'These cells are old. Anything could happen on the next run.'));
-      return;
-    }
-    for (const m of live) {
-      const kind = mutations.kindById(m.kind);
-      const node = li('mutation' + (kind.good ? ' is-good' : ''), mutations.describe(m, plainName));
-      node.appendChild(document.createElement('br'));
-      const how = document.createElement('span');
-      how.className = 'mutation-how';
-      how.textContent = kind.good
-        ? 'Keep it and use it, or rebuild that block to be rid of it.'
-        : 'Rebuild that block to fix it, or find a use for it.';
-      node.appendChild(how);
-      host.appendChild(node);
-    }
+    if (live.length) return mutations.describe(live[0], plainName);
+    const to = mutations.runsToDrift(record.mutations, currentConstruct(), mutations.SETTLE_RUNS + gear().settleBonus);
+    return to > 0 ? 'The cells are steady.' : 'These cells are old. Anything could happen.';
   }
 
   function renderPurse() {
     const left = upgrades.available(record.upgrades, app.xp());
-    if (el['lab-xp']) {
-      el['lab-xp'].textContent = left + ' XP to spend, ' + upgrades.ownedCount(record.upgrades) +
-        ' of ' + upgrades.UPGRADES.length + ' pieces of gear in.';
-    }
     if (el['lab-gear-purse']) {
       el['lab-gear-purse'].textContent = left + ' XP to spend. Experience is never taken away: ' +
         'your rank still counts everything you have earned.';
@@ -634,6 +605,17 @@
     if (el['lab-gear-close']) {
       el['lab-gear-close'].addEventListener('click', function () { hide(el['lab-gear']); });
     }
+    /* A note on the cork shows its heading; a click unpins it to read the rest. */
+    el['lab-panel'].addEventListener('click', function (event) {
+      if (event.target.closest('button')) return;
+      const note = event.target.closest('.cork li.contract, .cork li.quest, .cork li.visitor-rival');
+      if (!note) return;
+      const was = note.classList.contains('is-open');
+      for (const n of el['lab-panel'].querySelectorAll('.cork li.is-open')) n.classList.remove('is-open');
+      if (!was) note.classList.add('is-open');
+      const audio = globalThis.Splice && globalThis.Splice.audio;
+      if (audio && typeof audio.play === 'function') audio.play('press');
+    });
   }
 
   function init() {
@@ -649,6 +631,8 @@
      */
     onLevel({ level: app.level() });
   }
+
+  globalThis.Splice.labUI = { driftLine: driftLine };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

@@ -1423,6 +1423,7 @@
       if (S.roomsUI && S.roomsUI.open) S.roomsUI.open(room.id);
       return;
     }
+    if (prop.use === 'incubator' && S.labUI && lab && lab.toast) lab.toast('The incubator', S.labUI.driftLine());
     if (SCREENS.has(prop.use)) {
       leave();
       const shelfBack = doc.getElementById('shelf-back');

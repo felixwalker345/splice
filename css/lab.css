@@ -816,9 +816,7 @@ h3 { font-size: 15px; margin-top: 10px; }
 .door-plate .purse { font-size: 20px; }
 
 /* The noticeboard dialog: the corner of the lab beside the board. */
-.lab-dialog { width: min(980px, calc(100vw - 40px)); }
-.lab-dialog-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-.lab-dialog .lab-panel h4 { font-family: var(--font-label); font-size: 14px; text-transform: uppercase; color: var(--gold); margin: 10px 0 4px; }
+.lab-dialog { width: min(820px, calc(100vw - 40px)); }
 .clipboard .assistant:not(:empty) { margin-top: 10px; color: var(--ink); }
 .clipboard .assistant-says { color: var(--ink); }
 
