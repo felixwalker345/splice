@@ -370,7 +370,7 @@
       // the north side of the quad, fronts to the lawn
       { id: 'chapel', x: 12, y: 3, w: 8, h: 9, solid: [12, 7, 8, 5], gap: [15, 2], use: null, label: null },
       { id: 'dininghall', x: 21, y: 3, w: 22, h: 9, solid: [21, 7, 22, 5], gap: [31, 2], use: null, label: null },
-      { id: 'tower', x: 44, y: 1, w: 9, h: 11, solid: [44, 7, 9, 5], use: 'ranks', label: 'The ivory tower: the ranks',
+      { id: 'tower', x: 44, y: 1, w: 9, h: 11, solid: [44, 7, 9, 5], gap: [48, 2], use: null, label: null,
         // one window lit per rank, bottom tier first, the dome last (source px of the drawing)
         rankLights: { src: 202, glass: [[48, 170, 7, 16], [147, 170, 7, 16], [62, 115, 7, 16], [133, 115, 7, 16], [97, 70, 7, 16]] } },
       // the founder in the middle of the quad, benches along the lawn's north edge
@@ -424,6 +424,7 @@
       { x: 15, y: 11, w: 2, h: 1, to: 'chapel', label: 'Into the chapel' },
       { x: 31, y: 11, w: 2, h: 1, to: 'dininghall', label: 'Into the dining hall' },
       { x: 43, y: 27, w: 2, h: 1, to: 'buttery', label: 'Into the buttery' },
+      { x: 48, y: 11, w: 2, h: 1, to: 'tower', label: 'Into the ivory tower' },
     ],
     entries: {
       hall: { x: (LAB_DOOR[0] + 1) * 16, y: (LAB_DOOR[1] + 1) * 16 + 14, facing: 'down' },
@@ -432,6 +433,7 @@
       chapel: { x: 16 * 16, y: 12 * 16 + 12, facing: 'down' },
       dininghall: { x: 32 * 16, y: 12 * 16 + 12, facing: 'down' },
       buttery: { x: 44 * 16, y: 28 * 16 + 12, facing: 'down' },
+      tower: { x: 49 * 16, y: 12 * 16 + 12, facing: 'down' },
     },
   };
   CAMPUS.lamps = CAMPUS.props.filter(function (p) { return p.art === 'lamppost'; })
@@ -469,7 +471,7 @@
     'teaching-room': [[10, 5, 'down'], [4, 5, 'down']],
     'culture-room': [[8, 6, 'down'], [12, 7, 'left'], [3, 7, 'down']],
     'corner-office': [[11, 5, 'down'], [3, 6, 'down']],
-    'own-bench': [], 'cold-room': [], lodge: [], library: [], chapel: [], dininghall: [], buttery: [],
+    'own-bench': [], 'cold-room': [], lodge: [], library: [], chapel: [], dininghall: [], buttery: [], tower: [],
   };
 
   /* ------------------------------------------------------------ inside the campus buildings */
@@ -532,8 +534,18 @@
     { id: 'bigplant', x: 14, y: 4, w: 1, h: 2, solid: [14, 5, 1, 1], use: null, label: null },
   ]);
 
+  const TOWER = inside('tower', 'The ivory tower', 'warm', [7, 8], [
+    grey('stair', 6, 2, 4, 4, '#d8cfc0', { solid: [6, 2, 4, 4], use: 'ranks', label: 'The stair: the ranks' }),
+    grey('portrait-1', 1, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
+    grey('portrait-2', 3, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
+    grey('portrait-3', 11, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
+    grey('portrait-4', 13, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
+    { id: 'bigplant', x: 1, y: 8, w: 1, h: 2, solid: [1, 9, 1, 1], use: null, label: null },
+    { id: 'bigplant2', art: 'lab-plant-tall', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
+  ], [[128, 120]]);
+
   const ROOMS = {
-    lodge: LODGE, library: LIBRARY, chapel: CHAPEL, dininghall: DINING_HALL, buttery: BUTTERY,
+    tower: TOWER, lodge: LODGE, library: LIBRARY, chapel: CHAPEL, dininghall: DINING_HALL, buttery: BUTTERY,
     main: MAIN_LAB, hall: HALL, campus: CAMPUS, 'own-bench': OWN_BENCH, 'cold-room': COLD_ROOM,
     'teaching-room': TEACHING_ROOM, 'culture-room': CULTURE_ROOM, 'corner-office': CORNER_OFFICE,
   };

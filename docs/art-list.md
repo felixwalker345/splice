@@ -42,6 +42,7 @@ Every campus building opens onto a room (Felix, 2026-12-13). Each starts as a gr
 - [ ] Chapel interior: greybox done (altar = the story so far, pews).
 - [ ] Dining hall interior: greybox done (high table = events, four long tables, portrait).
 - [ ] Buttery interior: greybox done (counter = gossip, cake shelf, two tables).
+- [ ] Ivory tower interior: greybox done (stair = the ranks, four portraits).
 - [ ] Greenhouse interior (opens with a grant).
 
 ## Rooms with older art
