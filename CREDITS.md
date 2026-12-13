@@ -332,3 +332,16 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/lab-wall-poster.png` | `39c27fc1-6f8f-4994-a365-119445dbd6d7 (right)` | the lab wall: poster |
 | `assets/world/spritecook/lab-wall-whiteboard.png` | `aea15d63-4f56-46fe-8cdd-28e7db45897b (from raw)` | the lab wall: whiteboard |
 | `assets/world/spritecook/lab-wall-noticeboard.png` | `bcb9498b-b2fa-4aea-ae61-e64cc300657f` | the lab wall: noticeboard |
+| `assets/world/spritecook/npc-ode.png` | `7458b60e-cb55-4c59-83d9-a7431d730087` | Ode |
+| `assets/world/spritecook/npc-vance.png` | `5cde03d4-c138-4dfe-af7f-f323cdcf21f0` | Vance |
+| `assets/world/spritecook/npc-priya.png` | `4601ea98-e060-4873-878a-79773b8db445` | Priya |
+| `assets/world/spritecook/npc-morag.png` | `2484ab93-87c7-4ddf-828e-3d3c50d0d52b` | Morag |
+| `assets/world/spritecook/npc-agnes.png` | `64ee948f-b8a5-4fb9-b9bd-2ccb47cab79f` | Agnes |
+| `assets/world/spritecook/npc-iain.png` | `c89d4944-cfb3-4316-9446-80ed30a1b227` | Iain |
+| `assets/world/spritecook/npc-lorna.png` | `383f889b-0001-4ac6-9609-40f8a03d21b9` | Lorna |
+| `assets/world/spritecook/npc-coll.png` | `d4ba4947-d36c-4477-8786-4eb085a4b45b` | Coll |
+| `assets/world/spritecook/npc-bex.png` | `cd156e92-f638-47cf-b491-ff434c9c8e4f` | Bex |
+| `assets/world/spritecook/npc-sandy.png` | `079b4bda-3176-4e95-9026-5658ff2198ab` | Sandy |
+| `assets/world/spritecook/npc-eilidh.png` | `bedc7614-90ad-48a4-ada6-53c97147e574` | Eilidh |
+| `assets/world/spritecook/npc-rab.png` | `26cb2028-b22e-4730-ad04-d09d4feeeebe` | Rab |
+| `assets/world/spritecook/npc-pellet.png` | `ba8227cf-1f13-423c-a1f4-a9d5187c7b13` | Pellet the cat (full-detail version) |

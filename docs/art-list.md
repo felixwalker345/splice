@@ -52,8 +52,9 @@ These have the hand-coded v4 art. Redo them only if the SpriteCook style replace
 
 ## People and creatures
 
-- [ ] People: Felix wants to revisit them.
-- [ ] Pets.
+- [x] The cast (SpriteCook, chunky people style): front-facing idles. Still to draw: walk frames, and the player (still the look builder).
+- [x] Pellet the cat (SpriteCook).
+- [ ] The player's following pets.
 
 ## Interface
 
