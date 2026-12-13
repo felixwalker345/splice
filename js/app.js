@@ -1083,15 +1083,7 @@
   function renderPalette() {
     const host = el.palette;
     host.textContent = '';
-    /*
-     * Locked parts wait in one folded drawer at the bottom, rather than between the
-     * parts in hand: on level one there are three dozen of them, and a new player had
-     * to scroll past a wall of padlocks to find the three parts the level asks for.
-     */
-    const later = document.createElement('div');
-    later.className = 'part-later-list';
-    let laterCount = 0;
-
+    /* Only the parts in hand are shown: what is still to come stays out of sight. */
     for (const type of TYPE_ORDER) {
       const group = PARTS.filter(function (p) {
         /*
@@ -1112,40 +1104,28 @@
       let inHand = 0;
 
       for (const part of group) {
-        const unlocked = UNLOCKED.has(part.id);
-        if (unlocked) inHand += 1;
-        else laterCount += 1;
+        if (!UNLOCKED.has(part.id)) continue;
+        inHand += 1;
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'part part-' + part.type;
         button.dataset.part = part.id;
-        button.disabled = !unlocked;
 
         button.appendChild(glyphSvg(part.type, 'part-glyph'));
         const names = nameBlock(part);
-        if (!unlocked) {
-          const lock = document.createElement('span');
-          lock.className = 'lock';
-          const lesson = part.unlockedIn;
-          const title = lessons.LESSON_TITLES[lesson] || 'a later level';
-          lock.textContent = 'Locked until level ' + lesson + ', ' + title;
-          names.appendChild(lock);
-          button.title = 'Locked. Unlocks in level ' + lesson + ', ' + title + '.';
-        } else {
-          button.title = part.desc;
-          /*
-           * A part this level has just granted is called out, with what it is for.
-           * Not on level one, where everything is new and the briefings cover it:
-           * the tag is for an opportunity that has just appeared, not for a full
-           * drawer.
-           */
-          if (!inSandbox() && LESSON.id > 1 && part.unlockedIn === LESSON.id) {
-            button.classList.add('is-new');
-            const tag = document.createElement('span');
-            tag.className = 'new-tag';
-            tag.textContent = 'New: ' + part.desc;
-            names.appendChild(tag);
-          }
+        button.title = part.desc;
+        /*
+         * A part this level has just granted is called out, with what it is for.
+         * Not on level one, where everything is new and the briefings cover it:
+         * the tag is for an opportunity that has just appeared, not for a full
+         * drawer.
+         */
+        if (!inSandbox() && LESSON.id > 1 && part.unlockedIn === LESSON.id) {
+          button.classList.add('is-new');
+          const tag = document.createElement('span');
+          tag.className = 'new-tag';
+          tag.textContent = 'New: ' + part.desc;
+          names.appendChild(tag);
         }
         button.appendChild(names);
 
@@ -1153,35 +1133,23 @@
         button.setAttribute(
           'aria-label',
           nameOf(part) + ', ' + otherNameOf(part) + '. ' +
-            (unlocked ? part.desc : button.title)
+            part.desc
         );
-        if (unlocked) {
-          button.addEventListener('click', function () {
-            addPart(part.id);
-          });
-        }
+        button.addEventListener('click', function () {
+          addPart(part.id);
+        });
         button.addEventListener('focus', function () {
-          showPartNote(unlocked ? part.desc : button.title);
+          showPartNote(part.desc);
         });
         button.addEventListener('mouseenter', function () {
-          showPartNote(unlocked ? part.desc : button.title);
+          showPartNote(part.desc);
         });
-        (unlocked ? section : later).appendChild(button);
+        section.appendChild(button);
       }
       if (inHand) host.appendChild(section);
     }
 
     renderCassetteGroup(host);
-
-    if (laterCount) {
-      const box = document.createElement('details');
-      box.className = 'part-group part-later';
-      const summary = document.createElement('summary');
-      summary.textContent = 'Still to come: ' + laterCount + (laterCount === 1 ? ' part' : ' parts');
-      box.appendChild(summary);
-      box.appendChild(later);
-      host.appendChild(box);
-    }
   }
 
   /*
