@@ -88,6 +88,15 @@
   font-weight: 400;
   font-display: swap;
 }
+/* Tiny5's 9 reads as a 3 ("937" as "337"), and numbers are the score. Labels take their
+   digits from Jersey 10 instead, scaled to sit at Tiny5's height. */
+@font-face {
+  font-family: 'Splice Digits';
+  src: url('../assets/fonts/jersey-10-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0030-0039;
+  size-adjust: 135%;
+  font-display: swap;
+}
 @font-face {
   font-family: 'Tiny5';
   src: url('../assets/fonts/tiny5-latin-400-normal.woff2') format('woff2');
@@ -102,7 +111,7 @@
 }
 :root {
   --font-read:  'Jersey 10', ui-monospace, monospace;
-  --font-label: 'Tiny5', 'Jersey 10', ui-monospace, monospace;
+  --font-label: 'Splice Digits', 'Tiny5', 'Jersey 10', ui-monospace, monospace;
 }
 
 * { box-sizing: border-box; }
@@ -2274,7 +2283,7 @@ html.calm .purse.is-paid { animation: none; }
   border: 2px solid var(--ink);
   font-size: 14px;
 }
-.battle-move-name { color: var(--lemon); font-family: 'Tiny5', monospace; }
+.battle-move-name { color: var(--lemon); font-family: var(--font-label); }
 .battle-move-from { color: var(--mist); }
 
 .battle-ladder h3 { margin: 0 0 6px; }
@@ -2294,7 +2303,7 @@ html.calm .purse.is-paid { animation: none; }
 .battle-rival-who { margin: 0; color: var(--mist); font-size: 14px; }
 .battle-rival-blurb { margin: 2px 0 0; color: var(--muted); font-size: 15px; }
 .battle-rival-side { display: grid; gap: 4px; justify-items: end; }
-.battle-beaten { margin: 0; color: var(--green); font-family: 'Tiny5', monospace; font-size: 14px; }
+.battle-beaten { margin: 0; color: var(--green); font-family: var(--font-label); font-size: 14px; }
 
 .battle-bout { border-top: 2px solid var(--slate); padding-top: 10px; }
 .battle-bout h3 { margin: 0 0 8px; color: var(--gold); }
@@ -2304,13 +2313,13 @@ html.calm .purse.is-paid { animation: none; }
 .battle-hp-bar { display: block; height: 14px; background: var(--panel); border: 2px solid var(--ink); }
 .battle-hp-fill { display: block; height: 100%; background: var(--green); }
 .battle-hp.is-rival .battle-hp-fill { background: var(--coral); }
-.battle-hp-text { color: var(--mist); font-family: 'Tiny5', monospace; font-size: 14px; text-align: right; }
+.battle-hp-text { color: var(--mist); font-family: var(--font-label); font-size: 14px; text-align: right; }
 .battle-log { margin: 0; padding-left: 20px; display: grid; gap: 2px; }
 .battle-line { color: var(--paper); font-size: 15px; }
 .battle-line.is-rival { color: var(--muted); }
 .battle-verdict { margin: 8px 0 0; color: var(--coral); font-size: 17px; }
 .battle-verdict.is-won { color: var(--lemon); }
-.battle-paid { margin: 2px 0 0; color: var(--gold); font-family: 'Tiny5', monospace; font-size: 14px; }
+.battle-paid { margin: 2px 0 0; color: var(--gold); font-family: var(--font-label); font-size: 14px; }
 /* ------------------------------------------------------------- the gel tank
 
    The tank is a small canvas blown up with pixelated scaling, and the ladder's
