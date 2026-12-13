@@ -53,9 +53,9 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 
 ## People and creatures
 
-- [x] The cast (SpriteCook, chunky people style): front-facing idles. Still to draw: walk frames, and the player (still the look builder).
+- [x] The cast (SpriteCook, chunky people style): front-facing idles. Still to draw: walk frames.
 - [x] Pellet the cat (SpriteCook).
-- [ ] The player's following pets.
+- [x] The player (five drawn bases, recoloured to your look in js/look-view.js) and the following cat and dog (SpriteCook). The axolotl and the glasses, beard and freckles extras are not drawn yet.
 
 ## Interface
 

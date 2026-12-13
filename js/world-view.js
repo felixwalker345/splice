@@ -338,7 +338,9 @@
     const sx = col * 16, sy = ROWS[player.facing] * 32;
     const x = Math.round(player.x) - 8, y = Math.round(player.y) - 31;
     oval(Math.round(player.x), Math.round(player.y), 7, 2);
-    blit(sheets.me || sheets.player, sx, sy, 16, 32, x, y);
+    const me = sheets.me;
+    if (me && me.single) blit(me, 0, 0, me.width / AS, me.height / AS, Math.round(player.x - me.width / AS / 2), Math.round(player.y) + 1 - me.height / AS);
+    else blit(me || sheets.player, sx, sy, 16, 32, x, y);
   }
 
   /*
@@ -399,7 +401,9 @@
     const since = petLove < 0 ? 9 : now - petLove;
     const hop = since < 0.3 ? Math.round(Math.sin(since / 0.3 * Math.PI) * 3) : 0;
     oval(Math.round(pet.x), Math.round(pet.y), 5, 1.5);
-    blit(sheets.pets, f * 16, (row + ROWS[pet.facing]) * 16, 16, 16, Math.round(pet.x) - 8, Math.round(pet.y) - 15 - hop);
+    const drawn = ART.atlas['pet-' + (S.look && look ? S.look.normalise(look).pet : '')];
+    if (drawn) blit(sheets.props, drawn[0], drawn[1], drawn[2], drawn[3], Math.round(pet.x - drawn[2] / 2), Math.round(pet.y) + 1 - drawn[3] - hop);
+    else blit(sheets.pets, f * 16, (row + ROWS[pet.facing]) * 16, 16, 16, Math.round(pet.x) - 8, Math.round(pet.y) - 15 - hop);
     if (since < 1.4) {
       const hx = snap(pet.x) - 7 / AS, hy = snap(pet.y - 24 - since * 8);
       ctx.globalAlpha = since > 1 ? (1.4 - since) / 0.4 : 1;

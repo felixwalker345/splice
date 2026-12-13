@@ -361,3 +361,10 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/bigdesk.png` | `9fe6692f-abd2-447e-929c-ab8eb45725d7` | profdesk |
 | `assets/world/spritecook/allotments.png` | `1be6ec55-2f6f-48be-907b-b51ad28577c9` | allotments |
 | `assets/world/spritecook/market.png` | `ba939f20-f528-4344-a6f0-cb4e9378462f` | stall |
+| `assets/world/spritecook/base-short.png` | `a464203c-d430-4b69-86a7-1a8d7ed17f36` | the player, short hair (recoloured to your look) |
+| `assets/world/spritecook/base-long.png` | `756cf9f2-a729-4266-b4f0-310ee65cab14` | the player, long hair (recoloured to your look) |
+| `assets/world/spritecook/base-curly.png` | `64b0c063-30e7-493b-926a-1149a21809cd` | the player, curly hair (recoloured to your look) |
+| `assets/world/spritecook/base-buzz.png` | `0971a7f0-a245-4843-8136-d1d7c146ea1e` | the player, buzz hair (recoloured to your look) |
+| `assets/world/spritecook/base-tails.png` | `238b1f85-2d63-4a75-a7c3-a6ad2dcddb72` | the player, tails hair (recoloured to your look) |
+| `assets/world/spritecook/pet-cat.png` | `ba8227cf-1f13-423c-a1f4-a9d5187c7b13` | your cat |
+| `assets/world/spritecook/pet-dog.png` | `2ead1d62-2dde-4216-bc2d-f7b6ccde3067` | your dog |

@@ -114,6 +114,9 @@ SPRITES = {
     'bigdesk': (326, ROW + 1604, 48, 30),
     'allotments': (134, ROW + 1636, 48, 24),
     'market': (182, ROW + 1636, 48, 32),
+    # the pet that follows you: the cast's cat (Pellet's drawing) and the dog, at pet size
+    'pet-cat': (230, ROW + 1636, 12, 16),
+    'pet-dog': (242, ROW + 1636, 12, 18),
 }
 
 
