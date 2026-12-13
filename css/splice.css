@@ -2197,8 +2197,6 @@ html.calm .purse.is-paid { animation: none; }
 .mutation-how { color: var(--muted); font-size: 14px; }
 
 /* The gear shop. */
-.gear-shop { max-width: 620px; color: var(--paper); }
-.gear-shop::backdrop { background: color-mix(in srgb, var(--ink) 80%, transparent); }
 .gear-list { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; }
 .gear-card {
   display: grid;
@@ -2209,11 +2207,11 @@ html.calm .purse.is-paid { animation: none; }
   background: var(--sunk);
   padding: 8px 10px;
 }
-.gear-card.is-open { border-color: var(--gold); }
+.gear-card.is-ready { border-color: var(--gold); }
 .gear-card.is-owned { border-color: var(--moss); }
 .gear-mark { text-align: center; color: var(--steel); font-size: 18px; }
 .gear-card.is-owned .gear-mark { color: var(--green); }
-.gear-card.is-open .gear-mark { color: var(--gold); }
+.gear-card.is-ready .gear-mark { color: var(--gold); }
 .gear-name { color: var(--sand); font-size: 15px; }
 .gear-cost { color: var(--gold); font-size: 14px; }
 .gear-card.is-owned .gear-cost { color: var(--moss); }

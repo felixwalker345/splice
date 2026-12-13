@@ -133,7 +133,6 @@
   function grab() {
     for (const id of [
       'lab-panel', 'lab-visitors', 'lab-board', 'lab-board-note',
-      'lab-gear-open', 'lab-gear', 'lab-gear-list', 'lab-gear-close', 'lab-gear-purse',
     ]) {
       el[id] = document.getElementById(id);
     }
@@ -142,7 +141,6 @@
   function render() {
     renderVisitors();
     renderBoard();
-    renderPurse();
   }
 
   function li(className, text) {
@@ -327,13 +325,7 @@
     return to > 0 ? 'The cells are steady.' : 'These cells are old. Anything could happen.';
   }
 
-  function renderPurse() {
-    const left = upgrades.available(record.upgrades, app.xp());
-    if (el['lab-gear-purse']) {
-      el['lab-gear-purse'].textContent = left + ' XP to spend. Experience is never taken away: ' +
-        'your rank still counts everything you have earned.';
-    }
-  }
+
 
   function currentConstruct() {
     return lastRun ? lastRun.construct : [];
@@ -346,15 +338,21 @@
 
   /* ----------------------------------------------------------- the gear shop */
 
-  function renderGear() {
-    const host = el['lab-gear-list'];
-    if (!host) return;
+  /* Lab gear, bought with XP, is the shop's Gear shelf: drawn into the shop's list. */
+  let gearHost = null;
+  function renderGear(host) {
+    if (host) gearHost = host;
+    host = gearHost;
+    if (!host || !host.isConnected) return;
     host.textContent = '';
     const xp = app.xp();
+    const left = upgrades.available(record.upgrades, xp);
+    const head = li('shop-note', left + ' XP to spend. Your rank keeps every XP.');
+    host.appendChild(head);
     for (const u of upgrades.UPGRADES) {
       const offer = upgrades.offer(record.upgrades, xp, u);
       const node = document.createElement('li');
-      node.className = 'gear-card' + (offer.owned ? ' is-owned' : offer.can ? ' is-open' : '');
+      node.className = 'gear-card' + (offer.owned ? ' is-owned' : offer.can ? ' is-ready' : '');
       const mark = document.createElement('span');
       mark.className = 'gear-mark';
       mark.setAttribute('aria-hidden', 'true');
@@ -383,7 +381,6 @@
       }
       host.appendChild(node);
     }
-    renderPurse();
   }
 
   function buy(upgrade) {
@@ -419,17 +416,7 @@
     queued.push({ kind: kind, mark: mark, text: text });
   }
 
-  function show(dialog) {
-    if (!dialog) return;
-    if (typeof dialog.showModal === 'function') dialog.showModal();
-    else dialog.setAttribute('open', '');
-  }
 
-  function hide(dialog) {
-    if (!dialog) return;
-    if (typeof dialog.close === 'function') dialog.close();
-    else dialog.removeAttribute('open');
-  }
 
   /* --------------------------------------------------------------- the hooks */
 
@@ -596,15 +583,6 @@
     app.setSimOptions(simOptions);
     app.setExtraUnlocked(function () { return contracts.partsOwned(record.contracts); });
 
-    if (el['lab-gear-open']) {
-      el['lab-gear-open'].addEventListener('click', function () {
-        renderGear();
-        show(el['lab-gear']);
-      });
-    }
-    if (el['lab-gear-close']) {
-      el['lab-gear-close'].addEventListener('click', function () { hide(el['lab-gear']); });
-    }
     /* A note on the cork shows its heading; a click unpins it to read the rest. */
     el['lab-panel'].addEventListener('click', function (event) {
       if (event.target.closest('button')) return;
@@ -632,7 +610,7 @@
     onLevel({ level: app.level() });
   }
 
-  globalThis.Splice.labUI = { driftLine: driftLine };
+  globalThis.Splice.labUI = { driftLine: driftLine, gearInto: renderGear };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
