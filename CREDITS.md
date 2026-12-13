@@ -95,6 +95,13 @@ and mirror-tiled. `slide.jpg` (asset `edeef947-2f89-4ff0-9a20-51748dfae4a7`) and
 (asset `ca252a04-5b90-424b-b7b7-7d18fe3f8719`, turned upright) were made with SpriteCook
 (gpt-image-2.5-flare) for this game and approved by Felix on 2026-12-13.
 
+## Pop-up kit (SpriteCook)
+
+The painted pop-up pieces in `assets/popups/` come from SpriteCook UI kit
+`ac52439c-cc36-47c5-88b5-eea25f903154`, which was generated for this game and approved by
+Felix on 2026-12-13. The files were scaled down. `frame.png` is the kit's notice frame with
+the wax seal lifted off and the top edge patched from its own wood, and `seal.png` is the wax disc alone.
+
 ## Palette
 
 **Endesga 32**, by Endesga. Source: <https://lospec.com/palette-list/endesga-32>.

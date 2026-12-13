@@ -1,0 +1,122 @@
+/*
+ * The painted pop-up kit (SpriteCook UI kit ac52439c, approved by Felix 2026-12-13).
+ *
+ * A reskin only, like css/bench-kit.css: every class and id is the one the dialogs
+ * already use. Pop-ups become oak frames around parchment, with dark ink for text and
+ * wood buttons. The pieces live in assets/popups/; frame.png is the kit's notice frame
+ * with the wax seal lifted off (seal.png, the wax disc alone), so the frame can stretch to any size and the
+ * seal sits on the boxes that announce something.
+ */
+
+/* ----------------------------------------------------------- the frame */
+
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .gear-shop) {
+  /* Ink on parchment: the light text shades are swapped for dark warm ones. */
+  --paper: var(--plum);
+  --text: var(--plum);
+  --heading: var(--umber);
+  --sand: var(--umber);
+  --muted: var(--leather);
+  --mist: var(--leather);
+  --faint: var(--fawn);
+  --steel: var(--fawn);
+  --lemon: var(--rust);
+  --cyan: var(--pine);
+  --gold: var(--rust);
+  --orange: var(--rust);
+  --panel: var(--blush);
+  --slate: var(--fawn);
+  --tex-panel: none;
+  --tex-sunk: none;
+  color: var(--plum);
+  background: none;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 26px 48px 48px;
+  border-image: url(../assets/popups/frame.png) 80 145 150 fill / 26px 48px 48px stretch;
+  box-shadow: 0 10px 18px color-mix(in srgb, var(--ink) 60%, transparent);
+  padding: 4px 0 0;
+}
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .gear-shop)::before,
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .gear-shop)::after {
+  display: none;
+}
+
+/* Headings stay in the pixel label face, in dark oak. */
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .gear-shop) :is(h2, h3, h4) {
+  color: var(--umber);
+  text-shadow: none;
+}
+.notice-kicker { color: var(--rust); }
+
+/* The boxes that announce something wear the wax seal at the top. */
+.notice { position: relative; padding-top: 54px; overflow-x: hidden; }
+.notice::before {
+  display: block;
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 52px;
+  height: 52px;
+  transform: translateX(-50%);
+  background: url(../assets/popups/seal.png) center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* Lists and cards inside a pop-up lose their dark boxes and sit on the paper. */
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .gear-shop) :is(.panel, .notice-idea, li) {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------- wood buttons */
+
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .gear-shop) :is(.btn, summary.btn):not(.btn-run) {
+  background: none;
+  border: 10px solid transparent;
+  border-image: url(../assets/bench/button-wood-normal.png) 18 fill / 10px stretch;
+  box-shadow: none;
+  padding: 0 4px;
+  color: var(--blush);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .gear-shop) .btn:not(.btn-run):hover:not(:disabled) {
+  border-image-source: url(../assets/bench/button-wood-hover.png);
+}
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .gear-shop) .btn:not(.btn-run):active:not(:disabled) {
+  border-image-source: url(../assets/bench/button-wood-pressed.png);
+}
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .gear-shop) .btn:not(.btn-run):disabled {
+  border-image-source: url(../assets/bench/button-wood-disabled.png);
+  color: var(--fawn);
+}
+
+/* Segmented tabs (the shop's) are small wood buttons; the chosen one is pressed in. */
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .gear-shop) .seg {
+  background: none;
+  border: 8px solid transparent;
+  border-image: url(../assets/bench/button-wood-normal.png) 18 fill / 8px stretch;
+  box-shadow: none;
+  color: var(--blush);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .gear-shop) .seg.is-on {
+  border-image-source: url(../assets/bench/button-wood-pressed.png);
+  color: #fee761; /* lemon: --lemon is rust on paper */
+}
+
+/* -------------------------------------------------------------- toasts */
+
+.toast {
+  --paper: var(--plum);
+  --text: var(--plum);
+  --gold: var(--rust);
+  color: var(--plum);
+  background: none;
+  border: 16px solid transparent;
+  border-image: url(../assets/popups/toast-wide.png) 20 fill / 16px stretch;
+  box-shadow: 0 6px 10px color-mix(in srgb, var(--ink) 55%, transparent);
+  padding: 0 4px;
+}
+.toast::before, .toast::after { display: none; }
