@@ -215,9 +215,13 @@
       <!-- One result shows at a time: the cell, or the creature it grew. -->
       <div class="result-tabs" role="tablist" aria-label="What to look at">
         <button type="button" class="btn btn-small result-tab" id="view-cell" role="tab"
-                aria-selected="true" aria-controls="cell-panel">Inside the cell</button>
+                aria-selected="true" aria-controls="cell-panel">Cell</button>
         <button type="button" class="btn btn-small result-tab" id="view-creature" role="tab"
-                aria-selected="false" aria-controls="creature-panel">Your creature<span class="pip" id="creature-pip" hidden aria-hidden="true"></span></button>
+                aria-selected="false" aria-controls="creature-panel">Creature<span class="pip" id="creature-pip" hidden aria-hidden="true"></span></button>
+        <button type="button" class="btn btn-small result-tab" id="view-dish" role="tab"
+                aria-selected="false" aria-controls="creature-panel">Dish</button>
+        <button type="button" class="btn btn-small result-tab" id="view-book" role="tab"
+                aria-selected="false" aria-controls="creature-panel">Collection</button>
       </div>
 
       <div class="panel cell-panel scope" id="cell-panel">

@@ -1223,17 +1223,6 @@ html.calm .corkboard .node.is-here { animation: none; }
 .grants-strong { color: var(--sky); }
 .grants-promising { color: var(--orchid); }
 
-/* -- parts not yet earned, folded away at the bottom of the drawer -- */
-.drawer .part-later > summary {
-  cursor: pointer;
-  margin: 8px 2px 4px;
-  font-size: 14px;
-  color: var(--steel);
-  list-style: none;
-}
-.drawer .part-later > summary::before { content: '▸ '; }
-.drawer .part-later[open] > summary::before { content: '▾ '; }
-.drawer .part-later > summary:focus-visible { outline: 2px solid currentColor; }
 
 /* -- the first-visit line over the walk-around lab -- */
 .world-intro {
@@ -1415,7 +1404,7 @@ html.onb:not(.has-1) #creature-panel { grid-column: 2 / 4; }
 .col-scope.col-scope.col-scope > .result-tabs { grid-area: result; align-self: start; justify-self: start; z-index: 2; }
 .result-tabs { display: flex; gap: 6px; margin: 12px 0 0 16px; }
 .result-tab { position: relative; }
-.result-tab[aria-selected="true"] { background: var(--sand); color: var(--ink); }
+.result-tabs .result-tab[aria-selected="true"], .result-tabs .result-tab[aria-selected="true"]:hover { background: var(--sand); color: var(--ink); }
 .result-tab .pip {
   position: absolute; top: -5px; right: -5px; width: 10px; height: 10px; margin: 0;
   background: var(--lemon); border: 2px solid var(--ink);
@@ -1423,13 +1412,14 @@ html.onb:not(.has-1) #creature-panel { grid-column: 2 / 4; }
 .result-tab .pip[hidden] { display: none; }
 #cell-panel, #creature-panel { grid-area: result; min-height: 0; }
 /* The tabs sit in the top-left corner of the panel, so its own head starts after them. */
-.scope .cell-head, .incubator .creature-head { padding-left: 300px; min-height: 34px; }
-.scope .cell-head { flex-wrap: wrap; row-gap: 4px; }
-.scope .chassis { order: 10; flex: 1 0 100%; margin-left: -286px; -webkit-line-clamp: 2; }
+.scope .cell-head, .incubator .creature-head { padding-left: 380px; min-height: 34px; }
+/* The host's long description is the lab book's job; the panel keeps to the cell. */
+.scope .cell-head .chassis { display: none; }
 .incubator { max-height: none; }
 .col-scope:not(.show-creature) #creature-panel,
 .col-scope.show-creature #cell-panel { display: none; }
-.scope .cell-head h2, .incubator .creature-head h2 { display: none; }
+.scope .cell-head h2, .incubator .creature-head h2, .incubator .creature-tabs { display: none; }
+html.onb:not(.has-1) #view-dish, html.onb:not(.has-1) #view-book { display: none; }
 .scope .cell-head, .incubator .creature-head { justify-content: flex-end; }
 
 /* -- the loupe pops up over the results while a block is picked -- */

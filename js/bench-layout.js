@@ -3,7 +3,7 @@
  *
  * - The brief is a strip across the top. "Full brief" lets the whole clipboard drop
  *   down over the bench (story, ideas, stars, hint, Priya), and closes again.
- * - The cell and the creature share one panel, picked by two tabs. A new creature
+ * - The cell, creature, dish and collection share one panel, picked by tabs. A new creature
  *   puts a pip on its tab rather than pulling the view away from the cell.
  * - Keep, the notebook, the lab book and Clear live under More, which shuts when
  *   anything else is clicked.
@@ -21,24 +21,30 @@
   const clip = doc.querySelector('.clipboard');
   const briefBtn = $('brief-toggle');
   const more = $('bench-more');
-  const tabs = { cell: $('view-cell'), creature: $('view-creature') };
+  const tabs = { cell: $('view-cell'), creature: $('view-creature'), dish: $('view-dish'), book: $('view-book') };
   const pip = $('creature-pip');
   if (!scope || !clip || !briefBtn || !tabs.cell || !tabs.creature) return;
 
-  /* ------------------------------------------------------------- the two views */
+  /* ------------------------------------------------------------- the views */
+
+  /* Creature, Dish and Collection are the creature panel's own three views, so
+     their tabs press its (hidden) buttons rather than keeping a second copy. */
+  const INNER = { creature: 1, dish: 2, book: 3 };
 
   function show(which) {
-    const creature = which === 'creature';
-    scope.classList.toggle('show-creature', creature);
-    tabs.cell.setAttribute('aria-selected', String(!creature));
-    tabs.creature.setAttribute('aria-selected', String(creature));
-    if (creature && pip) pip.hidden = true;
+    if (!tabs[which]) which = 'cell';
+    scope.classList.toggle('show-creature', which !== 'cell');
+    for (const key of Object.keys(tabs)) tabs[key].setAttribute('aria-selected', String(key === which));
+    if (INNER[which]) {
+      const inner = doc.querySelector('#creature-panel .creature-tabs .seg:nth-child(' + INNER[which] + ')');
+      if (inner && inner.getAttribute('aria-pressed') !== 'true') inner.click();
+    }
+    if (which === 'creature' && pip) pip.hidden = true;
   }
-  tabs.cell.addEventListener('click', function () { show('cell'); });
-  tabs.creature.addEventListener('click', function () { show('creature'); });
+  for (const key of Object.keys(tabs)) tabs[key].addEventListener('click', function () { show(key); });
   doc.addEventListener('splice:creature', function (event) {
     const d = event.detail || {};
-    if (d.isNew && pip && !scope.classList.contains('show-creature')) pip.hidden = false;
+    if (d.isNew && pip && tabs.creature.getAttribute('aria-selected') !== 'true') pip.hidden = false;
   });
 
   /* ------------------------------------------------------------- the brief */
