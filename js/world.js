@@ -385,7 +385,7 @@
       // the east side: the lab building, grey until it is drawn
       { id: 'labhouse', x: 54, y: 3, w: 16, h: 9, solid: [54, 5, 16, 7], use: null, label: null },
       // the south range, fronts to the gate street: the lodge, the gate, the buttery
-      { id: 'lodge', x: 19, y: 20, w: 9, h: 8, solid: [19, 24, 9, 4], use: 'board-open', label: "The porters' lodge: the post" },
+      { id: 'lodge', x: 19, y: 20, w: 9, h: 8, solid: [19, 24, 9, 4], gap: [23, 2], use: null, label: null },
       // the domed arch on the axis: the way into the quad (gap: the walk-through under it)
       { id: 'arch', x: 28, y: 20, w: 8, h: 8, solid: [28, 24, 8, 4], gap: [AXIS[0], 2], opening: 86, use: 'read', label: 'The college gate',
         text: 'Glenbrae Institute of Living Light. Founded 1911. Visitors welcome. Glowing samples are not to leave the grounds.' },
@@ -417,8 +417,14 @@
       grey('market', 24, 30, 3, 2, null, { art: 'market', use: 'grant-info', label: 'The market stall', grant: 'market' }),
       { id: 'dome', art: 'observatory', x: 64, y: 15, w: 4, h: 6, solid: [64, 18, 4, 3], use: 'grant-info', label: 'The observatory', grant: 'observatory' },
     ],
-    exits: [{ x: LAB_DOOR[0], y: LAB_DOOR[1], w: 2, h: 1, to: 'hall', label: 'Into the lab building' }],
-    entries: { hall: { x: (LAB_DOOR[0] + 1) * 16, y: (LAB_DOOR[1] + 1) * 16 + 14, facing: 'down' } },
+    exits: [
+      { x: LAB_DOOR[0], y: LAB_DOOR[1], w: 2, h: 1, to: 'hall', label: 'Into the lab building' },
+      { x: 23, y: 27, w: 2, h: 1, to: 'lodge', label: "Into the porters' lodge" },
+    ],
+    entries: {
+      hall: { x: (LAB_DOOR[0] + 1) * 16, y: (LAB_DOOR[1] + 1) * 16 + 14, facing: 'down' },
+      lodge: { x: 24 * 16, y: 29 * 16 + 2, facing: 'down' },
+    },
   };
   CAMPUS.lamps = CAMPUS.props.filter(function (p) { return p.art === 'lamppost'; })
     .map(function (p) { return [p.x * 16 + 8, p.y * 16 + 6]; });
@@ -455,10 +461,36 @@
     'teaching-room': [[10, 5, 'down'], [4, 5, 'down']],
     'culture-room': [[8, 6, 'down'], [12, 7, 'left'], [3, 7, 'down']],
     'corner-office': [[11, 5, 'down'], [3, 6, 'down']],
-    'own-bench': [], 'cold-room': [],
+    'own-bench': [], 'cold-room': [], lodge: [],
   };
 
+  /* ------------------------------------------------------------ inside the campus buildings */
+  /*
+   * Every campus building opens onto a room of its own (Felix: "all buildings should be
+   * enterable"). Greybox first: grey() furniture until the room is drawn. The door is the
+   * 'dd' in the front wall and leads back out to the campus.
+   */
+  function inside(id, name, look, windows, props, lamps) {
+    return {
+      id: id, name: name, look: look, wallRows: 4, tiles: rankTiles(windows),
+      start: { x: 128, y: 150, facing: 'up' },
+      props: props,
+      exits: [{ x: 7, y: 10, w: 2, h: 1, to: 'campus', label: 'Back outside' }],
+      entries: { campus: { x: 128, y: 150, facing: 'up' } },
+      lamps: lamps || [[128, 110]],
+    };
+  }
+
+  const LODGE = inside('lodge', "The porters' lodge", 'warm', [7, 8, 9, 10], [
+    grey('pigeonholes', 1, 1, 4, 2, '#8a6a4a', { solid: null, wall: true, use: 'board-open', label: 'The pigeonholes: the post' }),
+    grey('keyrack', 13, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
+    grey('counter', 4, 5, 8, 2, '#7a5a3a'),
+    grey('waiting-bench', 1, 8, 3, 1, '#6b5040', { solid: [1, 8, 3, 1] }),
+    { id: 'bigplant', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
+  ]);
+
   const ROOMS = {
+    lodge: LODGE,
     main: MAIN_LAB, hall: HALL, campus: CAMPUS, 'own-bench': OWN_BENCH, 'cold-room': COLD_ROOM,
     'teaching-room': TEACHING_ROOM, 'culture-room': CULTURE_ROOM, 'corner-office': CORNER_OFFICE,
   };
