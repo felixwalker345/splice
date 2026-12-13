@@ -13,7 +13,7 @@ of their tier with a date; re-rank when a tier fills.
 
 ## Open now (2026-12-13 evening)
 
-In order: 5 (the late bench, BioBricks core thread), 20 (the misreading 9), 8 (words on the level cards). Everything else above the line is done.
+In order: 5 (the late bench, BioBricks core thread), 8 (words on the level cards). Everything else above the line is done.
 
 ## Top five
 
@@ -48,7 +48,7 @@ In order: 5 (the late bench, BioBricks core thread), 20 (the misreading 9), 8 (w
 
 ## Found on the re-play (2026-12-13, evening)
 
-20. **The pixel font's 9 reads as a 3.** · M / S · art · On the cell readout, "GFP 937 AU" reads as "337" at 1280x800, next to a goal that says 937. Numbers are the score; a digit that misreads is a real problem. Fix the 9 glyph or use the body font for figures.
+20. ~~**The pixel font's 9 reads as a 3.**~~ Fixed (PR below): label digits come from Jersey 10 via a unicode-range face. · M / S · art · On the cell readout, "GFP 937 AU" reads as "337" at 1280x800, next to a goal that says 937. Numbers are the score; a digit that misreads is a real problem. Fix the 9 glyph or use the body font for figures.
 
 ## Checked and fine
 
