@@ -72,8 +72,8 @@
    * than opening a panel: `zoom` eases towards `zoomTo`, the room pixels get bigger,
    * and js/station-view.js draws that bench's surface over the room.
    */
-  let zoom = 1, zoomTo = 1, atStation = null;
-  const STATION_ZOOM = 2;
+  let zoom = 1, zoomTo = 1, atStation = null, arriving = false;
+  const STATION_ZOOM = 2.4;
   let cam = { x: 0, y: 0 };
   const motes = [];
 
@@ -679,10 +679,13 @@
   function follow(t) {
     let cx = Math.round(player.x - view.w / 2), cy = Math.round(player.y - 16 - view.h / 2);
     if (atStation) {
-      const at = surfaceAt(atStation);
-      const art = S.stationArt;
-      cx = Math.round(at.x + art.SURFACE.w / 2 - view.w / 2);
-      cy = Math.round(at.y + art.SURFACE.h / 2 - view.h / 2);
+      if (S.stationView && S.stationView.isOpen()) {
+        /* standing at the bench: the close-up fills the view */
+        cx = 0; cy = 0;
+      } else {
+        cx = Math.round((atStation.x + atStation.w / 2) * TILE - view.w / 2);
+        cy = Math.round((atStation.y + atStation.h / 2) * TILE - view.h / 2);
+      }
     }
     // behind the title the camera drifts slowly across the room instead
     const title = doc.getElementById('title');
@@ -710,9 +713,10 @@
       if (covered()) held.clear();
       if (zoom !== zoomTo) {
         const was = zoom;
-        zoom += (zoomTo - zoom) * Math.min(1, dt * 8);
-        if (Math.abs(zoomTo - zoom) < 0.01) zoom = zoomTo;
+        zoom += (zoomTo - zoom) * Math.min(1, dt * 9);
+        if (Math.abs(zoomTo - zoom) < 0.02) zoom = zoomTo;
         if (zoom !== was) fit();
+        if (zoom === zoomTo && arriving) standAt();
       }
       if (atStation) held.clear();
       tickClock(dt, t);
@@ -742,10 +746,11 @@
         if (out && out.to && !(out.lock && shut.has(out.lock))) go(out.to);
       }
       if (!player.moving && t > nextBlink) { blinkUntil = t + 0.15; nextBlink = t + 2.5 + Math.random() * 3; }
-      const thing = fade || deco ? null : (W.usable(room, player) || petAhead());
+      const thing = fade || deco || atStation ? null : (W.usable(room, player) || petAhead());
       const exit = W.exitAt(room, player);
       target = thing;
-      if (deco) hint(decoHint(), true, 'F');
+      if (atStation) hint(S.stationView && S.stationView.isOpen() ? 'Step back' : '', true, 'E');
+      else if (deco) hint(decoHint(), true, 'F');
       else if (thing || exit) hint(thing ? labelOf(thing) : exit.label, !!thing);
       else hint(canDecorate() && pocket().length ? 'Decorate the room' : '', true, 'F');
       follow(t);
@@ -1216,28 +1221,37 @@
    * Where the bench surface sits, in room pixels: centred on the prop, nudged down so
    * it sits over the benchtop rather than through it, and kept inside the room.
    */
-  function surfaceAt(prop) {
-    const art = S.stationArt;
-    const w = art.SURFACE.w, h = art.SURFACE.h;
-    const cx = (prop.x + prop.w / 2) * TILE;
-    const cy = (prop.y + prop.h / 2) * TILE;
-    return {
-      x: Math.round(Math.max(0, Math.min(RW - w, cx - w / 2))),
-      y: Math.round(Math.max(0, Math.min(RH - h, cy - h / 2))),
-    };
+  function surfaceAt() {
+    return { x: 0, y: 0 };
   }
 
+  /*
+   * Walking up to a bench moves the camera in on it, and then you are standing at it:
+   * the close-up is drawn from the front (js/station-art.js), the way you would see it
+   * if you were there. The zoom is the move; arriving is the cut.
+   */
   function focus(prop) {
     atStation = prop;
+    arriving = true;
     zoomTo = STATION_ZOOM;
     held.clear();
-    if (S.stationView) S.stationView.open(prop.station);
     if (S.audio && S.audio.play) S.audio.play('press');
+  }
+
+  function standAt() {
+    arriving = false;
+    zoom = 1;
+    zoomTo = 1;
+    fit();
+    if (S.stationView) S.stationView.open(atStation.station);
   }
 
   function unfocus() {
     atStation = null;
+    arriving = false;
+    zoom = 1;
     zoomTo = 1;
+    fit();
     if (S.stationView) S.stationView.close();
   }
 
@@ -1389,6 +1403,7 @@
   }
 
   S.worldView = { use: use, back: back, leave: leave, arrive: arrive, wear: wear, go: go,
+    focus: focus, unfocus: unfocus, station: function () { return atStation && atStation.station; },
     room: function () { return room.id; }, enter: function (id) { enter(id, null, true); },
     player: function () { return player; }, pet: function () { return pet; }, hour: function () { return hour(); } };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount);

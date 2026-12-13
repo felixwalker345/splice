@@ -1,19 +1,20 @@
 /*
- * Splice: the station surfaces, as geometry. Plain data and pure functions, no DOM.
+ * Splice: the station close-ups, as geometry. Plain data and pure functions, no DOM.
  *
- * When you walk up to a bench the camera moves in and the bench's own surface is drawn
- * over the room: drawer fronts along the top, the open drawer's pieces below them, and
- * the DNA rail across the middle. This file works out where all of that sits and what
- * is under the pointer, so the drawing and the dragging can be tested without a canvas.
+ * The room is seen from above, but a bench is seen FROM THE FRONT: walk up to one and
+ * the camera moves in and you are standing at it, looking at the wall behind, the big
+ * lit screen at eye level, the benchtop, and the drawers under it. Glassware, screens
+ * and the rail all read properly from the front and look like nothing from above.
  *
- * Everything is in room pixels, measured from the top left of the surface, so the view
- * can place it at any zoom.
+ * This file works out where all of that sits and what is under the pointer, so the
+ * drawing and the dragging can be tested without a canvas. Everything is in surface
+ * pixels, measured from the top left, and the surface is the size of the room canvas so
+ * it fills the view exactly.
  *
  * A piece's silhouette follows the notation working biologists already use: a bent
- * arrow starts, an arrow block makes, a T stops. Each is a polygon in a 20 by 12 box,
- * drawn in the part family's colour by js/station-view.js.
+ * arrow starts, an arrow block makes, a T stops. Each is a polygon in a 20 by 12 box.
  *
- * Depends on js/stations.js, and never touches window, document or storage.
+ * Depends on js/stations.js, and never touches the browser or storage.
  */
 (function (factory) {
   'use strict';
@@ -29,13 +30,26 @@
 })(function (stations) {
   'use strict';
 
-  /* The bench surface, in room pixels. Wider than tall, like a benchtop seen from above. */
-  const SURFACE = Object.freeze({ w: 208, h: 128 });
+  /* The size of the room canvas, so a close-up fills the view with nothing left over. */
+  const SURFACE = Object.freeze({ w: 384, h: 256 });
 
-  const PIECE = Object.freeze({ w: 20, h: 12 });
-  const DRAWER = Object.freeze({ w: 36, h: 22, gap: 4, top: 6 });
-  const TRAY = Object.freeze({ top: 34, h: 32, gap: 3, left: 8 });
-  const RAIL = Object.freeze({ top: 84, h: 16, left: 12, right: 12 });
+  const PIECE = Object.freeze({ w: 30, h: 18 });
+
+  /* The lit screen on the wall at eye level: the rail lives in it, and it is the
+     brightest thing you can see, because it is the thing you are building. */
+  const SCREEN = Object.freeze({ x: 30, y: 26, w: 294, h: 76 });
+  const RAIL = Object.freeze({ x: 42, y: 52, w: 270, h: 22 });
+
+  /* The benchtop, seen edge on, and the apron of drawers beneath it. */
+  const BENCH = Object.freeze({ y: 160, h: 12 });
+  const APRON = Object.freeze({ y: 172, h: 52 });
+  const DRAWER = Object.freeze({ w: 62, h: 36, gap: 6, top: 180 });
+
+  /* Where the open drawer's pieces stand, on the benchtop in front of you. */
+  const TRAY = Object.freeze({ y: 142, left: 24, gap: 14 });
+
+  /* The note, pinned on the wall to the right of the screen. */
+  const NOTE = Object.freeze({ x: 332, y: 22, w: 38 });
 
   /*
    * The silhouettes, as polygons in a PIECE-sized box. A point is [x, y] in piece
@@ -43,15 +57,15 @@
    */
   const SHAPES = Object.freeze({
     /* a bent arrow: a low stem that rises and points right */
-    tab: Object.freeze([[0, 7], [0, 11], [13, 11], [13, 4], [20, 4], [13, 0], [13, 3], [11, 3], [11, 7]]),
+    tab: Object.freeze([[0, 11], [0, 17], [19, 17], [19, 6], [30, 6], [19, 0], [19, 4], [16, 4], [16, 11]]),
     /* a small knob, a dial seen edge on */
-    knob: Object.freeze([[4, 3], [16, 3], [16, 9], [12, 12], [8, 12], [4, 9]]),
+    knob: Object.freeze([[6, 4], [24, 4], [24, 13], [18, 18], [12, 18], [6, 13]]),
     /* an arrow block: the body of a gene, pointing the way it reads */
-    block: Object.freeze([[0, 1], [14, 1], [20, 6], [14, 11], [0, 11]]),
+    block: Object.freeze([[0, 2], [21, 2], [30, 9], [21, 17], [0, 17]]),
     /* a flag on a short post */
-    flag: Object.freeze([[2, 0], [14, 0], [14, 6], [2, 6], [2, 12], [0, 12], [0, 0]]),
+    flag: Object.freeze([[3, 0], [21, 0], [21, 9], [3, 9], [3, 18], [0, 18], [0, 0]]),
     /* a T: the stop */
-    cap: Object.freeze([[2, 0], [18, 0], [18, 4], [12, 4], [12, 12], [8, 12], [8, 4], [2, 4]]),
+    cap: Object.freeze([[3, 0], [27, 0], [27, 6], [18, 6], [18, 18], [12, 18], [12, 6], [3, 6]]),
   });
 
   function shapeFor(role) {
@@ -62,18 +76,22 @@
 
   /*
    * Where everything sits. `drawers` is what stations.drawers() returned, `open` the
-   * role whose tray is showing, and `rail` the list of part ids on the rail.
+   * role whose drawer is pulled out, and `rail` the list of part ids on the rail.
    */
   function layout(drawers, open, rail) {
+    const span = drawers.length * DRAWER.w + (drawers.length - 1) * DRAWER.gap;
+    const left = Math.round((SURFACE.w - span) / 2);
     const fronts = drawers.map(function (d, i) {
       return {
         role: d.role,
         shut: d.shut,
         label: d.label,
-        x: DRAWER.gap + i * (DRAWER.w + DRAWER.gap),
+        x: left + i * (DRAWER.w + DRAWER.gap),
         y: DRAWER.top,
         w: DRAWER.w,
         h: DRAWER.h,
+        /* an open drawer is pulled out, so it sits lower and casts further */
+        out: d.role === open && !d.shut,
       };
     });
     const showing = drawers.find(function (d) { return d.role === open && !d.shut; }) || null;
@@ -84,7 +102,7 @@
         from: 'tray',
         index: i,
         x: TRAY.left + i * (PIECE.w + TRAY.gap),
-        y: TRAY.top + (TRAY.h - PIECE.h) / 2,
+        y: TRAY.y,
         w: PIECE.w,
         h: PIECE.h,
       };
@@ -95,19 +113,22 @@
         role: stations.roleOf(id),
         from: 'rail',
         index: i,
-        x: RAIL.left + i * PIECE.w,
-        y: RAIL.top + (RAIL.h - PIECE.h) / 2,
+        x: RAIL.x + i * PIECE.w,
+        y: RAIL.y + (RAIL.h - PIECE.h) / 2,
         w: PIECE.w,
         h: PIECE.h,
       };
     });
     return {
       surface: { w: SURFACE.w, h: SURFACE.h },
+      screen: SCREEN,
+      bench: { x: 0, y: BENCH.y, w: SURFACE.w, h: BENCH.h },
       fronts: fronts,
       open: showing ? showing.role : null,
       tray: tray,
       rail: onRail,
-      railLine: { x: RAIL.left, y: RAIL.top, w: SURFACE.w - RAIL.left - RAIL.right, h: RAIL.h },
+      railLine: { x: RAIL.x, y: RAIL.y, w: RAIL.w, h: RAIL.h },
+      note: { x: NOTE.x, y: NOTE.y, w: NOTE.w },
     };
   }
 
@@ -115,8 +136,8 @@
     return x >= box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h;
   }
 
-  /* The piece under a point, tray or rail, or null. The rail is searched first,
-     because a piece being dragged along it sits over the tray behind. */
+  /* The piece under a point, rail or tray, or null. The rail is searched first,
+     because a piece being dragged along it sits over whatever is behind. */
   function hitPiece(lay, x, y) {
     for (const p of lay.rail) if (inside(p, x, y)) return p;
     for (const p of lay.tray) if (inside(p, x, y)) return p;
@@ -135,15 +156,13 @@
    */
   function slotAt(lay, x) {
     const n = lay.rail.length;
-    const at = Math.round((x - RAIL.left) / PIECE.w);
+    const at = Math.round((x - RAIL.x) / PIECE.w);
     return Math.max(0, Math.min(n, at));
   }
 
-  /* Is a point over the rail at all? A drop anywhere else puts the piece back. */
+  /* Is a point over the screen the rail lives in? A drop anywhere else puts it back. */
   function overRail(lay, x, y) {
-    const line = lay.railLine;
-    return x >= line.x - PIECE.w && x < line.x + line.w + PIECE.w
-      && y >= line.y - PIECE.h && y < line.y + line.h + PIECE.h;
+    return inside(lay.screen, x, y);
   }
 
   /*
@@ -164,7 +183,7 @@
   }
 
   return {
-    SURFACE, PIECE, DRAWER, TRAY, RAIL, SHAPES,
+    SURFACE, PIECE, SCREEN, RAIL, BENCH, APRON, DRAWER, TRAY, NOTE, SHAPES,
     shapeFor, layout, hitPiece, hitFront, slotAt, overRail, fit, inside,
   };
 });

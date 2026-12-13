@@ -127,29 +127,46 @@
     const poly = art().shapeFor(role);
     const fill = hex(ROLE_COLOUR[role] || 'paper');
     const edge = hex(ROLE_EDGE[role] || 'slate');
-    if (lifted) {
-      ctx.globalAlpha = 0.3;
-      ctx.fillStyle = hex('ink');
-      path(ctx, poly, x + 2, y + 3);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    } else {
-      ctx.globalAlpha = 0.25;
-      ctx.fillStyle = hex('ink');
-      path(ctx, poly, x + 1, y + 1);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
+    ctx.globalAlpha = lifted ? 0.3 : 0.25;
+    ctx.fillStyle = hex('ink');
+    path(ctx, poly, x + (lifted ? 2 : 1), y + (lifted ? 3 : 1));
+    ctx.fill();
+    ctx.globalAlpha = 1;
     path(ctx, poly, x, y);
     ctx.fillStyle = fill;
     ctx.fill();
     ctx.lineWidth = 1;
     ctx.strokeStyle = edge;
     ctx.stroke();
-    /* top-left light: a one-pixel glint */
     ctx.fillStyle = hex('white');
     ctx.globalAlpha = 0.5;
-    ctx.fillRect(x + 3, y + 2, 2, 1);
+    ctx.fillRect(x + 4, y + 3, 3, 1);
+    ctx.globalAlpha = 1;
+  }
+
+  /* A piece standing on the benchtop, with its name on a little card in front of it. */
+  function trayPiece(ctx, p) {
+    const A = art();
+    piece(ctx, p.x, p.y, p.role, false);
+    const part = parts() && parts().getPart(p.id);
+    const name = part ? part.plain : p.id;
+    const cardY = p.y - 11;
+    ctx.fillStyle = hex('sand');
+    ctx.fillRect(p.x - 3, cardY, A.PIECE.w + 6, 9);
+    ctx.strokeStyle = hex('fawn');
+    ctx.lineWidth = 1;
+    ctx.strokeRect(p.x - 2.5, cardY + 0.5, A.PIECE.w + 5, 8);
+    ctx.save();
+    ctx.font = '7px "Tiny5", monospace';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = hex('plum');
+    const cut = name.length > 10 ? name.slice(0, 10) : name;
+    ctx.fillText(cut, p.x - 1, cardY + 1);
+    ctx.restore();
+    /* the little contact shadow that says it is standing on the bench */
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = hex('ink');
+    ctx.fillRect(p.x + 2, p.y + A.PIECE.h, A.PIECE.w - 4, 2);
     ctx.globalAlpha = 1;
   }
 
@@ -169,62 +186,152 @@
     ctx.fillText(text, x, y);
   }
 
-  /* The benchtop the whole surface sits on: painted wood, brass trim, a contact shadow. */
-  function benchtop(ctx, w, h) {
+  /*
+   * The wall behind the bench: warm painted boards rather than the near-black of the
+   * reference, lit from the top left, with a shelf of glassware and a few signs of life.
+   */
+  function wall(ctx, w, h, t) {
+    const A = art();
+    ctx.fillStyle = hex('umber');
+    ctx.fillRect(0, 0, w, A.BENCH.y);
+    /* tiles, a shade apart, so the wall is not a flat slab */
+    ctx.fillStyle = hex('plum');
+    for (let x = 0; x < w; x += 16) ctx.fillRect(x, 0, 1, A.BENCH.y);
+    for (let y = 0; y < A.BENCH.y; y += 16) ctx.fillRect(0, y, w, 1);
+    /* the light falls from the top left */
+    const grad = ctx.createLinearGradient(0, 0, w * 0.8, A.BENCH.y);
+    grad.addColorStop(0, 'rgba(254,174,52,0.18)');
+    grad.addColorStop(1, 'rgba(24,20,37,0.25)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, A.BENCH.y);
+    shelf(ctx, 300, 136, t);
+    /* a pot plant on the left of the shelf, because somebody works here */
+    /* a pot plant high on the wall, because somebody works here */
+    ctx.fillStyle = hex('clay');
+    ctx.fillRect(8, 112, 12, 9);
+    ctx.fillStyle = hex('umber');
+    ctx.fillRect(8, 112, 12, 1);
+    ctx.fillStyle = hex('moss');
+    ctx.fillRect(9, 102, 10, 10);
+    ctx.fillStyle = hex('green');
+    ctx.fillRect(11, 99, 6, 5);
+  }
+
+  /* A shelf of flasks, drawn from the front: bodies, necks and a highlight each. */
+  function shelf(ctx, x, y, t) {
+    ctx.fillStyle = hex('leather');
+    ctx.fillRect(x, y, 64, 3);
+    ctx.fillStyle = hex('plum');
+    ctx.fillRect(x, y + 3, 64, 1);
+    const tints = ['cyan', 'coral', 'lemon', 'sky'];
+    for (let i = 0; i < 4; i += 1) {
+      const fx = x + 4 + i * 15;
+      const bob = Math.sin(t * 1.2 + i) * 0.5;
+      ctx.fillStyle = hex('paper');
+      ctx.globalAlpha = 0.35;
+      ctx.fillRect(fx, y - 13 + bob, 9, 13);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = hex(tints[i]);
+      ctx.fillRect(fx + 1, y - 7 + bob, 7, 6);
+      ctx.fillStyle = hex('white');
+      ctx.globalAlpha = 0.6;
+      ctx.fillRect(fx + 1, y - 12 + bob, 1, 10);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /* The lit screen at eye level, where the rail lives: the brightest thing in the room. */
+  function screen(ctx, box, t) {
     ctx.globalAlpha = 0.35;
     ctx.fillStyle = hex('ink');
-    ctx.fillRect(2, 4, w, h);
+    ctx.fillRect(box.x + 3, box.y + 4, box.w, box.h);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = hex('umber');
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = hex('leather');
-    for (let y = 2; y < h; y += 7) ctx.fillRect(1, y, w - 2, 5);
+    /* brass frame */
+    ctx.fillStyle = hex('gold');
+    ctx.fillRect(box.x - 3, box.y - 3, box.w + 6, box.h + 6);
+    ctx.fillStyle = hex('tan');
+    ctx.fillRect(box.x - 3, box.y - 3, box.w + 6, 1);
+    ctx.fillStyle = hex('rust');
+    ctx.fillRect(box.x - 3, box.y + box.h + 2, box.w + 6, 1);
+    /* the glass */
+    ctx.fillStyle = hex('abyss');
+    ctx.fillRect(box.x, box.y, box.w, box.h);
+    ctx.fillStyle = hex('pine');
+    ctx.globalAlpha = 0.5;
+    for (let y = box.y + 1; y < box.y + box.h; y += 3) ctx.fillRect(box.x, y, box.w, 1);
+    ctx.globalAlpha = 1;
+    /* a soft glow that breathes, so the screen is alive */
+    ctx.globalAlpha = 0.1 + Math.sin(t * 1.6) * 0.03;
+    ctx.fillStyle = hex('cyan');
+    ctx.fillRect(box.x, box.y, box.w, box.h);
+    ctx.globalAlpha = 1;
+    /* screws at the corners */
+    ctx.fillStyle = hex('sand');
+    for (const [sx, sy] of [[box.x - 2, box.y - 2], [box.x + box.w, box.y - 2],
+      [box.x - 2, box.y + box.h], [box.x + box.w, box.y + box.h]]) ctx.fillRect(sx, sy, 1, 1);
+  }
+
+  /* The benchtop seen edge on, and the apron of drawers beneath it. */
+  function benchtop(ctx, w, h) {
+    const A = art();
+    /* the top, a thick warm slab with a lip */
     ctx.fillStyle = hex('fawn');
-    for (let y = 2; y < h; y += 7) ctx.fillRect(1, y, w - 2, 1);
-    ctx.strokeStyle = hex('gold');
-    ctx.lineWidth = 1;
-    ctx.strokeRect(0.5, 0.5, w - 1, h - 1);
-    ctx.fillStyle = hex('plum');
-    ctx.fillRect(0, h - 2, w, 2);
+    ctx.fillRect(0, A.BENCH.y, w, A.BENCH.h);
+    ctx.fillStyle = hex('sand');
+    ctx.fillRect(0, A.BENCH.y, w, 2);
+    ctx.fillStyle = hex('umber');
+    ctx.fillRect(0, A.BENCH.y + A.BENCH.h - 2, w, 2);
+    /* the apron the drawers sit in */
+    ctx.fillStyle = hex('leather');
+    ctx.fillRect(0, A.APRON.y, w, h - A.APRON.y);
+    ctx.fillStyle = hex('umber');
+    ctx.fillRect(0, A.APRON.y, w, 1);
+    /* the shadow the top casts on the apron */
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = hex('ink');
+    ctx.fillRect(0, A.APRON.y, w, 4);
+    ctx.globalAlpha = 1;
   }
 
   function drawer(ctx, front) {
-    const body = front.shut ? 'slate' : 'steel';
+    const y = front.y + (front.out ? 3 : 0);
+    ctx.globalAlpha = 0.35;
     ctx.fillStyle = hex('ink');
-    ctx.globalAlpha = 0.3;
-    ctx.fillRect(front.x + 1, front.y + 2, front.w, front.h);
+    ctx.fillRect(front.x + 2, y + (front.out ? 5 : 3), front.w, front.h);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = hex(body);
-    ctx.fillRect(front.x, front.y, front.w, front.h);
-    ctx.fillStyle = hex(front.shut ? 'panel' : 'mist');
-    ctx.fillRect(front.x, front.y, front.w, 1);
-    ctx.strokeStyle = hex('panel');
+    ctx.fillStyle = hex(front.shut ? 'umber' : 'clay');
+    ctx.fillRect(front.x, y, front.w, front.h);
+    ctx.fillStyle = hex(front.shut ? 'leather' : 'tan');
+    ctx.fillRect(front.x, y, front.w, 1);
+    ctx.strokeStyle = hex('plum');
     ctx.lineWidth = 1;
-    ctx.strokeRect(front.x + 0.5, front.y + 0.5, front.w - 1, front.h - 1);
-    /* a brass handle, and two screws */
+    ctx.strokeRect(front.x + 0.5, y + 0.5, front.w - 1, front.h - 1);
+    /* a brass handle and two screws */
     ctx.fillStyle = hex('gold');
-    ctx.fillRect(front.x + front.w / 2 - 5, front.y + front.h - 6, 10, 2);
-    ctx.fillStyle = hex('tan');
-    ctx.fillRect(front.x + 3, front.y + 3, 1, 1);
-    ctx.fillRect(front.x + front.w - 4, front.y + 3, 1, 1);
+    ctx.fillRect(front.x + front.w / 2 - 8, y + front.h - 9, 16, 3);
+    ctx.fillStyle = hex('rust');
+    ctx.fillRect(front.x + front.w / 2 - 8, y + front.h - 6, 16, 1);
+    ctx.fillStyle = hex('sand');
+    ctx.fillRect(front.x + 3, y + 3, 1, 1);
+    ctx.fillRect(front.x + front.w - 4, y + 3, 1, 1);
     if (front.shut) return;
-    if (front.role === openDrawer) {
+    if (front.out) {
       ctx.strokeStyle = hex('lemon');
-      ctx.strokeRect(front.x - 0.5, front.y - 0.5, front.w + 1, front.h + 1);
+      ctx.strokeRect(front.x - 0.5, y - 0.5, front.w + 1, front.h + 1);
     }
-    if (front.label) label(ctx, front.label, front.x + 3, front.y + 4, 'white');
+    if (front.label) label(ctx, front.label, front.x + 4, y + 5, 'white');
   }
 
+  /* The rail across the screen, and the arrow saying which way it reads. */
   function rail(ctx, line) {
-    ctx.fillStyle = hex('slate');
+    ctx.fillStyle = hex('navy');
     ctx.fillRect(line.x, line.y, line.w, line.h);
-    ctx.fillStyle = hex('steel');
+    ctx.fillStyle = hex('sky');
     ctx.fillRect(line.x, line.y, line.w, 1);
-    ctx.fillStyle = hex('panel');
+    ctx.fillStyle = hex('ink');
     ctx.fillRect(line.x, line.y + line.h - 1, line.w, 1);
-    /* the direction arrow: this is the way the rail reads */
-    const y = line.y + line.h + 4;
-    ctx.fillStyle = hex('mist');
+    const y = line.y + line.h + 7;
+    ctx.fillStyle = hex('cyan');
     ctx.fillRect(line.x, y, line.w - 5, 1);
     ctx.beginPath();
     ctx.moveTo(line.x + line.w - 6, y - 3);
@@ -234,82 +341,95 @@
     ctx.fill();
   }
 
-  function note(ctx, w) {
+  /* The note, pinned on the wall beside the screen. */
+  function note(ctx, box) {
     const shown = S.firstday.visible(lesson).note;
-    const x = w - 70;
-    const y = 6;
-    const h = 14 + shown.lines.length * 9;
-    ctx.globalAlpha = 0.3;
+    const x = box.x;
+    const y = box.y;
+    const w = box.w;
+    const h = 14 + shown.lines.length * 16;
+    ctx.globalAlpha = 0.35;
     ctx.fillStyle = hex('ink');
-    ctx.fillRect(x + 2, y + 3, 64, h);
+    ctx.fillRect(x + 2, y + 3, w, h);
     ctx.globalAlpha = 1;
     ctx.fillStyle = hex('sand');
-    ctx.fillRect(x, y, 64, h);
+    ctx.fillRect(x, y, w, h);
     ctx.strokeStyle = hex('blush');
     ctx.lineWidth = 1;
-    ctx.strokeRect(x + 0.5, y + 0.5, 63, h - 1);
-    /* the pin */
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
     ctx.fillStyle = hex('red');
-    ctx.fillRect(x + 30, y + 1, 3, 3);
-    label(ctx, shown.title, x + 4, y + 5, 'plum');
+    ctx.fillRect(x + w / 2 - 1, y + 1, 3, 3);
     shown.lines.forEach(function (line, i) {
-      const ly = y + 15 + i * 9;
+      const ly = y + 10 + i * 16;
       const ticked = i < shown.ticked;
       if (ticked) {
         ctx.strokeStyle = hex('moss');
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(x + 4, ly + 4);
-        ctx.lineTo(x + 6, ly + 6);
-        ctx.lineTo(x + 9, ly + 1);
+        ctx.moveTo(x + 10, ly + 6);
+        ctx.lineTo(x + 13, ly + 9);
+        ctx.lineTo(x + 19, ly + 2);
         ctx.stroke();
       } else {
         ctx.strokeStyle = hex('mist');
-        ctx.strokeRect(x + 4.5, ly + 1.5, 4, 4);
+        ctx.strokeRect(x + 10.5, ly + 2.5, 7, 7);
       }
-      label(ctx, line, x + 12, ly, ticked ? 'umber' : 'steel');
     });
+  }
+
+  /* The job, written along the top of the screen rather than on a panel. */
+  function brief(ctx, box) {
+    const shown = S.firstday.visible(lesson).note;
+    label(ctx, shown.title, box.x + 4, box.y + 4, 'lemon');
   }
 
   function speech(ctx, w, h) {
     if (!said.length) return;
     const lines = said[0].lines;
     const who = said[0].who === 'ode' ? 'Professor Ode' : 'Mirren';
-    const boxH = 10 + lines.length * 9;
-    const y = h - boxH - 4;
+    const boxH = 12 + lines.length * 10;
+    /* the view is a little shorter than the surface on a laptop, so sit clear of it */
+    const y = h - 22 - boxH;
     ctx.globalAlpha = 0.85;
     ctx.fillStyle = hex('ink');
     ctx.fillRect(4, y, w - 8, boxH);
     ctx.globalAlpha = 1;
-    ctx.strokeStyle = hex('steel');
+    ctx.strokeStyle = hex('gold');
     ctx.lineWidth = 1;
     ctx.strokeRect(4.5, y + 0.5, w - 9, boxH - 1);
     label(ctx, who, 8, y + 2, 'lemon');
     lines.forEach(function (line, i) {
-      label(ctx, line, 8, y + 11 + i * 9, 'paper');
+      label(ctx, line, 8, y + 12 + i * 10, 'paper');
     });
   }
 
   /*
-   * Draw the whole surface. `at` is where its top left sits in room pixels; the caller
-   * has already set the room transform, so everything here is in room pixels.
+   * Draw the whole close-up, from the front. `at` is where its top left sits in room
+   * pixels; the caller has already set the room transform.
    */
   function draw(ctx, at) {
     if (!station || !lesson) return;
     const layout = lay();
+    const w = layout.surface.w;
+    const h = layout.surface.h;
+    const t = now();
     ctx.save();
     ctx.translate(at.x, at.y);
-    benchtop(ctx, layout.surface.w, layout.surface.h);
-    for (const front of layout.fronts) drawer(ctx, front);
+    wall(ctx, w, h, t);
+    screen(ctx, layout.screen, t);
+    brief(ctx, layout.screen);
     rail(ctx, layout.railLine);
-    for (const p of layout.tray) if (!drag || drag.from !== 'tray' || drag.index !== p.index) piece(ctx, p.x, p.y, p.role, false);
     for (const p of layout.rail) if (!drag || drag.from !== 'rail' || drag.index !== p.index) piece(ctx, p.x, p.y, p.role, false);
-    if (wobble && now() - wobble.at < 0.3) {
-      const shift = Math.round(Math.sin((now() - wobble.at) * 60) * 2);
+    note(ctx, layout.note);
+    benchtop(ctx, w, h);
+    for (const front of layout.fronts) drawer(ctx, front);
+    for (const p of layout.tray) if (!drag || drag.from !== 'tray' || drag.index !== p.index) trayPiece(ctx, p);
+    if (wobble && t - wobble.at < 0.3) {
+      const shift = Math.round(Math.sin((t - wobble.at) * 60) * 2);
       piece(ctx, wobble.x + shift, wobble.y, wobble.role, false);
     }
     if (drag) piece(ctx, drag.x - art().PIECE.w / 2, drag.y - art().PIECE.h / 2, drag.role, true);
-    note(ctx, layout.surface.w);
-    speech(ctx, layout.surface.w, layout.surface.h);
+    speech(ctx, w, h);
     ctx.restore();
   }
 
@@ -371,7 +491,7 @@
     const slot = art().slotAt(layout, p.x);
     const can = S.stations.canPlace(from.rail, held.id, slot);
     if (!can.ok) {
-      wobble = { at: now(), x: art().RAIL.left + slot * art().PIECE.w, y: art().RAIL.top + 2, role: held.role };
+      wobble = { at: now(), x: art().RAIL.x + slot * art().PIECE.w, y: art().RAIL.y + 2, role: held.role };
       if (S.audio && S.audio.play) S.audio.play('thunk');
       step({ kind: 'refused', role: held.role, why: can.why });
       return;

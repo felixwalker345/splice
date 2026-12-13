@@ -200,6 +200,28 @@ test('there is a drawer front per role, left to right, none overlapping', () => 
     assert.ok(lay.fronts[i].x >= lay.fronts[i - 1].x + lay.fronts[i - 1].w, 'fronts overlap');
   }
   assert.ok(lay.fronts[lay.fronts.length - 1].x + lay.fronts[0].w <= art.SURFACE.w);
+  assert.ok(lay.fronts[0].x >= 0, 'the drawers run off the left');
+});
+
+test('the close-up is seen from the front: wall, screen, bench, then drawers', () => {
+  const lay = art.layout(DRAWERS, 'start', []);
+  assert.ok(lay.screen.y + lay.screen.h < lay.bench.y, 'the screen is above the benchtop');
+  assert.ok(lay.fronts[0].y > lay.bench.y, 'the drawers are under the benchtop');
+  assert.equal(lay.surface.w, 384);
+  assert.equal(lay.surface.h, 256);
+});
+
+test('the rail sits inside the lit screen', () => {
+  const lay = art.layout(DRAWERS, 'start', ['J23119', 'GFP', 'B0015']);
+  for (const p of lay.rail) {
+    assert.ok(art.inside(lay.screen, p.x, p.y), 'a piece hangs out of the screen');
+  }
+});
+
+test('the open drawer is pulled out and the others are not', () => {
+  const lay = art.layout(DRAWERS, 'make', []);
+  assert.equal(lay.fronts.find((f) => f.role === 'make').out, true);
+  assert.equal(lay.fronts.find((f) => f.role === 'start').out, false);
 });
 
 test('only the open drawer lays its pieces out', () => {
@@ -229,16 +251,16 @@ test('the pointer finds a drawer front', () => {
 
 test('a drop lands in the gap it is nearest, and never off the rail', () => {
   const lay = art.layout(DRAWERS, 'start', ['J23119', 'GFP']);
-  assert.equal(art.slotAt(lay, art.RAIL.left + 1), 0);
-  assert.equal(art.slotAt(lay, art.RAIL.left + art.PIECE.w + 1), 1);
+  assert.equal(art.slotAt(lay, art.RAIL.x + 1), 0);
+  assert.equal(art.slotAt(lay, art.RAIL.x + art.PIECE.w + 1), 1);
   assert.equal(art.slotAt(lay, -500), 0);
   assert.equal(art.slotAt(lay, 5000), 2);
 });
 
-test('a drop far from the rail is not over it', () => {
+test('a drop on the screen is over the rail, and one on the drawers is not', () => {
   const lay = art.layout(DRAWERS, 'start', []);
-  assert.equal(art.overRail(lay, art.RAIL.left + 4, art.RAIL.top + 4), true);
-  assert.equal(art.overRail(lay, art.RAIL.left + 4, 0), false);
+  assert.equal(art.overRail(lay, art.RAIL.x + 4, art.RAIL.y + 4), true);
+  assert.equal(art.overRail(lay, lay.fronts[0].x + 4, lay.fronts[0].y + 4), false);
 });
 
 test('the surface letterboxes into a window too narrow for it', () => {
