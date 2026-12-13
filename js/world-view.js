@@ -42,22 +42,13 @@
   };
   const USE_KEYS = new Set(['e', 'E', ' ', 'Enter']);
 
-  /* Glows, in prop-sprite pixels: [prop id, dx, dy, radius, palette colour]. */
-  const GLOWS = [
-    ['bench', 49, 8, 50, 'cyan'], ['incubator', 15, 20, 34, 'green'], ['shelf', 24, 22, 38, 'lemon'],
-    ['tank', 15, 14, 32, 'sky'], ['scope', 13, 16, 20, 'cyan'], ['till', 12, 6, 18, 'gold'],
-    ['tv', 14, 10, 30, 'green'], ['floorlamp', 6, 2, 30, 'gold'],
-    ['culturetank', 9, 17, 28, 'green'], ['culturetank2', 9, 17, 28, 'cyan'], ['culturetank3', 9, 17, 28, 'orchid'],
-    ['lamppost', 8, 9, 40, 'gold'], ['freezer', 16, 10, 24, 'cyan'], ['bigdesk', 9, 4, 26, 'gold'],
-    ['fountain', 24, 12, 44, 'cyan'], ['deco-lamp-desk', 8, 5, 28, 'gold'], ['deco-lamp-lava', 6, 9, 22, 'orange'], ['deco-lamp-neon', 16, 6, 34, 'orchid'],
-  ];
   const HEX = { cyan: '#2ce8f5', green: '#63c74d', lemon: '#fee761', sky: '#0099db', gold: '#feae34',
     paper: '#c0cbdc', orchid: '#b55088', navy: '#124e89', ink: '#181425', sand: '#ead4aa', orange: '#f77622', white: '#ffffff', red: '#e43b44', umber: '#733e39', abyss: '#193c3e' };
   // tile sheet cells, see tools/art/tiles.py
   const T = { floor: [0, 1, 2], top: 3, cornice: 4, plaster: 5, wainscot: 6, sideL: 7, sideR: 8, front: 9, mat: 10 };
 
   let el = {};
-  let ctx, light, lctx;
+  let ctx;
   let sheets = {};
   let player = W.newPlayer(room);
   let look = S.look ? S.look.normalise(null) : null;
@@ -92,7 +83,7 @@
     try { if (storage()) storage().setItem(CLOCK_KEY, JSON.stringify({ v: 1, s: Math.round(clockSec) })); } catch (e) { /* private mode */ }
   }
   function hour() { return W.hourAt(clockSec); }
-  function night() { const h = hour(); return h < 7 || h >= 19; }
+  function night() { return !!S.worldLight && S.worldLight.nightAmount(hour()) >= 0.5; }
 
   function load(name) {
     const img = new root.Image();
@@ -434,26 +425,6 @@
     }
   }
 
-  function lights() {
-    const out = [];
-    if (room.outdoor && !night()) return out;       // the sun needs no help
-    for (const g of GLOWS) {
-      for (const prop of room.props) {
-        if ((prop.art || prop.id) !== g[0] && prop.id !== g[0]) continue;
-        if (prop.use === 'lamp' && lampsOff.has(room.id + ':' + prop.id)) continue;
-        const s = spritePos(prop);
-        if (s) out.push({ x: s.x + g[1], y: s.y + g[2], r: g[3], c: HEX[g[4]] });
-      }
-    }
-    for (const L of room.lamps || []) out.push({ x: L[0], y: L[1], r: 64, c: HEX[L[2] || 'orange'], soft: true, warm: true });
-    for (let x = 0; !room.outdoor && x < room.tiles[1].length; x++) {
-      if (room.tiles[1][x] === 'w' && room.tiles[1][x - 1] !== 'w') {
-        out.push({ x: x * TILE + 16, y: WALL_ROWS * TILE + 14, r: 46, c: night() ? HEX.navy : HEX.sand, soft: true });
-      }
-    }
-    return out;
-  }
-
   /*
    * Contact shadow: a flat oval at something's feet, one flat tone with a dithered rim,
    * drawn in art pixels.
@@ -471,62 +442,23 @@
     }
   }
 
-  /*
-   * Light, drawn the pixel-art way: the room is dark, and each light cuts stepped bands
-   * out of the dark, two or three levels with an ordered dither where they meet, never
-   * a smooth gradient. Coloured glows are stepped the same way. The light is static, so
-   * it is worked out once per room and per day or night, at one cell per room pixel.
-   */
-  const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  let lightKey = '';
-  function bakeLight(L) {
-    const key = room.id + ':' + night() + ':' + L.length + ':' + raining;
-    if (key === lightKey) return;
-    lightKey = key;
-    // outdoors the day is bright; the culture room is kept dim for the tanks
-    let dark = room.outdoor ? (night() ? 0.66 : 0.06) : room.id === 'culture-room' ? 0.62 : night() ? 0.62 : 0.44;
-    if (raining) dark = Math.min(0.75, dark + (room.outdoor ? 0.22 : 0.06));     // grey skies
-    // worked out per art pixel, so the dither where bands meet is as fine as the art
-    const LW = RW * AS, LH = RH * AS;
-    const img = lctx.createImageData(LW, LH);
-    const d = img.data;
-    for (let ay = 0; ay < LH; ay++) {
-      for (let ax = 0; ax < LW; ax++) {
-        const x = ax / AS, y = ay / AS;
-        let lit = 0, cr = 0, cg = 0, cb = 0, ca = 0;
-        for (const l of L) {
-          const dist = Math.hypot(x - l.x, y - l.y) / l.r;
-          if (dist >= 1) continue;
-          const v = (1 - dist) * (l.soft ? 0.7 : 1);
-          lit = Math.max(lit, v);
-          if (!l.soft || l.warm) {
-            const n = parseInt(l.c.slice(1), 16);
-            const w = v * (l.warm ? 0.6 : 1);
-            if (w > ca) { ca = w; cr = n >> 16; cg = (n >> 8) & 255; cb = n & 255; }
-          }
-        }
-        const t = (BAYER4[(ay & 3) * 4 + (ax & 3)] + 0.5) / 16 * 0.08 - 0.04;
-        const band = lit + t > 0.55 ? 2 : lit + t > 0.22 ? 1 : 0;
-        const alphaDark = dark * [1, 0.55, 0.15][band];
-        const glowBand = ca + t > 0.6 ? 0.2 : ca + t > 0.3 ? 0.1 : 0;
-        // one pixel = dark ink over, then the glow colour blended in
-        const i = (ay * LW + ax) * 4;
-        if (glowBand > 0) {
-          const g = glowBand / (alphaDark + glowBand);
-          d[i] = Math.round(24 * (1 - g) + cr * g); d[i + 1] = Math.round(20 * (1 - g) + cg * g); d[i + 2] = Math.round(37 * (1 - g) + cb * g);
-          d[i + 3] = Math.round(Math.min(1, alphaDark + glowBand) * 255);
-        } else {
-          d[i] = 24; d[i + 1] = 20; d[i + 2] = 37; d[i + 3] = Math.round(alphaDark * 255);
-        }
-      }
+  /* Light: js/world-light.js lays the time of day over the room, and lamps and lit glass shine through. */
+  let lighting = null;
+  function drawLight() {
+    if (!S.worldLight) return;
+    if (!lighting) lighting = S.worldLight.create({ doc: doc, scale: AS });
+    const items = [];
+    for (const p of room.props) {
+      if (p.npc || p.grey || p.id === 'punt') continue;
+      const s = spritePos(p);
+      if (!s) continue;
+      items.push({ key: artOf(p), id: p.id, x: s.x, y: s.y, w: s.a[2], h: s.a[3], wall: !!p.wall,
+        off: p.use === 'lamp' && lampsOff.has(room.id + ':' + p.id), prop: p, s: s });
     }
-    lctx.putImageData(img, 0, 0);
-  }
-
-  function drawLight(t, L) {
-    bakeLight(L);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(light, 0, 0, RW, RH);
+    const shine = lighting.draw(ctx, { room: room, w: RW, h: RH, hour: hour(), raining: raining,
+      dim: room.id === 'culture-room', image: sheets.props, atlas: ART.atlas, items: items });
+    // the tower's rank windows shine through the dark too
+    if (shine > 0) for (const it of items) if (it.prop.rankLights) drawRankLights(it.prop, it.s);
   }
 
   /* Dust drifting in the window light: single pixels, slow, only where the light is. */
@@ -612,7 +544,7 @@
     for (const f of floor) f.draw();
     for (const p of room.props) if (p.gap && p.opening) throughArch(p, t);
     for (const p of room.props) if (p.over) drawProp(p);
-    drawLight(t, lights());
+    drawLight();
     drawRain(t, dt);
     drawMotes(t, dt);
     if (target) drawBadge(t, target);
@@ -729,8 +661,6 @@
     deco = null; decoStrip();
     drops.length = 0;
     measure();
-    light.width = RW * AS; light.height = RH * AS;
-    lightKey = '';
     motes.length = 0;
     player = from ? W.entry(room, from) : W.newPlayer(room);
     petReset();
@@ -777,7 +707,6 @@
       if (t > shutAt) {
         shutAt = t + 1; refreshShut();
         const next = dress(room.id);            // grants built, people arrived
-        if (next.props.length !== room.props.length) lightKey = '';
         room = next;
       }
       checkWeather(t);
@@ -1223,7 +1152,6 @@
   }
   function redress() {
     room = dress(room.id);
-    lightKey = '';
     decoStrip();
   }
   function decoKey(e) {
@@ -1394,7 +1322,6 @@
     if (prop.use === 'lamp') {
       const k = room.id + ':' + prop.id;
       if (lampsOff.has(k)) lampsOff.delete(k); else lampsOff.add(k);
-      lightKey = '';
       if (audio && audio.play) audio.play('press');
       return;
     }
@@ -1529,9 +1456,6 @@
     el.hintText = doc.getElementById('world-hint-text');
     el.back = doc.getElementById('world-back');
     ctx = el.canvas.getContext('2d');
-    light = doc.createElement('canvas');
-    light.width = RW * AS; light.height = RH * AS;
-    lctx = light.getContext('2d');
 
     let waiting = 4;
     for (const name of ['tiles', 'props', 'player', 'pets']) {
