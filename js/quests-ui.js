@@ -79,13 +79,6 @@
     if (!host) return;
     host.textContent = '';
     const board = quests.board(reach(), record);
-    if (!board.length) {
-      const empty = document.createElement('li');
-      empty.className = 'hint-line';
-      empty.textContent = 'Nothing pinned to the noticeboard yet.';
-      host.appendChild(empty);
-      return;
-    }
     const who = names();
     for (const quest of board) host.appendChild(questNode(quest, who));
   }
