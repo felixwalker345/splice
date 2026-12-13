@@ -55,3 +55,19 @@ html.in-room .app { z-index: auto; }
 
 /* The tray takes the top line while decorating. */
 body:has(.world-decor:not([hidden])) #world-intro { visibility: hidden; }
+
+/* Sleeping: the room goes dark, a moon and a Zzz, then morning comes up (js/world-view.js sleepNow). */
+.world-sleep { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 18px;
+  background: var(--ink); animation: sleep-in 0.9s steps(6) both; pointer-events: all;
+  font-family: var(--font-label); font-size: 32px; color: var(--paper); transition: opacity 0.6s steps(5), background 0.8s steps(4); }
+.world-sleep-moon { width: 64px; height: 64px; border-radius: 50%; background: var(--lemon);
+  box-shadow: inset -18px -8px 0 0 var(--ink), 0 0 24px 4px color-mix(in srgb, var(--lemon) 35%, transparent);
+  animation: sleep-bob 1.6s steps(4) infinite alternate; }
+.world-sleep-z { letter-spacing: 0.3em; animation: sleep-z 1.2s steps(3) infinite; }
+.world-sleep.is-morning { background: var(--sand); color: var(--ink); }
+.world-sleep.is-morning .world-sleep-moon { box-shadow: 0 0 32px 10px color-mix(in srgb, var(--lemon) 60%, transparent); }
+.world-sleep.is-morning .world-sleep-z { animation: none; }
+.world-sleep.is-gone { opacity: 0; }
+@keyframes sleep-in { from { opacity: 0; } }
+@keyframes sleep-bob { to { transform: translateY(-6px); } }
+@keyframes sleep-z { 0% { opacity: 0.3; } 50% { opacity: 1; } }

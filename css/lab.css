@@ -769,6 +769,10 @@ h3 { font-size: 15px; margin-top: 10px; }
 
 /* Big pixel stars, stamped in one after another. */
 .notice-stars { display: flex; justify-content: center; gap: 14px; margin: 4px 0 10px; }
+/* Stamping stars grow to 2.2x: keep that growth from making the box scroll (a scroll bar flashed). */
+.notice-stars { overflow: clip; overflow-clip-margin: 40px; }
+/* No pop-up ever shows a sideways scroll bar, and a vertical one only takes room when it is needed. */
+.notice, dialog { overflow-x: hidden; scrollbar-width: thin; }
 .notice-star {
   width: 48px;
   height: 48px;
