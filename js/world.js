@@ -283,7 +283,7 @@
    */
   const LAWN = [14, 13, 30, 6];       // the quad's lawn [x, y, w, h]; a path rings it
   const AXIS = [31, 32];              // the axis's two columns
-  const LAB_DOOR = [53, 12];          // the tile below the lab building's door (two wide)
+  const LAB_DOOR = [54, 12];          // the tile below the lab building's door (two wide)
   const STREET_Y = 28;                // the gate street's first row (it wanders round here)
   const RIVER = [33, 36];             // the river's rows, running east to west
 
@@ -294,10 +294,11 @@
    */
   const TRAILS = [
     { w: 1.1, pts: [[1, 28.6], [8, 28.2], [16, 29], [24, 28.4], [31.5, 28.8], [40, 28.3], [46, 29], [49.5, 28.6]] },  // the gate street
-    { w: 0.8, pts: [[53.5, 12.6], [50, 13.2], [47, 12.6], [44.5, 12.5]] },                                          // lab door to the quad
-    { w: 0.65, pts: [[43.5, 12], [43.4, 7], [43.8, 3], [48, 2.4], [53, 2.6]] },                                    // behind the lab
+    { w: 0.8, pts: [[54.5, 12.6], [50, 13.2], [47, 12.6], [44.5, 12.5]] },                                          // lab door to the quad
+    { w: 0.65, pts: [[20, 12], [20.2, 7], [20.6, 3], [30, 2.6], [42, 2.5], [48, 2.4], [53, 2.6]] },                                    // behind the lab
     { w: 0.7, pts: [[13, 19.5], [12.4, 22], [12.7, 25], [12.3, 28.4]] },                                           // the quad's west corner to the street
     { w: 0.6, pts: [[7.5, 12.4], [10, 12.7], [13, 12.5]] },                                                         // the library door to the quad
+    { w: 0.6, pts: [[52, 13], [52.2, 18], [52.6, 23.5], [61, 23.6]] },                                              // down to the botanic garden
     { w: 0.62, pts: [[1, 37.4], [20, 37.6], [31.5, 37.4], [50, 37.6], [63, 37.5]] },                               // the towpath
   ];
 
@@ -347,7 +348,8 @@
     return g;
   }
 
-  const tree = function (id, x, y) { return { id: id, art: 'tree', x: x, y: y, w: 2, h: 3, solid: [x, y + 2, 2, 1], use: null, label: null }; };
+  /* A tree keeps its trunk on [x, y + 2] (two tiles); the drawn crown spreads round it. */
+  const tree = function (id, x, y, art) { return { id: id, art: art, x: x - 2, y: y - 2, w: 6, h: 5, solid: [x, y + 2, 2, 1], use: null, label: null }; };
   const lamp = function (id, x, y) { return { id: id, art: 'lamppost', x: x, y: y, w: 1, h: 1, solid: [x, y, 1, 1], use: null, label: null }; };
   const seat = function (id, x, y) { return { id: id, art: 'campusbench', x: x, y: y, w: 3, h: 1, solid: [x, y, 3, 1], use: null, label: null }; };
   /* A building with no art yet stands as a flat grey box (greybox first: docs/rules.md). */
@@ -368,7 +370,9 @@
       // the north side of the quad, fronts to the lawn
       { id: 'chapel', x: 12, y: 3, w: 8, h: 9, solid: [12, 7, 8, 5], use: 'story', label: 'The chapel: the story so far' },
       { id: 'dininghall', x: 21, y: 3, w: 22, h: 9, solid: [21, 7, 22, 5], use: 'events-info', label: 'The dining hall' },
-      { id: 'tower', x: 44, y: 0, w: 3, h: 12, solid: [44, 10, 3, 2], use: 'ranks', label: 'The ivory tower: the ranks' },
+      { id: 'tower', x: 44, y: 0, w: 3, h: 12, solid: [44, 10, 3, 2], use: 'ranks', label: 'The ivory tower: the ranks',
+        // one window lit per rank above undergraduate, bottom up, the balcony last (the professor's)
+        rankLights: { src: 62, glass: [[28, 213, 6, 12], [28, 184, 6, 12], [28, 154, 6, 12], [28, 124, 6, 12], [27, 86, 8, 10]] } },
       // the founder in the middle of the quad, benches along the lawn's north edge
       { id: 'statue', x: 31, y: 15, w: 2, h: 1, solid: [31, 15, 2, 1], use: 'read', label: 'The founder',
         text: 'Dr Isobel Glenbrae, founder of the Glenbrae Institute of Living Light, 1911. She holds the first glowing flask.' },
@@ -379,7 +383,7 @@
       { id: 'range-west', art: 'range', x: 8, y: 13, w: 4, h: 12, solid: [8, 13, 4, 12], use: null, label: null },
       { id: 'range-east', art: 'range', x: 47, y: 14, w: 4, h: 12, solid: [47, 14, 4, 12], use: null, label: null },
       // the east side: the lab building, grey until it is drawn
-      grey('labhouse', 47, 3, 16, 9, '#b8a27a'),
+      { id: 'labhouse', x: 47, y: 3, w: 16, h: 9, solid: [47, 5, 16, 7], use: null, label: null },
       // the south range, fronts to the gate street: the lodge, the gate, the buttery
       { id: 'lodge', x: 19, y: 20, w: 9, h: 8, solid: [19, 24, 9, 4], use: 'board-open', label: "The porters' lodge: the post" },
       // the domed arch on the axis: the way into the quad (gap: the walk-through under it)
@@ -392,11 +396,26 @@
       // the gate street, and the river beyond it
       { id: 'signpost', x: 27, y: 30, w: 2, h: 1, solid: [27, 30, 2, 1], use: null, label: null },
       { id: 'busstop', x: 33, y: 29, w: 3, h: 3, solid: [33, 31, 3, 1], use: 'daily', label: "The bus stop: today's puzzle from town" },
-      { id: 'booth', x: 4, y: 26, w: 2, h: 2, solid: [4, 27, 2, 1], event: true, use: 'event-open', label: 'The stand' },
+      { id: 'booth', x: 3, y: 25, w: 4, h: 3, solid: [3, 27, 4, 1], event: true, use: 'event-open', label: 'The stand' },
       { id: 'noticeboard', x: 20, y: 29, w: 3, h: 2, solid: [20, 30, 3, 1], use: 'board-open', label: 'The noticeboard: the post' },
       { id: 'punt', x: 40, y: 33, w: 11, h: 2, use: null, label: null },
       { id: 'boathouse', x: 51, y: 25, w: 9, h: 8, solid: [51, 25, 9, 7], use: 'punt', label: 'The boathouse: punt down the river', to: [6, 37] },
-      tree('tree1', 2, 13), tree('tree2', 5, 16), tree('tree3', 2, 19), tree('willow1', 14, 30), tree('willow2', 44, 30), tree('tree4', 58, 16),
+      tree('oak1', 4, 30, 'oak'), tree('willow1', 14, 30, 'willow'), tree('willow2', 46, 30, 'willow'),
+      { id: 'bridge', x: AXIS[0], y: RIVER[0] - 1, w: 2, h: 5, decal: true, solid: null, use: null, label: null },
+      tree('apple1', 6, 14, 'appletree'), tree('apple2', 60, 11, 'appletree'),
+      // the fellows' garden, west of the quad: the groundskeeper's shed, the pond, the Glow Stones
+      { id: 'shed', x: 2, y: 13, w: 3, h: 3, solid: [2, 14, 3, 2], use: 'shed', label: "The groundskeeper's shed" },
+      { id: 'pond', x: 2, y: 17, w: 4, h: 4, solid: [2, 17, 4, 4], use: null, label: null },
+      { id: 'glowstones', x: 2, y: 21, w: 4, h: 4, solid: [2, 23, 4, 2], use: 'read', label: 'The Glow Stones',
+        text: 'Nobody knows who set these up. On the darkest night of the year, students swear the moss on them glows a faint green.' },
+      // the botanic garden, east of the quad
+      { id: 'greenhouse', x: 53, y: 15, w: 9, h: 8, solid: [53, 19, 9, 4], use: 'soon', label: 'The greenhouse: a grant would open it', grant: 'greenhouse', always: true },
+      Object.assign(grey('allotments', 57, 12, 3, 2, '#8b6b4a', { use: 'read', label: 'The allotments',
+        text: 'Each bed belongs to whoever weeded it last. This year: radishes, a stubborn pumpkin, and a row of potatoes somebody is sure will glow.' }), { solid: [57, 13, 3, 1] }),
+      // bought with grants (js/grants.js): only there once they are
+      { id: 'fountain', x: 38, y: 15, w: 3, h: 3, solid: [38, 16, 3, 2], use: 'grant-info', label: 'The fountain', grant: 'fountain' },
+      grey('market', 24, 30, 3, 2, '#c9873c', { use: 'grant-info', label: 'The market stall', grant: 'market' }),
+      { id: 'dome', art: 'observatory', x: 43, y: 6, w: 4, h: 6, solid: [43, 9, 4, 3], use: 'grant-info', label: 'The observatory', grant: 'observatory' },
     ],
     exits: [{ x: LAB_DOOR[0], y: LAB_DOOR[1], w: 2, h: 1, to: 'hall', label: 'Into the lab building' }],
     entries: { hall: { x: (LAB_DOOR[0] + 1) * 16, y: (LAB_DOOR[1] + 1) * 16 + 14, facing: 'down' } },
@@ -431,7 +450,8 @@
   const SPOTS = {
     main: [[5, 8, 'right']],
     hall: [[22, 5, 'left'], [13, 6, 'down'], [27, 5, 'down'], [3, 6, 'right'], [19, 7, 'up']],
-    campus: [],   // nobody stands on the rebuilt campus yet
+    // Morag with her crate at the buttery, Iain by the bus stop, Bex at the event stand, Sandy on the quad
+    campus: [[42, 30, 'up'], [37, 30, 'left'], [7, 26, 'left'], [18, 16, 'right']],
     'teaching-room': [[10, 5, 'down'], [4, 5, 'down']],
     'culture-room': [[8, 6, 'down'], [12, 7, 'left'], [3, 7, 'down']],
     'corner-office': [[11, 5, 'down'], [3, 6, 'down']],

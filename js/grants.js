@@ -104,7 +104,7 @@
       id: 'observatory',
       name: 'The old observatory, reopened',
       cost: 50,
-      blurb: 'A dome on the roof of the oldest building, swept out and with the telescope working again.',
+      blurb: 'A little domed observatory between the hall and the lab, with the telescope working again.',
       bonus: null,
     }),
   ]);

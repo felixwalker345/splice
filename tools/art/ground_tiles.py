@@ -180,10 +180,16 @@ def main():
         b = is_path(tx, ty + 1) * (1 - u) + is_path(tx + 1, ty + 1) * u
         return a * (1 - v) + b * v > 0.5 + (v4.noise(x, y, 11, 57) - 0.5) * 0.35
 
+    water = Image.open(os.path.join(WORLD, 'spritecook', 'ground-water.png')).convert('RGBA')
+    ww, wh = water.size
+    water = water.load()
     ground = Image.open(os.path.join(WORLD, 'ground-campus.png')).convert('RGBA')
     out = ground.load()
     for y in range(H * T):
         for x in range(W * T):
+            if tiles[y // T][x // T] in 'rb':           # the river (the bridge sprite lies over it)
+                out[x, y] = water[x % ww, y % wh]
+                continue
             if tiles[y // T][x // T] not in '.,=T':     # T: grass under the hedge, laid after
                 continue
             if path_here(x, y):
