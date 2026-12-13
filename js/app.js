@@ -1673,14 +1673,10 @@
     el['xp-fill'].style.width = Math.round(rank.fraction * 100) + '%';
     /* Short on the door plate; the whole sentence is on the bar's label and tooltip. */
     el['xp-text'].textContent =
-      rank.next ? state.xp + ' / ' + (state.xp + rank.toNext) + ' XP' : state.xp + ' XP';
-    el['xp-text'].title =
-      rank.next ? rank.toNext + ' XP to ' + rank.next.name : 'Top rank';
-    document.getElementById('xp-bar').setAttribute(
-      'aria-label',
-      'Rank ' + rank.name + ', ' + state.xp + ' experience points' +
-        (rank.next ? ', ' + rank.toNext + ' more to ' + rank.next.name : '')
-    );
+      rank.next && !rank.waiting ? state.xp + ' / ' + rank.next.at + ' XP' : state.xp + ' XP';
+    el['xp-text'].title = ranks.nextLine(rank, function (id) { return lessons.LESSON_TITLES[id]; });
+    document.getElementById('xp-bar').setAttribute('aria-label',
+      'Rank ' + rank.name + ', ' + state.xp + ' experience points. ' + el['xp-text'].title);
     renderBench(rank);
   }
 
@@ -2641,10 +2637,10 @@
      * why an empty or broken construct cannot score.
      */
     let outcome;
-    const rankBefore = ranks.rankFor(state.xp).name;
+    const rankBefore = ranks.rankFor(state.xp).index;
     if (result) {
       outcome = award(validation, result);
-      outcome.promoted = ranks.rankFor(state.xp).name !== rankBefore;
+      outcome.promoted = ranks.rankFor(state.xp).index !== rankBefore;
     } else {
       state.failedRuns += 1;
       save();
@@ -2862,6 +2858,7 @@
         .filter(function (star) { return !star.met; }).map(function (star) { return star.text; }) : [],
       hasNext: nextLessonId() !== null,
       xpBefore: xpBefore,
+      rankBefore: rankBefore,
       xpAfter: state.xp,
       errors: validation.errors.length,
     };
@@ -4155,6 +4152,7 @@
     updateMusic();
     updateVolume();
     armMusicResume();
+    ranks.setPassed(lessonPassed);   // Head of Department and Dean wait for their finales
     wire();
     wireAchievements();
     render();

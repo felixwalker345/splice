@@ -346,7 +346,8 @@
   function noticeFor(report, ranks) {
     if (!report) return null;
     const rankFor = ranks && ranks.rankFor;
-    const before = rankFor ? rankFor(report.xpBefore || 0) : null;
+    const before = !rankFor ? null : typeof report.rankBefore === 'number'
+      ? { index: report.rankBefore, name: (ranks.RANKS[report.rankBefore] || {}).name } : rankFor(report.xpBefore || 0);
     const after = rankFor ? rankFor(report.xpAfter || 0) : null;
     let promoted = null;
     if (before && after && after.name !== before.name) {

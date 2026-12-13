@@ -176,3 +176,10 @@ function readSource(relative) {
     .replace(/^\s*\/\/.*$/gm, '')
     .replace(/'(?:[^'\\\n]|\\.)*'/g, "''");
 }
+
+test('a finale that promotes with no XP crossed still plays its scene', () => {
+  const prof = ranks.RANKS.findIndex((r) => r.id === 'professor');
+  const scene = rooms.promotionFor(7000, 7000, prof);
+  assert.ok(scene, 'the rank waited for the finale, and the finale hands it over');
+  assert.equal(rooms.promotionFor(7000, 7000, ranks.rankFor(7000).index), null);
+});

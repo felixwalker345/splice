@@ -239,6 +239,8 @@
       const actions = [];
       if (i + 1 < scene.beats.length) {
         actions.push({ label: 'Go on', primary: true, run: function () { beat(i + 1); } });
+      } else if (!scene.room) {
+        actions.push({ label: 'Thank you', primary: true });   // a rank with no room: the hat is the gift
       } else {
         actions.push({
           label: 'Look inside',
@@ -250,8 +252,8 @@
       lab.show({
         kind: 'scene',
         kicker: 'Promoted to ' + scene.rankName,
-        title: scene.room.name,
-        body: [art(scene.room.art, scene.room.name), lines],
+        title: scene.room ? scene.room.name : scene.rankName,
+        body: scene.room ? [art(scene.room.art, scene.room.name), lines] : [lines],
         actions: actions,
       });
     }
@@ -268,7 +270,7 @@
     const rooms = mod('rooms');
     const detail = event.detail || {};
     if (!rooms) return;
-    const promotion = rooms.promotionFor(detail.xpBefore, detail.xpAfter);
+    const promotion = rooms.promotionFor(detail.xpBefore, detail.xpAfter, detail.rankBefore);
     if (!promotion) return;
     /* The professor hands it over herself, which is a thing you did together. */
     const seam = globalThis.Splice && globalThis.Splice.friendship;

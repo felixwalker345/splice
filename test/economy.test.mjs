@@ -9,10 +9,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { playthrough, chapterReaching, shopTotal, gearTotal } from '../tools/economy-model.mjs';
+import { playthrough, chapterReaching, rankReaching, shopTotal, gearTotal } from '../tools/economy-model.mjs';
 
 const require = createRequire(import.meta.url);
 const ranks = require('../js/ranks.js');
+const lessons = require('../js/lessons.js');
 const coins = require('../js/coins.js');
 const upgrades = require('../js/upgrades.js');
 const assistant = require('../js/assistant.js');
@@ -27,30 +28,34 @@ const coinsPerLevel = typical.chapters[0].coinsEarned / levelsPerChapter;
 /* Where each rank should land for a typical player, in chapters (1.0 = end of chapter one). */
 const TARGET = { postgrad: [0.2, 0.6], postdoc: [0.8, 1.0], lecturer: [1.8, 2.0], reader: [2.8, 3.0], professor: [3.6, 4.0],
   /* Past the main campaign: chapter six's and seven's finales (five is the secret drawer). */
-  'head-of-department': [5.7, 6.0], dean: [6.7, 7.0] };
+  'head-of-department': [6.0, 6.0], dean: [7.0, 7.0] };
 
 test('a typical player reaches each rank around the chapter it belongs to', () => {
   for (const rank of ranks.RANKS.slice(1)) {
     const [lo, hi] = TARGET[rank.id];
-    const at = chapterReaching('typical', rank.at);
+    const at = rankReaching('typical', rank);
     assert.ok(at >= lo && at <= hi, `${rank.name} (${rank.at} XP) lands at chapter ${at.toFixed(2)}, want ${lo}-${hi}`);
   }
 });
 
 test('playing everything gets you there sooner, but never more than a chapter sooner', () => {
   for (const rank of ranks.RANKS.slice(1)) {
-    const fast = chapterReaching('completionist', rank.at);
-    const slow = chapterReaching('typical', rank.at);
+    const fast = rankReaching('completionist', rank);
+    const slow = rankReaching('typical', rank);
     assert.ok(fast <= slow, rank.name + ' comes no later for the completionist');
-    /* The late ranks are set for a typical player; a completionist has banked far more
-       XP by then, so for them the promise is only that it never comes before chapter four. */
-    if (rank.at > ranks.rankById('professor').at) {
-      assert.ok(fast >= 3, `${rank.name}: completionist reaches it at ${fast.toFixed(2)}, before chapter four`);
-      continue;
-    }
     assert.ok(slow - fast <= 1.0, `${rank.name}: completionist ${fast.toFixed(2)} vs typical ${slow.toFixed(2)}`);
   }
   assert.ok(chapterReaching('completionist', ranks.rankById('professor').at) >= 3, 'Professor is never a chapter-two rank');
+});
+
+test('the ranks past Professor wait for chapter six and seven finales, so the late game has them to chase', () => {
+  for (const id of ['head-of-department', 'dean']) {
+    const rank = ranks.rankById(id);
+    const chapter = lessons.CHAPTERS.find((c) => c.boss === rank.after);
+    assert.ok(chapter && chapter.id >= 6, id + ' is held for a late finale');
+    assert.equal(rankReaching('completionist', rank), chapter.id, id + ' lands on that finale even for a completionist');
+    assert.ok(chapterReaching('typical', rank.at) <= chapter.id, id + ': a typical player has the XP by the finale');
+  }
 });
 
 test('no single source carries the XP curve on its own', () => {

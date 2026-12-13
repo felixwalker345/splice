@@ -211,3 +211,27 @@ test('the ranks past Professor are reachable by playing the later chapters', () 
     assert.ok(rank.at <= everyStar + achievements.totalXp(), id + ' is within reach of every star and achievement');
   }
 });
+
+test('a rank held for a finale waits for it, and says so', () => {
+  const passed = new Set();
+  ranks.setPassed((id) => passed.has(id));
+  try {
+    const hod = ranks.rankById('head-of-department');
+    let r = ranks.rankFor(hod.at + 50);
+    assert.equal(r.id, 'professor', 'the XP alone does not make you Head of Department');
+    assert.equal(r.waiting, hod.after);
+    assert.equal(r.toNext, 0);
+    assert.match(ranks.nextLine(r, () => 'The hand-over'), /^Pass The hand-over to become Head of Department\.$/);
+    assert.ok(!ranks.hasCosmetic(hod.at + 50, 'hard-hat'), 'nor hands over its hat');
+    passed.add(hod.after);
+    r = ranks.rankFor(hod.at + 50);
+    assert.equal(r.id, 'head-of-department');
+    assert.equal(r.waiting, null);
+    /* Dean's finale passed before Head of Department's still waits for the rank below. */
+    passed.clear(); passed.add(ranks.rankById('dean').after);
+    assert.equal(ranks.rankFor(99999).id, 'professor');
+  } finally {
+    ranks.setPassed(null);
+  }
+  assert.equal(ranks.rankFor(99999).id, 'dean', 'with no check set, the XP decides as before');
+});
