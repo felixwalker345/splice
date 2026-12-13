@@ -376,3 +376,4 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/pet-cat.png` | `ba8227cf-1f13-423c-a1f4-a9d5187c7b13` | your cat |
 | `assets/world/spritecook/pet-dog.png` | `2ead1d62-2dde-4216-bc2d-f7b6ccde3067` | your dog |
 | `assets/world/spritecook/range-porch.png`, `range-porch-m.png` (mirrored) | SpriteCook, sprites thread 2026-12-13 | the side ranges' porch door |
+| `assets/world/spritecook/lodge-*`, `library-*`, `chapel-*`, `hall-*`, `buttery-*`, `tower-*`, `room-*`, `common-*` | SpriteCook, sprites thread 2026-12-13 (interiors) | the building interiors' furniture |

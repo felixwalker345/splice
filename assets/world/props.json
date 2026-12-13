@@ -754,5 +754,143 @@
   2376,
   24,
   38
+ ],
+ "lodge-pigeonholes": [
+  0,
+  2420,
+  56,
+  32
+ ],
+ "lodge-keyrack": [
+  56,
+  2420,
+  32,
+  30
+ ],
+ "library-readingtable": [
+  88,
+  2420,
+  64,
+  30
+ ],
+ "library-catalogue": [
+  152,
+  2420,
+  32,
+  30
+ ],
+ "chapel-altar": [
+  184,
+  2420,
+  44,
+  48
+ ],
+ "chapel-pew": [
+  228,
+  2420,
+  48,
+  28
+ ],
+ "hall-hightable": [
+  276,
+  2420,
+  80,
+  32
+ ],
+ "hall-refectory": [
+  356,
+  2420,
+  28,
+  48
+ ],
+ "hall-founder": [
+  0,
+  2468,
+  26,
+  32
+ ],
+ "buttery-counter": [
+  26,
+  2468,
+  104,
+  32
+ ],
+ "buttery-shelf": [
+  130,
+  2468,
+  46,
+  32
+ ],
+ "buttery-cafetable": [
+  176,
+  2468,
+  48,
+  28
+ ],
+ "tower-stair": [
+  224,
+  2468,
+  40,
+  64
+ ],
+ "tower-portrait-student": [
+  264,
+  2468,
+  26,
+  32
+ ],
+ "tower-portrait-postdoc": [
+  290,
+  2468,
+  24,
+  32
+ ],
+ "tower-portrait-lecturer": [
+  314,
+  2468,
+  26,
+  32
+ ],
+ "tower-portrait-professor": [
+  340,
+  2468,
+  26,
+  32
+ ],
+ "room-bed": [
+  366,
+  2468,
+  32,
+  48
+ ],
+ "room-wardrobe": [
+  0,
+  2532,
+  30,
+  48
+ ],
+ "common-fireplace": [
+  30,
+  2532,
+  54,
+  48
+ ],
+ "common-sofa": [
+  84,
+  2532,
+  64,
+  32
+ ],
+ "common-coffeetable": [
+  148,
+  2532,
+  30,
+  16
+ ],
+ "common-cardtable": [
+  178,
+  2532,
+  48,
+  26
  ]
 }
