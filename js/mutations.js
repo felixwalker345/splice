@@ -7,7 +7,7 @@
  * its output, handed to engine.simulate as its mutations option: { blockIndex: factor }.
  *
  *   A promoter's factor scales its output.
- *   A Start here block's factor scales how hard the ribosomes land.
+ *   A Volume block's factor scales how hard the ribosomes land.
  *   A gene's factor scales how much protein that copy makes.
  *
  * A mutation is tied to the construct it appeared in, by the construct's own shape, so

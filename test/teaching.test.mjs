@@ -79,7 +79,7 @@ test('a word already marked in the same block is not marked again', () => {
 });
 
 test('a definition follows the naming in use', () => {
-  assert.equal(labbook.define('rbs', 'plain').title, 'Start here blocks');
+  assert.equal(labbook.define('rbs', 'plain').title, 'Volume blocks');
   assert.equal(labbook.define('rbs', 'lab').title, 'Ribosome entry sites');
   assert.equal(labbook.define('nope'), null);
 });

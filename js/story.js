@@ -215,7 +215,7 @@
       id: 'two-genes',
       title: 'More than one gene',
       line:
-        'A stretch can carry several genes, each with its own Start here block, and two ' +
+        'A stretch can carry several genes, each with its own Volume block, and two ' +
         'copies of the same gene feed one pool, so they add together.',
       lab: 'gene',
     }),
@@ -376,7 +376,7 @@
       id: 'tuning',
       title: 'Two dials, not one',
       line:
-        'How much protein you get is the promoter strength times the Start here block ' +
+        'How much protein you get is the promoter strength times the Volume block ' +
         'strength, so the same brightness can be reached from either direction.',
       lab: 'rbs',
     }),

@@ -925,7 +925,7 @@ rare part, which goes straight into the palette through `setExtraUnlocked`.
 **Mutations.** Leave one construct in the incubator run after run and the cells drift. A
 mutation lands on a block and becomes a factor on what that block does, handed to
 `engine.simulate` as its `mutations` option: `{ blockIndex: factor }`. A promoter's
-factor scales its output, a Start here block's scales how hard the ribosomes land, a
+factor scales its output, a Volume block's scales how hard the ribosomes land, a
 gene's scales the protein that copy makes. Rebuilding the block clears it; that is the
 fix. Some of them are a gift, and leaving one in place to use it earns an achievement.
 

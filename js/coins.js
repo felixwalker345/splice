@@ -230,7 +230,7 @@
       id: 'part-B0030',
       kind: 'part',
       part: 'B0030',
-      name: 'Start here, fairly strong',
+      name: 'Volume, fairly strong',
       price: 160,
       desc: 'A landing pad between the strong one and the medium one. Stores had one left.',
     }),

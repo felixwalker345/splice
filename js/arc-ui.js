@@ -118,6 +118,9 @@
     /* The ending runs on its own once the last boss is behind you. */
     if (ending === 'open-day' && beat('epilogue')) return;
     if (!arc.isTold(record, 'first-day')) {
+      /* Hands on first: the first day waits until a level has been cleared. */
+      const stars = app.stars ? app.stars() : {};
+      if (!Object.keys(stars).some(function (id) { return stars[id] > 0; })) return;
       beat('start');
       return;
     }

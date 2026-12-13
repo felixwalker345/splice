@@ -1415,7 +1415,7 @@ html.onb:not(.has-1) #view-dish, html.onb:not(.has-1) #view-book { display: none
   margin: 8px 10px 0 0;
   box-shadow: inset 0 0 0 2px var(--steel), 0 0 0 3px var(--panel), 4px 6px 0 var(--ink);
 }
-#inspector:has(#inspector-empty:not([hidden])) { display: none; }
+#inspector:has(#inspector-empty:not([hidden])), #inspector:not(.is-picked) { display: none; }
 
 /* ===================================================== the drawer, by role
  * (js/drawer.js) Tabs per role, the role's big idea first, the parts as tiles, and a

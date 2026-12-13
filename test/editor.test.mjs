@@ -245,7 +245,7 @@ test('a block the checker flagged carries that note', () => {
   const out = editor.inspect(['J23119', 'GFP', 'B0015'], 1, {});
   assert.equal(out.notes.length, 1);
   assert.equal(out.notes[0].kind, 'error');
-  assert.ok(out.notes[0].text.includes('Start here'));
+  assert.ok(out.notes[0].text.includes('Volume'));
 });
 
 test('a promoter is described by how it is held', () => {

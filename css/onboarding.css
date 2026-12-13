@@ -21,8 +21,9 @@ html.onb:not(.has-6) #map-daily { display: none; }
 }
 
 .onb-toast {
-  position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 30;
-  margin: 0; padding: 8px 16px; max-width: min(760px, 92vw);
+  /* In the empty top bar, clear of the cell the player has just lit. */
+  position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 30;
+  margin: 0; padding: 8px 16px; max-width: min(560px, 60vw);
   font-family: var(--font-read); font-size: 18px; color: var(--ink);
   background: var(--lemon); box-shadow: 0 0 0 3px var(--ink), 0 4px 0 3px var(--gold);
 }
@@ -31,12 +32,13 @@ html.onb:not(.has-6) #map-daily { display: none; }
 /*
  * The bench, too, starts quiet. On level one there is nothing to put in the reagent
  * rack, nobody needs Keep before the shelf opens, and Copy, Paste, Duplicate and
- * cassettes wait until a build is long enough to want them. Reagents still locked are
- * left off the rack at any stage: the rack lists what you can add.
+ * cassettes wait until a build is long enough to want them; the load meter waits for the first pass, when stars start to ask about it.
+ * Reagents still locked are left off the rack at any stage: the rack lists what you can add.
  */
 html.onb:not(.has-1) #panel-chemicals,
 html.onb:not(.has-1) .bench .keep,
 html.onb:not(.has-1) .creature-tabs,
+html.onb:not(.has-1) .bench-head .load,
 html.onb:not(.has-3) #copy-stretch,
 html.onb:not(.has-3) #paste-stretch,
 html.onb:not(.has-3) #duplicate-stretch,

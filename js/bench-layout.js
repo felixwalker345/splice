@@ -107,6 +107,18 @@
     bar.appendChild(graph);
   }
 
+  /* ------------------------------------------------------------ the loupe */
+
+  /* The loupe opens when a block on the strip is picked, not on every placement. */
+  const loupe = $('inspector');
+  if (loupe) {
+    doc.addEventListener('pointerdown', function (event) {
+      const t = event.target;
+      if (t.closest('#strip .block')) loupe.classList.add('is-picked');
+      else if (!t.closest('#inspector')) loupe.classList.remove('is-picked');
+    }, true);
+  }
+
   globalThis.Splice = globalThis.Splice || {};
   globalThis.Splice.benchLayout = { show: show, brief: setBrief };
 })();

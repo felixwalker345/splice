@@ -158,7 +158,7 @@
       title: LESSON_TITLES[1],
       goal: 'Build a cell that glows green.',
       intro:
-        'A promoter starts the reading. A Start here block lets ribosomes land. A gene ' +
+        'A promoter starts the reading. A Volume block lets ribosomes land. A gene ' +
         'says what to build. A Stop here block ends the reading.',
       /* Parts this lesson grants. Everything else stays padlocked. */
       unlocks: Object.freeze([
@@ -176,8 +176,8 @@
       par: Object.freeze({ parts: 4, burden: 0.4 }),
       hintAfter: 3,
       hints: Object.freeze([
-        'Order matters. Try a promoter, then a Start here block, then Green glow, then a Stop here block.',
-        'A weak Start here block makes very little protein. B0034 is the strong one.',
+        'Order matters. Try a promoter, then a Volume block, then Green glow, then a Stop here block.',
+        'A weak Volume block makes very little protein. B0034 is the strong one.',
         'A weak promoter makes very little of everything. J23119 is the strong one.',
       ]),
       objectives: Object.freeze([
@@ -228,7 +228,7 @@
       hints: Object.freeze([
         'An always-on starter cannot be switched off. Swap it for Switch, needs IPTG (pLac).',
         'Run once with IPTG off, then press IPTG and run the very same construct again.',
-        'If it is too dim with IPTG, use the strong Start here block, B0034. The medium one lands just short.',
+        'If it is too dim with IPTG, use the strong Volume block, B0034. The medium one lands just short.',
         'Adding your own LacI blocker piles on more blocker than IPTG can pull off. Leave it out.',
       ]),
       objectives: switchObjectives('GFP', 'IPTG', 'green glow', 'IPTG'),
@@ -259,10 +259,10 @@
       seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015']),
       hintAfter: 3,
       hints: Object.freeze([
-        'The heat switch and the cold switch are promoters like any other. Each one needs its own Start here block, gene and Stop here block.',
+        'The heat switch and the cold switch are promoters like any other. Each one needs its own Volume block, gene and Stop here block.',
         'Set the temperature dial to 42 and run, then to 25 and run the same construct again. One run cannot show both answers.',
         'At the usual 37 both switches are shut, which is why nothing much happens there. That is correct, not a fault.',
-        'Keep the strong Start here block in front of both colours. A sensing promoter is not strong enough to carry a weak one.',
+        'Keep the strong Volume block in front of both colours. A sensing promoter is not strong enough to carry a weak one.',
       ]),
       objectives: Object.freeze([
         conditionObjective({
@@ -299,12 +299,12 @@
         if (!r) return null;
         const t = envLevel(r, 'temperature');
         const g = reporterLevel(r, 'GFP'), red = reporterLevel(r, 'RFP');
-        if (g === undefined && red === undefined) return 'Nothing glows yet. Each colour needs a promoter, a Start here block, a gene and a Stop here block.';
+        if (g === undefined && red === undefined) return 'Nothing glows yet. Each colour needs a promoter, a Volume block, a gene and a Stop here block.';
         if (t > 27 && t < 41) return 'This run was at ' + t + ' degrees, where both switches are shut. Take the dial up past 41, and later down below 27.';
         if (red === undefined) return 'Red is not being made at all. Add a stretch for it, driven by the heat switch.';
         if (g === undefined) return 'Green is not being made at all. Add a stretch for it, driven by the cold switch.';
-        if (t >= 41 && red <= ctx.onAbove) return 'Hot, but red is dim. Drive it from the heat switch with the strong Start here block.';
-        if (t <= 27 && g <= ctx.onAbove) return 'Cold, but green is dim. Drive it from the cold switch with the strong Start here block.';
+        if (t >= 41 && red <= ctx.onAbove) return 'Hot, but red is dim. Drive it from the heat switch with the strong Volume block.';
+        if (t <= 27 && g <= ctx.onAbove) return 'Cold, but green is dim. Drive it from the cold switch with the strong Volume block.';
         return 'That end of the dial is covered. Keep this construct and run it at the other end.';
       },
     }),
@@ -327,7 +327,7 @@
       hints: Object.freeze([
         'An always-on starter cannot be switched off. Swap it for Switch, needs sugar (pBAD).',
         'Run once with the sugar off, then press Sugar and run the very same construct again.',
-        'A smell is read off the enzyme like a glow is read off a reporter: keep the strong Start here block in front of it.',
+        'A smell is read off the enzyme like a glow is read off a reporter: keep the strong Volume block in front of it.',
       ]),
       objectives: Object.freeze([
         acrossRuns({
@@ -364,7 +364,7 @@
           return 'It smells with no sugar at all, so the sugar is not what starts it. Drive the enzyme from the sugar switch.';
         }
         if (sugar && what.scent.strength < 0.6) {
-          return 'Sugar is in but the smell is faint. Give the enzyme the strong Start here block.';
+          return 'Sugar is in but the smell is faint. Give the enzyme the strong Volume block.';
         }
         if (!sugar) return 'Quiet with no sugar, as it should be. Now press Sugar and run this same construct again.';
         return null;
@@ -390,15 +390,15 @@
       hintAfter: 3,
       hints: Object.freeze([
         'Run it as it came, with aTc off and then on, so you can see the fault for yourself before you touch it.',
-        'The second stretch makes the blocker. A strong starter and a strong Start here block in front of TetR make far more of it than aTc can pull off.',
-        'Leave the lamp alone. Weaken the blocker stretch instead: the weak starter and the weak Start here block.',
+        'The second stretch makes the blocker. A strong starter and a strong Volume block in front of TetR make far more of it than aTc can pull off.',
+        'Leave the lamp alone. Weaken the blocker stretch instead: the weak starter and the weak Volume block.',
         'Make too little blocker and the lamp glows with no aTc at all. There is a middle, and the weak pair sits in it.',
       ]),
       objectives: switchObjectives('GFP', 'aTc', 'green glow', 'aTc'),
       nudge: switchNudge('GFP', 'aTc', 'aTc', {
         none: 'Nothing here makes Green glow now. Keep the aTc switch driving it.',
         alwaysOn: 'It glows with no aTc, so the blocker stretch is making too little. Nudge it back up.',
-        stuck: 'aTc is in and the lamp is still dark: that is the fault as handed over. Make less blocker, with the weak starter and weak Start here block.',
+        stuck: 'aTc is in and the lamp is still dark: that is the fault as handed over. Make less blocker, with the weak starter and weak Volume block.',
       }),
     }),
 
@@ -424,9 +424,9 @@
       par: Object.freeze({ parts: 4, burden: 0.3 }),
       hintAfter: 3,
       hints: Object.freeze([
-        'The strong starter with the strong Start here block lands near 940 AU, far over the top.',
-        'There are two dials here: how fast the starter reads, and how well the Start here block holds ribosomes.',
-        'The strong starter with the weak Start here block is too dim, and the medium starter with the strong one is a little over. The middle Start here block is the one left.',
+        'The strong starter with the strong Volume block lands near 940 AU, far over the top.',
+        'There are two dials here: how fast the starter reads, and how well the Volume block holds ribosomes.',
+        'The strong starter with the weak Volume block is too dim, and the medium starter with the strong one is a little over. The middle Volume block is the one left.',
       ]),
       objectives: Object.freeze([
         bandObjective('band', 'GFP', 250, 350, 'Green glow between 250 and 350 AU'),
@@ -492,7 +492,7 @@
         const ordinary = t > 36 && t < 38 && light < 0.05;
         if (ordinary && v >= ctx.offBelow) return 'It is lit in an ordinary dish, which is the one place it must not be. Something is reading on its own.';
         if (ordinary) return 'Dark on the bench, as it should be. Now take the temperature below 27, and later bring the lamp up.';
-        if (t <= 27 && v <= ctx.onAbove) return 'Cold, but dim. The cold switch needs the strong Start here block in front of the glow.';
+        if (t <= 27 && v <= ctx.onAbove) return 'Cold, but dim. The cold switch needs the strong Volume block in front of the glow.';
         if (light >= 0.7 && v <= ctx.onAbove) return 'The lamp is up, but dim. Add a second stretch driven by the light switch.';
         return 'That world is covered. Keep this construct and try the other one.';
       },
@@ -569,7 +569,7 @@
       hints: Object.freeze([
         'Two stretches, each with its own switch: the IPTG switch in front of the green, the sugar switch in front of the red.',
         'Run with IPTG alone first, then with sugar alone, on the same construct.',
-        'Each colour needs its own Start here block, and the strong one keeps both well over 300 AU.',
+        'Each colour needs its own Volume block, and the strong one keeps both well over 300 AU.',
       ]),
       objectives: Object.freeze([
         conditionObjective({
@@ -677,7 +677,7 @@
         if (!spread) return null;
         const on = engine.howMany(spread, function (f) { return (f.GFP || 0) > 300; });
         const calm = engine.howMany(spread, function (f) { return (f.GFP || 0) < 700; });
-        if (on.in < 10 && calm.in < 10) return 'The cells are all over the place. Leave the dose and look at the construct: a weaker Start here block narrows the spread.';
+        if (on.in < 10 && calm.in < 10) return 'The cells are all over the place. Leave the dose and look at the construct: a weaker Volume block narrows the spread.';
         if (on.in < 10) return 'Only ' + on.in + ' of the ' + on.of + ' cells came on. The quiet ones need more than the steady cell does: put more in.';
         if (calm.in < 10) return 'The loud cells are running away: ' + (calm.of - calm.in) + ' of them went past 700 AU. Come back down.';
         return null;
@@ -754,7 +754,7 @@
       hints: Object.freeze([
         'The aTc switch is wide open on its own. Shutting it needs the TetR blocker, made by a stretch that answers to IPTG.',
         'Drive the blocker from the IPTG switch, so IPTG makes it and no IPTG makes almost none.',
-        'Almost none is still too much: an untagged blocker never clears. Tag it, and hold it back with the weak Start here block.',
+        'Almost none is still too much: an untagged blocker never clears. Tag it, and hold it back with the weak Volume block.',
       ]),
       objectives: Object.freeze([
         conditionObjective({
@@ -888,7 +888,7 @@
       hints: Object.freeze([
         'Three stretches in a ring: the IPTG switch makes the aTc blocker, the aTc switch makes the lambda blocker, and the lambda switch makes the IPTG blocker.',
         'Hang the green glow off one of the three switches, so you can watch the rhythm on the chart.',
-        'Untagged blockers are too slow to keep time inside one run, and the fastest tag damps the ring. The middle tag on strong Start here blocks is the one that blinks.',
+        'Untagged blockers are too slow to keep time inside one run, and the fastest tag damps the ring. The middle tag on strong Volume blocks is the one that blinks.',
       ]),
       objectives: Object.freeze([
         Object.freeze({
@@ -967,7 +967,7 @@
         const red = reporterLevel(r, 'RFP');
         if (red === undefined) return 'Nothing here makes Red glow yet.';
         if (red > 120) return 'The red is at ' + Math.round(red) + ' AU. The reading from the green stretch is getting past its stopper and into the red one.';
-        if (red < 40) return 'The red is at ' + Math.round(red) + ' AU, too faint now. The weak starter and the strong Start here block are the pair that lands in the band.';
+        if (red < 40) return 'The red is at ' + Math.round(red) + ' AU, too faint now. The weak starter and the strong Volume block are the pair that lands in the band.';
         if ((reporterLevel(r, 'GFP') || 0) <= 600) return 'The red is right, but the green has dropped under 600 AU. Leave the green stretch on the strong parts.';
         return null;
       },
@@ -995,7 +995,7 @@
       par: Object.freeze({ parts: 4, burden: 1.0 }),
       hintAfter: 3,
       hints: Object.freeze([
-        'A motor gene is built like any other: a starter, a Start here block, the gene, a stopper.',
+        'A motor gene is built like any other: a starter, a Volume block, the gene, a stopper.',
         'A full set is 500 AU of motor. The strong pair gets there with room to spare.',
         'There is nothing to see in the glow here. Look at the line under the run, and at your creature.',
       ]),
@@ -1035,7 +1035,7 @@
       hintAfter: 3,
       hints: Object.freeze([
         'The glow gene that came with the bench has to come out. The stain is a gene of its own.',
-        'A full stain is 500 AU of pigment, so keep the strong Start here block in front of it.',
+        'A full stain is 500 AU of pigment, so keep the strong Volume block in front of it.',
         'Anything that glows at all fails the second half: take the reporter out rather than dimming it.',
       ]),
       objectives: Object.freeze([
@@ -1151,7 +1151,7 @@
       hints: Object.freeze([
         'Build it once, run it with the dish nearly empty, then slide the crowding up and run the same construct again.',
         'A strong helper opens the switch on almost nothing. A weaker one makes the cell wait for a bigger crowd.',
-        'The weak Start here block in front of LuxR is the setting that holds until the flask is full.',
+        'The weak Volume block in front of LuxR is the setting that holds until the flask is full.',
       ]),
       objectives: Object.freeze([
         acrossRuns({
@@ -1216,7 +1216,7 @@
       hints: Object.freeze([
         'IPTG has to stop the poison, not make it, which is the no gate from chapter three turned on a toxin.',
         'IPTG opens the IPTG switch, which makes the aTc blocker, which shuts the aTc switch in front of the poison.',
-        'A strong Start here block in front of the blocker leaks enough to shut the poison off even with no IPTG. Use the weak one, with a Spoils fast tag.',
+        'A strong Volume block in front of the blocker leaks enough to shut the poison off even with no IPTG. Use the weak one, with a Spoils fast tag.',
       ]),
       objectives: Object.freeze([
         acrossRuns({
@@ -1290,8 +1290,8 @@
       hintAfter: 3,
       hints: Object.freeze([
         'Leave the marker alone and build around it. A guide goes in a stretch of its own.',
-        'A guide needs no Start here block in front of it: it is RNA, and is never translated.',
-        'The scissors are a gene like any other, and they need a Start here block.',
+        'A guide needs no Volume block in front of it: it is RNA, and is never translated.',
+        'The scissors are a gene like any other, and they need a Volume block.',
         'Put the guide behind the IPTG switch, so the silencing is what IPTG turns on.',
       ]),
       objectives: Object.freeze([
@@ -1370,7 +1370,7 @@
       hintAfter: 3,
       hints: Object.freeze([
         'The two sites go either side of what you want gone: the whole glowing stretch, starter and all.',
-        'A landing site is punctuation, not a recipe. It needs no Start here block and makes nothing.',
+        'A landing site is punctuation, not a recipe. It needs no Volume block and makes nothing.',
         'The cutter must be quiet until the splash arrives, so put it behind the sugar switch.',
         'Build the cutter off the always-on starter and it cuts before you ever see the glow.',
       ]),
@@ -1418,7 +1418,7 @@
         const cut = flipShare(r, 'bxb1');
         if (early <= ctx.onAbove && cut >= 0.9) return 'It was cut before you ever saw it glow, so the cutter is being made with nothing added. Drive it from the sugar switch.';
         if (early <= ctx.onAbove) return 'Nothing is glowing in the first hour. Start with a marker bright on its own, then put the sites around it.';
-        if (cut < 0.9) return 'The splash came and went and the stretch is still there. More cutter during that hour: a stronger Start here block, or a stronger switch.';
+        if (cut < 0.9) return 'The splash came and went and the stretch is still there. More cutter during that hour: a stronger Volume block, or a stronger switch.';
         return null;
       },
     }),
@@ -1456,7 +1456,7 @@
         'Put the first cutter\u2019s sites around its own stopper, not around a whole stretch.',
         'With that stopper gone, the sugar switch reads on into whatever stretch comes next. Put the second cutter there.',
         'The second family ignores the first family\u2019s sites, so give the lamp sites of its own.',
-        'If the lamp dies on the first splash, the first cutter is too quick: a weaker Start here block in front of it buys the time.',
+        'If the lamp dies on the first splash, the first cutter is too quick: a weaker Volume block in front of it buys the time.',
       ]),
       objectives: Object.freeze([
         Object.freeze({
@@ -1607,7 +1607,7 @@
       hintAfter: 3,
       hints: Object.freeze([
         'Get the balance right first: green has to be half of red, whatever they add up to.',
-        'A dial goes straight after the starter it turns down, before the Start here block.',
+        'A dial goes straight after the starter it turns down, before the Volume block.',
         'Then slide the copy number until the pair of them land in their bands.',
         'The copy dial moves both colours by the same amount, so it can never fix the balance.',
       ]),
@@ -1729,7 +1729,7 @@
         'Each stage wants its own construct, and an objective met is kept while you build the next.',
         'The first stage is level twenty-four: a guide behind the IPTG switch, and the scissors made all the time.',
         'The middle stage is level twenty-seven with one colour fewer, so there is room to spare.',
-        'The last stage is level twenty-five with IPTG in place of sugar, and the cutter on the weak Start here block so a sugar rush cannot fire it.',
+        'The last stage is level twenty-five with IPTG in place of sugar, and the cutter on the weak Volume block so a sugar rush cannot fire it.',
       ]),
       stages: Object.freeze([
         Object.freeze({
@@ -2615,7 +2615,7 @@
       hints: Object.freeze([
         'Each stage wants its own construct, and an objective met is kept while you build the next.',
         'The middle stage is level nineteen again: build it once, run it with the dish nearly empty, then full.',
-        'The last stage is level twenty: IPTG has to hold the poison off, so the blocker in front of it needs the weak Start here block and a fast tag.',
+        'The last stage is level twenty: IPTG has to hold the poison off, so the blocker in front of it needs the weak Volume block and a fast tag.',
       ]),
       stages: Object.freeze([
         Object.freeze({
@@ -2774,7 +2774,7 @@
       hintAfter: 3,
       hints: Object.freeze([
         'Two jobs, two stretches: one for the stain, one for the glow.',
-        'A full stain is 500 AU of pigment, so keep a strong Start here block in front of it.',
+        'A full stain is 500 AU of pigment, so keep a strong Volume block in front of it.',
         'Only one pigment shows at a time. Blue and red together is still one colour, and it will not be the one you want.',
       ]),
       objectives: Object.freeze([
@@ -2832,7 +2832,7 @@
       par: Object.freeze({ parts: 5, burden: 1.2 }),
       hintAfter: 3,
       hints: Object.freeze([
-        'The load follows the reading, not what survives it, so a weak Start here block will not do: it only reads less.',
+        'The load follows the reading, not what survives it, so a weak Volume block will not do: it only reads less.',
         'Spoils fast still leaves about 70 AU on the strongest promoter here. Something quicker is in the drawer.',
         'The bench\u2019s strongest promoter reads at 1.0. The load has to be 1.1 or more.',
       ]),

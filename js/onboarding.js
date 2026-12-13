@@ -33,16 +33,16 @@
 
   /* What opens, and after how many passed levels. Always open: the map, profile, settings. */
   const GATES = Object.freeze([
-    { id: 'to-shelf', after: 1, name: 'the shelf', why: 'keep a construct you like and bring it back later' },
-    { id: 'ach-open', after: 1, name: 'the badge wall', why: 'every badge, earned or still to earn' },
-    { id: 'shop-open', after: 2, name: 'the shop', why: 'spend the coins your levels pay' },
-    { id: 'rooms-open', after: 2, name: 'the rooms', why: 'each new rank opens another room' },
-    { id: 'gel-open', after: 3, name: 'the gel tank', why: 'a quick side puzzle' },
-    { id: 'cultures-open', after: 3, name: 'the culture tanks', why: 'grow cells overnight' },
-    { id: 'board-open', after: 4, name: 'the lab', why: 'visitors, contracts and your gear' },
-    { id: 'chal-open', after: 6, name: 'the lab clock', why: 'chaos, speedruns and the daily puzzle' },
-    { id: 'battle-open', after: 6, name: 'the glow-off', why: 'pit your creature against rivals' },
-    { id: 'map-daily', after: 6, name: 'the daily puzzle', why: 'a new small puzzle every day' },
+    { id: 'to-shelf', after: 1, name: 'the shelf' },
+    { id: 'ach-open', after: 1, name: 'the badge wall' },
+    { id: 'shop-open', after: 2, name: 'the shop' },
+    { id: 'rooms-open', after: 2, name: 'the rooms' },
+    { id: 'gel-open', after: 3, name: 'the gel tank' },
+    { id: 'cultures-open', after: 3, name: 'the culture tanks' },
+    { id: 'board-open', after: 4, name: 'the lab' },
+    { id: 'chal-open', after: 6, name: 'the lab clock' },
+    { id: 'battle-open', after: 6, name: 'the glow-off' },
+    { id: 'map-daily', after: 6, name: 'the daily puzzle' },
   ]);
 
   /* How many levels have at least one star, capped at MAX. */
@@ -71,7 +71,7 @@
   /* One sentence for what just opened. */
   function openedNote(gates) {
     if (!gates.length) return '';
-    const parts = gates.map(function (g) { return g.name + ' (' + g.why + ')'; });
+    const parts = gates.map(function (g) { return g.name; });
     const list = parts.length === 1 ? parts[0]
       : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
     return 'Now open in the lab: ' + list + '.';

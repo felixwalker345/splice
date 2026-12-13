@@ -392,7 +392,7 @@
           message:
             'Nothing will be made from ' +
             nameOf(block.part, naming) +
-            '. Put a Start here block in front of it.',
+            '. Put a Volume block in front of it.',
           indices: [block.index],
         });
       }
@@ -419,7 +419,7 @@
       for (const block of unit.danglingRbs) {
         errors.push({
           code: 'rbs-without-cds',
-          message: 'This Start here block has nothing to start. Put a gene after it.',
+          message: 'This Volume block has nothing to start. Put a gene after it.',
           indices: [block.index],
         });
       }
@@ -1096,7 +1096,7 @@
    * Options: { dt, tEnd, chemicals, events, mutations }. Starts from an empty cell.
    * events is a list of timed changes, see conditionsAt; leave it out for a calm run.
    * mutations maps a block's position in ids to a factor on what that block does: a
-   * promoter's output, a Start here block's strength, or a gene's protein made. Leave
+   * promoter's output, a Volume block's strength, or a gene's protein made. Leave
    * it out and every block works exactly as written.
    */
 

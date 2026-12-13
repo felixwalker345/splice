@@ -24,23 +24,17 @@ test('every step points at something on the page', () => {
   }
 });
 
-test('level one walks through a whole stretch, then Run, in that order', () => {
+test('level one is hands on: build a whole stretch, then Run, nothing to just read', () => {
   const ids = tutorial.stepsFor(1).map((s) => s.id);
-  assert.deepEqual(ids.slice(0, 4), ['construct', 'start-here', 'recipe', 'stopper']);
-  assert.equal(ids[ids.length - 1], 'run');
+  assert.deepEqual(ids, ['start-here', 'recipe', 'stopper', 'run']);
 });
 
-test('a step waits until it is done, and Got it steps wait to be acknowledged', () => {
+test('a step waits until it is done, and each step waits for the player to do it', () => {
   const seen = new Set();
   const bench = (construct, result) => ({ construct, result: result || null });
-  assert.equal(tutorial.nextStep(1, bench(['J23119']), seen).id, 'construct');
-  seen.add('construct');
   assert.equal(tutorial.nextStep(1, bench(['J23119']), seen).id, 'start-here');
   assert.equal(tutorial.nextStep(1, bench(['J23119', 'B0034', 'GFP']), seen).id, 'stopper');
   const whole = ['J23119', 'B0034', 'GFP', 'B0015'];
-  assert.equal(tutorial.nextStep(1, bench(whole), seen).id, 'read');
-  seen.add('read');
-  seen.add('load');
   assert.equal(tutorial.nextStep(1, bench(whole), seen).id, 'run');
   assert.equal(tutorial.nextStep(1, bench(whole, { ok: true }), seen), null);
   assert.equal(tutorial.nextStep(9, bench(whole), seen), null);
