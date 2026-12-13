@@ -38,12 +38,25 @@
     if (run) { run.classList.remove('is-nudged'); void run.offsetWidth; run.classList.add('is-nudged'); }
   }
 
+  /*
+   * One button, not one per goal. A level with three conditioned goals used to show
+   * three "Set up" buttons at once, which crowds the brief and offers three answers
+   * to a question with an order to it. The button goes on the first goal still to be
+   * met, so the brief asks for one thing at a time.
+   */
   function decorate() {
     const lesson = lessonNow();
     if (!lesson) return;
-    document.querySelectorAll('#objectives li[data-objective]').forEach(function (li) {
+    const rows = Array.from(document.querySelectorAll('#objectives li[data-objective]'));
+    const next = rows.find(function (li) {
       const objective = lesson.objectives.find(function (o) { return o.id === li.dataset.objective; });
-      if (!objective || !objective.setup || li.classList.contains('is-met') || li.querySelector('.obj-setup')) return;
+      return objective && objective.setup && !li.classList.contains('is-met');
+    });
+    for (const li of rows) {
+      const already = li.querySelector('.obj-setup');
+      if (li !== next) { if (already) already.remove(); continue; }
+      if (already) continue;
+      const objective = lesson.objectives.find(function (o) { return o.id === li.dataset.objective; });
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'obj-setup';
@@ -51,7 +64,7 @@
       button.title = 'Set the rack and the dish for this goal, then press Run';
       button.addEventListener('click', function () { apply(objective.setup); });
       li.appendChild(button);
-    });
+    }
   }
 
   function watch() {

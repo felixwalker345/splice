@@ -1373,6 +1373,7 @@ html.onb:not(.has-1) #view-dish, html.onb:not(.has-1) #view-book { display: none
   font: 11px var(--font-label);
 }
 .drawer-tab .part-glyph { width: 32px; height: 28px; background-size: 38px 32px; }
+.drawer-tab-label { font-size: 12px; line-height: 1; letter-spacing: 0.5px; }
 .drawer-tab[aria-selected="true"] { background: var(--sand); color: var(--ink); box-shadow: 0 0 0 2px var(--gold); }
 .drawer-theme {
   display: grid; gap: 2px; margin: 0 0 6px; padding: 6px 8px;
