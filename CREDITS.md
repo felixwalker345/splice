@@ -265,4 +265,11 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/wall.png` | `3550e437-6fbf-4e8d-951e-bb5fa208cb3f` | the stone wall and railing |
 | `assets/world/spritecook/library.png` | `6531d8c5-d635-4950-a023-aa88f7b51731` | the library (lab book) |
 | `assets/world/spritecook/punt.png` | `53a175e5-af55-42c3-9b63-c3b7c843933d` | the punt on the river |
+| `assets/world/spritecook/statue.png` | `08e53f44-5836-4485-a975-7e31422df48d` | the founder, Dr Glenbrae, in the quad |
+| `assets/world/spritecook/campusbench.png` | `1b695904-f0f4-4543-93f8-d71e28f09d82` | benches on the quad |
+| `assets/world/spritecook/lamppost.png` | `9485309f-fd13-4c1e-b391-7948e762f6db` | the lampposts |
+| `assets/world/spritecook/busstop.png` | `93564680-483f-4a6d-a809-39dee94e2748` | the bus stop |
+| `assets/world/spritecook/noticeboard.png` | `25b46064-546b-4488-a6f2-4dc6a9508d58` | the noticeboard |
+| `assets/world/spritecook/ground-lawn.png` | `f2aa03e2-f36b-48a9-8600-49ffc8e9b6a0` | the quad lawn, mown stripes (recoloured to the buildings) |
+| `assets/world/spritecook/ground-gravel.png` | `62503185-28fc-4652-b288-b4e0876a97b5` | the gravel paths (recoloured to the buildings) |
 | `assets/world/spritecook/ground-grass-path.png` | `d7e795b4-1ebf-478f-b047-5e357b0a1ce0` | grass and gravel textures for the campus ground (tileset) |

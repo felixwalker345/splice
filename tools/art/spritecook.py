@@ -9,6 +9,7 @@ Code only fits and packs here; it draws nothing (docs/rules.md). These keep Spri
 colours (Felix chose a new look, 2026-12-13), so the palette test skips them.
 """
 import json
+import math
 import os
 
 import numpy as np
@@ -35,6 +36,13 @@ SPRITES = {
     'library': (190, ROW + 682, 139, 139),
     'punt': (0, ROW + 866, 174, 35),
     'wall': (180, ROW + 866, 80, 82, 119),   # tileable: the left 119 source px, five tiles
+    # batch 5 came already drawn at the lodge's pixel size: 1:1 with their sources, rounded to
+    # even room px so each lands on whole sheet pixels
+    'statue': (0, ROW + 948, 22, 60),
+    'campusbench': (22, ROW + 948, 44, 24),
+    'lamppost': (66, ROW + 948, 16, 68),     # replaces the older v4 lamppost everywhere
+    'busstop': (82, ROW + 948, 50, 48),      # replaces the older v4 bus stop
+    'noticeboard': (132, ROW + 948, 46, 42),
 }
 
 
@@ -52,14 +60,18 @@ def fit(name, w, h, crop=None):
 def main():
     sheet = Image.open(os.path.join(WORLD, 'props.png')).convert('RGBA')
     atlas = json.load(open(os.path.join(WORLD, 'props.json')))
-    bottom = round(max(v[1] + v[3] for v in SPRITES.values()) * SCALE)
-    right = round(max(v[0] + v[2] for v in SPRITES.values()) * SCALE)
+    bottom = math.ceil(max(v[1] + v[3] for v in SPRITES.values()) * SCALE)
+    right = math.ceil(max(v[0] + v[2] for v in SPRITES.values()) * SCALE)
     if sheet.height < bottom or sheet.width < right:
         grown = Image.new('RGBA', (max(sheet.width, right), max(sheet.height, bottom)))
         grown.paste(sheet, (0, 0))
         sheet = grown
     for name, (x, y, w, h, *crop) in SPRITES.items():
         box = (round(x * SCALE), round(y * SCALE), round((x + w) * SCALE), round((y + h) * SCALE))
+        old = atlas.get(name)
+        if old and old != [x, y, w, h]:     # an older drawing this replaces: clear it off the sheet
+            ob = [round(v * SCALE) for v in (old[0], old[1], old[0] + old[2], old[1] + old[3])]
+            sheet.paste(Image.new('RGBA', (ob[2] - ob[0], ob[3] - ob[1])), ob[:2])
         sheet.paste(Image.new('RGBA', (box[2] - box[0], box[3] - box[1])), box[:2])
         sheet.paste(fit(name, w, h, *crop), box[:2])
         atlas[name] = [x, y, w, h]

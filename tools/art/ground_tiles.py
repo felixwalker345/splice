@@ -13,10 +13,14 @@ stay as tools/art/v4.py painted them.
 Felix (2026-12-13) asked for the ground's colours to match the buildings, so both textures are
 recoloured by brightness onto ramps taken from the approved buildings themselves: their ivy and
 potted plants for the grass, their honey stone for the gravel.
+
+The quad's lawn (mown stripes) and the gravel come from their own seamless SpriteCook textures
+(ground-lawn.png, ground-gravel.png), drawn at the lodge's pixel size, so they tile 1:1.
 """
 import colorsys
 import json
 import os
+import subprocess
 
 import numpy as np
 
@@ -95,7 +99,13 @@ def main():
     sand = sand_patch(atlas).resize((T, T), Image.NEAREST)
     greens, stones = ramps()
     grass = recolour(grass, greens, 0.4, 0.92)
-    sand = recolour(sand, stones, 0.62, 0.9)
+    lawn_tex = recolour(Image.open(os.path.join(WORLD, 'spritecook', 'ground-lawn.png')).convert('RGBA'), greens, 0.35, 0.95).load()
+    gravel_tex = recolour(Image.open(os.path.join(WORLD, 'spritecook', 'ground-gravel.png')).convert('RGBA'), stones, 0.5, 0.95)
+    gw, gh = gravel_tex.size
+    gravel_tex = gravel_tex.load()
+    lx, ly, lw, lh = json.loads(subprocess.check_output(
+        ['node', '-e', 'process.stdout.write(JSON.stringify(require("./js/world.js").ROOMS.campus.lawn))'],
+        cwd=os.path.join(HERE, '..', '..')))
     lay = {'g': Image.new('RGBA', (W * T, H * T)), 's': Image.new('RGBA', (W * T, H * T))}
     for ty in range(H):
         for tx in range(W):
@@ -122,7 +132,12 @@ def main():
         for x in range(W * T):
             if tiles[y // T][x // T] not in '.,=':
                 continue
-            out[x, y] = s[x, y] if path_here(x, y) else g[x, y]
+            if path_here(x, y):
+                out[x, y] = gravel_tex[x % gw, y % gh]
+            elif lx <= x // T < lx + lw and ly <= y // T < ly + lh:
+                out[x, y] = lawn_tex[x % 214, y % 214]
+            else:
+                out[x, y] = g[x, y]
     ground.save(os.path.join(WORLD, 'ground-campus.png'))
 
 

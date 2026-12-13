@@ -21,14 +21,15 @@ buildings about 9 tiles wide, doors the height of a person. Step one is the way 
 - [x] Ivory tower, 3 x 12 (SpriteCook): the ranks.
 - [x] Grass and gravel paths (SpriteCook tileset textures, cut to soft curves by tools/art/ground_tiles.py).
 - [ ] River, bridge and towpath: older code-painted ground for now.
-- [ ] Quad lawn: plain grass for now. It wants mown stripes.
+- [x] Quad lawn with mown stripes, gravel paths, founder's statue, benches, lampposts, bus stop, noticeboard (SpriteCook).
 - [ ] Lab building, 16 x 9: grey box. Its door leads into the corridor.
-- [ ] Bus stop, lampposts, trees and the event stand: older v4 art, to redraw in the new look.
+- [ ] Trees and the event stand: older v4 art, to redraw in the new look.
+- [ ] Culture tank for the lab (SpriteCook, approved, not placed yet: the lab room is its own job).
 - [ ] Campus hedge: older code-painted art, tile-blocky.
 - [x] Domed arch (the gate), west and east ranges, wall and railing, library, punt (SpriteCook).
 
 Places still to rebuild, each with a sprite at the lodge's scale: the
-botanic garden and greenhouse, the fellows' garden (pond, shed, Glow Stones), the founder's statue.
+botanic garden and greenhouse, the fellows' garden (pond, shed, Glow Stones).
 
 ## Rooms not built yet
 
