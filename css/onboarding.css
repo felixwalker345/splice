@@ -37,3 +37,6 @@ html.onb:not(.has-3) .cassette-make { display: none; }
 #chemicals .chem:disabled { display: none; }
 /* With only Delete in it, the in-hand bar need not cover the load meter. */
 html.onb:not(.has-3) .bench .selection-bar { right: auto; }
+/* On the first level the only thing in the bar is Delete, and the button says that
+   itself, so the count sits out until there is a stretch worth counting. */
+html.onb:not(.has-1) .bench .selection-bar .selection-count { display: none; }

@@ -361,7 +361,11 @@ h3 { font-size: 15px; margin-top: 10px; }
   margin: 0;
   flex: 1 1 auto;
   min-width: 0;
-  height: 54px;
+  /* The verdict is the sentence that matters most on the bench, so the slip grows to
+     hold it rather than cutting it off; a long run still scrolls. */
+  height: auto;
+  min-height: 54px;
+  max-height: 108px;
   overflow-y: auto;
   align-content: start;
   padding: 3px 4px;
@@ -1286,7 +1290,7 @@ html.onb:not(.has-1) .bench { grid-row: 2 / 4; }
 
 .bench .controls { align-items: stretch; }
 .bench .controls > .btn, .bench .bench-more > summary { align-self: center; }
-.bench .messages { height: 60px; }
+.bench .messages { min-height: 60px; }
 .bench-more { position: relative; flex: none; align-self: center; }
 .bench-more > summary { list-style: none; cursor: pointer; }
 .bench-more > summary::-webkit-details-marker { display: none; }
