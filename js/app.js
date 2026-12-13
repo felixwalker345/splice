@@ -2789,7 +2789,7 @@
       for (const line of lines) extra.push(line);
     }
     if (outcome.nudge) {
-      extra.push({ kind: 'warning', mark: '→', text: outcome.nudge });
+      extra.push({ kind: 'warning', mark: '→', text: outcome.nudge, lead: true });
     }
     for (const line of badgeLines(outcome.badges)) extra.push(line);
     if (outcome.gained) {

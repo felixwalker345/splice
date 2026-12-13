@@ -170,14 +170,17 @@
   }
 
   /*
-   * A run's report as one row (rule 10). Rows are {kind, text, code}. The row shown is
-   * the first error, else the first warning the model raised (code set), else the first
-   * row; everything else waits behind a "+N" tap. Rewards repeat in the level-passed box.
+   * A run's report as one row (rule 10). Rows are {kind, text, code, lead}. The row
+   * shown is the first error, else a row the caller marked as the one to lead with (a
+   * level's own nudge, which says in plain words why the run missed), else the first
+   * warning the model raised (code set), else the first row; everything else waits
+   * behind a "+N" tap. Rewards repeat in the level-passed box.
    */
   function lead(rows) {
     const list = (rows || []).filter(function (r) { return r && r.text; });
     if (!list.length) return { row: null, rest: [] };
     const row = list.find(function (r) { return r.kind === 'error'; }) ||
+      list.find(function (r) { return r.lead === true; }) ||
       list.find(function (r) { return r.kind === 'warning' && r.code; }) || list[0];
     return { row: row, rest: list.filter(function (r) { return r !== row; }) };
   }
