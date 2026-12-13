@@ -85,3 +85,33 @@ test('the lab book explains the rings, and each ring has its own page', () => {
     assert.ok(own.inSplice.join(' ').includes(ring.registry), ring.id + ' page names no source');
   }
 });
+
+/* ------------------------------------------------- where a part comes from */
+
+test('every part whose name is a Registry part name says so, with no invented ids', () => {
+  for (const part of parts.PARTS) {
+    if (!part.registry) continue;
+    assert.match(part.registry, /^BBa_[A-Za-z0-9]+$/, part.id);
+    /* The id is the Registry name itself, so nothing here can be made up. */
+    assert.equal(part.registry, 'BBa_' + part.lab.replace(/^BBa_/, ''), part.id);
+  }
+});
+
+test('the Anderson promoters carry the strength the Registry publishes', () => {
+  const measured = parts.PARTS.filter((p) => p.measured);
+  assert.ok(measured.length >= 10, 'only ' + measured.length + ' promoters carry a figure');
+  for (const part of measured) {
+    assert.match(part.measured, /^\d\.\d\d of J23100$/, part.id);
+    /* Album and secret parts have no page until they are found. */
+    const page = labbook.getPage(part.id);
+    if (!page) continue;
+    const text = page.inSplice.join(' ');
+    assert.ok(text.includes(part.registry), part.id + ' page names no Registry part');
+    assert.ok(text.includes('TG1'), part.id + ' page does not say how it was measured');
+  }
+});
+
+test('a part with no source admits it rather than inventing one', () => {
+  const page = labbook.getPage('GFP');
+  assert.ok(page.inSplice.join(' ').includes('Not traced'), 'GFP claims a source it has not got');
+});

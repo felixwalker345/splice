@@ -197,18 +197,21 @@
   const PARTS = Object.freeze([
     {
       id: 'J23119', type: 'promoter', plain: 'Always-on, strong', lab: 'J23119',
+      registry: 'BBa_J23119', measured: null,
       desc: 'Reads the DNA after it all the time, at full speed.',
       pmax: 1.00, regulation: { kind: 'constitutive' },
       unlockedIn: 1, shown: true,
     },
     {
       id: 'J23106', type: 'promoter', plain: 'Always-on, medium', lab: 'J23106',
+      registry: 'BBa_J23106', measured: '0.47 of J23100',
       desc: 'Reads the DNA after it all the time, at about half speed.',
       pmax: 0.40, regulation: { kind: 'constitutive' },
       unlockedIn: 1, shown: true,
     },
     {
       id: 'J23117', type: 'promoter', plain: 'Always-on, weak', lab: 'J23117',
+      registry: 'BBa_J23117', measured: '0.06 of J23100',
       desc: 'Reads the DNA after it all the time, but only now and then.',
       pmax: 0.06, regulation: { kind: 'constitutive' },
       unlockedIn: 1, shown: true,
@@ -239,24 +242,28 @@
      */
     {
       id: 'J23111', type: 'promoter', plain: 'Always-on, middling strong', lab: 'J23111',
+      registry: 'BBa_J23111', measured: '0.58 of J23100',
       desc: 'Reads the DNA after it all the time, a little over half speed.',
       pmax: 0.58, regulation: { kind: 'constitutive' },
       unlockedIn: 12, shown: true,
     },
     {
       id: 'J23110', type: 'promoter', plain: 'Always-on, middling', lab: 'J23110',
+      registry: 'BBa_J23110', measured: '0.33 of J23100',
       desc: 'Reads the DNA after it all the time, at about a third of full speed.',
       pmax: 0.33, regulation: { kind: 'constitutive' },
       unlockedIn: 11, shown: true,
     },
     {
       id: 'J23116', type: 'promoter', plain: 'Always-on, quiet', lab: 'J23116',
+      registry: 'BBa_J23116', measured: '0.16 of J23100',
       desc: 'Reads the DNA after it all the time, at about a sixth of full speed.',
       pmax: 0.16, regulation: { kind: 'constitutive' },
       unlockedIn: 11, shown: true,
     },
     {
       id: 'J23114', type: 'promoter', plain: 'Always-on, very quiet', lab: 'J23114',
+      registry: 'BBa_J23114', measured: '0.10 of J23100',
       desc: 'Reads the DNA after it all the time, but at only a tenth of full speed.',
       pmax: 0.10, regulation: { kind: 'constitutive' },
       unlockedIn: 12, shown: true,
@@ -333,21 +340,25 @@
 
     {
       id: 'B0034', type: 'rbs', plain: 'Volume, strong', lab: 'B0034',
+      registry: 'BBa_B0034',
       desc: 'A landing pad that pulls in ribosomes very well.',
       strength: 1.00, unlockedIn: 1, shown: true,
     },
     {
       id: 'B0032', type: 'rbs', plain: 'Volume, medium', lab: 'B0032',
+      registry: 'BBa_B0032',
       desc: 'A landing pad that pulls in some ribosomes.',
       strength: 0.30, unlockedIn: 2, shown: true,
     },
     {
       id: 'B0031', type: 'rbs', plain: 'Volume, weak', lab: 'B0031',
+      registry: 'BBa_B0031',
       desc: 'A landing pad that ribosomes find only rarely.',
       strength: 0.07, unlockedIn: 1, shown: true,
     },
     {
       id: 'B0033', type: 'rbs', plain: 'Volume, barely', lab: 'B0033',
+      registry: 'BBa_B0033',
       desc: 'A landing pad ribosomes almost never find. Use it when you want a trace.',
       strength: 0.02, unlockedIn: 11, shown: true,
     },
@@ -605,16 +616,19 @@
     },
     {
       id: 'B0015', type: 'terminator', plain: 'Stop here, strong', lab: 'B0015',
+      registry: 'BBa_B0015',
       desc: 'Stops the reading. Almost nothing gets past it.',
       readthrough: 0.02, unlockedIn: 1, shown: true,
     },
     {
       id: 'B0010', type: 'terminator', plain: 'Stop here, weak', lab: 'B0010',
+      registry: 'BBa_B0010',
       desc: 'Stops most of the reading, but about one reading in seven gets past.',
       readthrough: 0.15, unlockedIn: 5, shown: true,
     },
     {
       id: 'B0011', type: 'terminator', plain: 'Stop here, medium', lab: 'B0011',
+      registry: 'BBa_B0011',
       desc: 'Stops most of the reading. About one reading in twelve gets past.',
       readthrough: 0.08, unlockedIn: 15, shown: true,
     },
@@ -679,23 +693,27 @@
     },
     {
       id: 'J23104', type: 'promoter', plain: 'Always-on, fairly strong', lab: 'J23104',
+      registry: 'BBa_J23104', measured: '0.72 of J23100',
       desc: 'Reads the DNA after it all the time, at about three quarters speed.',
       pmax: 0.72, regulation: { kind: 'constitutive' },
       unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
     },
     {
       id: 'J23105', type: 'promoter', plain: 'Always-on, gentle', lab: 'J23105',
+      registry: 'BBa_J23105', measured: '0.24 of J23100',
       desc: 'Reads the DNA after it all the time, at about a quarter speed.',
       pmax: 0.24, regulation: { kind: 'constitutive' },
       unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
     },
     {
       id: 'B0030', type: 'rbs', plain: 'Volume, fairly strong', lab: 'B0030',
+      registry: 'BBa_B0030',
       desc: 'A landing pad that pulls in ribosomes fairly well.',
       strength: 0.60, unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
     },
     {
       id: 'B0012', type: 'terminator', plain: 'Stop here, compact', lab: 'B0012',
+      registry: 'BBa_B0012',
       desc: 'A short stopper that halts nearly all of the reading.',
       readthrough: 0.05, unlockedIn: null, shown: true, collectable: true, rarity: 'rare',
     },
@@ -707,6 +725,7 @@
     },
     {
       id: 'J23113', type: 'promoter', plain: 'Always-on, almost silent', lab: 'J23113',
+      registry: 'BBa_J23113', measured: '0.01 of J23100',
       desc: 'Reads the DNA after it at a hundredth of full speed. A curiosity, and sometimes exactly enough.',
       pmax: 0.01, regulation: { kind: 'constitutive' },
       unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
@@ -720,6 +739,7 @@
      */
     {
       id: 'J23100', type: 'promoter', plain: 'Always-on, flat out', lab: 'J23100',
+      registry: 'BBa_J23100', measured: '1.00 of J23100',
       desc: 'The one the whole family is measured against. Faster than anything on the bench, and the cell feels it.',
       pmax: 1.15, regulation: { kind: 'constitutive' },
       unlockedIn: null, shown: true, secret: true, rarity: 'secret',
