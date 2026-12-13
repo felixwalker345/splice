@@ -7,25 +7,29 @@ Each piece needs Felix's approval before it goes in (docs/rules.md).
 - **Ticking off:** tick it when its approved art is merged.
 - **Sizes** are in room tiles (16 px). Art is drawn at 24 px a tile (docs/art-style.md).
 
-## Campus buildings that are greyboxes (no art yet)
+## The campus, rebuilt from empty (2026-12-13)
 
-The `grey` props in js/world.js.
+The campus is being rebuilt one place at a time around the porters' lodge, which sets the scale:
+buildings about 9 tiles wide, doors the height of a person. Step one is the way in.
 
-- [ ] Professors' lodgings, 12 x 5: a row of windows, one lit per rank reached. The code lights them, so the sprite needs window slots.
-- [ ] Chapel, 7 x 5. It has a bell tower and keeps the hours.
-- [ ] Dining hall, 5 x 10. The event stand goes up at its south door.
-- [ ] Porters' lodge, 4 x 3: a gatehouse beside the arch.
-- [ ] College range, west side, 7 x 3.
-- [ ] College range, east side, 5 x 3.
-- [ ] Buttery, 6 x 3: a cafe.
-- [ ] Boathouse, 4 x 3, on the river bank.
+- [x] Porters' lodge, 9 x 8 (SpriteCook).
+- [x] Signpost (SpriteCook), blank boards for now.
+- [x] Chapel, 8 x 9 (SpriteCook), on the quad's north side.
+- [x] Buttery, 11 x 6 (SpriteCook), east of the lodge.
+- [x] Boathouse, 9 x 8 (SpriteCook), on the river's north bank.
+- [x] Dining hall, 22 x 9 (SpriteCook, three pieces joined), heading the quad.
+- [x] Ivory tower, 3 x 12 (SpriteCook): the ranks.
+- [x] Grass and gravel paths (SpriteCook tileset textures, cut to soft curves by tools/art/ground_tiles.py).
+- [ ] River, bridge and towpath: older code-painted ground for now.
+- [x] Quad lawn with mown stripes, gravel paths, founder's statue, benches, lampposts, bus stop, noticeboard (SpriteCook).
+- [ ] Lab building, 16 x 9: grey box. Its door leads into the corridor.
+- [ ] Trees and the event stand: older v4 art, to redraw in the new look.
+- [ ] Culture tank for the lab (SpriteCook, approved, not placed yet: the lab room is its own job).
+- [ ] Campus hedge: older code-painted art, tile-blocky.
+- [x] Domed arch (the gate), west and east ranges, wall and railing, library, punt (SpriteCook).
 
-## Campus pieces with placeholder or out-of-date art
-
-- [ ] Hedge: the outline is tile-blocky and wants an autotile set.
-- [ ] Signpost: still says LAB and POND, with arrows from the old layout. It should point to the quad, the gate and the Backs.
-- [ ] Quad lawns: plain grass for now. They want mown stripes.
-- [ ] Punts on the river, by the boathouse (new).
+Places still to rebuild, each with a sprite at the lodge's scale: the
+botanic garden and greenhouse, the fellows' garden (pond, shed, Glow Stones).
 
 ## Rooms not built yet
 

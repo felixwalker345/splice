@@ -259,54 +259,82 @@
   /* ------------------------------------------------------------ the campus */
 
   /*
-   * The campus is 56 by 36 tiles. The old quad (the lab, library, greenhouse, pond) sits
-   * top left; the river runs down the east side with a footbridge on the main path; past
-   * it are the allotments, the founder's statue and the orchard; the long path south ends
-   * at the front gate and its bus stop, and a trail west of it leads to the Glow Stones.
-   * Extra tiles outdoors:  r  river (solid)   b  bridge planks   :  tilled soil
+   * Rebuilt from empty around the new art (Felix, 2026-12-13): an old, slightly mythical
+   * seat of learning, grown one place at a time. Every building is drawn to the scale of
+   * the porters' lodge (9 tiles wide, its door the height of a person).
+   *
+   * Built so far: the quad and its buildings, the gate street, and the river along the
+   * south with a bridge from town and the boathouse on its north bank.
+   * Tiles:  .  grass   ,  wild flowers   =  stone path   T  hedge
    */
-  function riverX(y) { return 40 + Math.round(1.6 * Math.sin(y / 4.2)); }
+  const CAMPUS_W = 64, CAMPUS_H = 40;
+  /*
+   * Laid out like Edinburgh's Old College (Felix, 2026-12-13): one great quad, its buildings
+   * round it, entered through a gate in the middle of the south range. Every sprite faces
+   * south, so the north side shows its fronts to the quad (chapel, dining hall, ivory tower)
+   * and the south range shows its fronts to the gate street (lodge, buttery), its roofs to
+   * the quad. A straight axis runs from the bridge, through the gate, across the lawn to the
+   * dining hall's door: the one formal line. Everything else wanders.
+   */
+  const LAWN = [14, 13, 30, 6];       // the quad's lawn [x, y, w, h]; a path rings it
+  const AXIS = [31, 32];              // the axis's two columns
+  const LAB_DOOR = [53, 12];          // the tile below the lab building's door (two wide)
+  const STREET_Y = 28;                // the gate street's first row (it wanders round here)
+  const RIVER = [33, 36];             // the river's rows, running east to west
 
   /*
-   * Laid out like an old university (Felix, 2026-12-13): every place has a job. In through
-   * the front gate and the porters' lodge to the Great Quad, with the lab house on its north
-   * side, the library west and the dining hall east. The river runs down the east as the
-   * Backs, with the botanic garden over the bridge; the fellows' garden in the south-west
-   * keeps the secrets. Extra tiles outdoors:  r  river (solid)  b  bridge planks  :  soil
+   * Paths wander (Felix, 2026-12-13: "not so straight and defined"). Each is a list of points
+   * in tiles; between them the line bends a little, and its width swells and narrows as if
+   * worn by feet rather than laid by a surveyor.
    */
-  const LAWN = [14, 10, 16, 10];     // the quad's lawn, [x, y, w, h]: keep off the grass (paths cross it)
+  const TRAILS = [
+    { w: 1.1, pts: [[1, 28.6], [8, 28.2], [16, 29], [24, 28.4], [31.5, 28.8], [40, 28.3], [46, 29], [49.5, 28.6]] },  // the gate street
+    { w: 0.8, pts: [[53.5, 12.6], [50, 13.2], [47, 12.6], [44.5, 12.5]] },                                          // lab door to the quad
+    { w: 0.65, pts: [[43.5, 12], [43.4, 7], [43.8, 3], [48, 2.4], [53, 2.6]] },                                    // behind the lab
+    { w: 0.7, pts: [[13, 19.5], [12.4, 22], [12.7, 25], [12.3, 28.4]] },                                           // the quad's west corner to the street
+    { w: 0.6, pts: [[7.5, 12.4], [10, 12.7], [13, 12.5]] },                                                         // the library door to the quad
+    { w: 0.62, pts: [[1, 37.4], [20, 37.6], [31.5, 37.4], [50, 37.6], [63, 37.5]] },                               // the towpath
+  ];
+
+  function onTrail(x, y) {
+    const cx = x + 0.5, cy = y + 0.5;
+    for (let k = 0; k < TRAILS.length; k++) {
+      const t = TRAILS[k], pts = t.pts;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+        const len = Math.hypot(x1 - x0, y1 - y0), steps = Math.ceil(len * 3);
+        for (let j = 0; j <= steps; j++) {
+          const u = j / steps;
+          // a gentle bend off the straight line, zero at each end so joins stay joined
+          const bend = Math.sin(u * Math.PI) * 0.6 * Math.sin(i * 2.3 + k);
+          const nx = -(y1 - y0) / len, ny = (x1 - x0) / len;
+          const px = x0 + (x1 - x0) * u + nx * bend, py = y0 + (y1 - y0) * u + ny * bend;
+          const along = i + u;
+          const r = t.w * (1 + 0.22 * Math.sin(along * 2.1 + k * 1.7) + 0.12 * Math.sin(along * 5.3 + k));
+          if (Math.hypot(cx - px, cy - py) < r) return true;
+        }
+      }
+    }
+    return false;
+  }
 
   function campusTiles() {
-    const W = 56, H = 36;
     const g = [];
     const lawn = function (x, y) { return x >= LAWN[0] && x < LAWN[0] + LAWN[2] && y >= LAWN[1] && y < LAWN[1] + LAWN[3]; };
-    for (let y = 0; y < H; y++) {
+    const ring = function (x, y) { return x >= LAWN[0] - 1 && x <= LAWN[0] + LAWN[2] && y >= LAWN[1] - 1 && y <= LAWN[1] + LAWN[3]; };
+    const axis = function (x) { return x === AXIS[0] || x === AXIS[1]; };
+    for (let y = 0; y < CAMPUS_H; y++) {
       let row = '';
-      for (let x = 0; x < W; x++) {
+      for (let x = 0; x < CAMPUS_W; x++) {
         let c = '.';
-        const rx = riverX(y);
-        if (y === 0 || y === H - 1 || x === 0 || x === W - 1) c = 'T';
-        // the fellows' garden, hedged in, one gap where the trail comes through
-        else if ((y === 18 && x <= 11) || (x === 11 && y > 18 && y !== 27 && y !== 28)) c = 'T';
-        // the hidden garden behind the greenhouse: one way in, at its far right
-        else if ((x === 45 && y <= 3) || (y === 3 && x >= 45 && x <= 53)) c = 'T';
-        else if (x >= rx - 1 && x <= rx + 1) c = (y === 20 || y === 21) ? 'b' : 'r';
-        else if (x >= 5 && x <= 8 && y >= 20 && y <= 21) c = '~';                    // the fellows' pond
-        else if (x >= 12 && x <= 31 && y >= 8 && y <= 21 && !lawn(x, y)) c = '=';    // round the quad
-        // the lawn, cut in four by paths that meet round the fountain
-        else if (lawn(x, y) && ((x >= 19 && x <= 24 && y >= 12 && y <= 17) || x === 21 || x === 22 || y === 14 || y === 15)) c = '=';
-        else if (lawn(x, y)) c = (y === LAWN[1] || y === LAWN[1] + LAWN[3] - 1) && x % 2 === 0 ? ',' : '.';
-        else if (x >= 2 && x < 12 && (y === 8 || y === 9)) c = '=';                  // the lane past the library
-        else if (x >= 32 && x <= 45 && (y === 20 || y === 21)) c = '=';              // over the bridge
-        else if ((x === 44 || x === 45) && y >= 4 && y <= 31) c = '=';               // along the east bank
-        else if (x >= 48 && x <= 51 && y >= 19 && y <= 22) c = '=';                  // the statue's square
-        else if (x >= 46 && x <= 51 && (y === 12 || y === 13 || y === 15 || y === 16)) c = ':';  // allotments
-        else if ((x === 20 || x === 21) && y >= 22) c = '=';                         // lodge to gate
-        else if (y >= 30 && y <= 31 && x >= 13 && x <= 37) c = '=';                  // the gate street
-        else if ((y === 27 || y === 28) && x >= 9 && x <= 19) c = '=';               // trail to the Glow Stones
-        else if (x < 11 && y > 18 && (x * 7 + y * 13) % 5 === 0) c = ',';           // the fellows' garden runs wild
-        else if (x > 45 && y > 22 && (x * 5 + y * 11) % 7 === 0) c = ',';            // meadow flowers on the Backs
-        else if (x > 45 && y < 11 && y > 3 && (x + y) % 9 === 0) c = ',';
+        if (y >= RIVER[0] && y <= RIVER[1]) c = axis(x) ? 'b' : 'r';                       // the river, and the bridge from town
+        else if (y === 0 || y === CAMPUS_H - 1 || x === 0 || x === CAMPUS_W - 1) c = 'T';
+        else if (lawn(x, y)) c = axis(x) ? '=' : (y === LAWN[1] || y === LAWN[1] + LAWN[3] - 1) && x % 2 === 0 ? ',' : '.';
+        else if (ring(x, y)) c = '=';                                                       // round the quad
+        else if (axis(x) && y > LAWN[1] + LAWN[3] && y < RIVER[0]) c = '=';                // through the gate to the bridge
+        else if ((x === LAB_DOOR[0] || x === LAB_DOOR[0] + 1) && y === LAB_DOOR[1]) c = '=';  // the lab's doorstep
+        else if (onTrail(x, y)) c = '=';
+        else if ((x * 7 + y * 13) % 11 === 0 && (y < 3 || y > 20)) c = ',';
         row += c;
       }
       g.push(row);
@@ -316,7 +344,7 @@
 
   const tree = function (id, x, y) { return { id: id, art: 'tree', x: x, y: y, w: 2, h: 3, solid: [x, y + 2, 2, 1], use: null, label: null }; };
   const lamp = function (id, x, y) { return { id: id, art: 'lamppost', x: x, y: y, w: 1, h: 1, solid: [x, y, 1, 1], use: null, label: null }; };
-  const seat = function (id, x, y) { return { id: id, art: 'parkbench', x: x, y: y, w: 2, h: 1, solid: [x, y, 2, 1], use: null, label: null }; };
+  const seat = function (id, x, y) { return { id: id, art: 'campusbench', x: x, y: y, w: 3, h: 1, solid: [x, y, 3, 1], use: null, label: null }; };
   /* A building with no art yet stands as a flat grey box (greybox first: docs/rules.md). */
   const grey = function (id, x, y, w, h, colour, more) {
     return Object.assign({ id: id, grey: colour, x: x, y: y, w: w, h: h, solid: [x, y + 1, w, h - 1], use: null, label: null }, more || {});
@@ -330,58 +358,43 @@
     wallRows: 0,
     tiles: campusTiles(),
     lawn: LAWN,
-    start: { x: 368, y: 156, facing: 'down' },
+    start: { x: 512, y: 470, facing: 'up' },
     props: [
-      // the Great Quad and the buildings round it
-      { id: 'labhouse', x: 18, y: 2, w: 10, h: 6, solid: [18, 3, 10, 5], use: null, label: null },
-      { id: 'library', x: 3, y: 10, w: 8, h: 6, solid: [3, 11, 8, 5], use: 'labbook-open', label: 'The library: the lab book', grant: 'library', always: true },
-      { id: 'dome', x: 6, y: 9, w: 2, h: 2, over: true, grant: 'observatory', use: null, label: null },
-      grey('dininghall', 32, 8, 5, 10, '#8b9bb4', { use: 'events-info', label: 'The dining hall' }),
-      { id: 'fountain', x: 21, y: 13, w: 3, h: 3, solid: [21, 14, 3, 2], grant: 'fountain', use: 'grant-info', label: 'The fountain' },
-      lamp('lamppost', 14, 10), lamp('lamppost2', 29, 10), lamp('lamppost3', 14, 19), lamp('lamppost4', 29, 19),
-      grey('range-west', 12, 22, 7, 3, '#c0cbdc'),
-      grey('lodge', 22, 22, 4, 3, '#b86f50', { use: 'board-open', label: "The porters' lodge: the post" }),
-      grey('range-east', 27, 22, 5, 3, '#c0cbdc'),
-      { id: 'booth', x: 33, y: 18, w: 2, h: 2, solid: [33, 19, 2, 1], event: true, use: 'event-open', label: 'The stand' },
-      // the professors' lodgings: a window lights for each rank you reach
-      grey('lodgings', 2, 2, 12, 5, '#5a6988', { windows: true, use: 'ranks', label: "The professors' lodgings" }),
-      lamp('lamppost5', 16, 7),
-      grey('chapel', 30, 1, 7, 5, '#8b9bb4', { use: 'story', label: 'The chapel: the story so far' }),
-      // the gate street: the way in from town
-      { id: 'gate', x: 19, y: 32, w: 4, h: 3, solid: [19, 34, 4, 1], use: 'read', label: 'The front gate',
+      // the north side of the quad, fronts to the lawn
+      { id: 'chapel', x: 12, y: 3, w: 8, h: 9, solid: [12, 7, 8, 5], use: 'story', label: 'The chapel: the story so far' },
+      { id: 'dininghall', x: 21, y: 3, w: 22, h: 9, solid: [21, 7, 22, 5], use: 'events-info', label: 'The dining hall' },
+      { id: 'tower', x: 44, y: 0, w: 3, h: 12, solid: [44, 10, 3, 2], use: 'ranks', label: 'The ivory tower: the ranks' },
+      // the founder in the middle of the quad, benches along the lawn's north edge
+      { id: 'statue', x: 31, y: 15, w: 2, h: 1, solid: [31, 15, 2, 1], use: 'read', label: 'The founder',
+        text: 'Dr Isobel Glenbrae, founder of the Glenbrae Institute of Living Light, 1911. She holds the first glowing flask.' },
+      seat('bench1', 23, 13), seat('bench2', 38, 13),
+      // outside the quad's north-west corner, the library
+      { id: 'library', x: 3, y: 3, w: 9, h: 9, solid: [3, 7, 9, 5], use: 'labbook-open', label: 'The library: the lab book' },
+      // the west and east ranges close the quad's sides, gable ends to the street
+      { id: 'range-west', art: 'range', x: 8, y: 13, w: 4, h: 12, solid: [8, 13, 4, 12], use: null, label: null },
+      { id: 'range-east', art: 'range', x: 47, y: 14, w: 4, h: 12, solid: [47, 14, 4, 12], use: null, label: null },
+      // the east side: the lab building, grey until it is drawn
+      grey('labhouse', 47, 3, 16, 9, '#b8a27a'),
+      // the south range, fronts to the gate street: the lodge, the gate, the buttery
+      { id: 'lodge', x: 19, y: 20, w: 9, h: 8, solid: [19, 24, 9, 4], use: 'board-open', label: "The porters' lodge: the post" },
+      // the domed arch on the axis: the way into the quad (gap: the walk-through under it)
+      { id: 'arch', x: 28, y: 20, w: 8, h: 8, solid: [28, 24, 8, 4], gap: [AXIS[0], 2], use: 'read', label: 'The college gate',
         text: 'Glenbrae Institute of Living Light. Founded 1911. Visitors welcome. Glowing samples are not to leave the grounds.' },
-      { id: 'busstop', x: 23, y: 32, w: 2, h: 2, solid: [23, 33, 2, 1], use: 'daily', label: "The bus stop: today's puzzle from town" },
-      { id: 'market', x: 24, y: 26, w: 3, h: 2, solid: [24, 27, 3, 1], grant: 'market', use: 'grant-info', label: 'The market stall' },
-      { id: 'signpost', x: 22, y: 27, w: 2, h: 1, solid: [22, 27, 2, 1], use: null, label: null },
-      lamp('lamppost6', 19, 29), lamp('lamppost7', 24, 29), seat('parkbench', 14, 29), seat('parkbench2', 32, 28),
-      tree('tree6', 16, 32), tree('tree7', 30, 32),
-      grey('buttery', 28, 26, 6, 3, '#d77643', { use: 'gossip', label: "The buttery: today's gossip" }),
-      grey('boathouse', 34, 22, 4, 3, '#9e6d4a', { use: 'punt', label: 'The boathouse: punt across to the Backs', to: [44, 23] }),
-      // the botanic garden, over the bridge
-      { id: 'greenhouse', x: 46, y: 5, w: 8, h: 6, solid: [46, 6, 8, 5], use: 'soon', label: 'The greenhouse: a grant would open it', grant: 'greenhouse', always: true },
-      { id: 'shed2', art: 'shed', x: 52, y: 13, w: 3, h: 2, solid: [52, 13, 3, 2], use: 'read', label: 'The allotments',
-        text: 'Each bed belongs to whoever weeded it last. This year: radishes, a stubborn pumpkin, and a row of potatoes somebody is sure will glow.' },
-      { id: 'garden-bench', art: 'parkbench', x: 48, y: 1, w: 2, h: 1, solid: [48, 1, 2, 1], use: null, label: null },
-      lamp('lamppost8', 36, 19), lamp('lamppost9', 46, 18),
-      // the Backs: the river meadow
-      { id: 'statue', x: 49, y: 19, w: 2, h: 3, solid: [49, 21, 2, 1], use: 'read', label: "The founder's statue",
-        text: 'Dr Isobel Glenbrae, 1871 to 1949. She coaxed the first glowing yeast out of a whisky barrel in the cellar of this house, then left the house to anyone curious enough to keep going.' },
-      seat('parkbench3', 52, 20), seat('parkbench4', 46, 23),
-      tree('orchard1', 47, 25), tree('orchard2', 50, 25), tree('orchard3', 53, 25),
-      tree('orchard4', 47, 29), tree('orchard5', 50, 29), tree('orchard6', 53, 29),
-      tree('tree9', 38, 2),
-      // the fellows' garden: the Glow Stones, the old shed, the pond
-      { id: 'shed', x: 2, y: 19, w: 3, h: 2, solid: [2, 19, 3, 2], use: 'shed', label: "The groundskeeper's shed" },
-      seat('parkbench5', 2, 23), tree('tree10', 8, 23), tree('tree11', 1, 15),
-      { id: 'stone1', art: 'stone', x: 5, y: 26, w: 1, h: 2, solid: [5, 27, 1, 1], use: 'read', label: 'The Glow Stones',
-        text: 'Nobody knows who set these up. On the darkest night of the year, students swear the moss on them glows a faint green.' },
-      { id: 'stone2', art: 'stone', x: 2, y: 28, w: 1, h: 2, solid: [2, 29, 1, 1], use: null, label: null },
-      { id: 'stone3', art: 'stone', x: 7, y: 25, w: 1, h: 2, solid: [7, 26, 1, 1], use: null, label: null },
-      { id: 'stone4', art: 'stone', x: 3, y: 31, w: 1, h: 2, solid: [3, 32, 1, 1], use: null, label: null },
-      { id: 'stone5', art: 'stone', x: 8, y: 31, w: 1, h: 2, solid: [8, 32, 1, 1], use: null, label: null },
+      { id: 'buttery', x: 36, y: 22, w: 11, h: 6, solid: [36, 25, 11, 3], use: 'gossip', label: "The buttery: today's gossip" },
+      lamp('lamppost', 18, 27), lamp('lamppost2', 47, 27), lamp('lamppost3', 11, 26), lamp('lamppost4', 45, 21),
+      // the railing between the west range and the lodge
+      { id: 'wall', x: 13, y: 23, w: 5, h: 5, solid: [13, 26, 5, 2], use: null, label: null },
+      // the gate street, and the river beyond it
+      { id: 'signpost', x: 27, y: 30, w: 2, h: 1, solid: [27, 30, 2, 1], use: null, label: null },
+      { id: 'busstop', x: 33, y: 29, w: 3, h: 3, solid: [33, 31, 3, 1], use: 'daily', label: "The bus stop: today's puzzle from town" },
+      { id: 'booth', x: 4, y: 26, w: 2, h: 2, solid: [4, 27, 2, 1], event: true, use: 'event-open', label: 'The stand' },
+      { id: 'noticeboard', x: 20, y: 29, w: 3, h: 2, solid: [20, 30, 3, 1], use: 'board-open', label: 'The noticeboard: the post' },
+      { id: 'punt', x: 40, y: 33, w: 11, h: 2, use: null, label: null },
+      { id: 'boathouse', x: 51, y: 25, w: 9, h: 8, solid: [51, 25, 9, 7], use: 'punt', label: 'The boathouse: punt down the river', to: [6, 37] },
+      tree('tree1', 2, 13), tree('tree2', 5, 16), tree('tree3', 2, 19), tree('willow1', 14, 30), tree('willow2', 44, 30), tree('tree4', 58, 16),
     ],
-    exits: [{ x: 22, y: 8, w: 2, h: 1, to: 'hall', label: 'Into the lab building' }],
-    entries: { hall: { x: 368, y: 158, facing: 'down' } },
+    exits: [{ x: LAB_DOOR[0], y: LAB_DOOR[1], w: 2, h: 1, to: 'hall', label: 'Into the lab building' }],
+    entries: { hall: { x: (LAB_DOOR[0] + 1) * 16, y: (LAB_DOOR[1] + 1) * 16 + 14, facing: 'down' } },
   };
   CAMPUS.lamps = CAMPUS.props.filter(function (p) { return p.art === 'lamppost'; })
     .map(function (p) { return [p.x * 16 + 8, p.y * 16 + 6]; });
@@ -431,8 +444,7 @@
     return g.map(function (r) { return r.join(''); });
   }
   CAMPUS.tiles = hedged(CAMPUS.tiles, CAMPUS.props.map(function (p) { return [p.x, p.y, p.w, p.h]; })
-    .concat([[9, 21, 1, 1], [53, 1, 1, 1], [2, 14, 1, 1], [20, 1, 1, 1]])   // the notes of js/explore.js
-    .concat([[11, 12, 1, 1], [37, 18, 1, 1], [47, 18, 1, 1], [6, 24, 1, 1], [24, 27, 1, 1]]));  // SPOTS.campus
+      .concat([[52, 2, 1, 1]]));   // the note of js/explore.js behind the lab building
 
   /*
    * Where the people of js/friends.js stand in each room, in tiles, taken in cast
@@ -441,7 +453,7 @@
   const SPOTS = {
     main: [[5, 8, 'right']],
     hall: [[22, 5, 'left'], [13, 6, 'down'], [27, 5, 'down'], [3, 6, 'right'], [19, 7, 'up']],
-    campus: [[11, 12, 'right'], [37, 18, 'left'], [47, 18, 'down'], [6, 24, 'right'], [24, 27, 'down']],
+    campus: [],   // nobody stands on the rebuilt campus yet
     'teaching-room': [[10, 5, 'down'], [4, 5, 'down']],
     'culture-room': [[8, 6, 'down'], [12, 7, 'left'], [3, 7, 'down']],
     'corner-office': [[11, 5, 'down'], [3, 6, 'down']],
@@ -497,7 +509,8 @@
     for (const p of room.props) {
       const s = p.solid;
       if (ignore && ignore.has(p)) continue;
-      if (s && tx >= s[0] && tx < s[0] + s[2] && ty >= s[1] && ty < s[1] + s[3]) return true;
+      if (s && tx >= s[0] && tx < s[0] + s[2] && ty >= s[1] && ty < s[1] + s[3] &&
+          !(p.gap && tx >= p.gap[0] && tx < p.gap[0] + p.gap[1])) return true;   // gap: a way through, as under an arch
     }
     return false;
   }

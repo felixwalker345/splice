@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -135,10 +135,17 @@ const PALETTE128 = hexes('E64').concat(hexes('MIDS'));
 test('every sprite pixel is an Endesga 32 or 128-palette colour, or fully clear', () => {
   assert.equal(new Set(PALETTE128).size, 128);
   const ok = new Set(Object.values(pixel.ENDESGA32).map((h) => h.toLowerCase()).concat(PALETTE128));
-  for (const name of ['tiles', 'props', 'player', 'pets', 'ground-campus']) {
+  // Approved SpriteCook sprites keep their own colours (the new look); their sources sit in
+  // assets/world/spritecook/, and tools/art/spritecook.py packs them into props.png. The campus
+  // ground is laid from the SpriteCook grass/path tileset (tools/art/ground_tiles.py), so it is left out.
+  const scale = art.scale;
+  const own = readdirSync(join(root, 'assets', 'world', 'spritecook')).map((f) => art.atlas[f.replace(/\.png$/, '')]).filter(Boolean);
+  const ownPixel = (x, y) => own.some((a) => x >= a[0] * scale && x < (a[0] + a[2]) * scale && y >= a[1] * scale && y < (a[1] + a[3]) * scale);
+  for (const name of ['tiles', 'props', 'player', 'pets']) {
     const png = readPng(readFileSync(join(root, 'assets', 'world', name + '.png')));
     for (let i = 0; i < png.data.length; i += png.bpp) {
       if (png.bpp === 4 && png.data[i + 3] === 0) continue;
+      if (name === 'props' && ownPixel((i / png.bpp) % png.w, Math.floor(i / png.bpp / png.w))) continue;
       if (png.bpp === 4) assert.equal(png.data[i + 3], 255, name + ': no half-clear pixels');
       const hex = '#' + [0, 1, 2].map((k) => png.data[i + k].toString(16).padStart(2, '0')).join('');
       assert.ok(ok.has(hex), name + ' uses ' + hex);
@@ -227,8 +234,8 @@ test('footsteps know wood from tile, and path from grass', () => {
   assert.equal(world.surfaceAt(world.ROOMS.main, 100, 100), 'wood');
   assert.equal(world.surfaceAt(world.ROOMS.hall, 100, 100), 'tile');
   assert.equal(world.surfaceAt(world.ROOMS['corner-office'], 100, 100), 'carpet');
-  assert.equal(world.surfaceAt(world.ROOMS.campus, 13 * 16 + 4, 10 * 16 + 8), 'stone');
-  assert.equal(world.surfaceAt(world.ROOMS.campus, 3 * 16, 3 * 16), 'grass');
+  assert.equal(world.surfaceAt(world.ROOMS.campus, 31 * 16 + 4, 15 * 16 + 8), 'stone');
+  assert.equal(world.surfaceAt(world.ROOMS.campus, 6 * 16, 16 * 16), 'grass');
 });
 
 test('something landing on your feet never traps you: you can walk off it', () => {
@@ -266,7 +273,7 @@ test('every place on the campus can be walked to from the lab door', async () =>
   const explore = (await import('../js/explore.js')).default;
   const c = world.ROOMS.campus, H = c.tiles.length, W = c.tiles[0].length;
   const free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !world.collides(c, x * 16 + 8, y * 16 + 12);
-  const seen = new Set(), todo = [[22, 9]];
+  const seen = new Set(), todo = [[54, 13]];
   while (todo.length) {
     const [x, y] = todo.pop(), k = x + ',' + y;
     if (seen.has(k) || !free(x, y)) continue;
