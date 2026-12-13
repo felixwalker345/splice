@@ -196,6 +196,24 @@
       ]),
     }),
     Object.freeze({
+      id: 'the-bottom-drawer',
+      at: Object.freeze({ kind: 'chapter', key: 5 }),
+      title: 'Whoever wrote these',
+      who: 'Professor Ode',
+      lines: Object.freeze([
+        'The bottom drawer comes open on the third pull, which is two more than it has ' +
+          'given anybody in years.',
+        'Three cards inside, in pencil, in a hand that is enjoying itself: a boast, a ' +
+          'complaint, and one line nobody signed.',
+        'Professor Ode reads all three without picking them up, and puts the drawer ' +
+          'back to how it was.',
+        '"That handwriting was on this bench before yours," she says, and does not say ' +
+          'whose it is.',
+        '"Nothing in there is on any course. Do them in your own time, and do not ' +
+          'tell the review."',
+      ]),
+    }),
+    Object.freeze({
       id: 'anything-at-all',
       at: Object.freeze({ kind: 'chapter', key: 6 }),
       title: 'Anything at all',

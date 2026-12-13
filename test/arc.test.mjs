@@ -54,15 +54,14 @@ test('the arc runs from the first day to the last line, one of each ending', () 
   const order = arc.BEATS.map(function (b) { return b.at; });
   const chapterAt = order.filter(function (a) { return a.kind === 'chapter'; })
     .map(function (a) { return a.key; });
-  assert.deepEqual(chapterAt, [2, 3, 4, 6, 7],
-    'chapter one is the opening, and chapter five is the secret drawer');
+  assert.deepEqual(chapterAt, [2, 3, 4, 5, 6, 7], 'chapter one is the opening itself');
 });
 
 test('the story runs the whole campaign, not only the first half', () => {
   /* Every chapter the map teaches has an opening, bar the first (the opening) and the
      secret drawer (which has no story to tell until it is found). */
   for (const chapter of lessons.CHAPTERS) {
-    if (chapter.id === 1 || chapter.secret) continue;
+    if (chapter.id === 1) continue;
     assert.ok(arc.beatAt('chapter', chapter.id),
       'chapter ' + chapter.id + ' opens with no scene');
   }
