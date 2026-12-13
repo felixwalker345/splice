@@ -36,7 +36,6 @@
     { id: 'to-shelf', after: 1, name: 'the shelf' },
     { id: 'ach-open', after: 1, name: 'the badge wall' },
     { id: 'shop-open', after: 2, name: 'the shop' },
-    { id: 'rooms-open', after: 2, name: 'the rooms' },
     { id: 'gel-open', after: 3, name: 'the gel tank' },
     { id: 'cultures-open', after: 3, name: 'the culture tanks' },
     { id: 'board-open', after: 4, name: 'the lab' },

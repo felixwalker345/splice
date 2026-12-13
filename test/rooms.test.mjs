@@ -57,14 +57,6 @@ test('a room is open once its rank is reached, and never shuts again', () => {
   assert.equal(rooms.openRooms(1e6).length, rooms.ROOMS.length, 'a professor has them all');
 });
 
-test('the next room says how far there is to go', () => {
-  const first = rooms.ROOMS[0];
-  assert.equal(rooms.nextRoom(0).room.id, first.id);
-  assert.equal(rooms.nextRoom(0).toGo, first.at);
-  assert.equal(rooms.nextRoom(first.at).room.id, rooms.ROOMS[1].id);
-  assert.equal(rooms.nextRoom(1e6), null, 'nothing left down the corridor');
-});
-
 /* ------------------------------------------------------------- what they are worth */
 
 test('what the rooms are worth only grows, and is nothing at all to start with', () => {

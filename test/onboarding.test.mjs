@@ -32,8 +32,8 @@ test('levels are counted by stars held, and capped', () => {
 
 test('passing a level says what opened, in a sentence', () => {
   const fresh = onboarding.newlyOpen(1, 2);
-  assert.deepEqual(fresh.map((g) => g.id), ['shop-open', 'rooms-open']);
-  assert.equal(onboarding.openedNote(fresh), 'Now open in the lab: the shop and the rooms.');
+  assert.deepEqual(fresh.map((g) => g.id), ['shop-open']);
+  assert.equal(onboarding.openedNote(fresh), 'Now open in the lab: the shop.');
   assert.equal(onboarding.openedNote([]), '');
 });
 

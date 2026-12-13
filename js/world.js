@@ -164,7 +164,6 @@
     }).concat([
       { id: 'poster', art: 'lab-wall-poster', x: 5, y: 1, w: 1, h: 2, wall: true, use: null, label: null },
       { id: 'frames', art: 'lab-wall-frames', x: 10, y: 1, w: 1, h: 2, wall: true, use: null, label: null },
-      { id: 'noticeboard', art: 'lab-wall-noticeboard', x: 15, y: 1, w: 2, h: 2, wall: true, use: 'rooms-open', label: 'Your rooms, and what each rank opens' },
       { id: 'clock', art: 'lab-wall-clock', x: 21, y: 1, w: 1, h: 1, wall: true, use: null, label: null },
       { id: 'hall-poster', art: 'lab-wall-poster', x: 26, y: 1, w: 1, h: 2, wall: true, use: 'events-info', label: 'The calendar: what is on this year' },
       { id: 'plant', art: 'lab-plant-small', x: 4, y: 4, w: 1, h: 1, solid: [4, 4, 1, 1], use: null, label: null },
