@@ -11,4 +11,5 @@ run time in `js/audio.js` with the Web Audio API: square waves with hard gain en
 which suit the pixel art look. There are five, for placing a part, pressing a button,
 removing a part, an error, and a success fanfare.
 
-Sound is muted by default on first load. See CREDITS.md.
+Sound effects are on by default (rule 11: every action answers). Music starts off until
+the player turns it on from the title screen. See CREDITS.md.
