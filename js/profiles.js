@@ -71,6 +71,7 @@
     'splice.days.v1',
     'splice.cultures.v1',
     'splice.tutorial.v1',
+    'splice.firstday.v1', /* which beat of the stations lesson this player is on */
     'splice.lab.seen.v1', /* which level briefings this player has read */
   ]);
 

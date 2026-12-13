@@ -23,6 +23,8 @@
     colourSafe: false,
     calm: false,
     shortcuts: true,
+    /* The stations lab, while it is being built: off until it is the only lab. */
+    newLab: false,
   });
 
   /* Keep only known keys, of the right type. Anything else falls back to the default. */
@@ -134,6 +136,7 @@
     html.classList.toggle('colour-safe', current.colourSafe);
     html.classList.toggle('calm', current.calm);
     html.classList.toggle('no-shortcuts', !current.shortcuts);
+    html.classList.toggle('new-lab', current.newLab);
     const pixel = root.Splice && root.Splice.pixel;
     if (pixel && pixel.setColourSafe) pixel.setColourSafe(current.colourSafe);
     if (pixel && pixel.setCalm) pixel.setCalm(current.calm);
@@ -155,6 +158,10 @@
     el.calm.querySelector('.toggle-state').textContent = current.calm ? 'On' : 'Off';
     el.shortcuts.setAttribute('aria-pressed', String(current.shortcuts));
     el.shortcuts.querySelector('.toggle-state').textContent = current.shortcuts ? 'On' : 'Off';
+    if (el.newLab) {
+      el.newLab.setAttribute('aria-pressed', String(current.newLab));
+      el.newLab.querySelector('.toggle-state').textContent = current.newLab ? 'On' : 'Off';
+    }
     el.keys.classList.toggle('is-off', !current.shortcuts);
   }
 
@@ -249,6 +256,7 @@
       root: id('settings'), dialog: id('settings-dialog'), veil: id('settings-veil'),
       button: id('settings-open'), close: id('settings-close'),
       colourSafe: id('set-colour-safe'), calm: id('set-calm'), shortcuts: id('set-shortcuts'),
+      newLab: id('set-new-lab'),
       keys: id('set-keys'),
     };
     if (!el.root) return;
@@ -263,6 +271,7 @@
     el.colourSafe.addEventListener('click', function () { set('colourSafe', !current.colourSafe); });
     el.calm.addEventListener('click', function () { set('calm', !current.calm); });
     el.shortcuts.addEventListener('click', function () { set('shortcuts', !current.shortcuts); });
+    if (el.newLab) el.newLab.addEventListener('click', function () { set('newLab', !current.newLab); });
 
     doc.addEventListener('keydown', onKey);
     render();

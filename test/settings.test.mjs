@@ -25,19 +25,19 @@ function memoryStorage() {
   };
 }
 
-test('defaults: normal colours, full effects, shortcuts on, walk-around lab on', () => {
-  assert.deepEqual(settings.normalise(null), { colourSafe: false, calm: false, shortcuts: true });
+test('defaults: normal colours, full effects, shortcuts on, the new lab off', () => {
+  assert.deepEqual(settings.normalise(null), { colourSafe: false, calm: false, shortcuts: true, newLab: false });
 });
 
 test('stored settings keep only known keys of the right type', () => {
   const s = settings.normalise({ colourSafe: true, calm: 'yes', shortcuts: false, extra: 1 });
-  assert.deepEqual(s, { colourSafe: true, calm: false, shortcuts: false });
+  assert.deepEqual(s, { colourSafe: true, calm: false, shortcuts: false, newLab: false });
 });
 
 test('settings survive a save and load, and bad storage falls back to defaults', () => {
   const store = memoryStorage();
-  settings.save(store, { colourSafe: true, calm: true, shortcuts: false });
-  assert.deepEqual(settings.load(store), { colourSafe: true, calm: true, shortcuts: false });
+  settings.save(store, { colourSafe: true, calm: true, shortcuts: false, newLab: true });
+  assert.deepEqual(settings.load(store), { colourSafe: true, calm: true, shortcuts: false, newLab: true });
   store.setItem(settings.STORAGE_KEY, '{not json');
   assert.deepEqual(settings.load(store), settings.DEFAULTS);
   assert.deepEqual(settings.load(null), settings.DEFAULTS);

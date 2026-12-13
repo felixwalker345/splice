@@ -11,6 +11,8 @@ const require = createRequire(import.meta.url);
 const stations = require('../js/stations.js');
 const parts = require('../js/parts.js');
 const engine = require('../js/engine.js');
+const profiles = require('../js/profiles.js');
+const settings = require('../js/settings.js');
 
 test('the stations module touches neither window nor document', () => {
   const raw = readFileSync(new URL('../js/stations.js', import.meta.url), 'utf8');
@@ -152,4 +154,15 @@ test('placing never changes the run it was given', () => {
 
 test('the four stations are the four stations', () => {
   assert.deepEqual(stations.STATIONS, ['bench', 'conditions', 'incubator', 'scope']);
+});
+
+/* ------------------------------------------------------------------ the switch */
+
+test('the new lab is off until someone turns it on', () => {
+  assert.equal(settings.DEFAULTS.newLab, false);
+});
+
+test('the lesson keeps its place per player, not per device', () => {
+  assert.ok(profiles.PLAYER_KEYS.includes('splice.firstday.v1'));
+  assert.equal(profiles.DEVICE_KEYS.includes('splice.firstday.v1'), false);
 });
