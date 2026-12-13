@@ -38,7 +38,8 @@ test('everybody in the cast has a story, a place and a look', () => {
   const cast = friends.characters();
   assert.equal(cast.length, friends.everyone().length);
   const rooms = ['main', 'hall', 'campus', 'own-bench', 'cold-room', 'teaching-room',
-    'culture-room', 'corner-office'];
+    'culture-room', 'corner-office', 'lodge', 'library', 'chapel', 'dininghall', 'buttery', 'tower',
+    'college-room', 'common-room'];
   for (const c of cast) {
     assert.ok(c.name && c.name !== c.id, c.id + ' has no name');
     assert.ok(rooms.includes(c.room), c.id + ' stands in no room: ' + c.room);
