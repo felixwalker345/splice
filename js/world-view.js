@@ -67,6 +67,13 @@
   let away = false;            // the room has stepped aside for a screen of the old lab
   let target = null;
   let view = { w: 320, h: 208 };
+  /*
+   * The new lab (settings: newLab). Walking up to a station moves the camera in rather
+   * than opening a panel: `zoom` eases towards `zoomTo`, the room pixels get bigger,
+   * and js/station-view.js draws that bench's surface over the room.
+   */
+  let zoom = 1, zoomTo = 1, atStation = null;
+  const STATION_ZOOM = 2;
   let cam = { x: 0, y: 0 };
   const motes = [];
 
@@ -529,8 +536,26 @@
     drawMotes(t, dt);
     if (target) drawBadge(t, target);
     if (deco) drawGhost(t);
+    drawStation();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     drawFade(t);
+  }
+
+  /*
+   * The station surface, drawn over the room in room pixels once the camera has moved
+   * in. The view also hands station-view what it needs to read the pointer.
+   */
+  function drawStation() {
+    if (!atStation || !S.stationView || !S.stationView.isOpen()) return;
+    const at = surfaceAt(atStation);
+    const dpr = root.devicePixelRatio || 1;
+    S.stationView.setInfo({
+      cam: { x: cam.x, y: cam.y },
+      css: (el.canvas.width / AS) ? (el.canvas.clientWidth / (el.canvas.width / AS)) : 1,
+      origin: at,
+      dpr: dpr,
+    });
+    S.stationView.draw(ctx, at);
   }
 
   /* ---- weather, steps and lamps ---- */
@@ -653,6 +678,12 @@
   /* Centre on the player, but never show past the room's edges. */
   function follow(t) {
     let cx = Math.round(player.x - view.w / 2), cy = Math.round(player.y - 16 - view.h / 2);
+    if (atStation) {
+      const at = surfaceAt(atStation);
+      const art = S.stationArt;
+      cx = Math.round(at.x + art.SURFACE.w / 2 - view.w / 2);
+      cy = Math.round(at.y + art.SURFACE.h / 2 - view.h / 2);
+    }
     // behind the title the camera drifts slowly across the room instead
     const title = doc.getElementById('title');
     if (title && !title.hidden && !calm()) {
@@ -677,6 +708,13 @@
     lastT = t;
     if (on() && !away && sheets.ready) {
       if (covered()) held.clear();
+      if (zoom !== zoomTo) {
+        const was = zoom;
+        zoom += (zoomTo - zoom) * Math.min(1, dt * 8);
+        if (Math.abs(zoomTo - zoom) < 0.01) zoom = zoomTo;
+        if (zoom !== was) fit();
+      }
+      if (atStation) held.clear();
       tickClock(dt, t);
       if (walkIn > 0) walkIn -= dt;
       // behind the title, you stand on the rug facing out, your pet beside you
@@ -1123,7 +1161,9 @@
   /* ---- using things ---- */
 
   function use(prop) {
-    if (!prop || !prop.use) return;
+    if (!prop) return;
+    if (prop.station && newLab()) { focus(prop); return; }
+    if (!prop.use) return;
     const audio = S.audio;
     const lab = S.lab;
     if (prop.use === 'door') {
@@ -1165,6 +1205,42 @@
     if (btn) btn.click();
   }
 
+  /* ---- the new lab's stations ---- */
+
+  function newLab() {
+    const set = S.settings && S.settings.get ? S.settings.get() : null;
+    return !!(set && set.newLab);
+  }
+
+  /*
+   * Where the bench surface sits, in room pixels: centred on the prop, nudged down so
+   * it sits over the benchtop rather than through it, and kept inside the room.
+   */
+  function surfaceAt(prop) {
+    const art = S.stationArt;
+    const w = art.SURFACE.w, h = art.SURFACE.h;
+    const cx = (prop.x + prop.w / 2) * TILE;
+    const cy = (prop.y + prop.h / 2) * TILE;
+    return {
+      x: Math.round(Math.max(0, Math.min(RW - w, cx - w / 2))),
+      y: Math.round(Math.max(0, Math.min(RH - h, cy - h / 2))),
+    };
+  }
+
+  function focus(prop) {
+    atStation = prop;
+    zoomTo = STATION_ZOOM;
+    held.clear();
+    if (S.stationView) S.stationView.open(prop.station);
+    if (S.audio && S.audio.play) S.audio.play('press');
+  }
+
+  function unfocus() {
+    atStation = null;
+    zoomTo = 1;
+    if (S.stationView) S.stationView.close();
+  }
+
   function leave() {
     away = true;
     held.clear();
@@ -1201,7 +1277,10 @@
     const n = Math.max(1, Math.round(Math.min(3, fitCss) * dpr / AS));    // device px per art px
     const css = n * AS / dpr;                                              // CSS px per room px
     const even = function (v) { return v - (v % 2); };      // so view * 1.5 is whole
-    view = { w: even(Math.min(RW, Math.floor(aw / css))), h: even(Math.min(RH, Math.floor(ah / css))) };
+    view = {
+      w: even(Math.min(RW, Math.max(64, Math.floor(aw / css / zoom)))),
+      h: even(Math.min(RH, Math.max(48, Math.floor(ah / css / zoom)))),
+    };
     el.canvas.width = view.w * AS; el.canvas.height = view.h * AS;
     el.canvas.style.width = view.w * css + 'px';
     el.canvas.style.height = view.h * css + 'px';
@@ -1220,6 +1299,12 @@
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (decoKey(e)) { e.preventDefault(); e.stopPropagation(); return; }
+    if (atStation && (e.key === 'Escape' || USE_KEYS.has(e.key))) {
+      /* Step back from the bench. Esc backs out before it reaches the settings. */
+      e.preventDefault(); e.stopPropagation();
+      if (!e.repeat) unfocus();
+      return;
+    }
     if (e.key === 'Escape') {
       // Nothing is open (covered() would have caught it), so Esc brings up the settings.
       e.preventDefault(); e.stopPropagation();
@@ -1255,6 +1340,7 @@
     el.hintText = doc.getElementById('world-hint-text');
     el.back = doc.getElementById('world-back');
     ctx = el.canvas.getContext('2d');
+    if (S.stationView && S.stationView.mount) S.stationView.mount(el.canvas);
     light = doc.createElement('canvas');
     light.width = RW * AS; light.height = RH * AS;
     lctx = light.getContext('2d');
