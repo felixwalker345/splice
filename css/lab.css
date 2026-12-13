@@ -764,8 +764,8 @@ h3 { font-size: 15px; margin-top: 10px; }
 .notice-title { font-size: 24px; color: var(--sand); margin: 0 0 8px; }
 .notice-goal { color: var(--lemon); font-size: 21px; line-height: 1.1; }
 .notice-sub { color: var(--cyan); font-size: 14px; margin: 10px 0 4px; }
-.notice-ideas, .notice-parts, .notice-lines { display: grid; gap: 6px; margin: 6px 0 0; }
-.notice-idea, .notice-part {
+.notice-ideas, .notice-lines { display: grid; gap: 6px; margin: 6px 0 0; }
+.notice-idea {
   display: grid;
   gap: 2px;
   padding: 6px 10px;
@@ -773,11 +773,6 @@ h3 { font-size: 15px; margin-top: 10px; }
   border: 2px solid var(--slate);
   box-shadow: inset 3px 0 0 var(--gold);
 }
-.notice-part-promoter { box-shadow: inset 3px 0 0 var(--promoter); }
-.notice-part-rbs { box-shadow: inset 3px 0 0 var(--rbs); }
-.notice-part-cds { box-shadow: inset 3px 0 0 var(--cds); }
-.notice-part-terminator { box-shadow: inset 3px 0 0 var(--terminator); }
-.notice-part-tag { box-shadow: inset 3px 0 0 var(--tag); }
 .notice-idea-title { color: var(--sand); font-size: 21px; line-height: 1; }
 .notice-idea-line { color: var(--paper); font-size: 19px; line-height: 1.1; }
 .notice-idea .btn-small { justify-self: start; margin-top: 2px; font-size: 14px; }
@@ -1254,7 +1249,8 @@ html.calm .corkboard .node.is-here { animation: none; }
 .rank-perks > summary { cursor: pointer; font-size: 17px; margin-top: 6px; }
 
 /* -- a briefing shows one idea at a time (js/lab.js pageThrough) -- */
-.notice-idea[hidden], .notice-part[hidden], .notice-sub[hidden] { display: none; }
+.notice-idea[hidden], .notice-sub[hidden] { display: none; }
+.notice-new { margin: 8px 0 0; color: var(--lemon); }
 .notice-pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; }
 .notice-count { font-family: var(--font-label); font-size: 15px; min-width: 64px; text-align: center; }
 
@@ -1303,7 +1299,8 @@ html.calm .corkboard .node.is-here { animation: none; }
 .clipboard #mission-h { grid-area: name; align-self: start; margin: 0; white-space: nowrap; }
 .clipboard .goal { grid-area: goal; font-size: 19px; }
 .clipboard .objectives { grid-area: obj; display: flex; flex-wrap: wrap; gap: 2px 14px; max-width: 420px; }
-.clipboard .objectives li { border: 0; padding: 0; white-space: nowrap; }
+.clipboard .objectives li { border: 0; padding: 0; white-space: nowrap; display: flex; align-items: baseline; gap: 6px; }
+.clipboard .objectives li .obj-value { margin-left: auto; }
 .clipboard .brief-toggle { grid-area: tog; position: relative; white-space: nowrap; }
 .clipboard .btn-advance { grid-area: adv; margin: 0; white-space: nowrap; }
 .clipboard .btn-advance[hidden] { display: none; }
@@ -1496,3 +1493,13 @@ html.onb:not(.has-1) #view-dish, html.onb:not(.has-1) #view-book { display: none
 @keyframes cell-broken { 50% { opacity: 0.35; } }
 html.calm #cutaway .cell-part { animation: none; }
 .cell-says { max-width: 260px; }
+
+/* "Set up" on a goal judged in particular conditions (js/setup.js). */
+.obj-setup {
+  padding: 0 6px; font: inherit; font-size: 15px; line-height: 1.2; cursor: pointer;
+  color: var(--ink); background: var(--lemon); border: 2px solid var(--ink); border-radius: 3px;
+}
+.obj-setup:hover { filter: brightness(1.1); }
+#run.is-nudged { animation: run-nudge 0.5s ease-out 2; }
+@keyframes run-nudge { 50% { transform: scale(1.06); box-shadow: 0 0 0 4px var(--lemon); } }
+html.calm #run.is-nudged { animation: none; }

@@ -558,7 +558,7 @@
     },
     bench: function () {
       return {
-        construct: state.construct.slice(),
+        lessonId: state.lessonId, construct: state.construct.slice(),
         chemicals: Object.assign({}, state.chemicals),
         environment: Object.assign({}, state.environment),
         validation: state.lastValidation,
@@ -1644,9 +1644,8 @@
       const progress = state.lastRun || state.lastValidation ? objective.progress(ctx) : null;
       value.textContent = progress === null ? '' : progress;
 
-      li.appendChild(mark);
-      li.appendChild(text);
-      li.appendChild(value);
+      li.dataset.objective = objective.id;
+      li.append(mark, text, value);
       li.setAttribute(
         'aria-label',
         objective.text + (metBefore || metNow ? ', met' : ', not met yet') +
@@ -3150,7 +3149,7 @@
         result.flask = engine.coculture(state.construct, LESSON.partner, options);
       }
       state.runs.push({
-        construct: state.construct.slice(),
+        lessonId: state.lessonId, construct: state.construct.slice(),
         chemicals: Object.assign({}, state.chemicals),
         environment: Object.assign({}, state.environment),
         crowd: state.crowd,
@@ -3190,7 +3189,7 @@
       detail: {
         result: result,
         validation: validation,
-        construct: state.construct.slice(),
+        lessonId: state.lessonId, construct: state.construct.slice(),
         chemicals: Object.assign({}, state.chemicals),
         environment: Object.assign({}, state.environment),
       },
@@ -4166,7 +4165,7 @@
   /* The mission panel's heading, goal, and intro for the lesson in play. */
   function renderLessonHeader() {
     el['mission-h'].textContent = LESSON.title;
-    const goal = globalThis.Splice.words.shorten(LESSON.goal);
+    const goal = globalThis.Splice.words.goalLine(LESSON);
     el['lesson-goal'].textContent = goal.line;
     if (goal.detail) el['lesson-goal'].appendChild(globalThis.Splice.why.button(goal.detail));
     el['lesson-intro'].textContent = LESSON.intro;
