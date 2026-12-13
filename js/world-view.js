@@ -139,7 +139,11 @@
         const ch = rows[y][x], px = x * TILE, py = y * TILE;
         const edge = x === 0 ? T.sideL : x === w - 1 ? T.sideR : -1;
         if (laid) {
-          if (ch === 'd') tile(T.mat, px, py);
+          if (ch === 'd') {         // the doormat: one drawn mat across the pair, else the tile
+            const m = ART.atlas.doormat;
+            if (!m) tile(T.mat, px, py);
+            else if (rows[y][x - 1] !== 'd') blit(sheets.props, m[0], m[1], m[2], m[3], px + TILE - m[2] / 2, py);
+          }
           else if (ch === '#' && y === h - 1) tile(T.front, px, py);
           else if (edge >= 0) tile(edge, px, py);
           continue;
