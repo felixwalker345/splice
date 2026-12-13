@@ -2063,7 +2063,7 @@
     scene = globalThis.Splice.scope.build({
       svg: el.cutaway, construct: state.construct, getPart: getPart, tree: validation.tree,
       colourFor: colourFor, geneColour: geneColour, geneKind: geneKind,
-      inducers: INDUCERS,
+      inducers: INDUCERS, partner: LESSON.partner,
       restingActivity: function (unit) { return engine.activity(unit.promoter, conditions, restingLevels); },
     });
     scene.validation = validation;
@@ -2071,33 +2071,49 @@
     return scene;
   }
 
+  /* Each line of a time course, read at a point of the run from 0 to 1. */
+  function seriesAt(all, progress) {
+    const out = {};
+    for (const name of Object.keys(all || {})) {
+      const line = all[name];
+      if (line && line.length) out[name] = line[Math.min(line.length - 1, Math.round(progress * (line.length - 1)))];
+    }
+    return out;
+  }
+
   /* Position everything for a given point in the animation, 0 to 1. */
   function applyFrame(progress) {
     if (!scene) return;
     const run = scene.run;
     /* Every protein's level at this moment of the run. */
-    const levels = {};
-    if (run) {
-      for (const name of Object.keys(run.series || {})) {
-        const series = run.series[name];
-        if (series && series.length) levels[name] = series[Math.min(series.length - 1, Math.round(progress * (series.length - 1)))];
-      }
-    }
+    const levels = run ? seriesAt(run.series, progress) : {};
     const activities = run ? scene.units.map(function (u, i) { return replayActivity(run, i, progress); }) : null;
     const frac = globalThis.Splice.scope.frame(scene, {
       t: progress * DURATION, progress: progress, run: run, activities: activities, levels: levels,
       chemicals: run ? run.chemicals : state.chemicals,
       environment: run ? run.environment : state.environment,
-      spread: run && run.spread, strain: scene.validation && scene.validation.burden > CONSTANTS.burdenLimit * 0.8 ? 1 : 0,
+      spread: run && run.spread, events: run && run.events, minute: run ? progress * (run.tEnd || 240) : 0,
+      partner: run && run.flask ? {
+        levels: seriesAt(run.flask.cells[1].series, progress),
+        signals: seriesAt(run.flask.signalSeries, progress),
+      } : null,
+      flips: run && run.flipSeries ? run.flipSeries.map(function (s) { return s[Math.round(progress * (s.length - 1))]; }) : null,
+      strain: scene.validation && scene.validation.burden > CONSTANTS.burdenLimit * 0.8 ? 1 : 0,
     }) || 0;
 
     /* The counter names every light the strand makes; the panel border brightens with them. */
-    const lights = scene.proteins.filter(function (p) { return p.reporter; });
+    const lights = scene.proteins.filter(function (p) { return p.reporter || p.scent; });
     if (lights.length) {
       el.counter.textContent = lights.map(function (p) { return p.name + ' ' + Math.round(levels[p.name] || 0); }).join(' · ') + ' AU';
       el.counter.title = run ? '' : 'Nothing is being made yet.';
     } else {
       el.counter.textContent = '';
+    }
+    /* On a co-culture level, the other strain's light too. */
+    if (run && run.flask) {
+      const theirs = seriesAt(run.flask.cells[1].series, progress);
+      const lit = LESSON.partner.map(getPart).find(function (p) { return p && p.reporter; });
+      if (lit) el.counter.textContent += (el.counter.textContent ? ' · theirs ' : 'Theirs: ') + lit.protein + ' ' + Math.round(theirs[lit.protein] || 0);
     }
     el['cell-panel'].style.setProperty('--glow', run ? String(frac.toFixed(3)) : '0');
   }
@@ -2405,8 +2421,14 @@
       return 'Watch the ribosomes: with no Volume block they come down to the mRNA and cannot land.';
     }
     if (!result) return 'Fix the errors above, then run again.';
+    if (Array.isArray(LESSON.partner) && LESSON.partner.length) {
+      return 'Your cell is on top. The other strain swims below and answers.';
+    }
+    if (scene && !scene.reporter && scene.proteins.some(function (p) { return p.scent; })) {
+      return 'Nothing glows here: watch the scent drift out of the cell.';
+    }
     if (!scene || !scene.reporter) {
-      return 'This circuit makes no reporter, so there is nothing to see glowing.';
+      return 'Nothing here glows. The beads are the proteins this strand makes.';
     }
     return 'The polymerase crawls along the DNA, ribosomes ride the mRNA, and protein builds up above.';
   }

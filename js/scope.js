@@ -197,7 +197,8 @@
         if (!part.protein || seenProtein[part.protein]) continue;
         seenProtein[part.protein] = true;
         proteins.push({ name: part.protein, colour: beadColour(part), reporter: !!part.reporter,
-          scent: part.effect && part.effect.kind === 'scent' ? (part.effect.full || 500) : 0 });
+          scent: part.effect && part.effect.kind === 'scent' ? (part.effect.full || 500) : 0,
+          tagged: u.unit.genes.some(function (g) { return g.cds.protein === part.protein && g.tag; }) });
       }
     }
 
@@ -245,6 +246,22 @@
     }
     view.insertBefore(crowdLayer, wobble);
 
+    /* On a co-culture level the other strain swims below, glowing with its own reporter,
+       and the signal the two share drifts between them. */
+    let partner = null;
+    if (o.partner && o.partner.length) {
+      const lit = o.partner.map(o.getPart).find(function (part) { return part && part.reporter; });
+      const node = el('image', { href: 'assets/bench/cell-peri.png', x: 236, y: 478, width: 260, height: 134, class: 'scope-partner' });
+      view.insertBefore(node, wobble);
+      const signals = [];
+      for (let i = 0; i < 10; i++) {
+        const c = el('circle', { r: 5, class: 'scope-signal', visibility: 'hidden' });
+        view.appendChild(c);
+        signals.push({ node: c, phase: random() * 6.28, x: 210 + random() * 220 });
+      }
+      partner = { node: node, reporter: lit ? lit.protein : null, colour: lit ? o.geneColour(lit) : null, signals: signals };
+    }
+
     /* The bench layer: polymerase per unit, flyers, and ribosomes that cannot land. */
     const layer = flyLayer();
     layer.textContent = '';
@@ -291,9 +308,28 @@
       return { node: g, kind: reg.kind, pmax: (u.unit.promoter && u.unit.promoter.pmax) || 1 };
     });
 
+    /* dCas9 carried by a guide clamps the start piece the guide names. */
+    const targets = Object.create(null);
+    for (const u of units) for (const guide of u.unit.guides || []) for (const id of [].concat(guide.target || [])) targets[id] = true;
+    const hasCas = o.construct.some(function (id) { const part = o.getPart(id); return part && part.protein === 'dCas9'; });
+    const clamps = units.map(function (u) {
+      if (!hasCas || !u.unit.promoter || !targets[u.unit.promoter.id]) return null;
+      const g = el('path', { d: 'M -24 6 v -14 q 0 -12 12 -12 h 24 q 12 0 12 12 v 14 h -10 v -10 q 0 -6 -6 -6 h -16 q -6 0 -6 6 v 10 z', class: 'strand-clamp', visibility: 'hidden' });
+      layer.appendChild(g);
+      return g;
+    });
+
+    /* A recombinase joins two matching sites and loops the stretch between them out. */
+    for (const node of document.querySelectorAll('#strip .block')) { node.style.opacity = ''; node.style.filter = ''; }
+    const loops = (tree.regions || []).map(function (region) {
+      const path = el('path', { class: 'strand-loop', fill: 'none', visibility: 'hidden' });
+      layer.appendChild(path);
+      return { node: path, region: region };
+    });
+
     svg.style.setProperty('--reporter', reporter ? reporter.colour : 'var(--reporter-green)');
     return {
-      proteins: proteins, regs: regs, inducers: o.inducers || {}, tint: tint, specks: specks, puffs: puffs, crowd: crowd,
+      proteins: proteins, partner: partner, regs: regs, clamps: clamps, loops: loops, inducers: o.inducers || {}, tint: tint, specks: specks, puffs: puffs, crowd: crowd,
       svg: svg, units: units, reporter: reporter, reporterKind: reporter ? reporter.kind : null,
       halo: halo, wash: wash, wobble: wobble, tails: tails, ringHead: ringHead, beads: beads,
       polys: polys, flyers: flyers, strays: strays, step: step, run: null,
@@ -397,6 +433,8 @@
     for (const b of scene.beads) {
       const which = np ? b.i % np : -1;
       if (which < 0 || Math.floor(b.i / np) >= want[which]) { b.node.setAttribute('visibility', 'hidden'); continue; }
+      /* A tagged protein is chewed up and remade all the time: its beads blink out and back. */
+      if (scene.proteins[which].tagged && ((t / 700 + b.phase) % 1) < 0.22) { b.node.setAttribute('visibility', 'hidden'); continue; }
       b.node.style.fill = scene.proteins[which].colour;
       b.node.setAttribute('visibility', 'visible');
       b.node.setAttribute('cx', (b.x + b.amp * Math.sin(t / 900 + b.phase)).toFixed(1));
@@ -422,8 +460,44 @@
       reg.node.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + (y + dy).toFixed(1) + ')');
     });
 
-    /* Inducers drift through the dish and into the cell, as many as there is of them. */
-    const chems = f.chemicals || {};
+    /* The clamp sits down as dCas9 builds: silencing = c^2 / (1 + c^2), c = dCas9 / K. */
+    const crisprK = (ns.parts && ns.parts.CONSTANTS && ns.parts.CONSTANTS.crisprK) || 25;
+    scene.clamps.forEach(function (node, i) {
+      if (!node) return;
+      const a = blockRect(scene.units[i].from);
+      const c = (levels.dCas9 || 0) / crisprK;
+      const shut = (c * c) / (1 + c * c);
+      if (!a || shut < 0.03) { node.setAttribute('visibility', 'hidden'); return; }
+      node.setAttribute('visibility', 'visible');
+      node.setAttribute('opacity', shut.toFixed(2));
+      node.setAttribute('transform', 'translate(' + (a.left + a.width / 2).toFixed(1) + ' ' + (a.top + a.height * 0.44 - 40 * (1 - shut)).toFixed(1) + ')');
+    });
+
+    /* Each loop tightens as its stretch is cut; what is cut out fades from the strand. */
+    scene.loops.forEach(function (loop, r) {
+      const cut = f.flips ? f.flips[r] || 0 : 0;
+      const a = blockRect(loop.region.from), b = blockRect(loop.region.to);
+      if (!a || !b) return;
+      for (let i = loop.region.from + 1; i < loop.region.to; i++) {
+        const node = document.querySelector('#strip .block[data-index="' + i + '"]');
+        if (node) { node.style.opacity = cut > 0.01 ? (1 - 0.75 * cut).toFixed(2) : ''; node.style.filter = cut > 0.01 ? 'grayscale(' + cut.toFixed(2) + ')' : ''; }
+      }
+      if (cut < 0.02) { loop.node.setAttribute('visibility', 'hidden'); return; }
+      const x0 = a.left + a.width / 2, x1 = b.left + b.width / 2, y = a.top + 6;
+      const lift = 18 + 30 * cut;
+      loop.node.setAttribute('d', 'M ' + x0.toFixed(1) + ' ' + y.toFixed(1) + ' C ' + x0.toFixed(1) + ' ' + (y - lift).toFixed(1) + ' ' + x1.toFixed(1) + ' ' + (y - lift).toFixed(1) + ' ' + x1.toFixed(1) + ' ' + y.toFixed(1));
+      loop.node.setAttribute('visibility', 'visible');
+      loop.node.setAttribute('opacity', (0.35 + 0.65 * cut).toFixed(2));
+    });
+
+    /* Inducers drift through the dish and into the cell, as many as there is of them.
+       A splash or a wash scripted into the run changes the dish while it plays. */
+    const chems = Object.assign({}, f.chemicals || {});
+    for (const ev of f.events || []) {
+      if (!(f.minute >= ev.from && f.minute < ev.to)) continue;
+      for (const id of Object.keys(ev.add || {})) chems[id] = (chems[id] || 0) + ev.add[id];
+      for (const id of Object.keys(ev.set || {})) chems[id] = ev.set[id];
+    }
     let k = 0;
     for (const name of Object.keys(chems)) {
       const amount = chems[name] || 0;
@@ -473,6 +547,28 @@
       node.setAttribute('visibility', 'visible');
       node.style.filter = 'brightness(' + (0.55 + 0.35 * Math.min(1, glow)).toFixed(2) + ') drop-shadow(0 0 ' + (glow * 9).toFixed(1) + 'px var(--reporter))';
     });
+
+    if (scene.partner) {
+      const theirs = f.partner || {};
+      const pv = scene.partner.reporter ? ((theirs.levels || {})[scene.partner.reporter] || 0) / FULL : 0;
+      const glow = Math.max(0, Math.min(1.6, pv));
+      const hue = scene.partner.colour || 'var(--reporter)';
+      scene.partner.node.style.filter = 'brightness(' + (0.6 + 0.6 * Math.min(1, glow)).toFixed(2) + ') drop-shadow(0 0 ' + (glow * 16).toFixed(1) + 'px ' + hue + ') drop-shadow(0 0 ' + (glow * 5).toFixed(1) + 'px ' + hue + ')';
+      /* As much of the shared signal as there is, against the dose that opens its switch. */
+      let signal = 0;
+      for (const name of Object.keys(theirs.signals || {})) {
+        const on = (scene.inducers[name] && scene.inducers[name].onValue) || 1;
+        signal = Math.max(signal, (theirs.signals[name] || 0) / on);
+      }
+      const n = Math.round(Math.min(1, signal) * scene.partner.signals.length);
+      scene.partner.signals.forEach(function (sg, i) {
+        if (i >= n) { sg.node.setAttribute('visibility', 'hidden'); return; }
+        const lap = ((t / 2600) + sg.phase / 6.28) % 1;
+        sg.node.setAttribute('visibility', 'visible');
+        sg.node.setAttribute('cx', (sg.x + 14 * Math.sin(t / 700 + sg.phase)).toFixed(1));
+        sg.node.setAttribute('cy', (452 + 40 * Math.sin(lap * Math.PI * 2)).toFixed(1));
+      });
+    }
 
     /* The flagella beat faster the busier the cell. */
     const beat = Math.sin(t / (160 - 60 * frac));
