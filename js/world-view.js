@@ -179,6 +179,7 @@
   }
 
   function drawProp(prop) {
+    if (prop.grey) { drawGrey(prop); return; }
     const s = spritePos(prop);
     if (!s) return;
     const a = ART.atlas[artOf(prop)];
@@ -190,6 +191,19 @@
     if (artOf(prop) === 'tree') drawTreeVariety(prop, s);
     if (flip) ctx.restore();
     if (prop.id === 'fountain' && !calm()) drawSpray(s);
+  }
+
+  /* A building with no art yet: a flat box, roof line, and lit windows if it has them. */
+  function drawGrey(p) {
+    const x = p.x * TILE, y = p.y * TILE, w = p.w * TILE, h = p.h * TILE;
+    ctx.fillStyle = p.grey; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(24,20,37,0.35)'; ctx.fillRect(x, y, w, TILE / 2); ctx.fillRect(x, y + h - 2, w, 2);
+    if (!p.windows) return;
+    const R = S.ranks, n = R && R.RANKS ? R.RANKS.length : 6, lit = R ? R.rankFor(xp()).index + 1 : 1;
+    for (let i = 0; i < n; i++) {
+      ctx.fillStyle = i < lit ? '#feae34' : '#262b44';
+      ctx.fillRect(x + 8 + i * (w - 16) / n, y + TILE + 4, 8, 10);
+    }
   }
 
   /* ---- small animations: the wind in the trees and grass, light on the water, the fountain ---- */
@@ -678,7 +692,7 @@
     if (on() && !away && sheets.ready) {
       if (covered()) held.clear();
       tickClock(dt, t);
-      if (walkIn > 0) walkIn -= dt;
+      if (walkIn > 0) walkIn = Math.max(0, walkIn - dt);   // lands on 0 exactly, so footsteps start again
       // behind the title, you stand on the rug facing out, your pet beside you
       const title = doc.getElementById('title');
       if (title && !title.hidden && room.id !== 'main') enter('main', null, true);
@@ -699,7 +713,7 @@
           up: held.has('up'), down: held.has('down'), left: held.has('left'), right: held.has('right'),
         }, dt, shut);
         petStep(dt);
-        if (!walkIn) footsteps();
+        if (!walkIn) { footsteps(); offTheGrass(); }
         const out = W.exitAt(room, player);
         if (out && out.to && !(out.lock && shut.has(out.lock))) go(out.to);
       }
@@ -714,6 +728,15 @@
       render(t, dt);
     }
     root.requestAnimationFrame(frame);
+  }
+
+  /* The quad lawn is the porter's pride: step on it and you hear about it. */
+  let onLawn = false;
+  function offTheGrass() {
+    const L = room.lawn, tx = Math.floor(player.x / TILE), ty = Math.floor((player.y - 1) / TILE);
+    const on = !!L && tx >= L[0] && tx < L[0] + L[2] && ty >= L[1] && ty < L[1] + L[3] && W.tileAt(room, tx, ty) !== '=';
+    if (on && !onLawn && S.lab && S.lab.toast) S.lab.toast('Off the grass, please!', 'The porter is watching. Use the paths.');
+    onLawn = on;
   }
 
   let lastHint = null;
