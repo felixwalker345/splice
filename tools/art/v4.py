@@ -107,9 +107,23 @@ def ground_campus(tiles):
     def ch(tx, ty):
         if 0 <= ty < len(tiles) and 0 <= tx < len(tiles[0]): return tiles[ty][tx]
         return 'T'
+    # Paths are traced softly, not tile by tile: how much path is near a pixel is blended
+    # from the four nearest tile centres, so a stepped run of tiles reads as one curve with
+    # rounded, ragged edges (Felix, 2026-12-13: paths not so straight and defined).
+    def is_path(tx, ty): return 1.0 if ch(tx, ty) == '=' else 0.0
+    def path_here(x, y):
+        fx, fy = (x - T / 2) / T, (y - T / 2) / T
+        tx, ty = int(fx // 1), int(fy // 1)
+        u, v = fx - tx, fy - ty
+        u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+        a = is_path(tx, ty) * (1 - u) + is_path(tx + 1, ty) * u
+        b = is_path(tx, ty + 1) * (1 - u) + is_path(tx + 1, ty + 1) * u
+        return a * (1 - v) + b * v > 0.5 + (noise(x, y, 11, 57) - 0.5) * 0.35
     def kind(x, y):
         k = ch(x // T, y // T)
-        return 'grass' if k in '.,' else {'=': 'path', 'T': 'hedge', '~': 'water', 'r': 'river', 'b': 'bridge', ':': 'soil'}[k]
+        if k in '.,=':
+            return 'path' if path_here(x, y) else 'grass'
+        return {'T': 'hedge', '~': 'water', 'r': 'river', 'b': 'bridge', ':': 'soil'}[k]
 
     # 1. grass: broad patches of three tones; the edges between them are jittered a
     #    pixel or two by fine noise, not dithered, so patches read as clean shapes

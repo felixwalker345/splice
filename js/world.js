@@ -272,13 +272,48 @@
    */
   const CAMPUS_W = 64, CAMPUS_H = 38;
   const RIVER = [31, 34];             // step four: the river's rows, running east to west
-  const TOWPATH = [35, 35];           // the towpath on the far bank
   const LAB_DOOR = [35, 12];          // the tile below the lab building's door (two wide)
   const STREET = [21, 22];            // the gate street's two rows
   // Step two: the quad, west of the lab, with the chapel on its north side. The lawn is the
   // porter's pride (keep off it); a path rings it, and one crosses it to the chapel door.
   const LAWN = [4, 13, 14, 7];        // [x, y, w, h]
   const CHAPEL_DOOR = [10, 11];       // the chapel's door path, two wide
+
+  /*
+   * Paths wander (Felix, 2026-12-13: "not so straight and defined"). Each is a list of points
+   * in tiles; between them the line bends a little, and its width swells and narrows as if
+   * worn by feet rather than laid by a surveyor. The quad keeps its square path: a college
+   * quad is the one place that is laid out by rule. The bridge is a built thing, so it is straight.
+   */
+  const TRAILS = [
+    { w: 1.05, pts: [[35.5, 12], [36.2, 15], [35, 18], [35.5, 21.5], [35.5, 26], [35.5, 30.5]] },               // lab door to the bridge
+    { w: 1.1, pts: [[1, 22.5], [8, 21.3], [16, 22.6], [24, 21.6], [30, 22.2], [35.5, 21.6], [42, 21.4], [50, 22.3], [57, 21.4], [63, 22]] }, // the gate street
+    { w: 0.7, pts: [[34.5, 13.2], [30, 12.6], [27, 11], [26, 6], [28.5, 3.4], [36, 2.9], [43, 3.5], [46.6, 6], [47.2, 12], [46.4, 18], [47, 21]] }, // round the lab
+    { w: 0.8, pts: [[19, 20.5], [21.5, 21.5]] },                                                                // quad to street
+    { w: 0.62, pts: [[1, 35.4], [20, 35.6], [35.5, 35.4], [50, 35.6], [63, 35.5]] },                            // the towpath
+  ];
+
+  function onTrail(x, y) {
+    const cx = x + 0.5, cy = y + 0.5;
+    for (let k = 0; k < TRAILS.length; k++) {
+      const t = TRAILS[k], pts = t.pts;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+        const len = Math.hypot(x1 - x0, y1 - y0), steps = Math.ceil(len * 3);
+        for (let j = 0; j <= steps; j++) {
+          const u = j / steps;
+          // a gentle bend off the straight line, zero at each end so joins stay joined
+          const bend = Math.sin(u * Math.PI) * 0.6 * Math.sin(i * 2.3 + k);
+          const nx = -(y1 - y0) / len, ny = (x1 - x0) / len;
+          const px = x0 + (x1 - x0) * u + nx * bend, py = y0 + (y1 - y0) * u + ny * bend;
+          const along = i + u;
+          const r = t.w * (1 + 0.22 * Math.sin(along * 2.1 + k * 1.7) + 0.12 * Math.sin(along * 5.3 + k));
+          if (Math.hypot(cx - px, cy - py) < r) return true;
+        }
+      }
+    }
+    return false;
+  }
 
   function campusTiles() {
     const g = [];
@@ -290,15 +325,11 @@
         let c = '.';
         if (y >= RIVER[0] && y <= RIVER[1]) c = (x === LAB_DOOR[0] || x === LAB_DOOR[0] + 1) ? 'b' : 'r';   // the river, and the bridge from town
         else if (y === 0 || y === CAMPUS_H - 1 || x === 0 || x === CAMPUS_W - 1) c = 'T';
-        else if ((y === TOWPATH[0] || y === TOWPATH[1]) && x >= 2 && x <= CAMPUS_W - 3) c = '=';
         else if (lawn(x, y)) c = (x === CHAPEL_DOOR[0] || x === CHAPEL_DOOR[1]) ? '=' : (y === LAWN[1] || y === LAWN[1] + LAWN[3] - 1) && x % 2 === 0 ? ',' : '.';
         else if (ring(x, y)) c = '=';                                                       // round the quad
         else if ((x === CHAPEL_DOOR[0] || x === CHAPEL_DOOR[1]) && y === LAWN[1] - 1) c = '=';
-        else if ((x === LAB_DOOR[0] || x === LAB_DOOR[0] + 1) && y >= LAB_DOOR[1] && y <= STREET[1]) c = '=';   // door to street
-        else if ((y === STREET[0] || y === STREET[1]) && x >= 2 && x <= CAMPUS_W - 3) c = '=';                  // the gate street
-        else if ((x === LAB_DOOR[0] || x === LAB_DOOR[0] + 1) && y > STREET[1]) c = '=';                        // out through the gate
-        else if (y === 2 && x >= 26 && x <= 47) c = '=';                                    // the back path, behind the lab
-        else if ((x === 26 || x === 47) && y >= 2 && y <= STREET[0]) c = '=';               // round both sides of the lab
+        else if ((x === LAB_DOOR[0] || x === LAB_DOOR[0] + 1) && y === LAB_DOOR[1]) c = '=';  // the lab's doorstep
+        else if (onTrail(x, y)) c = '=';
         else if ((x * 7 + y * 13) % 11 === 0 && (y < 3 || y > 12)) c = ',';
         row += c;
       }
