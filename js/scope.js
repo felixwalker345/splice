@@ -10,7 +10,7 @@
  *
  *   Splice.scope.build({ svg, construct, getPart, tree, colourFor, geneColour, geneKind })
  *     -> scene { units, reporter, reporterKind }
- *   Splice.scope.frame(scene, { t, activities, level, frac, run })
+ *   Splice.scope.frame(scene, { t, activities, levels, run, chemicals, environment, spread })
  *   Splice.scope.clear()
  *
  * The plasmid ring keeps one g[data-index] per part, so js/cell-talk.js can still
@@ -30,12 +30,27 @@
   const CELL = { x: 96, y: 250, w: 448, h: 200, cx: 320, cy: 350 };
   const TAILS = { x: 532, y: 299, w: 252, h: 102 };
   const GLASS = { cx: 350, cy: 350, r: 300 };
+  /* Where the other cells of a flask sit, around the big one, at one screen unit a pixel. */
+  const CROWD = [[150, 120], [294, 92], [438, 120], [190, 186], [400, 190],
+    [130, 470], [270, 500], [414, 472], [206, 556], [356, 560], [520, 420]];
   /* Where protein can sit inside the cell: an ellipse clear of the wall. */
   const INSIDE = { cx: 320, cy: 353, rx: 178, ry: 52 };
   const RING = { cx: 320, cy: 350, r: 34, width: 10 };
   /* The parts take this much of the ring, clockwise from the top; the rest is backbone. */
   const RING_SHARE = 0.62;
-  const BEADS = 36;
+  const BEADS = 48;
+  const SPECKS = 14;
+  /* What a full cell of each kind of protein means, in AU (the reporter's "on"). */
+  const FULL = 300;
+  /* Bead colours by the gene's colour token. Blockers and smells are not lights. */
+  const BEAD_COLOURS = {
+    green: 'var(--reporter-green)', red: 'var(--reporter-red)', yellow: 'var(--reporter-yellow)',
+    cyan: 'var(--reporter-cyan)', blue: 'var(--reporter-blue)', blocker: 'var(--blocker-bead)',
+    scent: 'var(--scent-bead)',
+  };
+  function beadColour(part) { return BEAD_COLOURS[part.colour] || 'var(--paper)'; }
+  /* Inducers in the dish, each its own speck colour. */
+  const SPECK_COLOURS = { IPTG: '#eef3ff', aTc: '#ff9ad5', arabinose: '#ffcf6a', DAPG: '#9ad8ff', AHL: '#c6ff8a', C4: '#ffb27a' };
   const FLYERS = 6;
 
   function el(name, attrs) {
@@ -162,7 +177,7 @@
       };
     });
 
-    /* Which protein the counter and the glow follow. */
+    /* Which protein the counter and the glow follow: the first light in the strand. */
     let reporter = null;
     const claim = function (part, index) {
       if (reporter || !part.reporter) return;
@@ -170,6 +185,19 @@
     };
     for (const u of units) for (const gene of u.unit.genes) claim(gene.cds, gene.cdsIndex);
     for (const u of units) for (const b of u.unit.genesWithoutRbs) claim(b.part, b.index);
+
+    /* Every protein the strand can make, once each, in strand order. */
+    const proteins = [];
+    const seenProtein = Object.create(null);
+    for (const u of units) {
+      for (const gene of u.unit.genes) {
+        const part = gene.cds;
+        if (!part.protein || seenProtein[part.protein]) continue;
+        seenProtein[part.protein] = true;
+        proteins.push({ name: part.protein, colour: beadColour(part), reporter: !!part.reporter,
+          scent: part.effect && part.effect.kind === 'scent' ? (part.effect.full || 500) : 0 });
+      }
+    }
 
     /* Beads: each has a home inside the cell; the cell fills from the middle out. */
     const random = rng(1337);
@@ -182,11 +210,38 @@
     homes.sort(function (p, q) { return p.d - q.d; });
     const beadLayer = el('g', { class: 'scope-beads' });
     const beads = homes.map(function (h, i) {
-      const c = el('circle', { r: 6, cx: h.x, cy: h.y, visibility: 'hidden' });
+      const c = el('circle', { r: 6, cx: h.x, cy: h.y, visibility: 'hidden', class: 'scope-bead' });
       beadLayer.appendChild(c);
       return { node: c, x: h.x, y: h.y, phase: random() * 6.28, amp: 3 + random() * 5, i: i };
     });
     wobble.appendChild(beadLayer);
+
+    /* The dish around the cell: a tint for its temperature and light, inducer specks
+       drifting through, banana smell rising, and (on a flask level) the other cells. */
+    const tint = el('circle', { cx: GLASS.cx, cy: GLASS.cy, r: GLASS.r, class: 'scope-tint', opacity: 0 });
+    view.insertBefore(tint, view.firstChild);
+    const specks = [];
+    const speckLayer = el('g', { class: 'scope-specks' });
+    for (let i = 0; i < SPECKS * 3; i++) {
+      const c = el('rect', { width: 12, height: 12, rx: 2, visibility: 'hidden' });
+      speckLayer.appendChild(c);
+      specks.push({ node: c, x: GLASS.cx + (random() * 2 - 1) * 260, y: GLASS.cy + (random() * 2 - 1) * 260, phase: random() * 6.28, speed: 0.4 + random() * 0.6 });
+    }
+    view.appendChild(speckLayer);
+    const puffs = [];
+    for (let i = 0; i < 8; i++) {
+      const c = el('circle', { r: 10, class: 'scope-puff', visibility: 'hidden' });
+      view.appendChild(c);
+      puffs.push({ node: c, x: CELL.x + 60 + random() * (CELL.w - 120), slot: i / 8 });
+    }
+    const crowd = [];
+    const crowdLayer = el('g', { class: 'scope-crowd' });
+    for (const spot of CROWD) {
+      const g = el('image', { href: 'assets/bench/cell-pixel.png', x: spot[0], y: spot[1], width: 112, height: 50, visibility: 'hidden', class: 'scope-mini' });
+      crowdLayer.appendChild(g);
+      crowd.push(g);
+    }
+    view.insertBefore(crowdLayer, wobble);
 
     /* The bench layer: polymerase per unit, flyers, and ribosomes that cannot land. */
     const layer = flyLayer();
@@ -201,7 +256,7 @@
       for (const gene of u.unit.genes) {
         for (let j = 0; j < FLYERS; j++) {
           const c = el('circle', { r: 7, class: 'strand-bead', visibility: 'hidden' });
-          c.style.fill = o.geneColour(gene.cds);
+          c.style.fill = beadColour(gene.cds);
           layer.appendChild(c);
           flyers.push({ node: c, unit: u, index: gene.cdsIndex, strength: gene.strength || 1, slot: j / FLYERS, reporter: !!(reporter && gene.cdsIndex === reporter.index) });
         }
@@ -216,8 +271,27 @@
       }
     }
 
+    /* What sits on each start piece: blockers that shut it, a helper that opens it,
+       or a sensor ring. How much of it is there is read from the firing each frame. */
+    const regs = units.map(function (u) {
+      const reg = (u.unit.promoter && u.unit.promoter.regulation) || {};
+      const g = el('g', { class: 'strand-reg strand-reg-' + (reg.kind || 'none'), visibility: 'hidden' });
+      if (reg.kind === 'repressed') {
+        g.appendChild(el('rect', { x: -22, y: -9, width: 20, height: 18, rx: 5 }));
+        g.appendChild(el('rect', { x: 2, y: -9, width: 20, height: 18, rx: 5 }));
+      } else if (reg.kind === 'activated') {
+        g.appendChild(el('path', { d: 'M -16 -8 h 32 v 10 l -8 8 h -16 l -8 -8 z' }));
+      } else if (reg.kind === 'sensed') {
+        const sense = reg.sense === 'temperature' && reg.direction === 'down' ? 'cold' : reg.sense;
+        g.appendChild(el('circle', { r: 30, fill: 'none', class: 'strand-sense strand-sense-' + sense }));
+      }
+      layer.appendChild(g);
+      return { node: g, kind: reg.kind, pmax: (u.unit.promoter && u.unit.promoter.pmax) || 1 };
+    });
+
     svg.style.setProperty('--reporter', reporter ? reporter.colour : 'var(--reporter-green)');
     return {
+      proteins: proteins, regs: regs, inducers: o.inducers || {}, tint: tint, specks: specks, puffs: puffs, crowd: crowd,
       svg: svg, units: units, reporter: reporter, reporterKind: reporter ? reporter.kind : null,
       halo: halo, wash: wash, wobble: wobble, tails: tails, ringHead: ringHead, beads: beads,
       polys: polys, flyers: flyers, strays: strays, step: step, run: null,
@@ -309,26 +383,137 @@
       s.node.setAttribute('cy', (r.top + 16 - Math.sin(c * Math.PI) * 12).toFixed(1));
     }
 
-    /* The cell fills with beads, and glows with them. */
-    const frac = Math.max(0, Math.min(1, f.frac || 0));
-    const target = Math.round(frac * BEADS);
+    /* The cell fills with beads, one colour per protein, and glows with its lights. */
+    const levels = f.levels || {};
+    const np = scene.proteins.length;
+    let frac = 0, lit = null;
+    const want = scene.proteins.map(function (pr) {
+      const k = Math.max(0, Math.min(1, (levels[pr.name] || 0) / FULL));
+      if (pr.reporter && k > frac) { frac = k; lit = pr; }
+      return Math.round(k * BEADS / Math.max(1, np));
+    });
     for (const b of scene.beads) {
-      if (b.i >= target) { b.node.setAttribute('visibility', 'hidden'); continue; }
+      const which = np ? b.i % np : -1;
+      if (which < 0 || Math.floor(b.i / np) >= want[which]) { b.node.setAttribute('visibility', 'hidden'); continue; }
+      b.node.style.fill = scene.proteins[which].colour;
       b.node.setAttribute('visibility', 'visible');
       b.node.setAttribute('cx', (b.x + b.amp * Math.sin(t / 900 + b.phase)).toFixed(1));
       b.node.setAttribute('cy', (b.y + b.amp * 0.6 * Math.cos(t / 1100 + b.phase * 1.3)).toFixed(1));
     }
+    if (lit) scene.svg.style.setProperty('--reporter', lit.colour);
+
+    /* Blockers sit on a start piece while they hold it shut and lift off as it opens;
+       a helper docks as a sugar switch opens; a sensor ring brightens as it reads. */
+    scene.units.forEach(function (u, i) {
+      const reg = scene.regs[i];
+      const a = blockRect(u.from);
+      if (!reg || !reg.kind || reg.kind === 'constitutive' || !a) { if (reg) reg.node.setAttribute('visibility', 'hidden'); return; }
+      const activity = f.activities ? f.activities[i] || 0 : u.restingActivity;
+      const open = Math.max(0, Math.min(1, activity / reg.pmax));
+      const x = a.left + a.width / 2, y = a.top + a.height * 0.44;
+      let dy = 0, op = 1;
+      if (reg.kind === 'repressed') { dy = -42 * open; op = 1 - open; }
+      else if (reg.kind === 'activated') { dy = -42 * (1 - open); op = open; }
+      else op = 0.25 + 0.75 * open;
+      reg.node.setAttribute('visibility', op > 0.04 ? 'visible' : 'hidden');
+      reg.node.setAttribute('opacity', op.toFixed(2));
+      reg.node.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + (y + dy).toFixed(1) + ')');
+    });
+
+    /* Inducers drift through the dish and into the cell, as many as there is of them. */
+    const chems = f.chemicals || {};
+    let k = 0;
+    for (const name of Object.keys(chems)) {
+      const amount = chems[name] || 0;
+      const on = (scene.inducers[name] && scene.inducers[name].onValue) || 1;
+      const n = amount > 0 ? Math.max(2, Math.round(Math.min(1.5, amount / on) * SPECKS)) : 0;
+      for (let j = 0; j < n && k < scene.specks.length; j++, k++) {
+        const sp = scene.specks[k];
+        sp.node.style.fill = SPECK_COLOURS[name] || '#ffffff';
+        sp.node.setAttribute('visibility', 'visible');
+        sp.node.setAttribute('x', (sp.x + 22 * Math.sin(t / (1300 / sp.speed) + sp.phase)).toFixed(1));
+        sp.node.setAttribute('y', (sp.y + 18 * Math.cos(t / (1700 / sp.speed) + sp.phase)).toFixed(1));
+      }
+    }
+    for (; k < scene.specks.length; k++) scene.specks[k].node.setAttribute('visibility', 'hidden');
+
+    /* The dish itself: blue when cold, amber when hot, pale gold under the lamp. */
+    const env = f.environment || {};
+    const temp = env.temperature === undefined ? 37 : env.temperature;
+    const light = env.light || 0;
+    let tintColour = null, tintK = 0;
+    if (temp < 35) { tintColour = '#5aa8ff'; tintK = Math.min(1, (37 - temp) / 12); }
+    else if (temp > 39) { tintColour = '#ff8a3c'; tintK = Math.min(1, (temp - 37) / 8); }
+    if (light > 0.05 && light * 0.8 > tintK) { tintColour = '#fff2a8'; tintK = Math.min(1, light); }
+    scene.tint.setAttribute('opacity', tintColour ? (0.38 * tintK).toFixed(3) : '0');
+    if (tintColour) scene.tint.style.fill = tintColour;
+
+    /* A smell rises off the cell as the scent gene's product builds. */
+    let smell = 0;
+    for (const pr of scene.proteins) if (pr.scent) smell = Math.max(smell, Math.min(1, (levels[pr.name] || 0) / pr.scent));
+    for (const pf of scene.puffs) {
+      if (smell < 0.05) { pf.node.setAttribute('visibility', 'hidden'); continue; }
+      const lap = (t / 2600 + pf.slot) % 1;
+      pf.node.setAttribute('visibility', 'visible');
+      pf.node.setAttribute('cx', (pf.x + 14 * Math.sin(lap * 9 + pf.slot * 6)).toFixed(1));
+      pf.node.setAttribute('cy', (CELL.y + 30 - lap * 200).toFixed(1));
+      pf.node.setAttribute('r', (8 + lap * 16).toFixed(1));
+      pf.node.setAttribute('opacity', (smell * 0.7 * (1 - lap)).toFixed(3));
+    }
+
+    /* On a flask level the other cells show too, each glowing as its own run ended. */
+    const cells = f.spread && f.spread.cells ? f.spread.cells.slice(1) : [];
+    const rep = scene.reporter && scene.reporter.name;
+    scene.crowd.forEach(function (node, i) {
+      const cell = cells[i];
+      if (!cell || !rep) { node.setAttribute('visibility', 'hidden'); return; }
+      const glow = Math.max(0, Math.min(1.6, ((cell.final[rep] || 0) / FULL) * (f.progress || 0)));
+      node.setAttribute('visibility', 'visible');
+      node.style.filter = 'brightness(' + (0.55 + 0.35 * Math.min(1, glow)).toFixed(2) + ') drop-shadow(0 0 ' + (glow * 9).toFixed(1) + 'px var(--reporter))';
+    });
+
     /* The tails beat faster the busier the cell. */
     const beat = Math.sin(t / (160 - 60 * frac));
     scene.tails.setAttribute('transform', 'translate(' + TAILS.x + ' ' + (TAILS.y + TAILS.h / 2) + ') skewY(' + (beat * 6).toFixed(2) + ') translate(' + -TAILS.x + ' ' + -(TAILS.y + TAILS.h / 2) + ')');
     scene.wash.setAttribute('opacity', (0.5 * frac).toFixed(3));
     scene.halo.setAttribute('opacity', (0.75 * frac).toFixed(3));
     scene.svg.style.setProperty('--glow', frac.toFixed(3));
+    return frac;
   }
 
   function clear() {
     if (fly) fly.textContent = '';
   }
 
-  ns.scope = { build: build, frame: frame, clear: clear, VIEW: VIEW, CELL: CELL };
+  /* A long strand shrinks to fit the rail instead of running off its end, so every
+     piece (and the polymerase riding it) stays in view. Never below half size. */
+  function fitStrip() {
+    const strip = document.getElementById('strip');
+    const wrap = strip && strip.parentElement;
+    if (!wrap || !wrap.clientWidth) return;
+    strip.style.zoom = '';
+    const need = strip.scrollWidth;
+    const room = wrap.clientWidth;
+    strip.style.zoom = need > room ? String(Math.max(0.5, room / need)) : '';
+  }
+
+  function watchStrip() {
+    const strip = document.getElementById('strip');
+    if (!strip || typeof MutationObserver === 'undefined') return;
+    let queued = false;
+    const soon = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; fitStrip(); });
+    };
+    new MutationObserver(soon).observe(strip, { childList: true });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(soon).observe(strip.parentElement);
+  }
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchStrip);
+    else watchStrip();
+  }
+
+  ns.scope = { build: build, frame: frame, clear: clear, fitStrip: fitStrip, VIEW: VIEW, CELL: CELL };
 })();

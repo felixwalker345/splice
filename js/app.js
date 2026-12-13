@@ -410,6 +410,8 @@
   const extraUnlockedHooks = [];
   const chapterGateHooks = [];
   let animationScale = 1;
+  /* A run's verdict, waiting for its cell to finish filling (see stopAnimation). */
+  let reveal = null;
 
   function emit(name, payload) {
     const out = [];
@@ -1475,6 +1477,7 @@
   }
 
   function renderObjectives() {
+    if (reveal) return; /* the verdict is still waiting on the cell */
     const host = el.objectives;
     host.textContent = '';
     const ctx = objectiveContext(state.lastRun, state.lastValidation || engine.validate(state.construct, { naming: state.naming }));
@@ -1535,6 +1538,7 @@
    * so the grade can be read while building rather than only after a run.
    */
   function renderStars() {
+    if (reveal) return; /* the verdict is still waiting on the cell */
     const host = el.stars;
     host.textContent = '';
     const validation =
@@ -2059,6 +2063,7 @@
     scene = globalThis.Splice.scope.build({
       svg: el.cutaway, construct: state.construct, getPart: getPart, tree: validation.tree,
       colourFor: colourFor, geneColour: geneColour, geneKind: geneKind,
+      inducers: INDUCERS,
       restingActivity: function (unit) { return engine.activity(unit.promoter, conditions, restingLevels); },
     });
     scene.validation = validation;
@@ -2070,30 +2075,31 @@
   function applyFrame(progress) {
     if (!scene) return;
     const run = scene.run;
-    let level = 0;
-    if (run && scene.reporter) {
-      const series = run.series[scene.reporter.name] || [];
-      if (series.length) level = series[Math.min(series.length - 1, Math.round(progress * (series.length - 1)))];
+    /* Every protein's level at this moment of the run. */
+    const levels = {};
+    if (run) {
+      for (const name of Object.keys(run.series || {})) {
+        const series = run.series[name];
+        if (series && series.length) levels[name] = series[Math.min(series.length - 1, Math.round(progress * (series.length - 1)))];
+      }
     }
-    const frac = Math.min(1, level / CONSTANTS.onAbove);
     const activities = run ? scene.units.map(function (u, i) { return replayActivity(run, i, progress); }) : null;
-    globalThis.Splice.scope.frame(scene, {
-      t: progress * DURATION, run: run, activities: activities, frac: frac,
-      strain: scene.validation && scene.validation.burden > CONSTANTS.burdenLimit * 0.8 ? 1 : 0,
-    });
+    const frac = globalThis.Splice.scope.frame(scene, {
+      t: progress * DURATION, progress: progress, run: run, activities: activities, levels: levels,
+      chemicals: run ? run.chemicals : state.chemicals,
+      environment: run ? run.environment : state.environment,
+      spread: run && run.spread, strain: scene.validation && scene.validation.burden > CONSTANTS.burdenLimit * 0.8 ? 1 : 0,
+    }) || 0;
 
-    /* The counter, and the panel border brightening toward the reporter colour. */
-    if (scene.reporter && run) {
-      el.counter.textContent = scene.reporter.name + ' ' + Math.round(level) + ' AU';
-      el['cell-panel'].style.setProperty('--glow', String(frac.toFixed(3)));
-    } else if (scene.reporter) {
-      el.counter.textContent = scene.reporter.name + ' 0 AU';
-      el.counter.title = 'Nothing is being made yet.';
-      el['cell-panel'].style.setProperty('--glow', '0');
+    /* The counter names every light the strand makes; the panel border brightens with them. */
+    const lights = scene.proteins.filter(function (p) { return p.reporter; });
+    if (lights.length) {
+      el.counter.textContent = lights.map(function (p) { return p.name + ' ' + Math.round(levels[p.name] || 0); }).join(' · ') + ' AU';
+      el.counter.title = run ? '' : 'Nothing is being made yet.';
     } else {
       el.counter.textContent = '';
-      el['cell-panel'].style.setProperty('--glow', '0');
     }
+    el['cell-panel'].style.setProperty('--glow', run ? String(frac.toFixed(3)) : '0');
   }
 
   function stopAnimation() {
@@ -2104,6 +2110,12 @@
     state.running = false;
     el.run.classList.remove('is-running');
     el.run.textContent = 'Run';
+    /* A run's verdict, held back until the cell has finished (or been paused). */
+    if (reveal) {
+      const now = reveal;
+      reveal = null;
+      now();
+    }
   }
 
   function drawScene(validation) {
@@ -2440,7 +2452,6 @@
   let pendingNotes = [];
   /* Each run's report is numbered, so a stale one is never announced. */
   let reportSeq = 0;
-  const RESULT_AFTER_MS = 4000;
   const RESULT_HOLD_MS = 900;
 
   function noteFact(id, value) {
@@ -2568,6 +2579,8 @@
   function run() {
     /* Pressing Run again during a run starts it over, rather than doing nothing. */
     if (state.running) stopAnimation();
+    /* Hold the old verdict on screen until this run's cell has filled. */
+    reveal = function () {};
     scoring = true;
     pendingNotes = [];
     const xpBefore = state.xp;
@@ -2814,36 +2827,6 @@
     pendingNotes = [];
     scoring = false;
 
-    renderMessages(validation, extra);
-    renderObjectives();
-    renderStars();
-    renderLoad(validation);
-    renderAchievements();
-    renderProgress();
-    updateAdvance();
-
-    el.hint.hidden = !(state.failedRuns >= LESSON.hintAfter) || outcome.passed;
-    if (!el.hint.hidden) {
-      const index = Math.min(LESSON.hints.length - 1, state.failedRuns - LESSON.hintAfter);
-      el['hint-text'].textContent = LESSON.hints[index];
-    }
-
-    setBaseNote(noteFor(validation, result));
-
-    /* With the music on, good news is answered in the music's own key; otherwise by
-       the plain effect. */
-    if (validation.errors.length) audio.play('error');
-    else if (outcome.promoted) cueOr('levelup');
-    else if (outcome.passed && outcome.gained) cueOr(lessons.isBoss(LESSON) ? 'victory' : 'unlock');
-    else if (outcome.starsGained || outcome.badges.length) cueOr('star');
-    else if (outcome.gained) cueOr('success');
-    else audio.play('press');
-
-    if (validation.errors.length) {
-      const flagged = el.strip.querySelector('.block.is-flagged') || el.strip;
-      juice('error', flagged.getBoundingClientRect(), 'red');
-    }
-
     const report = {
       level: LESSON.id,
       title: LESSON.title,
@@ -2863,9 +2846,9 @@
       errors: validation.errors.length,
     };
     /*
-     * The result, for the pop-up boxes: when the cell has finished filling, or after a
-     * few seconds of it, whichever is first, so a long fill never keeps the news back.
-     * A newer run cancels an older one's report.
+     * The verdict waits for the cell. Ticks, stars, Next level, the sound and then the
+     * pop-up box all land when the fill finishes (or the player pauses it), never while
+     * the cell is still filling. A newer run cancels an older one's report.
      */
     const reportId = ++reportSeq;
     const announce = function () {
@@ -2873,10 +2856,40 @@
       report.sent = true;
       document.dispatchEvent(new CustomEvent('splice:result', { detail: report }));
     };
-    globalThis.setTimeout(announce, RESULT_AFTER_MS);
-    startAnimation(function () {
-      /* A beat to look at the lit cell before the box covers it. */
+    const verdict = function () {
+      renderMessages(validation, extra);
+      renderObjectives();
+      renderStars();
+      renderLoad(validation);
+      renderAchievements();
+      renderProgress();
+      updateAdvance();
+
+      el.hint.hidden = !(state.failedRuns >= LESSON.hintAfter) || outcome.passed;
+      if (!el.hint.hidden) {
+        const index = Math.min(LESSON.hints.length - 1, state.failedRuns - LESSON.hintAfter);
+        el['hint-text'].textContent = LESSON.hints[index];
+      }
+
+      setBaseNote(noteFor(validation, result));
+
+      /* With the music on, good news is answered in the music's own key; otherwise by
+         the plain effect. */
+      if (validation.errors.length) audio.play('error');
+      else if (outcome.promoted) cueOr('levelup');
+      else if (outcome.passed && outcome.gained) cueOr(lessons.isBoss(LESSON) ? 'victory' : 'unlock');
+      else if (outcome.starsGained || outcome.badges.length) cueOr('star');
+      else if (outcome.gained) cueOr('success');
+      else audio.play('press');
+
+      if (validation.errors.length) {
+        const flagged = el.strip.querySelector('.block.is-flagged') || el.strip;
+        juice('error', flagged.getBoundingClientRect(), 'red');
+      }
+
       globalThis.setTimeout(announce, RESULT_HOLD_MS);
+    };
+    startAnimation(function () {
       setBaseNote(noteFor(validation, result));
       /* The payoff lands when the cell has finished filling, not before. */
       if (outcome.passed || outcome.gained) {
@@ -2888,6 +2901,8 @@
         el['cell-panel'].classList.add('is-cheering');
       }
     });
+    if (state.running && result) reveal = verdict;
+    else verdict();
   }
 
   /* ============================================================== lab book
@@ -4059,6 +4074,7 @@
 
   /* Show the Next level button once this level is passed and another is built. */
   function updateAdvance() {
+    if (reveal) return; /* the verdict is still waiting on the cell */
     el.advance.hidden = inCustom() || !(nextLessonId() !== null && lessonPassed(state.lessonId));
   }
 
