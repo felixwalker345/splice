@@ -256,6 +256,8 @@
 
     if (root.Splice.actions) root.Splice.actions.register('settings-open', toggle);
     el.close.addEventListener('click', hide);
+    const opener = id('settings-btn');
+    if (opener) opener.addEventListener('click', toggle);
     el.veil.addEventListener('click', hide);
     el.colourSafe.addEventListener('click', function () { set('colourSafe', !current.colourSafe); });
     el.calm.addEventListener('click', function () { set('calm', !current.calm); });
