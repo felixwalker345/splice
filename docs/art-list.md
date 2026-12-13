@@ -72,6 +72,7 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 
 - [x] The cast (SpriteCook, chunky people style): front-facing idles; they stroll about their patch with a small bob. Still to draw: walk frames for the cast (about 110 credits each).
 - [x] Pellet the cat (SpriteCook).
+- [x] The creature on the slide and in the collection: the workbench cell sprite, repainted in its glow colour by js/cell-paint.js (no face). The dish colonies are procedural pixel rods on an outlined lawn (rule 3).
 - [x] The player (five drawn bases with eight-frame walks four ways, recoloured to your look in js/look-view.js) and the following cat and dog (SpriteCook). The axolotl and the glasses, beard and freckles extras are not drawn yet.
 
 ## Interface

@@ -302,10 +302,10 @@ body:has(#columns:not([hidden])) :is(#wall, #columns, .tut) .btn:not(.btn-run):d
 
 /* The run on the strand: the polymerase and its message, ribosomes that cannot land. */
 .scope-fly { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 8; overflow: visible; }
-.scope-fly .strand-poly { image-rendering: auto; filter: drop-shadow(1px 3px 1px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 5px var(--gold)); }
+.scope-fly .strand-poly { image-rendering: pixelated; filter: drop-shadow(1px 3px 1px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 5px var(--gold)); }
 .scope-fly .strand-poly:not(.is-reading) { opacity: 0.6; filter: drop-shadow(1px 3px 1px rgba(0, 0, 0, 0.5)) saturate(0.6); }
 .scope-fly .strand-poly.is-lost { filter: drop-shadow(0 0 7px var(--coral)) hue-rotate(-25deg); }
-.scope-fly .strand-rna { stroke: #e8a54a; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, 0.45)); }
+.scope-fly .strand-rna { shape-rendering: crispEdges; stroke: #e8a54a; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, 0.45)); }
 .scope-fly .strand-stray { fill: none; stroke: var(--rbs); stroke-width: 3; stroke-dasharray: 4 3; }
 .scope-fly .strand-reg-repressed rect { fill: var(--blocker-bead); stroke: var(--ink); stroke-width: 2.5; }
 .scope-fly .strand-reg-activated path { fill: #ffcf6a; stroke: var(--ink); stroke-width: 2.5; }

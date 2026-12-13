@@ -108,11 +108,11 @@ The strand pieces `piece-start.png`, `piece-volume.png`, `piece-make.png` and
 `piece-stop.png` are cut from one SpriteCook sheet (asset `7e2b3b83-9088-4478-a341-4b77f52a4861`,
 gpt-image-2.5-flare, an edit of `1c8fc85f-5d2a-4e62-b565-bbc91ee1309a` giving all four the same
 notch and tab) and scaled down. `strand-tray.png` and `strand-clip.png` are cut from asset
-`bb7f955f-ca4a-4f6e-b2e4-a5d1ecb2daa1`, `polymerase.png` is asset
-`017e6774-bffe-4dc0-8fe9-f9819efccf05`, and `dish.png`, `slide.png` and `jar.png` are cut from
+`bb7f955f-ca4a-4f6e-b2e4-a5d1ecb2daa1`, `polymerase.png` is pixel asset
+`4db366b0-4979-4a9d-b93d-2942490d3816` (gemini-nano-banana-3, cropped), and `dish.png`, `slide.png` and `jar.png` are cut from
 asset `6dd2e76f-1364-4b13-9fda-6ca02fa3e459` (all gpt-image-2.5-flare, scaled down). The scope's pixel sprites were made with SpriteCook
 (gemini-nano-banana-3): `cell-peri.png`, with its layers `cell-body.png` and
-`cell-flagella.png` split from it (asset `437e3127-d99a-4db0-8ee9-7768935a52d9`, an edit of
+`cell-flagella.png` split from it (`cell-body.png` recoloured to neutral greys so js/cell-paint.js can repaint it in any glow colour; asset `437e3127-d99a-4db0-8ee9-7768935a52d9`, an edit of
 `3f26c8a4-4a0b-497f-a2ac-efcd0a9357e9`), and `scope-pixel.png` (asset
 `69021526-b059-4bd7-bb97-18f248c7b560`). All were made for this game on 2026-12-13;
 Felix picked the pixel cell, and the rest were approved under the art calls he handed over.

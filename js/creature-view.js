@@ -24,8 +24,8 @@
 
   /* Simulated minutes that pass on the dish for every real second. */
   const DISH_SPEED = 20;
-  const PORTRAIT = { w: 120, h: 56 };
-  const DISH_PX = { w: 132, h: 104, r: 48 };
+  const PORTRAIT = { w: 360, h: 168 };
+  const DISH_PX = { w: 264, h: 208, r: 96 };
 
   /* ------------------------------------------------------------ palette */
 
@@ -143,155 +143,164 @@
   }
 
   /*
-   * One creature: a rod shaped cell, shaded with a dither, a halo when it glows, dark
-   * freckles for the blocker it makes, eyes at the front, and one whipping tail per
-   * transcription unit at the back.
+   * One creature: the same pixel E. coli as the cell under the scope
+   * (assets/bench/cell-body.png and cell-flagella.png, SpriteCook 437e3127), tinted
+   * with the colour it glows, with a soft halo, dark freckles for the blocker it makes,
+   * and flagella that beat faster the better it swims. No face: it is a cell.
    */
+  const CELL_ART = { w: 326, h: 168, body: { x: 20, y: 34, w: 228, h: 101 } };
+  const cellArt = { body: null, tails: null, ready: false, waiting: [] };
+  function loadCellArt() {
+    if (cellArt.body || !globalThis.Image) return;
+    let left = 2;
+    const done = function () {
+      if (--left > 0) return;
+      cellArt.ready = true;
+      const again = cellArt.waiting.splice(0);
+      for (const call of again) drawPortrait.apply(null, call);
+    };
+    cellArt.body = new globalThis.Image();
+    cellArt.tails = new globalThis.Image();
+    cellArt.body.onload = done;
+    cellArt.tails.onload = done;
+    cellArt.body.src = 'assets/bench/cell-body.png';
+    if (ns.cellPaint) { left++; ns.cellPaint.load(done); }
+    cellArt.tails.src = 'assets/bench/cell-flagella.png';
+  }
+
+  /* The body recoloured once per look: multiplied by the glow colour (in bands for a
+     mixed creature), a dark silhouette for a gap in the bestiary. */
+  const tinted = new Map();
+  function tintedBody(tints, amount, ghost, pal) {
+    const key = tints.join() + '|' + amount.toFixed(2) + '|' + ghost;
+    let hit = tinted.get(key);
+    if (hit) return hit;
+    const doc = globalThis.document;
+    hit = doc.createElement('canvas');
+    hit.width = CELL_ART.w;
+    hit.height = CELL_ART.h;
+    const g = hit.getContext('2d');
+    g.drawImage(cellArt.body, 0, 0);
+    const img = g.getImageData(0, 0, CELL_ART.w, CELL_ART.h);
+    const d = img.data;
+    const cols = tints.map(rgb);
+    const shade = rgb(mix(pal.ink, pal.slate, 0.55));
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      if (ghost) {
+        const l = (d[i] + d[i + 1] + d[i + 2]) / 765;
+        d[i] = shade[0] * (0.6 + 0.5 * l); d[i + 1] = shade[1] * (0.6 + 0.5 * l); d[i + 2] = shade[2] * (0.6 + 0.5 * l);
+        continue;
+      }
+      if (amount <= 0) continue;
+      const x = (i >> 2) % CELL_ART.w;
+      const c = cols[Math.floor((x - CELL_ART.body.x) / 24 + 64) % cols.length];
+      for (let k = 0; k < 3; k++) {
+        const m = d[i + k] * (0.25 + 0.95 * c[k] / 255);
+        d[i + k] = d[i + k] + (m - d[i + k]) * amount;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    tinted.set(key, hit);
+    return hit;
+  }
+
   function drawCreature(ctx, c, cx, cy, t, pal, still, extra) {
     const ghost = !!(extra && extra.ghost);
-    const glow = c.glow || 0;
-    const stripes = c.colour === 'mixed' && c.colours && c.colours.length > 1
+    const glow = ghost ? 0 : (c.glow || 0);
+    const tints = c.colour === 'mixed' && c.colours && c.colours.length > 1
       ? c.colours.map(function (k) { return glowColour(pal, k); })
-      : null;
-    const tint = stripes ? stripes[0] : glowColour(pal, c.colour);
-    /* A mixed creature wears its colours as bands, four art pixels wide. */
-    const tintAt = function (x) {
-      if (!stripes) return tint;
-      const band = Math.floor((x - (cx - half - 8)) / 4);
-      return stripes[((band % stripes.length) + stripes.length) % stripes.length];
-    };
-    const half = 16 + Math.round(4 * Math.min(1, (c.load || 0) / 2));
-    const radius = 7 + Math.round(2 * Math.min(1, (c.load || 0) / 2));
+      : [glowColour(pal, c.colour)];
+    const amount = c.colour === 'none' ? 0 : Math.min(1, 0.45 + 0.6 * glow);
     const swim = c.swim || 0;
-    const bob = still ? 0 : Math.round(Math.sin(t / 420) * (0.5 + 1.5 * swim));
-    const y0 = cy + bob;
+    const size = 0.74 + 0.1 * Math.min(1, (c.load || 0) / 2);
+    const bob = still ? 0 : Math.round(Math.sin(t / 420) * (1 + 3 * swim));
     const pulse = still ? 1 : 0.85 + 0.15 * Math.sin(t / 650);
+    const beat = still ? 0 : Math.sin(t * (0.004 + 0.012 * swim));
+    /* The sprite's middle of body sits on (cx, cy). */
+    const mx = CELL_ART.body.x + CELL_ART.body.w / 2;
+    const my = CELL_ART.body.y + CELL_ART.body.h / 2;
 
-    /* Tails first, so the body sits over their roots. */
-    const tailColour = mix(pal.paper, pal.panel, 0.45);
-    const tails = c.tails || 1;
-    const beat = still ? 0 : t * (0.004 + 0.012 * swim);
-    ctx.fillStyle = tailColour;
-    for (let k = 0; k < tails; k++) {
-      const base = y0 + Math.round((k - (tails - 1) / 2) * 4);
-      for (let i = 0; i < 18; i++) {
-        const amp = (1 + 2 * swim) * (i / 18);
-        const y = base + Math.round(Math.sin(i * 0.55 - beat + k) * amp);
-        ctx.fillRect(cx - half - i + 1, y, 1, 1);
-      }
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(Math.round(cx), Math.round(cy + bob));
+    ctx.scale(size, size);
+    ctx.translate(-mx, -my);
+
+    /* Flagella first, beating: a squash and a skew, like the scope's cell. */
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.transform(1 + beat * 0.03, 0, beat * 0.05, 1 - beat * 0.04, 0, 0);
+    ctx.translate(-mx, -my);
+    ctx.globalAlpha = ghost ? 0.35 : 1;
+    ctx.drawImage(cellArt.tails, 0, 0);
+    ctx.restore();
+
+    /* The body, with its glow thrown round it as a soft halo. */
+    if (glow > 0.05) {
+      ctx.shadowColor = tints[0];
+      ctx.shadowBlur = 6 + 22 * glow * pulse;
     }
-
-    /* The halo, dithered so it reads as light without a blur. */
-    if (glow > 0.02 && !ghost) {
-      const reach = 5;
-      for (let y = y0 - radius - reach; y <= y0 + radius + reach; y++) {
-        for (let x = cx - half - reach; x <= cx + half + reach; x++) {
-          const d = capsuleDistance(x + 0.5, y + 0.5, cx + 0.5, y0 + 0.5, half, radius);
-          if (d <= 0 || d > reach) continue;
-          const strength = glow * pulse * (1 - d / (reach + 1)) * 0.9;
-          if (bayer(x, y) < strength) {
-            ctx.fillStyle = tintAt(x);
-            ctx.fillRect(x, y, 1, 1);
+    if (ghost) ctx.drawImage(tintedBody(tints, 0, true, pal), 0, 0);
+    else {
+      /* The grey body, then the same body painted in its glow colour over it, in
+         bands for a mixed creature: a blue cell is blue all through. */
+      ctx.drawImage(cellArt.body, 0, 0);
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = 'transparent';
+      const paint = ns.cellPaint;
+      if (paint && amount > 0) {
+        ctx.globalAlpha = amount;
+        if (tints.length === 1) ctx.drawImage(paint.tinted(tints[0]), 0, 0);
+        else {
+          const band = 24;
+          const bb = CELL_ART.body;
+          for (let x = bb.x, k = 0; x < bb.x + bb.w; x += band, k++) {
+            ctx.drawImage(paint.tinted(tints[k % tints.length]), x, 0, band, CELL_ART.h, x, 0, band, CELL_ART.h);
           }
         }
+        ctx.globalAlpha = 1;
       }
     }
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
 
-    /* The body: lit from the top left, darker underneath, edged with a bright rim. */
-    const amount = c.colour === 'none' ? 0 : 0.25 + 0.65 * glow;
-    const shades = new Map();
-    const shadeFor = function (t) {
-      let hit = shades.get(t);
-      if (!hit) {
-        const b = mix(pal.slate, t, amount);
-        hit = {
-          body: b,
-          shadow: mix(b, pal.ink, 0.35),
-          light: mix(b, pal.paper, 0.35),
-          rim: glow > 0.3 ? mix(t, pal.paper, 0.45) : mix(pal.paper, pal.panel, 0.25),
-        };
-        shades.set(t, hit);
-      }
-      return hit;
-    };
-    const body = shadeFor(tint).body;
-    const ghostShade = {
-      body: mix(pal.ink, pal.slate, 0.55),
-      shadow: mix(pal.ink, pal.slate, 0.4),
-      light: mix(pal.ink, pal.slate, 0.7),
-      rim: mix(pal.ink, pal.slate, 0.85),
-    };
-    for (let y = y0 - radius - 1; y <= y0 + radius + 1; y++) {
-      for (let x = cx - half - 1; x <= cx + half + 1; x++) {
-        const d = capsuleDistance(x + 0.5, y + 0.5, cx + 0.5, y0 + 0.5, half, radius);
-        if (d > 0) continue;
-        const sh = ghost ? ghostShade : shadeFor(tintAt(x));
-        const shadow = sh.shadow;
-        const light = sh.light;
-        const rim = sh.rim;
-        let colour = sh.body;
-        if (d > -1.2) colour = rim;
-        else {
-          const v = (y - (y0 - radius)) / (2 * radius); /* 0 at the top, 1 at the bottom */
-          if (v > 0.62 && bayer(x, y) < (v - 0.62) * 3) colour = shadow;
-          else if (v < 0.3 && x < cx && bayer(x, y) < (0.3 - v) * 2.5) colour = light;
-        }
-        ctx.fillStyle = colour;
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
-
-    /* A gap in the bestiary is a shape with a question mark, and nothing else. */
+    const b = CELL_ART.body;
     if (ghost) {
+      /* A gap in the bestiary is a dark cell with a question mark, and nothing else. */
       ctx.fillStyle = mix(pal.ink, pal.paper, 0.45);
-      const qx = cx - 1;
-      const qy = y0 - 4;
+      const qx = mx - 6;
+      const qy = my - 15;
       for (const r of [[0, 0, 3], [-1, 1, 1], [2, 1, 1], [1, 2, 1], [1, 3, 1], [1, 5, 1]]) {
-        ctx.fillRect(qx + r[0], qy + r[1], r[2], 1);
+        ctx.fillRect(qx + r[0] * 4, qy + r[1] * 4, r[2] * 4, 4);
       }
+      ctx.restore();
       return;
     }
 
-    /* Freckles, placed by the construct's seed so they stay put. */
+    /* Freckles, placed by the construct's seed so they stay put, inside the wall. */
     const random = rng(Math.imul((c.seed || 1) ^ 0x5bd1e995, 0x27d4eb2d));
     for (let i = 0; i < 4; i++) random();
-    ctx.fillStyle = mix(pal.ink, body, 0.2);
+    ctx.fillStyle = mix(pal.ink, tints[0], c.colour === 'none' ? 0.1 : 0.25);
     const spots = [];
-    for (let i = 0, tries = 0; i < (c.freckles || 0) && tries < 60; tries++) {
-      const fx = cx - half + 4 + Math.floor(random() * (2 * half - radius - 10));
-      const fy = y0 - Math.floor(radius * 0.6) + Math.floor(random() * (radius * 1.2));
-      if (spots.some(function (s) { return Math.abs(s[0] - fx) < 4 && Math.abs(s[1] - fy) < 3; })) continue;
+    for (let i = 0, tries = 0; i < (c.freckles || 0) && tries < 80; tries++) {
+      const fx = Math.round(b.x + 34 + random() * (b.w - 68));
+      const fy = Math.round(b.y + 28 + random() * (b.h - 56));
+      if (spots.some(function (s) { return Math.abs(s[0] - fx) < 14 && Math.abs(s[1] - fy) < 10; })) continue;
       spots.push([fx, fy]);
-      ctx.fillRect(fx, fy, 2, 1);
-      ctx.fillRect(fx + (random() < 0.5 ? 0 : 1), fy + 1, 1, 1);
+      ctx.fillRect(fx, fy, 6, 3);
+      ctx.fillRect(fx + (random() < 0.5 ? 0 : 3), fy + 3, 3, 3);
       i++;
     }
 
-    /* Eyes at the front, with a blink every few seconds. */
-    const blink = !still && (t % 3700) < 140;
-    const ex = cx + half - radius;
-    const ey = y0 - 3;
-    ctx.fillStyle = pal.ink;
-    for (const dx of [-4, 1]) {
-      if (blink) {
-        ctx.fillRect(ex + dx, ey + 1, 2, 1);
-      } else {
-        ctx.fillRect(ex + dx, ey, 2, 3);
-        ctx.fillStyle = pal.paper;
-        ctx.fillRect(ex + dx + 1, ey, 1, 1);
-        ctx.fillStyle = pal.ink;
-      }
-    }
-    /* A small mouth: a smile when it glows, flat when it is dark. */
-    ctx.fillRect(ex - 2, ey + 5, 3, 1);
-    if (glow > 0.3) {
-      ctx.fillRect(ex - 3, ey + 4, 1, 1);
-      ctx.fillRect(ex + 1, ey + 4, 1, 1);
-    }
-
-    /* A hat, if one is worn, sat on the top of the body above the eyes. */
+    /* A hat, if one is worn, sat on top near the front (the cell swims to the left).
+       Hats are drawn in chunky art pixels, three of the cell's to one of theirs. */
     const hat = extra && extra.hat ? HATS[extra.hat] : null;
-    if (hat) hat.draw(ctx, { x: ex - 1, y: y0 - radius }, pal);
+    if (hat) {
+      ctx.scale(3, 3);
+      hat.draw(ctx, { x: Math.round((b.x + b.w * 0.3) / 3), y: Math.round((b.y + 4) / 3) }, pal);
+    }
+    ctx.restore();
   }
 
   /* ---------------------------------------------------------------- hats
@@ -412,17 +421,56 @@
     const pal = (options && options.palette) || readPalette();
     const still = !!(options && options.still);
     const t = timeMs || 0;
-    drawWater(ctx, w, h, pal, still ? 0 : t, creature ? creature.swim : 0, creature ? creature.seed : 7);
+    ctx.save();
+    ctx.scale(3, 3);
+    drawWater(ctx, w / 3, h / 3, pal, still ? 0 : t, creature ? creature.swim : 0, creature ? creature.seed : 7);
+    ctx.restore();
     if (!creature) return;
+    loadCellArt();
+    if (!cellArt.ready) {
+      cellArt.waiting = cellArt.waiting.filter(function (call) { return call[0] !== canvas; });
+      cellArt.waiting.push([canvas, creature, timeMs, options]);
+      return;
+    }
     /* Swimmers drift forwards and back a little across the frame. */
-    const sway = still ? 0 : Math.round(Math.sin(t / 1900) * 6 * creature.swim);
+    const sway = still ? 0 : Math.round(Math.sin(t / 1900) * 18 * creature.swim);
     const hat = options && options.hat !== undefined ? options.hat : currentHat;
     const ghost = !!(options && options.ghost);
-    drawCreature(ctx, creature, Math.round(w / 2) + 6 + sway, Math.round(h / 2) + (hat && !ghost ? 2 : 0),
+    drawCreature(ctx, creature, Math.round(w / 2) - 10 + sway, Math.round(h / 2) + (hat && !ghost ? 8 : 0),
       t, pal, still, { hat: ghost ? null : hat, ghost: ghost });
   }
 
   /* ------------------------------------------------------------- the dish */
+
+  /*
+   * The colony is drawn as pixel art, like the cell under the scope: a domed lawn of
+   * cells with a dark outline, lit from the top left, and on it each cell as a tiny
+   * outlined rod. Lit cells tint their patch of lawn and throw a dithered halo onto
+   * the agar. Everything is written into one ImageData, so 200 cells stay cheap.
+   */
+  const LAWN_R = 4.6; /*  px of lawn around each cell */
+  const HALO_R = 11; /*    px a glowing cell lights the agar to */
+  const CREAM = '#d8cf9c'; /* an unlit colony, the colour of a real E. coli colony */
+  const OUTLINE = '#1e2a26';
+  const ROD_SHAPES = [0, 1, 2, 3].map(function (k) {
+    /* A rod about 6 by 3 art pixels, in four directions, edged with outline pixels. */
+    const a = k * Math.PI / 4;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const out = [];
+    for (let y = -4; y <= 4; y++) {
+      for (let x = -4; x <= 4; x++) {
+        const u = x * ca + y * sa;
+        const v = -x * sa + y * ca;
+        const d = capsuleDistance(u, v, 0, 0, 2.7, 1.25);
+        if (d > 0.95) continue;
+        const kind = d > 0 ? 0 : (v < -0.3 && u < 0.9 ? 2 : (v > 0.6 ? 3 : 1));
+        out.push([x, y, kind]);
+      }
+    }
+    return out;
+  });
+  const dishSeen = new WeakMap();
 
   function drawDish(ctx, colony, pal, t, still) {
     const w = DISH_PX.w;
@@ -430,64 +478,143 @@
     const cx = Math.floor(w / 2);
     const cy = Math.floor(h / 2);
     const scale = DISH_PX.r / model.DISH.radius;
+    const R2 = DISH_PX.r * DISH_PX.r;
 
     /* The dish and its agar are the canvas's painted backdrop (assets/bench/dish.png);
-       only the drops and the cells growing on it are drawn. */
-    ctx.clearRect(0, 0, w, h);
+       only the drops and the colony growing on it are drawn. */
+    const img = ctx.createImageData(w, h);
+    const px = img.data;
+    const put = function (x, y, c, alpha) {
+      if (x < 0 || y < 0 || x >= w || y >= h) return;
+      const i = (y * w + x) * 4;
+      px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = alpha === undefined ? 255 : alpha;
+    };
+    const inDish = function (x, y) {
+      const dx = x + 0.5 - cx;
+      const dy = y + 0.5 - cy;
+      return dx * dx + dy * dy <= R2;
+    };
 
-    /* Chemical drops: a dithered stain that widens and fades as it spreads. */
+    /* Chemical drops: a dithered stain in 2 px blocks that widens and fades. */
     for (const drop of colony.drops) {
       const age = colony.time - drop.time;
       const s2 = model.DISH.dropWidth * model.DISH.dropWidth + 2 * model.DISH.diffusion * age;
       const sigma = Math.sqrt(s2) * scale;
       const strength = (model.DISH.dropWidth * model.DISH.dropWidth) / s2;
       if (strength < 0.03) continue;
-      ctx.fillStyle = chemicalColour(pal, drop.chemical);
-      const px = cx + drop.x * scale;
-      const py = cy + drop.y * scale;
+      const colour = rgb(chemicalColour(pal, drop.chemical));
+      const dx0 = cx + drop.x * scale;
+      const dy0 = cy + drop.y * scale;
       const reach = Math.ceil(sigma * 2);
-      for (let y = Math.floor(py - reach); y <= py + reach; y++) {
-        for (let x = Math.floor(px - reach); x <= px + reach; x++) {
-          if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) > DISH_PX.r) continue;
-          const d2 = (x + 0.5 - px) * (x + 0.5 - px) + (y + 0.5 - py) * (y + 0.5 - py);
+      for (let y = Math.floor((dy0 - reach) / 2) * 2; y <= dy0 + reach; y += 2) {
+        for (let x = Math.floor((dx0 - reach) / 2) * 2; x <= dx0 + reach; x += 2) {
+          if (!inDish(x, y)) continue;
+          const d2 = (x + 1 - dx0) * (x + 1 - dx0) + (y + 1 - dy0) * (y + 1 - dy0);
           const c = strength * Math.exp(-d2 / (2 * sigma * sigma)) * 0.6;
-          if (bayer(x, y) < c) ctx.fillRect(x, y, 1, 1);
+          if (bayer(x >> 1, y >> 1) < c) {
+            put(x, y, colour, 170); put(x + 1, y, colour, 170);
+            put(x, y + 1, colour, 170); put(x + 1, y + 1, colour, 170);
+          }
         }
       }
     }
 
-    /* The cells. Each one flickers a little on its own beat. */
-    const swim = model.swimOf(colony.load);
-    for (const cell of colony.cells) {
-      const look = model.colourOf(cell.levels);
-      const flicker = still ? 1 : 0.88 + 0.12 * Math.sin(t / 260 + cell.phase);
-      const glow = look.glow * flicker;
-      const tint = look.colour === 'mixed'
-        ? glowColour(pal, look.colours[cell.id % look.colours.length])
-        : glowColour(pal, look.colour);
-      const jiggle = still ? 0 : Math.sin(t / 500 + cell.phase) * 0.6 * swim;
-      const x = Math.round(cx + cell.x * scale + jiggle);
-      const y = Math.round(cy + cell.y * scale);
-      const across = Math.abs(Math.cos(cell.angle)) > 0.6;
-      if (glow > 0.35) {
-        ctx.fillStyle = tint;
-        const halo = across
-          ? [[-2, 0], [2, 0], [-1, -1], [0, -1], [1, -1], [-1, 1], [0, 1], [1, 1]]
-          : [[0, -2], [0, 2], [-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]];
-        for (const o of halo) {
-          if (bayer(x + o[0], y + o[1]) < (glow - 0.35) * 1.2) ctx.fillRect(x + o[0], y + o[1], 1, 1);
+    const cells = colony.cells;
+    if (cells.length) {
+      /* Each cell's look: body, lawn, light, shadow and outline colours, and its glow. */
+      const swim = model.swimOf(colony.load);
+      const looks = new Map();
+      const lookOf = function (cell) {
+        const look = model.colourOf(cell.levels);
+        const tintHex = look.colour === 'mixed'
+          ? glowColour(pal, look.colours[cell.id % look.colours.length])
+          : glowColour(pal, look.colour);
+        const glow = look.colour === 'none' ? 0 : Math.round(look.glow * 8) / 8;
+        const key = tintHex + glow;
+        let hit = looks.get(key);
+        if (!hit) {
+          const body = glow > 0 ? mix(CREAM, tintHex, 0.35 + 0.65 * glow) : CREAM;
+          const lawn = mix(body, OUTLINE, 0.28);
+          hit = {
+            glow: glow,
+            tint: rgb(tintHex),
+            body: rgb(body),
+            light: rgb(mix(body, '#ffffff', 0.55)),
+            dark: rgb(mix(body, OUTLINE, 0.45)),
+            lawn: rgb(lawn),
+            lawnLight: rgb(mix(lawn, '#ffffff', 0.3)),
+            lawnShade: rgb(mix(lawn, OUTLINE, 0.35)),
+            edge: rgb(mix(OUTLINE, tintHex, glow * 0.35)),
+          };
+          looks.set(key, hit);
+        }
+        return hit;
+      };
+
+      /* Stamp the lawn (owner per pixel) and the halo strength. */
+      const owner = new Int16Array(w * h).fill(-1);
+      const halo = new Float32Array(w * h);
+      const haloOwner = new Int16Array(w * h).fill(-1);
+      const spots = cells.map(function (cell, i) {
+        const look = lookOf(cell);
+        const flicker = still ? 1 : 0.88 + 0.12 * Math.sin(t / 260 + cell.phase);
+        const jiggle = still ? 0 : Math.sin(t / 500 + cell.phase) * 0.8 * swim;
+        const x = cx + cell.x * scale + jiggle;
+        const y = cy + cell.y * scale;
+        const reach = look.glow > 0.3 ? HALO_R : LAWN_R;
+        for (let yy = Math.floor(y - reach); yy <= y + reach; yy++) {
+          for (let xx = Math.floor(x - reach); xx <= x + reach; xx++) {
+            if (xx < 0 || yy < 0 || xx >= w || yy >= h || !inDish(xx, yy)) continue;
+            const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y);
+            const j = yy * w + xx;
+            if (d <= LAWN_R) owner[j] = i;
+            else if (look.glow > 0.3 && d <= HALO_R) {
+              const g = (look.glow - 0.3) * flicker * (1 - (d - LAWN_R) / (HALO_R - LAWN_R + 1));
+              if (g > halo[j]) { halo[j] = g; haloOwner[j] = i; }
+            }
+          }
+        }
+        return { x: x, y: y, look: look, cell: cell };
+      });
+
+      /* The halo first, on the agar around the lawn. */
+      for (let j = 0; j < w * h; j++) {
+        if (owner[j] >= 0 || halo[j] <= 0) continue;
+        const x = j % w;
+        const y = (j / w) | 0;
+        if (bayer(x >> 1, y >> 1) < halo[j] * 1.6) put(x, y, spots[haloOwner[j]].look.tint, 200);
+      }
+      /* The lawn: outline where it meets the agar, lit top left, shaded bottom right. */
+      const filled = function (x, y) { return x >= 0 && y >= 0 && x < w && y < h && owner[y * w + x] >= 0; };
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const o = owner[y * w + x];
+          if (o < 0) continue;
+          const look = spots[o].look;
+          let c = look.lawn;
+          if (!filled(x - 1, y) || !filled(x + 1, y) || !filled(x, y - 1) || !filled(x, y + 1)) c = look.edge;
+          else if (!filled(x - 2, y - 2) || !filled(x - 1, y - 2)) c = look.lawnLight;
+          else if (!filled(x + 2, y + 2) || !filled(x + 1, y + 2)) c = look.lawnShade;
+          put(x, y, c);
         }
       }
-      ctx.fillStyle = look.colour === 'none'
-        ? mix(pal.slate, pal.paper, 0.25)
-        : mix(pal.slate, tint, 0.3 + 0.7 * glow);
-      if (across) ctx.fillRect(x - 1, y, 3, 1);
-      else ctx.fillRect(x, y - 1, 1, 3);
-      if (glow > 0.7) {
-        ctx.fillStyle = mix(tint, pal.paper, 0.6);
-        ctx.fillRect(x, y, 1, 1);
+      /* The cells on top, each a tiny outlined rod; a new one flashes as it splits off. */
+      for (const s of spots) {
+        let born = dishSeen.get(s.cell);
+        if (born === undefined) { born = t; dishSeen.set(s.cell, born); }
+        const fresh = !still && t - born < 300;
+        const shape = ROD_SHAPES[((Math.round(s.cell.angle / (Math.PI / 4)) % 4) + 4) % 4];
+        const x0 = Math.round(s.x);
+        const y0 = Math.round(s.y);
+        for (const p of shape) {
+          const c = p[2] === 0 ? (fresh ? s.look.body : s.look.edge)
+            : p[2] === 2 || fresh ? s.look.light
+              : p[2] === 3 ? s.look.dark : s.look.body;
+          put(x0 + p[0], y0 + p[1], c);
+        }
       }
     }
+    ctx.putImageData(img, 0, 0);
   }
 
   /*
