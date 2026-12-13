@@ -267,10 +267,16 @@
 
   /* ---- the room's own furniture ---- */
 
-  /* Can this prop of the room be picked up and moved? Floor furniture only, in your rooms. */
+  /* Can this prop of the room be picked up and moved? Furniture, rugs and wall pieces, in your rooms. */
   function movable(room, prop) {
-    return !!room && ROOMS.indexOf(room.id) >= 0 && !!prop && !prop.wall && !prop.decor &&
-      !prop.npc && !prop.note && prop.use !== 'door' && !!prop.solid;
+    return !!room && ROOMS.indexOf(room.id) >= 0 && !!prop && !prop.decor &&
+      !prop.npc && !prop.note && prop.use !== 'door' && !prop.over;
+  }
+
+  /* The tiles a prop takes up: its solid base if it has one, else its whole box. */
+  function footprint(prop) {
+    return prop.solid ? { x: prop.solid[0], y: prop.solid[1], w: prop.solid[2], h: prop.solid[3] }
+      : { x: prop.x, y: prop.y, w: prop.w, h: prop.h };
   }
 
   /* A prop shifted to (x, y), its solid footprint carried with it. */
@@ -292,20 +298,40 @@
     const prop = room && room.props.find(function (p) { return p.id === propId; });
     if (!movable(room, prop)) return { ok: false, why: 'That stays where it is' };
     const next = shifted(prop, x, y);
-    const foot = { x: next.solid[0], y: next.solid[1], w: next.solid[2], h: next.solid[3] };
+    const foot = footprint(next);
     const wallRows = room.wallRows || 0;
-    for (let ty = foot.y; ty < foot.y + foot.h; ty++) {
-      for (let tx = foot.x; tx < foot.x + foot.w; tx++) {
-        if (ty < wallRows || world.tileAt(room, tx, ty) !== '.') return { ok: false, why: 'It needs clear floor' };
-      }
-    }
-    if (onExit(room, foot.x, foot.y, foot.w, foot.h)) return { ok: false, why: 'That would block the door' };
-    if (onArrival(room, foot)) return { ok: false, why: 'That is where you walk in' };
     const others = room.props.filter(function (p) { return p.id !== propId; });
-    for (const p of others) {
-      if (p.wall || p.decal || !p.solid) continue;
-      if (overlaps(foot, { x: p.solid[0], y: p.solid[1], w: p.solid[2], h: p.solid[3] })) {
-        return { ok: false, why: 'Something is already there' };
+    if (prop.wall) {
+      if (y !== prop.y) return { ok: false, why: 'It hangs on the wall' };
+      for (let tx = x; tx < x + prop.w; tx++) {
+        for (let ty = y; ty < Math.min(y + prop.h, wallRows - 1); ty++) {
+          if (tx < 1 || tx >= room.tiles[0].length - 1 || world.tileAt(room, tx, ty) !== '#') {
+            return { ok: false, why: 'Hang it on a bare stretch of wall' };
+          }
+        }
+      }
+      for (const p of others) {
+        if (p.wall && overlaps(next, p)) return { ok: false, why: 'Something is already there' };
+        // tall things stood against the back wall cover it too
+        if (!p.wall && !p.decal && p.y < y + prop.h && p.x < x + prop.w && x < p.x + p.w) {
+          return { ok: false, why: 'Something is already there' };
+        }
+      }
+    } else {
+      for (let ty = foot.y; ty < foot.y + foot.h; ty++) {
+        for (let tx = foot.x; tx < foot.x + foot.w; tx++) {
+          if (ty < wallRows || world.tileAt(room, tx, ty) !== '.') return { ok: false, why: 'It needs clear floor' };
+        }
+      }
+      if (onExit(room, foot.x, foot.y, foot.w, foot.h)) return { ok: false, why: 'That would block the door' };
+      if (prop.solid && onArrival(room, foot)) return { ok: false, why: 'That is where you walk in' };
+      for (const p of others) {
+        if (p.wall) continue;
+        // a rug lies under anything; only another rug is in its way
+        if (prop.decal ? !p.decal : p.decal) continue;
+        // a loose piece (a stool) must not tuck itself inside another piece's picture either
+        const theirs = !prop.decal && !prop.solid ? p : footprint(p);
+        if (overlaps(foot, theirs)) return { ok: false, why: 'Something is already there' };
       }
     }
     if (!reachable(room, others.concat([next]))) return { ok: false, why: 'That would block the way' };
@@ -325,5 +351,5 @@
   }
 
   return { KEY, ROOMS, ITEMS, ORDER, sanitise, where, propOf, propsFor, at, reachable, check, place, remove, pocket, load, save,
-    movable, layout, checkMove, move };
+    movable, footprint, layout, checkMove, move };
 });

@@ -1000,7 +1000,8 @@
   function cursor(id) {
     if (deco && deco.mouse) {
       const m = deco.mouse, base = inHand(id);
-      if (base) return { x: m.x - (base.solid[0] - base.x), y: m.y - (base.solid[1] - base.y) };
+      // a lifted piece keeps the spot you took hold of under the pointer
+      if (base) return { x: m.x - deco.grab.x, y: base.wall ? base.y : m.y - deco.grab.y };
       const it = id ? S.decor.ITEMS[id] : null;
       return { x: m.x, y: it && it.kind === 'wall' ? 1 : m.y };
     }
@@ -1019,25 +1020,36 @@
     return room.props.find(function (p) { return p.id === pid; }) || null;
   }
   function furnitureAt(tx, ty) {
-    return room.props.find(function (p) {
+    const hits = room.props.filter(function (p) {
       return S.decor.movable(room, p) && tx >= p.x && tx < p.x + p.w && ty >= p.y && ty < p.y + p.h;
-    }) || null;
+    });
+    // anything standing on the rug comes before the rug itself
+    return hits.find(function (p) { return !p.decal; }) || hits[0] || null;
   }
   function decoHint() {
     if (deco.why) return deco.why;
     if (inHand(deco.pick)) return 'Click to put it down. Esc puts it back.';
     if (deco.pick) return nameOf(deco.pick) + ': click or E puts it down, Q swaps, F is done';
-    if (deco.mouse) return 'Click any furniture to lift it. F is done.';
+
     const c = cursor(null);
     const here = S.decor.at(decorRec(), room, c.x, c.y);
     if (here) return nameOf(here) + ': E picks it up, F is done';
-    return 'Decorating: face a piece to pick it up, F is done';
+    return 'Click any furniture to lift it. F is done.';
   }
   function decoStrip() {
     if (!el.decor) return;
-    el.decor.hidden = !deco;
+    if (el.decor.hidden !== !deco) { el.decor.hidden = !deco; fit(); }
     if (!deco) return;
     el.decor.textContent = '';
+    const shop = doc.getElementById('shop-open');
+    if (shop && getComputedStyle(shop).display !== 'none') {
+      const b = doc.createElement('button');
+      b.type = 'button';
+      b.className = 'world-decor-item world-decor-shop';
+      b.textContent = 'Shop';
+      b.addEventListener('click', function () { shop.click(); });
+      el.decor.appendChild(b);
+    }
     const list = pocket();
     if (!list.length) {
       const p = doc.createElement('span');
@@ -1155,7 +1167,7 @@
       redress();
     } else {
       const f = furnitureAt(deco.mouse.x, deco.mouse.y);
-      if (f) deco.pick = 'prop:' + f.id;
+      if (f) { deco.pick = 'prop:' + f.id; deco.grab = { x: deco.mouse.x - f.x, y: deco.mouse.y - f.y }; }
     }
     if (deco.pick && S.audio && S.audio.play) S.audio.play('press');
   }
@@ -1165,8 +1177,9 @@
     if (base) {
       const c = cursor(deco.pick);
       const ok = S.decor.checkMove(room, decorRec(), base.id, c.x, c.y).ok;
-      const dx = c.x - base.x, dy = c.y - base.y;
-      box(base.solid[0] + dx, base.solid[1] + dy, base.solid[2], base.solid[3], ok ? HEX.green : '#e43b44');
+      const f = S.decor.footprint(Object.assign({}, base, { x: c.x, y: c.y,
+        solid: base.solid && [base.solid[0] + c.x - base.x, base.solid[1] + c.y - base.y, base.solid[2], base.solid[3]] }));
+      box(f.x, f.y, f.w, f.h, ok ? HEX.green : '#e43b44');
       ctx.globalAlpha = 0.55 + 0.15 * Math.sin(t * 6);
       drawProp(Object.assign({}, base, { x: c.x, y: c.y }));
       ctx.globalAlpha = 1;
@@ -1279,7 +1292,8 @@
     const dpr = root.devicePixelRatio || 1;
     const fitCss = Math.min(aw / (18 * TILE), ah / (11 * TILE));          // CSS px per room px
     const n = Math.max(1, Math.round(Math.min(3, fitCss) * dpr / AS));    // device px per art px
-    const css = n * AS / dpr;                                              // CSS px per room px
+    /* Decorating steps back to show the whole room, a little softer if it must shrink. */
+    const css = deco ? Math.min(n * AS / dpr, aw / RW, ah / RH) : n * AS / dpr;   // CSS px per room px
     const even = function (v) { return v - (v % 2); };      // so view * 1.5 is whole
     view = { w: even(Math.min(RW, Math.floor(aw / css))), h: even(Math.min(RH, Math.floor(ah / css))) };
     el.canvas.width = view.w * AS; el.canvas.height = view.h * AS;
