@@ -41,7 +41,6 @@
     function renderRankPanel() {
       const rank = ranks.rankFor(state.xp);
       el['rank-name'].textContent = rank.name;
-      el['rank-blurb'].textContent = rank.blurb;
       el['rank-next'].textContent = ranks.nextLine(rank, function (id) { return lessons.LESSON_TITLES[id]; });
 
       const host = el['rank-cosmetics'];
@@ -95,16 +94,10 @@
       const title = document.createElement('span');
       title.className = 'node-title';
       title.textContent = boss.title;
-      const goal = document.createElement('span');
-      goal.className = 'node-goal';
-      goal.textContent = isOpen
-        ? boss.goal + ' Three stages, and chaos on.'
-        : 'Pass every level in this chapter to open the finale.';
-
       node.appendChild(number);
       node.appendChild(title);
-      node.appendChild(goal);
       node.appendChild(starRow(held));
+      pointable(node, isOpen ? goalOf(boss) : 'Pass every level here first.');
       node.setAttribute(
         'aria-label',
         'Chapter ' + chapter.id + ' finale, ' + boss.title + ', ' + held + ' of ' +
@@ -115,6 +108,33 @@
         enterLevel(boss.id);
       });
       return node;
+    }
+
+    /*
+     * Rule 10: a card shows its number, title and stars, nothing more. The goal of one
+     * card at a time sits on the line under the chapter's name: the next job by default,
+     * or whichever card the pointer or keyboard is on.
+     */
+    let goalLine = null;
+    let defaultCard = null;
+    let fallback = '';
+    function goalOf(lesson) {
+      return globalThis.Splice.words.goalLine(lesson).line;
+    }
+    function point(node) {
+      if (!goalLine) return;
+      const on = node || defaultCard;
+      for (const n of goalLine.parentNode.querySelectorAll('.node.is-pointed')) n.classList.remove('is-pointed');
+      if (!on) { goalLine.textContent = fallback; return; }
+      on.classList.add('is-pointed');
+      goalLine.textContent = on.dataset.goal;
+    }
+    function pointable(node, line) {
+      node.dataset.goal = line;
+      node.addEventListener('mouseenter', function () { point(node); });
+      node.addEventListener('focus', function () { point(node); });
+      node.addEventListener('mouseleave', function () { point(null); });
+      node.addEventListener('blur', function () { point(null); });
     }
 
     function draw() {
@@ -184,23 +204,20 @@
 
         const head = document.createElement('h3');
         head.textContent = 'Chapter ' + chapter.id + '. ' + chapter.title;
-        const tale = document.createElement('p');
-        tale.className = 'chapter-story';
-        /* One short line (rule 10); the chapter's full set-up sits behind "Why?". */
+        /* The chapter's set-up sits behind "Why?" on its name, never on the board. */
         const full = ((story.chapterStory(chapter.id) || '') + (open ? ' ' + chapter.blurb : '')).trim();
-        const said = globalThis.Splice.words.chapterLine(chapter.id, full);
-        tale.textContent = said.line;
-        if (said.detail) tale.appendChild(globalThis.Splice.why.button(said.detail));
-        const blurb = document.createElement('p');
-        blurb.className = 'chapter-blurb';
+        if (open && full) head.appendChild(globalThis.Splice.why.button(full));
         const afterBoss = chapter.after && !(state.stars[chapter.after] > 0) ? lessons.lessonById(chapter.after) : null;
-        blurb.textContent = open ? '' : afterBoss
-          ? 'Opens after ' + afterBoss.title + ', the chapter ' + afterBoss.chapter + ' finale.'
-          : 'Locked. ' + chapter.starsNeeded + ' stars opens this chapter, and you have ' +
-            lessons.totalStars(state.stars) + '.';
+        const shut = afterBoss
+          ? 'Opens after the chapter ' + afterBoss.chapter + ' finale.'
+          : 'Opens at ' + chapter.starsNeeded + ' stars. You have ' + lessons.totalStars(state.stars) + '.';
+        goalLine = document.createElement('p');
+        goalLine.className = 'chapter-goal';
+        goalLine.setAttribute('aria-live', 'polite');
+        defaultCard = null;
+        fallback = open ? '' : shut;
         section.appendChild(head);
-        if (open && tale.textContent) section.appendChild(tale);
-        if (!open) section.appendChild(blurb);
+        section.appendChild(goalLine);
 
         const list = document.createElement('div');
         list.className = 'nodes';
@@ -225,20 +242,11 @@
           const title = document.createElement('span');
           title.className = 'node-title';
           title.textContent = lesson.title;
-          const goal = document.createElement('span');
-          goal.className = 'node-goal';
-          goal.textContent = isOpen
-            ? lesson.goal
-            : open
-              ? 'Pass the level before it to open this.'
-              : chapter.after && !(state.stars[chapter.after] > 0)
-                ? 'Opens after the chapter ' + (chapter.id - 1) + ' finale.'
-                : 'Chapter ' + chapter.id + ' opens at ' + chapter.starsNeeded + ' stars.';
-
           node.appendChild(number);
           node.appendChild(title);
-          node.appendChild(goal);
           node.appendChild(starRow(held));
+          pointable(node, isOpen ? goalOf(lesson) : open ? 'Pass the level before it first.' : shut);
+          if (isOpen && !defaultCard && held < lessons.STARS_PER_LESSON) defaultCard = node;
           node.setAttribute(
             'aria-label',
             'Level ' + id + ', ' + lesson.title + ', ' + held + ' of ' +
@@ -253,16 +261,21 @@
 
         /* The boss sits under its chapter's levels, wider, and opens last. */
         const boss = lessons.bossOf(chapter.id);
-        if (boss) list.appendChild(bossNode(chapter, boss));
+        if (boss) {
+          const b = bossNode(chapter, boss);
+          if (!defaultCard && bossOpen(chapter) && (state.stars[boss.id] || 0) < lessons.STARS_PER_LESSON) defaultCard = b;
+          list.appendChild(b);
+        }
 
         section.appendChild(list);
         host.appendChild(section);
+        point(null);
       }
 
       const open = sandboxOpen();
-      el['sandbox-state'].textContent = open
-        ? 'Free build. Every part, nothing marked.'
-        : 'Opens after chapter one.';
+      /* Open, the button says it all; shut, one line says when. */
+      el['sandbox-state'].textContent = open ? '' : 'Opens after chapter one.';
+      el['sandbox-state'].hidden = open;
       el['enter-sandbox'].disabled = !open;
     }
 

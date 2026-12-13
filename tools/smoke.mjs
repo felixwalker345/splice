@@ -93,6 +93,33 @@ try {
   await page.click('#run');
   await page.waitForSelector('#advance:not([hidden])', { timeout: 30000 });
   await shot('4-passed');
+
+  /* Rule 10 on the corkboard: no pinned note and no card says more than 12 words. */
+  step('the corkboard keeps to the word budget');
+  await page.evaluate(() => { Splice.worldView.leave(); Splice.actions.run('to-map'); });
+  await page.waitForSelector('#map .node', { state: 'visible' });
+  const over = await page.evaluate(() => {
+    const W = Splice.words, bad = [];
+    const shown = (e) => e.checkVisibility() && e.getClientRects().length > 0;
+    function said(root, skipButtons) {
+      let out = '';
+      const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        const e = walk.currentNode.parentElement;
+        if (!shown(e) || (skipButtons && e.closest('button, summary') !== root && e.closest('button, summary'))) continue;
+        out += ' ' + walk.currentNode.textContent;
+      }
+      return out.trim();
+    }
+    for (const box of document.querySelectorAll('#map .panel, #map button')) {
+      if (!shown(box)) continue;
+      const text = said(box, box.tagName !== 'BUTTON');
+      if (W.count(text) > W.LIMIT) bad.push(W.count(text) + ': ' + text);
+    }
+    return bad;
+  });
+  await shot('5-corkboard');
+  if (over.length) throw new Error('corkboard over the word budget:\n' + over.join('\n'));
 } catch (e) {
   failed = e;
   await shot('fail').catch(() => {});

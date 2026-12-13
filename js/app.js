@@ -939,7 +939,7 @@
       'music-volume', 'effects-volume',
       'shelf', 'shelf-note', 'shelf-back', 'kept', 'shelf-empty',
       'keep', 'keep-name', 'keep-said', 'rank-panel', 'rank-name',
-      'rank-blurb', 'rank-next', 'rank-cosmetics',
+      'rank-next', 'rank-cosmetics',
       'app',
       'labbook', 'labbook-open', 'labbook-close', 'labbook-veil', 'labbook-contents',
       'labbook-page', 'labbook-count', 'labbook-pip',

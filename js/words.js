@@ -152,18 +152,6 @@
     return shorten(full);
   }
 
-  /* Each chapter's set-up on the map, where cutting at a clause would break off. */
-  const CHAPTERS = {
-    3: 'The requests want decisions now: say no, pick a side, keep time.',
-    5: 'A stuck drawer, three parts with no paperwork, three problems.',
-  };
-
-  function chapterLine(id, full) {
-    const short = CHAPTERS[id];
-    if (short) return { line: short, detail: full };
-    return shorten(full);
-  }
-
   function goalLine(lesson) {
     const short = lesson && GOALS[lesson.id];
     if (short) return { line: short, detail: short === lesson.goal ? null : lesson.goal };
@@ -202,7 +190,7 @@
     return line;
   }
 
-  const api = { LIMIT: LIMIT, lead: lead, passLine: passLine, SHORT: SHORT, GOALS: GOALS, CHAPTERS: CHAPTERS, chapterLine: chapterLine, IDEAS: IDEAS, ideaLine: ideaLine, count: count, headline: headline, shorten: shorten, goalLine: goalLine };
+  const api = { LIMIT: LIMIT, lead: lead, passLine: passLine, SHORT: SHORT, GOALS: GOALS, IDEAS: IDEAS, ideaLine: ideaLine, count: count, headline: headline, shorten: shorten, goalLine: goalLine };
   globalThis.Splice = globalThis.Splice || {};
   globalThis.Splice.words = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

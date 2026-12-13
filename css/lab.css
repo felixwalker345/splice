@@ -594,7 +594,6 @@ h3 { font-size: 15px; margin-top: 10px; }
 .corkboard .map-head h2 { margin: 0; }
 .corkboard .map-total { font-size: 20px; margin: 2px 0 4px; }
 .corkboard .opening { font-size: 18px; line-height: 1.1; color: var(--paper); }
-.corkboard .rank-blurb { font-size: 18px; line-height: 1.1; }
 .corkboard .rank-next { font-size: 18px; }
 /* Ranks' prizes as a row of chips, the full words on hover. */
 .corkboard .cosmetics { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -632,8 +631,8 @@ h3 { font-size: 15px; margin-top: 10px; }
 }
 .corkboard .chapter { margin: 0; background-color: var(--panel); }
 .corkboard .chapter h3 { margin: 0 0 4px; font-size: 14px; }
-.corkboard .chapter-story { font-size: 17px; line-height: 1.05; margin-bottom: 4px; }
-.corkboard .chapter-blurb { font-size: 17px; line-height: 1.05; margin-bottom: 8px; }
+.corkboard .chapter-goal { font-size: 17px; line-height: 1.05; margin: 0 0 6px; min-height: 18px; }
+.corkboard .node.is-pointed { outline: 2px solid var(--wine); outline-offset: 1px; }
 .corkboard .nodes { grid-template-columns: 1fr; gap: 5px; }
 .corkboard .node {
   grid-template-columns: 30px 1fr auto;
@@ -644,7 +643,6 @@ h3 { font-size: 15px; margin-top: 10px; }
 }
 .corkboard .node-number { grid-row: auto; font-size: 18px; align-self: center; }
 .corkboard .node-title { font-size: 19px; line-height: 1; }
-.corkboard .node-goal { display: none; }
 .corkboard .node-stars { grid-column: 3; font-size: 18px; }
 .corkboard .node-boss { grid-template-columns: 70px 1fr auto; }
 .corkboard .node-boss .node-number { font-size: 14px; }
@@ -920,8 +918,8 @@ html.calm .scope { transition: none; }
   --heading: var(--plum);
 }
 .corkboard .panel h2, .corkboard .panel h3 { color: var(--plum); text-shadow: none; }
-.corkboard .opening, .corkboard .rank-blurb, .corkboard .chapter-story,
-.corkboard .chapter-blurb, .corkboard .sandbox-card p, .corkboard .daily-card p { color: var(--ink); }
+.corkboard .opening, .corkboard .chapter-goal,
+.corkboard .sandbox-card p, .corkboard .daily-card p { color: var(--ink); }
 .corkboard .map-total, .corkboard .rank-next { color: var(--wine); }
 
 .corkboard .node {
@@ -1160,10 +1158,8 @@ html.calm .corkboard .node.is-here { animation: none; }
 .chapter-tab.is-locked { color: var(--steel); }
 .chapter-tab.is-hidden-chapter { cursor: default; border-style: dashed; }
 .chapter-tab:focus-visible { outline: 3px solid var(--lemon); outline-offset: 2px; }
-/* With only one chapter up, each level has room for its one-line goal again. */
+/* One chapter up at a time: two columns of cards, number, title and stars on one row. */
 .corkboard .chapter .nodes { grid-template-columns: 1fr 1fr; }
-.corkboard .chapter .node { grid-template-columns: 30px 1fr auto; grid-template-rows: auto auto; }
-.corkboard .chapter .node-goal { display: block; grid-column: 2 / 4; font-size: 16px; line-height: 1.05; }
 .corkboard .chapter .node-boss { grid-column: 1 / -1; }
 
 /* -- the rank card keeps its perks folded until asked -- */

@@ -814,7 +814,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 .map-total { color: var(--gold); margin: 0; }
 .chapter { margin-bottom: 16px; }
 .chapter.is-locked { opacity: 0.65; }
-.chapter-blurb { color: var(--muted); margin: 0 0 12px; }
 
 .nodes {
   display: grid;
@@ -851,7 +850,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .node:disabled .node-number { color: var(--faint); }
 .node-title { font-size: 20px; }
-.node-goal { grid-column: 2; color: var(--muted); font-size: 18px; }
 .node-stars { grid-column: 2; letter-spacing: 2px; color: var(--faint); }
 .node-star.is-earned { color: var(--gold); }
 
@@ -871,7 +869,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 .map-total { color: var(--gold); margin: 0; }
 .chapter { margin-bottom: 16px; }
 .chapter.is-locked { opacity: 0.65; }
-.chapter-blurb { color: var(--muted); margin: 0 0 12px; }
 
 .nodes {
   display: grid;
@@ -908,7 +905,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .node:disabled .node-number { color: var(--faint); }
 .node-title { font-size: 20px; }
-.node-goal { grid-column: 2; color: var(--muted); font-size: 18px; }
 .node-stars { grid-column: 2; letter-spacing: 2px; color: var(--faint); }
 .node-star.is-earned { color: var(--gold); }
 
@@ -918,7 +914,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 /* ------------------------------------------------- story and briefings */
 
 .opening { color: var(--muted); margin: 4px 0 0; max-width: 60ch; }
-.chapter-story { color: var(--paper); margin: 0 0 6px; max-width: 70ch; }
 .story {
   color: var(--gold);
   margin: 0 0 8px;
@@ -965,7 +960,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 .map-total { color: var(--gold); margin: 0; }
 .chapter { margin-bottom: 16px; }
 .chapter.is-locked { opacity: 0.65; }
-.chapter-blurb { color: var(--muted); margin: 0 0 12px; }
 
 .nodes {
   display: grid;
@@ -1002,7 +996,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .node:disabled .node-number { color: var(--faint); }
 .node-title { font-size: 20px; }
-.node-goal { grid-column: 2; color: var(--muted); font-size: 18px; }
 .node-stars { grid-column: 2; letter-spacing: 2px; color: var(--faint); }
 .node-star.is-earned { color: var(--gold); }
 
@@ -1011,7 +1004,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 /* ------------------------------------------------- ranks and cosmetics */
 
-.rank-blurb { color: var(--paper); margin: 0 0 4px; }
 .rank-next { color: var(--gold); margin: 0 0 8px; font-size: 18px; }
 .cosmetics { display: grid; gap: 6px; }
 .cosmetic {
@@ -1095,7 +1087,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 /* ------------------------------------------------- story and briefings */
 
 .opening { color: var(--muted); margin: 4px 0 0; max-width: 60ch; }
-.chapter-story { color: var(--paper); margin: 0 0 6px; max-width: 70ch; }
 .story {
   color: var(--gold);
   margin: 0 0 8px;
