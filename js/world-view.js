@@ -306,6 +306,32 @@
     ctx.fillStyle = '#ffffff'; ctx.fillRect(snap(cx + j), snap(s.y), 1 / AS, 1 / AS);
   }
 
+  /*
+   * Walking under an arch: you pass behind it, but never vanish. Where it hides you, you show
+   * as a faint figure, and solid through the opening (`opening`: room px from the sprite's top
+   * down to where the archway starts).
+   */
+  function throughArch(p, t) {
+    const sp = spritePos(p);
+    if (!sp) return;
+    const top = sp.y + p.opening, bottom = sp.y + sp.a[3];
+    const x0 = p.gap[0] * TILE - 4, x1 = (p.gap[0] + p.gap[1]) * TILE + 4;
+    // anywhere the arch hides you on the axis: a faint figure, then the real one in the opening
+    const under = function (o) { return o && o.x > x0 && o.x < x1 && o.y < W.sortY(p) && o.y > sp.y + 24; };
+    if (!under(player) && !under(pet)) return;
+    ctx.save();
+    ctx.globalAlpha = 0.45;
+    if (under(pet)) drawPet();
+    if (under(player)) drawPlayer(t);
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.rect(x0, top, x1 - x0, bottom - top);
+    ctx.clip();
+    if (under(pet)) drawPet();
+    if (under(player)) drawPlayer(t);
+    ctx.restore();
+  }
+
   function drawPlayer(t) {
     let col = player.moving ? player.frame : 0;
     if (!player.moving && t < blinkUntil) col = 4;
@@ -564,6 +590,7 @@
     if (pet) floor.push({ y: pet.y, draw: drawPet });
     floor.sort(function (a, b) { return a.y - b.y; });
     for (const f of floor) f.draw();
+    for (const p of room.props) if (p.gap && p.opening) throughArch(p, t);
     for (const p of room.props) if (p.over) drawProp(p);
     drawLight(t, lights());
     drawRain(t, dt);

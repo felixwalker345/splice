@@ -388,7 +388,7 @@
       // the south range, fronts to the gate street: the lodge, the gate, the buttery
       { id: 'lodge', x: 19, y: 20, w: 9, h: 8, solid: [19, 24, 9, 4], use: 'board-open', label: "The porters' lodge: the post" },
       // the domed arch on the axis: the way into the quad (gap: the walk-through under it)
-      { id: 'arch', x: 28, y: 20, w: 8, h: 8, solid: [28, 24, 8, 4], gap: [AXIS[0], 2], use: 'read', label: 'The college gate',
+      { id: 'arch', x: 28, y: 20, w: 8, h: 8, solid: [28, 24, 8, 4], gap: [AXIS[0], 2], opening: 86, use: 'read', label: 'The college gate',
         text: 'Glenbrae Institute of Living Light. Founded 1911. Visitors welcome. Glowing samples are not to leave the grounds.' },
       { id: 'buttery', x: 36, y: 22, w: 11, h: 6, solid: [36, 25, 11, 3], use: 'gossip', label: "The buttery: today's gossip" },
       lamp('lamppost', 18, 27), lamp('lamppost2', 47, 27), lamp('lamppost3', 11, 26), lamp('lamppost4', 45, 21),
@@ -661,8 +661,6 @@
 
   /* Draw order: things whose feet are lower on screen are drawn later (in front). */
   function sortY(prop) {
-    // something you walk through (the arch) sorts by its front's top, so you stay in view under it
-    if (prop.gap && prop.solid) return prop.solid[1] * TILE;
     return (prop.solid ? prop.solid[1] + prop.solid[3] : prop.y + prop.h) * TILE;
   }
 
