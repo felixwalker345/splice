@@ -80,8 +80,8 @@ These have the hand-coded v4 art. Redo them only if the SpriteCook style replace
 
 ### Pop-ups
 
-- [ ] The pop-up box frame (`.notice`): briefings, level passed, story scenes, promotions. It needs a 9-slice frame.
-- [ ] Toasts (`.onb-toast` and the lab toasts) at the top of the screen.
+- [x] The pop-up box frame (`.notice`): briefings, level passed, story scenes, promotions. It needs a 9-slice frame.
+- [ ] Toasts (`.onb-toast` and the lab toasts) at the top of the screen. The lab toasts are done (css/popup-kit.css); `.onb-toast` is not.
 - [ ] The small "Why?" and cell-talk speech bubbles (`.term-pop`).
-- [ ] Dialogs: settings, shop, lab book and grants (`dialog`).
+- [x] Dialogs: settings, shop, lab book and grants (`dialog`).
 - [ ] The world hint bar and the decorating tray (`.world-decor`).
