@@ -1494,3 +1494,10 @@ html.onb:not(.has-1) #view-dish, html.onb:not(.has-1) #view-book { display: none
 .why:hover, .why[aria-expanded="true"] { color: var(--lemon); }
 .why-pop { z-index: 60; font-size: 18px; line-height: 1.15; }
 .why-pop[hidden] { display: none; }
+
+/* The bench's own labels: reading type on a dark plate, not tiny caps on the wood. */
+.bench-head h2, .bench .load-label {
+  font-family: var(--font-read); font-size: 20px; letter-spacing: 0; text-transform: none;
+  color: var(--sand); background: var(--ink); padding: 1px 8px; text-shadow: none;
+}
+.bench .load-text { font-family: var(--font-read); font-size: 20px; background: var(--ink); padding: 1px 6px; text-shadow: none; }
