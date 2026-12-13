@@ -95,7 +95,8 @@
       tab.setAttribute('aria-selected', String(role.id === open));
       tab.dataset.role = role.id;
       if (opts.glyph) tab.appendChild(opts.glyph(role.glyph));
-      tab.appendChild(make('span', 'drawer-tab-label', role.label));
+      tab.appendChild(make('span', 'drawer-tab-label visually-hidden', role.label));
+      tab.title = role.label;
       if (byRole.get(role.id).some(function (item) { return item.button.classList.contains('is-new'); })) {
         tab.classList.add('has-new');
       }

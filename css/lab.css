@@ -1442,12 +1442,11 @@ html.onb:not(.has-1) #view-dish, html.onb:not(.has-1) #view-book { display: none
 .drawer-scroll { display: flex; flex-direction: column; overflow: hidden; }
 .drawer-tabs { display: grid; grid-template-columns: repeat(var(--tabs, 4), minmax(0, 1fr)); gap: 2px; margin: 2px 0 6px; }
 .drawer-tab {
-  display: grid; justify-items: center; gap: 1px; min-width: 0; padding: 3px 0 2px;
+  display: grid; justify-items: center; gap: 1px; min-width: 0; padding: 4px 0;
   background: var(--panel); color: var(--paper); border: 2px solid var(--ink); cursor: pointer;
   font: 11px var(--font-label);
 }
-.drawer-tab .part-glyph { width: 26px; height: 22px; background-size: 30px 26px; }
-.drawer-tab-label { max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.drawer-tab .part-glyph { width: 32px; height: 28px; background-size: 38px 32px; }
 .drawer-tab[aria-selected="true"] { background: var(--sand); color: var(--ink); box-shadow: 0 0 0 2px var(--gold); }
 .drawer-theme {
   display: grid; gap: 2px; margin: 0 0 6px; padding: 6px 8px;
@@ -1458,7 +1457,7 @@ html.onb:not(.has-1) #view-dish, html.onb:not(.has-1) #view-book { display: none
 .drawer-theme[data-role="volume"] { --family: var(--sky); }
 .drawer-theme[data-role="make"] { --family: var(--green); }
 .drawer-theme[data-role="stop"] { --family: var(--red); }
-.drawer-theme b { font: 14px var(--font-label); color: var(--family, var(--paper)); font-weight: normal; }
+.drawer-theme b { font: 16px var(--font-label); color: var(--family, var(--paper)); font-weight: normal; }
 .drawer-theme span { font-size: 18px; line-height: 1.05; color: var(--paper); }
 .drawer-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--steel) var(--ink); }
 .drawer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start; align-items: start; }
