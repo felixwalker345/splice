@@ -1633,8 +1633,8 @@
    */
   /*
    * The badge wall: every achievement as a plaque on the lab wall, earned ones in
-   * brass and the rest as empty frames with a hook. Picking one reads it out below,
-   * so the wall stays a wall rather than turning back into a list.
+   * brass and the rest as empty frames on a hook. No names on the wall: picking a
+   * frame reads it out below, so the wall stays a wall rather than a list.
    */
   function renderAchievements() {
     const host = el.achievements;
@@ -1658,10 +1658,7 @@
       mark.className = 'badge-mark';
       mark.setAttribute('aria-hidden', 'true');
       mark.textContent = earned ? '★' : '☆';
-      const name = document.createElement('span');
-      name.className = 'badge-name';
-      name.textContent = item.name;
-      plaque.append(mark, name);
+      plaque.append(mark);
       plaque.setAttribute(
         'aria-label',
         item.name + (earned ? ', earned. ' + item.desc : ', not earned yet. ' + item.wants)
@@ -1678,7 +1675,7 @@
 
     el['ach-count'].textContent = held + ' of ' + shown.length;
     if (note && !note.textContent) {
-      note.textContent = 'Pick a badge to read it. The empty frames are the ones still to earn.';
+      note.textContent = 'Pick a frame to read it.';
     }
   }
 
