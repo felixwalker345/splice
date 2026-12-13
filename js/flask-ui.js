@@ -64,19 +64,6 @@
     return row;
   }
 
-  /* What their cell ended up holding, biggest first, in a short line. */
-  function theirReading(flask) {
-    const cell = flask && flask.cells && flask.cells[1];
-    if (!cell || !cell.final) return null;
-    const named = Object.keys(cell.final)
-      .map(function (name) { return { name: name, level: cell.final[name] }; })
-      .filter(function (p) { return p.level >= 1; })
-      .sort(function (a, b) { return b.level - a.level; })
-      .slice(0, 3);
-    if (!named.length) return null;
-    return named.map(function (p) { return p.name + ' ' + Math.round(p.level) + ' AU'; }).join(', ');
-  }
-
   /* The signals in the shared broth: the only thing that crosses between strains. */
   function crossing(flask) {
     const signals = flask && flask.signals;
@@ -106,8 +93,6 @@
 
     const flask = last && last.flask;
     if (!flask) return;
-    const read = theirReading(flask);
-    if (read) host.appendChild(make('p', 'neighbour-read', 'They made ' + read + '.'));
     const across = crossing(flask);
     if (across) host.appendChild(make('p', 'neighbour-read', 'In the broth: ' + across + '.'));
   }
