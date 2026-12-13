@@ -142,12 +142,6 @@ html.calm .title-sign { animation: none; }
 
 /* ------------------------------------------------------- the profile */
 
-.profile-dialog.warm-panel {
-  background: var(--sand);
-  border: 4px solid var(--plum);
-  border-image: none;
-  padding: 14px 20px 20px;
-}
 .profile .labbook-veil { background: rgba(24, 20, 37, 0.62); }
 .warm-panel .settings-head h2 {
   font-family: var(--font-label);
