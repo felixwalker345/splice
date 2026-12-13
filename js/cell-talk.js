@@ -158,12 +158,21 @@
     const getPart = ns.parts && ns.parts.getPart;
     if (!getPart) return;
     run = { construct: d.construct || [], result: d.result || {}, validation: d.validation || {}, getPart: getPart };
-    const unmet = document.querySelector('#objectives li:not(.is-met)');
-    run.broken = unmet ? firstBreak(run) : null;
+    run.broken = null;
     decorate();
-    /* After the Run click has finished bubbling, or it would close the bubble at once. */
-    const broken = run.broken;
-    if (broken) setTimeout(function () { sayAt(broken.index, broken.line); }, 0);
+    /*
+     * After the run is scored (the goal list is redrawn in the same click) and the click
+     * has finished bubbling, or the bubble would close at once. A passed level says
+     * nothing here: the run report already has the line (rule 10, one voice at a time).
+     */
+    const here = run;
+    setTimeout(function () {
+      if (run !== here) return;
+      const unmet = document.querySelector('#objectives li:not(.is-met)');
+      run.broken = unmet ? firstBreak(run) : null;
+      decorate();
+      if (run.broken) sayAt(run.broken.index, run.broken.line);
+    }, 0);
   });
 
   document.addEventListener('click', function (event) {

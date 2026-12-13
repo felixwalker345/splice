@@ -56,11 +56,11 @@
     }),
     Object.freeze({
       id: 'lorna',
-      name: 'Dr Lorna Fyfe',
+      name: 'Dr Fae Fife',
       role: 'curator',
       place: 'The Pitt Museum',
-      hello: 'Dr Fyfe comes in person and looks at everything before she says anything.',
-      again: 'Dr Fyfe is back, with a label in her hand and your name already on it.',
+      hello: 'Dr Fife comes in person and looks at everything before she says anything.',
+      again: 'Dr Fife is back, with a label in her hand and your name already on it.',
     }),
     Object.freeze({
       id: 'coll',

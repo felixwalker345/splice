@@ -297,7 +297,7 @@
         protein: 'GFP', band: Object.freeze([100, 400]), maxBurden: 0.4, maxParts: 4,
       }),
       reward: Object.freeze({ xp: 90, coins: 20 }),
-      thanks: 'Dr Fyfe has had a brass label made. It has your name spelled correctly.',
+      thanks: 'Dr Fife has had a brass label made. It has your name spelled correctly.',
     },
   ]);
 
