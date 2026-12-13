@@ -1158,7 +1158,7 @@
     const k = e.key;
     if (!deco) {
       if ((k === 'f' || k === 'F') && !e.repeat) {
-        if (!canDecorate()) { if (S.lab && S.lab.toast) S.lab.toast('Not here', 'You can decorate the lab and your own rooms'); return true; }
+        if (!canDecorate()) { if (S.lab && S.lab.toast) S.lab.toast('Not here', 'You can decorate the lab, your college room and your own rooms'); return true; }
         deco = { pick: null, why: '' };   // empty-handed: click furniture, or pick from the tray
         held.clear();
         decoStrip();

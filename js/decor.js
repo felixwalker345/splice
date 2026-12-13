@@ -31,8 +31,8 @@
 
   const KEY = 'splice.decor.v1';
 
-  /* The rooms you may decorate: the lab, and every rank room once it is yours. */
-  const ROOMS = ['main', 'own-bench', 'cold-room', 'teaching-room', 'culture-room', 'corner-office'];
+  /* The rooms you may decorate: the lab, your college room, and every rank room once it is yours. */
+  const ROOMS = ['main', 'own-bench', 'cold-room', 'teaching-room', 'culture-room', 'corner-office', 'college-room'];
 
   /*
    * Every shop decoration, as it stands in a room. Sizes are in tiles. `art` is the
