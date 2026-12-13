@@ -56,12 +56,6 @@
       blurb: 'The bench is yours now, and it has your name on it.',
       unlocks: Object.freeze([
         Object.freeze({
-          kind: 'bench',
-          id: 'nameplate',
-          name: 'A nameplate',
-          desc: 'Your rank, on the edge of the bench, where visitors can read it.',
-        }),
-        Object.freeze({
           kind: 'room',
           id: 'own-bench',
           name: 'Your own bench',

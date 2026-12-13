@@ -71,9 +71,10 @@
 .bench .strip {
   background: none;
   border: 0;
-  border-image: url(../assets/bench/dna-rail.png) 20 112 20 112 fill / 18px 90px round;
+  /* An empty oak tray: the strand is the pieces themselves, so the tray carries no DNA. */
+  border-image: url(../assets/bench/strand-tray.png) 30 70 30 70 fill / 15px 35px stretch;
   box-shadow: none;
-  padding: 10px 88px;
+  padding: 10px 34px;
   align-items: center;
 }
 .bench .block, .bench .block[class*="block-"] {
@@ -90,24 +91,43 @@
 .bench .block.is-selected, .bench .block.is-head.is-selected { background-color: transparent; box-shadow: none; outline: 3px solid var(--gold); outline-offset: -3px; }
 .bench .block.is-flagged { background-color: transparent; box-shadow: none; outline: 3px solid var(--coral); outline-offset: -3px; }
 
-/* The four main roles are shaped pieces (assets/bench/piece-*.png) that lock edge to
-   edge into one strand: each piece's knob tucks into the next one's socket. */
+/* The four main roles are shaped pieces (assets/bench/piece-*.png, one SpriteCook sheet)
+   with one joint shape: a square notch on the left, a matching tab on the right. Each
+   piece overlaps the one before by exactly its tab, so the tab sits in the next notch and
+   the helix runs on unbroken. js/strand-joins.js marks the joins that read right
+   (.is-locked: a brass clip pins them) and the ones that do not (.is-loose: a gap). */
 .bench .strip { gap: 0; }
-.bench .block-wrap:has(.block:is(.block-promoter, .block-rbs, .block-cds, .block-terminator)) { margin-right: -12px; }
+.bench .block-wrap:has(.block:is(.block-promoter, .block-rbs, .block-cds, .block-terminator)) { margin-right: -11px; position: relative; }
+.bench .block-wrap:has(.block.block-terminator) { margin-right: -10px; }
 .bench .block:is(.block-promoter, .block-rbs, .block-cds, .block-terminator) {
-  background: center top / auto 80px no-repeat;
-  padding-top: 82px;
+  background: left top / auto 84px no-repeat;
+  padding-top: 86px;
   outline: 0;
 }
-.bench .block.block-promoter { width: 71px; background-image: url(../assets/bench/piece-start.png); }
-.bench .block.block-rbs { width: 76px; background-image: url(../assets/bench/piece-volume.png); }
+.bench .block.block-promoter { width: 88px; background-image: url(../assets/bench/piece-start.png); }
+.bench .block.block-rbs { width: 87px; background-image: url(../assets/bench/piece-volume.png); }
 .bench .block.block-cds { width: 90px; background-image: url(../assets/bench/piece-make.png); }
-.bench .block.block-terminator { width: 74px; background-image: url(../assets/bench/piece-stop.png); }
+.bench .block.block-terminator { width: 86px; background-image: url(../assets/bench/piece-stop.png); }
 .bench .block:is(.block-promoter, .block-rbs, .block-cds, .block-terminator) .block-glyph { display: none; }
-.bench .block:is(.block-promoter, .block-rbs, .block-cds, .block-terminator) .block-names { font-size: 12px; }
+.bench .block:is(.block-promoter, .block-rbs, .block-cds, .block-terminator) .block-names { font-size: 12px; padding-right: 11px; }
 .bench .block:is(.block-promoter, .block-rbs, .block-cds, .block-terminator) .block-names :is(.name-big, .name-small) { font-size: 12px; min-height: 0; line-height: 1.1; }
 .bench .block:is(.block-promoter, .block-rbs, .block-cds, .block-terminator).is-selected { outline: 0; filter: drop-shadow(0 0 5px var(--gold)) brightness(1.1); }
 .bench .block:is(.block-promoter, .block-rbs, .block-cds, .block-terminator).is-flagged { outline: 0; filter: drop-shadow(0 0 6px var(--coral)); }
+/* A locked join: the brass clip over the seam. A loose one: the piece stands off, tilted. */
+.bench .block-wrap.is-locked::before {
+  content: ''; position: absolute; z-index: 3; pointer-events: none;
+  left: -6px; top: 47px; width: 17px; height: 32px;
+  background: url(../assets/bench/strand-clip.png) center / contain no-repeat;
+  filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, 0.45));
+}
+.bench .block-wrap.is-loose { margin-left: 16px; }
+.bench .block-wrap.is-loose > .block { transform: rotate(-4deg) translateY(-3px); filter: saturate(0.75) brightness(0.92); }
+/* A piece that has just gone in drops into place, and its clip flashes as it bites. */
+.bench .block-wrap.is-snapping > .block { animation: piece-drop 0.32s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.bench .block-wrap.is-snapping.is-locked::before { animation: clip-bite 0.42s ease-out; }
+@keyframes piece-drop { 0% { transform: translateY(-18px); } 100% { transform: none; } }
+@keyframes clip-bite { 0%, 40% { transform: scale(1.6); opacity: 0; } 70% { transform: scale(0.9); opacity: 1; filter: drop-shadow(0 0 6px var(--lemon)); } 100% { transform: none; } }
+html.calm .bench .block-wrap.is-snapping > .block, html.calm .bench .block-wrap.is-snapping::before { animation: none; }
 /* Gaps sit between pieces without pushing them apart; the one in use glows as a socket. */
 .bench .strip .gap { width: 12px; margin: 0 -6px; z-index: 2; position: relative; }
 .bench .strip .gap:last-child.is-active { width: 70px; margin: 0 0 0 14px; background: url(../assets/bench/slot-empty.png) center 4px / 66px 66px no-repeat; align-self: flex-start; height: 76px; filter: drop-shadow(0 0 8px var(--lemon)); animation: socket 1.4s ease-in-out infinite; }
@@ -214,7 +234,7 @@ body:has(#columns:not([hidden])) .app {
   box-shadow: none;
 }
 #columns .bench::before, #columns .bench::after { display: none; }
-#columns .drawer, #columns .scope, #columns .rack {
+#columns .drawer, #columns .scope, #columns .rack, #columns .incubator {
   background:
     linear-gradient(color-mix(in srgb, var(--ink) 45%, transparent), color-mix(in srgb, var(--ink) 45%, transparent)),
     url(../assets/bench/desk.png) 0 0 / 205px 350px repeat;
@@ -223,14 +243,12 @@ body:has(#columns:not([hidden])) .app {
   box-shadow: 0 6px 10px color-mix(in srgb, var(--ink) 55%, transparent);
 }
 #columns .scope::after { display: none; }
-#columns .drawer-theme, #columns .drawer-card {
+#columns .drawer-theme {
   background: none;
   border: 10px solid transparent;
   border-image: url(../assets/bench/label-wood.png) 15 fill / 10px stretch;
   box-shadow: none;
 }
-#columns .drawer-rail span { background: color-mix(in srgb, var(--ink) 40%, transparent); color: var(--sand); }
-#columns .drawer-rail span.is-on { background: var(--gold); color: var(--ink); }
 
 /* The tutorial note is a slip of the same parchment as the goal strip. */
 .tut {
@@ -271,14 +289,9 @@ body:has(#columns:not([hidden])) :is(#wall, #columns, .tut) .btn:not(.btn-run):d
 #cutaway image { image-rendering: pixelated; }
 #cutaway .scope-lens { filter: brightness(0.62) saturate(1.2); }
 #cutaway .scope-halo { mix-blend-mode: screen; pointer-events: none; }
-#cutaway .scope-wash { pointer-events: none; }
-#cutaway .scope-cell-art { filter: drop-shadow(0 0 calc(var(--glow, 0) * 14px) var(--reporter)) drop-shadow(0 0 calc(var(--glow, 0) * 4px) var(--reporter)); }
+#cutaway .scope-wash { pointer-events: none; mix-blend-mode: screen; }
 #cell-panel .replay-bar { flex-wrap: wrap; }
 #cell-panel .replay-scrub { order: 9; flex: 1 0 100%; }
-#cutaway .scope-backbone { stroke: color-mix(in srgb, var(--ink) 70%, var(--paper)); }
-#cutaway .scope-part-hit { stroke: transparent; }
-#cutaway .scope-ring-poly { fill: var(--gold); stroke: var(--ink); stroke-width: 2; }
-#cutaway .scope-beads circle { fill: var(--reporter); stroke: var(--ink); stroke-width: 1.5; }
 #cutaway { --blocker-bead: #b46ce0; --scent-bead: #f2d35c; }
 .scope-fly { --blocker-bead: #b46ce0; --scent-bead: #f2d35c; }
 #cutaway .scope-tint { mix-blend-mode: color; pointer-events: none; }
@@ -287,12 +300,12 @@ body:has(#columns:not([hidden])) :is(#wall, #columns, .tut) .btn:not(.btn-run):d
 #cutaway :is(.scope-mini, .scope-partner) { image-rendering: pixelated; }
 #cutaway .scope-signal { fill: #9fe8ff; stroke: var(--ink); stroke-width: 1.5; }
 
-/* The run on the strand: polymerase, beads flying to the cell, ribosomes that cannot land. */
+/* The run on the strand: the polymerase and its message, ribosomes that cannot land. */
 .scope-fly { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 8; overflow: visible; }
-.scope-fly .strand-poly { fill: var(--gold); stroke: var(--ink); stroke-width: 2.5; filter: drop-shadow(0 0 6px var(--gold)); }
-.scope-fly .strand-poly:not(.is-reading) { opacity: 0.55; filter: none; }
-.scope-fly .strand-poly.is-lost { fill: var(--coral); filter: drop-shadow(0 0 6px var(--coral)); }
-.scope-fly .strand-bead { stroke: var(--ink); stroke-width: 1.5; filter: drop-shadow(0 0 4px currentColor); }
+.scope-fly .strand-poly { image-rendering: auto; filter: drop-shadow(1px 3px 1px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 5px var(--gold)); }
+.scope-fly .strand-poly:not(.is-reading) { opacity: 0.6; filter: drop-shadow(1px 3px 1px rgba(0, 0, 0, 0.5)) saturate(0.6); }
+.scope-fly .strand-poly.is-lost { filter: drop-shadow(0 0 7px var(--coral)) hue-rotate(-25deg); }
+.scope-fly .strand-rna { stroke: #e8a54a; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, 0.45)); }
 .scope-fly .strand-stray { fill: none; stroke: var(--rbs); stroke-width: 3; stroke-dasharray: 4 3; }
 .scope-fly .strand-reg-repressed rect { fill: var(--blocker-bead); stroke: var(--ink); stroke-width: 2.5; }
 .scope-fly .strand-reg-activated path { fill: #ffcf6a; stroke: var(--ink); stroke-width: 2.5; }
@@ -358,3 +371,59 @@ body:has(#columns:not([hidden])) .wall.bar { box-shadow: inset 0 -6px 0 var(--um
 /* The blocks in hand cover the construct's whole head row while held: the bench is
    narrow beside the scope, and a part-width bar ran its buttons into the cell tabs. */
 #columns .bench .selection-bar { left: 0; right: 0; max-width: none; }
+
+/* ---------------------------------------------------- the compact rack
+   Everything on the rack fits its row without scrolling: chemicals are small bottles
+   in one row, and each dial (temperature, light, copies, crowding) is one line. */
+#columns .rack { overflow: visible; padding: 6px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+#columns .rack #chemicals { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; }
+#columns .rack #chemicals:empty { display: none; }
+#columns .rack .chem { padding: 2px 6px; gap: 4px; font-size: 14px; min-height: 0; height: 26px; white-space: nowrap; overflow: hidden; }
+#columns .rack .chem > span:not([class]) { overflow: hidden; text-overflow: ellipsis; }
+#columns .rack .chem-led { width: 8px; height: 13px; border-top-width: 3px; }
+#columns .rack .chem-unit { font-size: 12px; margin-left: auto; }
+#columns .rack :is(.conditions, .crowd) { display: contents; }
+#columns .rack :is(.condition-row, .crowd:not([hidden])) {
+  flex: 1 1 220px; display: grid; grid-template-columns: auto minmax(60px, 1fr); align-items: center; gap: 0 6px;
+  margin: 0; padding: 0; background: none; border: 0;
+}
+#columns .rack .crowd:not([hidden]) { grid-template-columns: auto minmax(60px, 1fr) auto; }
+#columns .rack .crowd[hidden], #columns .rack .conditions[hidden] { display: none; }
+#columns .rack :is(.condition-row label, .crowd-label, .crowd-text) { font-size: 13px; white-space: nowrap; color: var(--sand); }
+#columns .rack .crowd-text { color: var(--paper); max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+#columns .rack input[type='range'] { height: 14px; margin: 0; }
+#columns .rack .fine { flex: 1 1 100%; margin: 0; }
+#columns .rack .fine summary { font-size: 13px; }
+
+/* ------------------------------------------- creature, dish and collection
+   The result tabs share the scope's oak: the creature swims on a glass slide, the
+   colony grows on a painted petri dish, and the collection is a rack of slides. */
+#columns .incubator { box-shadow: none; padding: 52px 12px 10px; }
+#columns .incubator :is(.creature-lines li, .dish-stats, .bestiary-note, .album-desc) { color: var(--paper); text-shadow: 1px 1px 0 var(--ink); }
+#columns .incubator :is(.dish-hint, .bestiary-count, .album-lab) { color: var(--sand); }
+#columns .incubator .creature-name { color: var(--gold); text-shadow: 2px 2px 0 var(--ink); }
+#columns .incubator .creature-card { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+#columns .incubator .creature-canvas { width: 100%; max-width: 420px; }
+#columns .incubator :is(.creature-canvas, .bestiary-canvas) {
+  border: 0; background: url(../assets/bench/slide.png) center / 100% 100% no-repeat;
+  filter: drop-shadow(2px 4px 2px rgba(0, 0, 0, 0.5));
+}
+#columns .incubator .dish { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+#columns .incubator .dish-canvas {
+  width: 100%; max-width: 380px; height: auto; border: 0;
+  background: url(../assets/bench/dish.png) center / 78% 100% no-repeat;
+  filter: drop-shadow(2px 5px 3px rgba(0, 0, 0, 0.5));
+}
+#columns .incubator .dish-side { display: grid; justify-items: center; gap: 4px; }
+#columns .incubator .bestiary { max-height: none; flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+#columns .incubator .bestiary-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px 6px; }
+#columns .incubator .bestiary-item { color: var(--sand); font-size: 13px; }
+#columns .incubator .bestiary-item:not(.is-found) .bestiary-canvas { filter: grayscale(0.7) brightness(0.7); }
+#columns .incubator .bestiary-item.is-found { color: var(--paper); }
+#columns .incubator .album-card {
+  background: url(../assets/bench/jar.png) right 8px center / auto 70% no-repeat, color-mix(in srgb, var(--paper) 88%, var(--sand));
+  border: 2px solid var(--leather); color: var(--ink); padding-right: 52px; min-height: 0;
+}
+#columns .incubator .album-card :is(.album-name, .album-desc, .album-lab) { color: var(--ink); text-shadow: none; }
+#columns .incubator .album-card:not(.is-owned) { opacity: 0.55; filter: grayscale(0.8); }
+#columns .incubator .collection-head { border-top-color: var(--tan); }

@@ -95,19 +95,22 @@ this repository.
 
 ## Workbench kit (SpriteCook)
 
-The painted workbench pieces in `assets/bench/` (RUN button, part glyphs, DNA rail, slot,
+The painted workbench pieces in `assets/bench/` (RUN button, part glyphs, slot,
 goal strip, tick boxes, load bar, wood buttons and name plates) come from SpriteCook UI kit
 `08edb616-4379-45f4-b557-782b3dd30d41`, which was generated for this game and approved by
-Felix on 2026-12-13. The files were scaled down, and the rail was cut into its two helix
-ends around one long tray. The kit's promoter, RBS and terminator follow the SBOL Visual
+Felix on 2026-12-13. The files were scaled down. The kit's promoter, RBS and terminator follow the SBOL Visual
 shapes. Its gene piece is a set of chevrons, not the SBOL arrow block.
 
 `desk.png` is cut from that kit's approved concept (asset `58b7fdf2-f072-4013-a534-9296f3d71a4b`)
 and mirror-tiled.
 
 The strand pieces `piece-start.png`, `piece-volume.png`, `piece-make.png` and
-`piece-stop.png` are cut from one SpriteCook sheet (asset `1c8fc85f-5d2a-4e62-b565-bbc91ee1309a`,
-gpt-image-2.5-flare) and scaled down. The scope's pixel sprites were made with SpriteCook
+`piece-stop.png` are cut from one SpriteCook sheet (asset `7e2b3b83-9088-4478-a341-4b77f52a4861`,
+gpt-image-2.5-flare, an edit of `1c8fc85f-5d2a-4e62-b565-bbc91ee1309a` giving all four the same
+notch and tab) and scaled down. `strand-tray.png` and `strand-clip.png` are cut from asset
+`bb7f955f-ca4a-4f6e-b2e4-a5d1ecb2daa1`, `polymerase.png` is asset
+`017e6774-bffe-4dc0-8fe9-f9819efccf05`, and `dish.png`, `slide.png` and `jar.png` are cut from
+asset `6dd2e76f-1364-4b13-9fda-6ca02fa3e459` (all gpt-image-2.5-flare, scaled down). The scope's pixel sprites were made with SpriteCook
 (gemini-nano-banana-3): `cell-peri.png`, with its layers `cell-body.png` and
 `cell-flagella.png` split from it (asset `437e3127-d99a-4db0-8ee9-7768935a52d9`, an edit of
 `3f26c8a4-4a0b-497f-a2ac-efcd0a9357e9`), and `scope-pixel.png` (asset

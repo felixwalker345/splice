@@ -2,9 +2,10 @@
  * The scope: one big living cell, and the run played out on the player's own strand.
  *
  * The cell is a sprite (assets/bench/cell-body.png + cell-flagella.png, SpriteCook). Only
- * the abstract things are drawn here (rules 3 and 16): the plasmid ring inside the
- * cell, protein beads, the glow, the polymerase riding the strand on the bench, and
- * ribosomes that cannot land. Nothing in this file decides biology: app.js hands in
+ * the abstract things are drawn here (rules 3 and 16): the glow that fills the cell,
+ * the message (mRNA) peeling off behind the polymerase, and ribosomes that cannot land.
+ * The polymerase itself is a sprite too (assets/bench/polymerase.png, SpriteCook): an
+ * enzyme clamped round the strand, riding it from a Start piece to a Stop piece. Nothing in this file decides biology: app.js hands in
  * the validation tree and, each frame, how hard each starter fires and how much
  * reporter there is.
  *
@@ -13,8 +14,7 @@
  *   Splice.scope.frame(scene, { t, activities, levels, run, chemicals, environment, spread })
  *   Splice.scope.clear()
  *
- * The plasmid ring keeps one g[data-index] per part, so js/cell-talk.js can still
- * be asked about any part from inside the cell.
+ * js/cell-talk.js asks about parts on the strand itself (#strip .block[data-index]).
  */
 (function () {
   'use strict';
@@ -35,25 +35,23 @@
   /* Where the other cells of a flask sit, around the big one, at one screen unit a pixel. */
   const CROWD = [[150, 120], [294, 92], [438, 120], [190, 186], [400, 190],
     [130, 470], [270, 500], [414, 472], [206, 556], [356, 560], [520, 420]];
-  /* Where protein can sit inside the cell: an ellipse clear of the wall. */
+  /* The inside of the cell, clear of the wall: where the glow fills. */
   const INSIDE = { cx: 320, cy: 353, rx: 178, ry: 52 };
-  const RING = { cx: 320, cy: 350, r: 34, width: 10 };
-  /* The parts take this much of the ring, clockwise from the top; the rest is backbone. */
-  const RING_SHARE = 0.62;
-  const BEADS = 48;
   const SPECKS = 14;
+  /* The polymerase sprite (839 by 660 art), drawn this wide on the strand at full size,
+     and where the helix runs, down from the top of a piece, at full size. */
+  const POLY = { w: 70, h: 55 };
+  const HELIX_Y = 64;
   /* What a full cell of each kind of protein means, in AU (the reporter's "on"). */
   const FULL = 300;
-  /* Bead colours by the gene's colour token. Blockers and smells are not lights. */
-  const BEAD_COLOURS = {
+  /* Light colours by the gene's colour token. */
+  const LIGHT_COLOURS = {
     green: 'var(--reporter-green)', red: 'var(--reporter-red)', yellow: 'var(--reporter-yellow)',
-    cyan: 'var(--reporter-cyan)', blue: 'var(--reporter-blue)', blocker: 'var(--blocker-bead)',
-    scent: 'var(--scent-bead)',
+    cyan: 'var(--reporter-cyan)', blue: 'var(--reporter-blue)',
   };
-  function beadColour(part) { return BEAD_COLOURS[part.colour] || 'var(--paper)'; }
+  function lightColour(part) { return LIGHT_COLOURS[part.colour] || 'var(--paper)'; }
   /* Inducers in the dish, each its own speck colour. */
   const SPECK_COLOURS = { IPTG: '#eef3ff', aTc: '#ff9ad5', arabinose: '#ffcf6a', DAPG: '#9ad8ff', AHL: '#c6ff8a', C4: '#ffb27a' };
-  const FLYERS = 6;
 
   function el(name, attrs) {
     const node = document.createElementNS(SVGNS, name);
@@ -61,21 +59,13 @@
     return node;
   }
 
-  /* A small seeded generator, so beads sit in the same places every frame. */
+  /* A small seeded generator, so specks sit in the same places every frame. */
   function rng(seed) {
     let s = seed >>> 0;
     return function () {
       s = (s * 1664525 + 1013904223) >>> 0;
       return s / 4294967296;
     };
-  }
-
-  function arcPath(a0, a1) {
-    const p = function (a) {
-      return (RING.cx + RING.r * Math.sin(a)).toFixed(1) + ' ' + (RING.cy - RING.r * Math.cos(a)).toFixed(1);
-    };
-    const large = a1 - a0 > Math.PI ? 1 : 0;
-    return 'M ' + p(a0) + ' A ' + RING.r + ' ' + RING.r + ' 0 ' + large + ' 1 ' + p(a1);
   }
 
   /* ------------------------------------------------ the layer over the bench */
@@ -92,7 +82,10 @@
 
   function blockRect(index) {
     const node = document.querySelector('#strip .block[data-index="' + index + '"]');
-    return node ? node.getBoundingClientRect() : null;
+    if (!node) return null;
+    const r = node.getBoundingClientRect();
+    /* How far the strip is shrunk to fit, so the polymerase shrinks with it. */
+    return { left: r.left, right: r.right, top: r.top, width: r.width, height: r.height, z: node.offsetWidth ? r.width / node.offsetWidth : 1 };
   }
 
   function stripEnd() {
@@ -136,34 +129,14 @@
     const wobble = el('g', { class: 'scope-cell' });
     const tails = el('image', { href: 'assets/bench/cell-flagella.png', x: SPRITE.x, y: SPRITE.y, width: SPRITE.w, height: SPRITE.h, class: 'scope-tails' });
     wobble.appendChild(tails);
-    wobble.appendChild(el('image', {
+    const art = el('image', {
       href: 'assets/bench/cell-body.png', x: SPRITE.x, y: SPRITE.y, width: SPRITE.w, height: SPRITE.h,
       class: 'scope-cell-art',
-    }));
+    });
+    wobble.appendChild(art);
     const wash = el('ellipse', { cx: INSIDE.cx, cy: INSIDE.cy, rx: INSIDE.rx + 20, ry: INSIDE.ry + 22, fill: 'url(#scope-glow-grad)', opacity: 0, class: 'scope-wash' });
     wobble.appendChild(wash);
     view.appendChild(wobble);
-
-    /* The plasmid ring: the player's strand, curled up inside the cell. */
-    const ring = el('g', { class: 'scope-ring' });
-    ring.appendChild(el('circle', { cx: RING.cx, cy: RING.cy, r: RING.r, class: 'scope-backbone', 'stroke-width': RING.width, fill: 'none' }));
-    const n = o.construct.length;
-    const step = n ? (RING_SHARE * Math.PI * 2) / n : 0;
-    const gapA = n > 1 ? 0.05 : 0;
-    o.construct.forEach(function (id, index) {
-      const part = o.getPart(id);
-      if (!part) return;
-      const g = el('g', { 'data-index': index, class: 'scope-part' });
-      const a0 = index * step + gapA / 2, a1 = (index + 1) * step - gapA / 2;
-      g.appendChild(el('path', { d: arcPath(a0, a1), class: 'scope-part-hit', 'stroke-width': RING.width + 14, fill: 'none' }));
-      const arc = el('path', { d: arcPath(a0, a1), 'stroke-width': RING.width, fill: 'none', 'stroke-linecap': 'butt' });
-      arc.style.stroke = orphan.has(index) ? 'var(--faint)' : o.colourFor(part);
-      g.appendChild(arc);
-      ring.appendChild(g);
-    });
-    wobble.appendChild(ring);
-    const ringHead = el('circle', { r: 10, class: 'scope-ring-poly', visibility: 'hidden' });
-    wobble.appendChild(ringHead);
 
     /* Units: where each starter's reading begins and ends, on the strand and the ring. */
     const units = tree.units.map(function (unit) {
@@ -196,28 +169,13 @@
         const part = gene.cds;
         if (!part.protein || seenProtein[part.protein]) continue;
         seenProtein[part.protein] = true;
-        proteins.push({ name: part.protein, colour: beadColour(part), reporter: !!part.reporter,
+        proteins.push({ name: part.protein, colour: lightColour(part), reporter: !!part.reporter,
           scent: part.effect && part.effect.kind === 'scent' ? (part.effect.full || 500) : 0,
           tagged: u.unit.genes.some(function (g) { return g.cds.protein === part.protein && g.tag; }) });
       }
     }
 
-    /* Beads: each has a home inside the cell; the cell fills from the middle out. */
     const random = rng(1337);
-    const homes = [];
-    while (homes.length < BEADS) {
-      const a = random() * 2 - 1, b = random() * 2 - 1;
-      const d = a * a + b * b;
-      if (d <= 1 && Math.hypot(a * INSIDE.rx, b * INSIDE.ry) > RING.r + 12) homes.push({ x: INSIDE.cx + a * INSIDE.rx, y: INSIDE.cy + b * INSIDE.ry, d: d });
-    }
-    homes.sort(function (p, q) { return p.d - q.d; });
-    const beadLayer = el('g', { class: 'scope-beads' });
-    const beads = homes.map(function (h, i) {
-      const c = el('circle', { r: 6, cx: h.x, cy: h.y, visibility: 'hidden', class: 'scope-bead' });
-      beadLayer.appendChild(c);
-      return { node: c, x: h.x, y: h.y, phase: random() * 6.28, amp: 3 + random() * 5, i: i };
-    });
-    wobble.appendChild(beadLayer);
 
     /* The dish around the cell: a tint for its temperature and light, inducer specks
        drifting through, banana smell rising, and (on a flask level) the other cells. */
@@ -262,25 +220,17 @@
       partner = { node: node, reporter: lit ? lit.protein : null, colour: lit ? o.geneColour(lit) : null, signals: signals };
     }
 
-    /* The bench layer: polymerase per unit, flyers, and ribosomes that cannot land. */
+    /* The bench layer: a polymerase per unit with its message trailing behind, and
+       ribosomes that cannot land. */
     const layer = flyLayer();
     layer.textContent = '';
     const polys = units.map(function () {
-      const p = el('ellipse', { rx: 15, ry: 10, class: 'strand-poly', visibility: 'hidden' });
-      layer.appendChild(p);
-      return p;
+      const rna = el('path', { class: 'strand-rna', fill: 'none', visibility: 'hidden' });
+      const img = el('image', { href: 'assets/bench/polymerase.png', width: POLY.w, height: POLY.h, class: 'strand-poly', visibility: 'hidden' });
+      layer.appendChild(rna);
+      layer.appendChild(img);
+      return { img: img, rna: rna };
     });
-    const flyers = [];
-    for (const u of units) {
-      for (const gene of u.unit.genes) {
-        for (let j = 0; j < FLYERS; j++) {
-          const c = el('circle', { r: 7, class: 'strand-bead', visibility: 'hidden' });
-          c.style.fill = beadColour(gene.cds);
-          layer.appendChild(c);
-          flyers.push({ node: c, unit: u, index: gene.cdsIndex, strength: gene.strength || 1, slot: j / FLYERS, reporter: !!(reporter && gene.cdsIndex === reporter.index) });
-        }
-      }
-    }
     const strays = [];
     for (const u of units) {
       for (const b of u.unit.genesWithoutRbs) {
@@ -331,8 +281,8 @@
     return {
       proteins: proteins, partner: partner, regs: regs, clamps: clamps, loops: loops, inducers: o.inducers || {}, tint: tint, specks: specks, puffs: puffs, crowd: crowd,
       svg: svg, units: units, reporter: reporter, reporterKind: reporter ? reporter.kind : null,
-      halo: halo, wash: wash, wobble: wobble, tails: tails, ringHead: ringHead, beads: beads,
-      polys: polys, flyers: flyers, strays: strays, step: step, run: null,
+      halo: halo, wash: wash, wobble: wobble, tails: tails, art: art,
+      polys: polys, strays: strays, run: null,
     };
   }
 
@@ -359,7 +309,8 @@
       u.active = activity > 0.001;
       const poly = scene.polys[i];
       const a = blockRect(u.from);
-      if (!a) { poly.setAttribute('visibility', 'hidden'); return; }
+      /* Before a run there is nothing reading the strand, and the pieces stay clear. */
+      if (!a || !f.activities) { poly.img.setAttribute('visibility', 'hidden'); poly.rna.setAttribute('visibility', 'hidden'); return; }
       /* Without a stop piece the polymerase runs on past the strand and off the end. */
       const b = u.stops ? blockRect(u.to) : null;
       const x0 = a.left + a.width * 0.3;
@@ -369,47 +320,35 @@
       if (u.active) p = (t / u.cycle) % 1;
       u.head = p;
       const x = x0 + (x1 - x0) * p;
-      const y = a.top + a.height * 0.44;
-      poly.setAttribute('visibility', 'visible');
-      poly.setAttribute('cx', x.toFixed(1));
-      poly.setAttribute('cy', y.toFixed(1));
-      poly.classList.toggle('is-reading', u.active);
-      poly.classList.toggle('is-lost', u.active && !u.stops && x > (end || x1) - 10);
+      const y = a.top + HELIX_Y * a.z;
+      /* It grips the strand and rocks a little as it pulls itself along. */
+      const w = POLY.w * a.z, h = POLY.h * a.z;
+      const rock = u.active ? 3 * Math.sin(t / 140) : 0;
+      const lost = u.active && !u.stops && x > (end || x1) - 10;
+      poly.img.setAttribute('visibility', 'visible');
+      poly.img.setAttribute('width', w.toFixed(1));
+      poly.img.setAttribute('height', h.toFixed(1));
+      poly.img.setAttribute('x', (x - w / 2).toFixed(1));
+      poly.img.setAttribute('y', (y - h / 2).toFixed(1));
+      poly.img.setAttribute('transform', 'rotate(' + rock.toFixed(2) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')');
+      poly.img.classList.toggle('is-reading', u.active);
+      poly.img.classList.toggle('is-lost', lost);
+      /* The message it has copied so far peels off its back and curls up behind it. */
+      const run = Math.min(x - x0, 150 * a.z);
+      if (u.active && run > 6) {
+        let d = 'M ' + (x - w * 0.3).toFixed(1) + ' ' + (y - h * 0.15).toFixed(1);
+        for (let k = 1; k <= 12; k++) {
+          const s = k / 12;
+          const px = x - w * 0.3 - run * s;
+          const py = y - h * 0.15 - 24 * a.z * Math.sin(s * Math.PI * 0.6) + 5 * a.z * Math.sin(s * 14 - t / 120);
+          d += ' L ' + px.toFixed(1) + ' ' + py.toFixed(1);
+        }
+        poly.rna.setAttribute('d', d);
+        poly.rna.setAttribute('visibility', 'visible');
+        poly.rna.style.strokeWidth = (3.5 * a.z).toFixed(2);
+      } else poly.rna.setAttribute('visibility', 'hidden');
       u.x0 = x0; u.x1 = x1; u.headX = x; u.y = y;
     });
-
-    /* The ring's own polymerase dot, following the first reading unit. */
-    const first = scene.units.find(function (u) { return u.active; });
-    if (first && scene.step) {
-      const span = (first.to - first.from + 1) * scene.step;
-      const a = first.from * scene.step + span * first.head;
-      scene.ringHead.setAttribute('cx', (RING.cx + RING.r * Math.sin(a)).toFixed(1));
-      scene.ringHead.setAttribute('cy', (RING.cy - RING.r * Math.cos(a)).toFixed(1));
-      scene.ringHead.setAttribute('visibility', 'visible');
-    } else {
-      scene.ringHead.setAttribute('visibility', 'hidden');
-    }
-
-    /* Beads fly up from each gene the polymerase has passed, toward the cell. */
-    const cellBox = scene.svg.getBoundingClientRect();
-    const tx = cellBox.left + cellBox.width / 2, ty = cellBox.top + cellBox.height / 2;
-    const seen = cellBox.width > 0;
-    for (const fl of scene.flyers) {
-      const u = fl.unit, r = seen && blockRect(fl.index);
-      /* Once the polymerase has first read past the gene, protein keeps coming. */
-      const reached = r && u.x1 > u.x0 ? Math.max(0, (r.left - u.x0) / (u.x1 - u.x0)) * u.cycle : 0;
-      const made = u.active && r && t > reached;
-      const show = made && fl.slot < Math.min(1, 0.35 + 0.65 * fl.strength);
-      if (!show) { fl.node.setAttribute('visibility', 'hidden'); continue; }
-      const lap = (t / 1800 + fl.slot) % 1;
-      const fx = r.left + r.width / 2, fy = r.top + r.height * 0.3;
-      const bend = Math.sin(lap * Math.PI) * 60;
-      const x = fx + (tx - fx) * lap + bend * 0.4;
-      const y = fy + (ty - fy) * lap - bend * (ty < fy ? 1 : -1) * 0.3;
-      fl.node.setAttribute('visibility', lap < 0.9 ? 'visible' : 'hidden');
-      fl.node.setAttribute('cx', x.toFixed(1));
-      fl.node.setAttribute('cy', y.toFixed(1));
-    }
 
     /* A gene with no Volume piece: ribosomes bob over it and never land. */
     for (const s of scene.strays) {
@@ -421,24 +360,12 @@
       s.node.setAttribute('cy', (r.top + 16 - Math.sin(c * Math.PI) * 12).toFixed(1));
     }
 
-    /* The cell fills with beads, one colour per protein, and glows with its lights. */
+    /* The cell glows with its brightest light, filling from within as the protein builds. */
     const levels = f.levels || {};
-    const np = scene.proteins.length;
     let frac = 0, lit = null;
-    const want = scene.proteins.map(function (pr) {
+    for (const pr of scene.proteins) {
       const k = Math.max(0, Math.min(1, (levels[pr.name] || 0) / FULL));
       if (pr.reporter && k > frac) { frac = k; lit = pr; }
-      return Math.round(k * BEADS / Math.max(1, np));
-    });
-    for (const b of scene.beads) {
-      const which = np ? b.i % np : -1;
-      if (which < 0 || Math.floor(b.i / np) >= want[which]) { b.node.setAttribute('visibility', 'hidden'); continue; }
-      /* A tagged protein is chewed up and remade all the time: its beads blink out and back. */
-      if (scene.proteins[which].tagged && ((t / 700 + b.phase) % 1) < 0.22) { b.node.setAttribute('visibility', 'hidden'); continue; }
-      b.node.style.fill = scene.proteins[which].colour;
-      b.node.setAttribute('visibility', 'visible');
-      b.node.setAttribute('cx', (b.x + b.amp * Math.sin(t / 900 + b.phase)).toFixed(1));
-      b.node.setAttribute('cy', (b.y + b.amp * 0.6 * Math.cos(t / 1100 + b.phase * 1.3)).toFixed(1));
     }
     if (lit) scene.svg.style.setProperty('--reporter', lit.colour);
 
@@ -573,8 +500,14 @@
     /* The flagella beat faster the busier the cell. */
     const beat = Math.sin(t / (160 - 60 * frac));
     scene.tails.setAttribute('transform', 'translate(' + CELL.cx + ' ' + CELL.cy + ') scale(' + (1 + beat * 0.035).toFixed(4) + ' ' + (1 - beat * 0.035).toFixed(4) + ') skewY(' + (beat * 2).toFixed(2) + ') translate(' + -CELL.cx + ' ' + -CELL.cy + ')');
-    scene.wash.setAttribute('opacity', (0.5 * frac).toFixed(3));
-    scene.halo.setAttribute('opacity', (0.75 * frac).toFixed(3));
+    /* A tagged light is chewed up and remade all the time, so its glow flickers. */
+    const flicker = lit && lit.tagged ? 0.85 + 0.15 * Math.sin(t / 110) : 1;
+    const g = frac * flicker * (0.94 + 0.06 * Math.sin(t / 650));
+    scene.wash.setAttribute('opacity', (0.8 * g).toFixed(3));
+    scene.halo.setAttribute('opacity', (0.8 * g).toFixed(3));
+    scene.art.style.filter = g > 0.01
+      ? 'brightness(' + (1 + 0.3 * g).toFixed(3) + ') drop-shadow(0 0 ' + (4 + 10 * g).toFixed(1) + 'px var(--reporter)) drop-shadow(0 0 ' + (18 * g).toFixed(1) + 'px var(--reporter))'
+      : '';
     scene.svg.style.setProperty('--glow', frac.toFixed(3));
     return frac;
   }
