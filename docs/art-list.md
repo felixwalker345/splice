@@ -30,6 +30,8 @@ buildings about 9 tiles wide, doors the height of a person. Step one is the way 
 - [x] Botanic garden greenhouse, fellows' garden (shed, pond, Glow Stones) (SpriteCook).
 - [x] Grant pieces: fountain and observatory (SpriteCook).
 - [x] Allotments and the market stall (SpriteCook).
+- [ ] Grant plot: roped-off ground with a sign, where an unfunded grant will stand. Greybox, drawn in code by world-view.js `drawPlot`.
+- [ ] The grants officer at the corridor desk (a person). For now the desk alone.
 
 ## Rooms not built yet
 

@@ -191,6 +191,7 @@
   }
 
   function drawProp(prop) {
+    if (prop.plot) { drawPlot(prop); return; }
     if (prop.grey) { drawGrey(prop); return; }
     const s = spritePos(prop);
     if (!s) return;
@@ -218,6 +219,21 @@
       ctx.fillStyle = hexA('#fee761', 0.25);
       ctx.fillRect(s.x + (g[0] - 2) * k, s.y + (g[1] - 2) * k, (g[2] + 4) * k, (g[3] + 4) * k);
     });
+  }
+
+  /* An unfunded grant's plot (greybox until its art is drawn): four posts, a rope between
+   * them, and a little sign on a stake at the front. */
+  function drawPlot(p) {
+    const x = p.x * TILE + 3, y = p.y * TILE + 3, w = p.w * TILE - 6, h = p.h * TILE - 6;
+    ctx.fillStyle = 'rgba(24,20,37,0.18)'; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#ead4aa'; ctx.lineWidth = 1; ctx.setLineDash([3, 2]);
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); ctx.setLineDash([]);
+    ctx.fillStyle = '#733e39';
+    for (const c of [[x, y], [x + w - 3, y], [x, y + h - 3], [x + w - 3, y + h - 3]]) ctx.fillRect(c[0] - 1, c[1] - 4, 3, 7);
+    const sx = x + w / 2, sy = y + h - 2;
+    ctx.fillRect(sx - 1, sy - 8, 2, 8);
+    ctx.fillStyle = '#e4a672'; ctx.fillRect(sx - 7, sy - 15, 14, 8);
+    ctx.fillStyle = '#733e39'; ctx.fillRect(sx - 5, sy - 12, 10, 1); ctx.fillRect(sx - 5, sy - 10, 7, 1);
   }
 
   /* A building with no art yet: a flat box, roof line, and lit windows if it has them. */
@@ -819,12 +835,21 @@
       if (p.event) { if (on) out.push(Object.assign({}, p, { label: on.event.name + ': the stand' })); continue; }
       if (!p.grant) { out.push(p); continue; }
       const has = owns(p.grant);
-      if (!has && !p.always) continue;
       if (has && p.always) out.push(Object.assign({}, p, { use: 'grant-info', label: p.label.split(':')[0] }));
-      else out.push(p);
+      else if (has) out.push(p);
+      else out.push(plotFor(p));
     }
     return out;
   }
+  /* Something a grant would build, before it is funded: a roped-off plot where it will
+   * stand (or, for a building always there, the building), and E there offers the grant. */
+  function plotFor(p) {
+    const G = S.grants, g = G && G.campusById ? G.campusById(p.grant) : null;
+    const label = g ? g.name + ': ' + G.pretty(g.cost) : p.label;
+    if (p.always) return Object.assign({}, p, { use: 'grant-fund', label: label });
+    return Object.assign({}, p, { art: null, grey: null, plot: true, use: 'grant-fund', label: label });
+  }
+
   /* ---- campus places with a job (js/world.js CAMPUS) ---- */
 
   /* The professors' lodgings: where you stand on the ladder, and what the next rung is. */
@@ -1380,6 +1405,7 @@
     if (prop.use === 'events-info') { if (S.eventsUI) S.eventsUI.calendar(); return; }
     if (prop.use === 'shed') { shed(); return; }
     if (prop.use === 'grant-info') { grantInfo(prop); return; }
+    if (prop.use === 'grant-fund') { if (S.grantsUI && S.grantsUI.offer) S.grantsUI.offer(prop.grant); return; }
     if (prop.use === 'ranks') { ranksNote(); return; }
     if (prop.use === 'daily') { dailyFromTown(); return; }
     if (prop.use === 'punt') { punt(prop); return; }
