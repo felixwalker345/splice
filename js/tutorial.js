@@ -35,50 +35,59 @@
     /* ---------------------------------------------------------- level 1 */
     { level: 1, id: 'construct', at: '#strip',
       title: 'Your construct',
-      text: 'This row is the DNA you will give the cell. The cell reads it from left to right, ' +
+      text: 'The cell reads this row from left to right.',
+      more: 'This row is the DNA you will give the cell. The cell reads it from left to right, ' +
         'like a sentence. One block is already in: a starter, which tells the cell where to begin reading.',
       done: 'ok' },
     { level: 1, id: 'start-here', at: '#palette [data-part="B0034"]',
-      title: 'Somewhere to start making',
-      text: 'Reading is not enough on its own. A Start here block is where the cell\'s machinery grabs on ' +
+      title: 'Volume',
+      text: 'Click Start here, strong. It sets how much gets made.',
+      more: 'Reading is not enough on its own. A Start here block is where the cell\'s machinery grabs on ' +
         'to make something. Click Start here, strong to add it after the starter.',
       done: has('B0034') },
     { level: 1, id: 'recipe', at: '#palette [data-part="GFP"]',
       title: 'What to make',
-      text: 'Now the recipe: what the cell should build. Green glow makes a protein that shines green, ' +
+      text: 'Click Green glow. The cell will build it.',
+      more: 'Now the recipe: what the cell should build. Green glow makes a protein that shines green, ' +
         'so you can see your circuit working. Click it.',
       done: has('GFP') },
     { level: 1, id: 'stopper', at: '#palette [data-part="B0015"]',
       title: 'Where to stop',
-      text: 'Last, a Stop here block ends the reading, so the cell does not carry on into whatever comes next. ' +
+      text: 'Click Stop here, strong to end the reading.',
+      more: 'Last, a Stop here block ends the reading, so the cell does not carry on into whatever comes next. ' +
         'Click Stop here, strong.',
       done: has('B0015') },
     { level: 1, id: 'read', at: '#objectives',
-      title: 'What it has to do',
-      text: 'Glow is measured in glow units, written AU. This level wants more than 300. ' +
+      title: 'The goal',
+      text: 'Glow above 300 AU passes. Each line ticks when met.',
+      more: 'Glow is measured in glow units, written AU. This level wants more than 300. ' +
         'Each line here ticks when its goal is met. Meet them all to pass; doing it neatly earns extra stars.',
       done: 'ok' },
     { level: 1, id: 'load', at: '#load-bar',
       title: 'The cost',
-      text: 'Everything the circuit makes costs the cell effort. This meter is that cost, the load. ' +
+      text: 'Making things tires the cell. Lighter builds earn stars.',
+      more: 'Everything the circuit makes costs the cell effort. This meter is that cost, the load. ' +
         'Too much and the cell grows slowly, so a lighter build can earn the third star.',
       done: 'ok' },
 
     { level: 1, id: 'run', at: '#run',
       title: 'Try it',
-      text: 'That is a whole working stretch: starter, Start here, recipe, Stop here. Press Run to grow the cell ' +
+      text: 'Press Run and watch the cell.',
+      more: 'That is a whole working stretch: starter, Start here, recipe, Stop here. Press Run to grow the cell ' +
         'and watch what it does. The cell grows for a few hours of game time in a few seconds.',
       done: function (bench) { return !!bench.result; } },
 
     /* ---------------------------------------------------------- level 2 */
     { level: 2, id: 'new-parts', at: '#palette .is-new',
       title: 'New parts',
-      text: 'Each level hands you a few new parts, marked New in the drawer. This one is a starter that only ' +
+      text: 'This start only reads with IPTG. Swap it in.',
+      more: 'Each level hands you a few new parts, marked New in the drawer. This one is a starter that only ' +
         'reads when you add a chemical called IPTG. Swap it in for the always-on starter.',
       done: has('pLac') },
     { level: 2, id: 'reagents', at: '#chemicals',
-      title: 'The reagent rack',
-      text: 'Chemicals go in from here. Run once with no IPTG and the cell should stay dark. Then click IPTG ' +
+      title: 'Reagents',
+      text: 'Run once dark. Then add IPTG and run again.',
+      more: 'Chemicals go in from here. Run once with no IPTG and the cell should stay dark. Then click IPTG ' +
         'to add some, and run again to switch it on.',
       done: 'ok' },
   ]);
@@ -187,7 +196,10 @@
       box.dataset.step = step.id;
       box.querySelector('.tut-count').textContent = 'Tutorial ' + (all.indexOf(step) + 1) + ' of ' + all.length;
       box.querySelector('.tut-title').textContent = step.title;
-      box.querySelector('.tut-text').textContent = step.text;
+      const said = box.querySelector('.tut-text');
+      said.textContent = step.text;
+      /* The longer explanation waits behind "Why?" (rule 10: 12 words on screen). */
+      if (step.more && globalThis.Splice.why) said.appendChild(globalThis.Splice.why.button(step.more));
       box.querySelector('.tut-ok').hidden = step.done !== 'ok';
       if (step.at.indexOf('#palette') === 0) target.scrollIntoView({ block: 'nearest' });
     }

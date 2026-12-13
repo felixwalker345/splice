@@ -1538,33 +1538,29 @@
 
   function renderMessages(validation, extra) {
     el.messages.textContent = '';
-    appendMessages(
-      validation.errors.map(function (item) { return { kind: 'error', mark: '✕', text: item.message }; })
-        .concat(validation.warnings.map(function (item) {
-          return { kind: 'warning', mark: '!', text: item.message };
-        }))
-        .concat(extra || [])
-    );
+    const row = function (kind, mark) {
+      return function (item) { return { kind: kind, mark: mark, text: item.message, code: item.code }; };
+    };
+    appendMessages(validation.errors.map(row('error', '✕'))
+      .concat(validation.warnings.map(row('warning', '!')), extra || []));
   }
 
-  /* Add message rows, leaving whatever is already there in place. */
+  /* Add message rows, one short line each (js/words.js), the rest behind "Why?". */
   function appendMessages(lines) {
-    const host = el.messages;
-    const add = function (kind, mark, text) {
+    for (const item of lines || []) {
+      const said = globalThis.Splice.words.shorten(item.text, item.code);
       const row = document.createElement('div');
-      row.className = 'msg msg-' + kind;
+      row.className = 'msg msg-' + item.kind;
       const m = document.createElement('span');
       m.className = 'msg-mark';
       m.setAttribute('aria-hidden', 'true');
-      m.textContent = mark;
+      m.textContent = item.mark;
       const t = document.createElement('span');
-      t.textContent = text;
-      row.appendChild(m);
-      row.appendChild(t);
-      host.appendChild(row);
-    };
-
-    for (const item of lines || []) add(item.kind, item.mark, item.text);
+      t.textContent = said.line;
+      if (said.detail) t.appendChild(globalThis.Splice.why.button(said.detail));
+      row.append(m, t);
+      el.messages.appendChild(row);
+    }
   }
 
   /* ============================================================ objectives */
@@ -4176,7 +4172,9 @@
   /* The mission panel's heading, goal, and intro for the lesson in play. */
   function renderLessonHeader() {
     el['mission-h'].textContent = LESSON.title;
-    el['lesson-goal'].textContent = LESSON.goal;
+    const goal = globalThis.Splice.words.shorten(LESSON.goal);
+    el['lesson-goal'].textContent = goal.line;
+    if (goal.detail) el['lesson-goal'].appendChild(globalThis.Splice.why.button(goal.detail));
     el['lesson-intro'].textContent = LESSON.intro;
     el.story.textContent = inSandbox()
       ? story.SANDBOX_STORY

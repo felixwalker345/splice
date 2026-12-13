@@ -1210,7 +1210,7 @@
   function onKey(e) {
     if (!on()) return;
     if (away) {
-      if (e.key === 'Escape' && !e.defaultPrevented && !doc.querySelector('dialog[open], .clipboard.brief-open, .bench-more[open]') && !(S.settings && S.settings.isOpen && S.settings.isOpen())) {
+      if (e.key === 'Escape' && !e.defaultPrevented && !doc.querySelector('dialog[open], .clipboard.brief-open, .bench-more[open], .why-pop:not([hidden])') && !(S.settings && S.settings.isOpen && S.settings.isOpen())) {
         const hit = doc.elementFromPoint(root.innerWidth / 2, root.innerHeight / 2);
         if (hit && el.app && el.app.contains(hit)) { e.preventDefault(); back(); }
       }

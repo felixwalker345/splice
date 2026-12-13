@@ -934,7 +934,7 @@
       if (!tray) { tray = el('div', 'toasts'); host.appendChild(tray); }
       const card = el('div', 'toast panel');
       card.appendChild(el('p', 'toast-title', title));
-      if (line) card.appendChild(el('p', 'toast-line', line));
+      if (line) card.appendChild(el('p', 'toast-line', root.Splice.words ? root.Splice.words.headline(line) : line));
       tray.appendChild(card);
       root.setTimeout(function () { card.classList.add('is-going'); }, 5200);
       root.setTimeout(function () { card.remove(); }, 5600);
@@ -1000,6 +1000,15 @@
       show();
     }
 
+    /* One short line (js/words.js), with the rest behind "Why?". */
+    function shortLine(text) {
+      const words = root.Splice.words;
+      const said = words ? words.shorten(text) : { line: text, detail: null };
+      const line = el('span', 'notice-idea-line', said.line);
+      if (said.detail && root.Splice.why) line.appendChild(root.Splice.why.button(said.detail));
+      return line;
+    }
+
     function briefingBox(detail) {
       const body = [];
       if (detail.goal) body.push(el('p', 'notice-goal', detail.goal));
@@ -1008,7 +1017,7 @@
         for (const item of detail.items) {
           const li = el('li', 'notice-idea');
           li.appendChild(el('span', 'notice-idea-title', item.title));
-          li.appendChild(el('span', 'notice-idea-line', item.line));
+          li.appendChild(shortLine(item.line));
           if (item.lab && typeof root.Splice.openLabBook === 'function') {
             const more = el('button', 'btn btn-quiet btn-small', 'Read more in the lab book');
             more.type = 'button';
@@ -1028,7 +1037,7 @@
         for (const part of detail.parts) {
           const li = el('li', 'notice-part notice-part-' + part.type);
           li.appendChild(el('span', 'notice-idea-title', part.name));
-          li.appendChild(el('span', 'notice-idea-line', part.desc));
+          li.appendChild(shortLine(part.desc));
           list.appendChild(li);
         }
         body.push(list);

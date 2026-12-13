@@ -59,7 +59,8 @@ html.in-room .app { z-index: auto; }
 }
 .world-hint kbd[hidden] { display: none; }
 .world-back {
-  position: fixed; left: 12px; bottom: 12px; z-index: 6;
+  /* In the wall's empty stretch beside the logo, clear of the drawer and the bench. */
+  position: fixed; left: calc(172px * var(--fit, 1)); top: calc(26px * var(--fit, 1)); z-index: 6;
   font-size: 18px; display: flex; gap: 8px; align-items: center;
 }
 .world-back[hidden] { display: none; }
