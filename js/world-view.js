@@ -137,7 +137,7 @@
         if (ch === 'D') tile(T.wainscot, px, py);
         else if (y === 0) tile(T.top, px, py);
         else if (y < WALL_ROWS) {
-          if (edge >= 0 && y === WALL_ROWS - 1) tile(edge, px, py);
+          if (edge >= 0) tile(edge, px, py);   // the side walls run up to the top: a corner, not a wall past the end
           else tile(y === WALL_ROWS - 1 ? T.wainscot : y === 1 ? T.cornice : T.plaster, px, py);
         }
         else if (ch === 'd') tile(T.mat, px, py);
