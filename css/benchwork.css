@@ -8,19 +8,18 @@
 .bw-stage { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .bw-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
 .bw-coins { font-size: 16px; opacity: 0.8; }
-.bw-plate { border-radius: 50%; box-shadow: 0 3px 0 #0006; max-width: 100%; }
+.bw-plate { border-radius: 50%; max-width: 100%; filter: drop-shadow(0 3px 2px #0005); }
 
 /* Heat shock: the tube drops from the ice into the bath while held. */
-.bw-rig { position: relative; width: 300px; height: 150px; }
-.bw-ice, .bw-bath { position: absolute; bottom: 0; width: 120px; height: 70px; border-radius: 6px;
-  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; font-size: 16px; }
-.bw-ice { left: 10px; background: #dfeef2; color: #3a4466; }
-.bw-bath { right: 10px; background: #e07a3a; color: #fff; }
-.bw-tube { position: absolute; left: 58px; top: 10px; width: 22px; height: 80px; border-radius: 4px 4px 11px 11px;
-  background: linear-gradient(#f4f4f4 0 30%, #f0d78c 30%); border: 2px solid #3a4466;
+.bw-rig { position: relative; width: 300px; height: 160px; }
+.bw-ice, .bw-bath { position: absolute; bottom: 0; background: center bottom / contain no-repeat; }
+.bw-ice { left: 0; width: 130px; height: 95px; background-image: url(../assets/bench/benchwork/ice-bucket.png); }
+.bw-bath { right: 0; width: 160px; height: 90px; background-image: url(../assets/bench/benchwork/water-bath.png); }
+.bw-tube { position: absolute; left: 47px; top: 30px; width: 36px; height: 64px; z-index: 1;
+  background: url(../assets/bench/benchwork/tube.png) center / contain no-repeat;
   transition: transform 220ms ease-in-out; }
-.bw-rig.is-in .bw-tube { transform: translate(162px, 34px); }
-.bw-clock { position: absolute; left: 0; right: 0; top: 0; font-size: 28px; }
+.bw-rig.is-in .bw-tube { transform: translate(155px, 22px); }
+.bw-clock { position: absolute; left: 0; right: 0; top: 4px; font-size: 28px; }
 .bw-hold { min-width: 140px; touch-action: none; user-select: none; }
 
 /* Marking: a student's strand of pieces. */

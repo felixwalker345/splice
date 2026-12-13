@@ -130,15 +130,23 @@
     c.width = size; c.height = size;
     return c;
   }
+  /* The painted dish (SpriteCook, assets/bench/benchwork/); colonies are drawn on it. */
+  const DISH = new root.Image();
+  DISH.src = 'assets/bench/benchwork/plate.png';
   function drawPlate(c, colonies, opts) {
     const g = c.getContext('2d');
     if (!g) return;
     const R = c.width / 2;
     g.clearRect(0, 0, c.width, c.height);
-    g.fillStyle = '#2b3140';
-    g.beginPath(); g.arc(R, R, R - 2, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#3c3a2a';
-    g.beginPath(); g.arc(R, R, R - 10, 0, Math.PI * 2); g.fill();
+    if (DISH.complete && DISH.naturalWidth) {
+      g.drawImage(DISH, 0, 0, c.width, c.height);
+      /* The plate sits on a blue light box: dim the agar so the glow shows. */
+      g.fillStyle = 'rgba(24, 30, 64, 0.55)';
+      g.beginPath(); g.arc(R, R, R * 0.9, 0, Math.PI * 2); g.fill();
+    } else {
+      g.fillStyle = '#2b3140';
+      g.beginPath(); g.arc(R, R, R - 2, 0, Math.PI * 2); g.fill();
+    }
     const pulse = opts && opts.t ? 0.85 + 0.15 * Math.sin(opts.t / 300) : 1;
     colonies.forEach(function (col, i) {
       const x = R + col.x * R, y = R + col.y * R, r = Math.max(1.5, col.size * R);
@@ -150,7 +158,7 @@
         g.beginPath(); g.arc(x, y, r * 2.4, 0, Math.PI * 2); g.fill();
         g.fillStyle = 'rgb(' + Math.round(120 + 110 * col.glow) + ',' + Math.round(170 + 85 * col.glow) + ',120)';
       } else {
-        g.fillStyle = '#c9b98f';
+        g.fillStyle = '#efe3c4';
       }
       g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
       if (opts && (opts.hover === i || opts.picked === i)) {
@@ -214,8 +222,10 @@
 
     shock: function (stage) {
       const rig = el('div', 'bw-rig');
-      const ice = el('div', 'bw-ice', 'Ice');
-      const bath = el('div', 'bw-bath', '42 °C');
+      const ice = el('div', 'bw-ice');
+      const bath = el('div', 'bw-bath');
+      ice.setAttribute('aria-label', 'Ice');
+      bath.setAttribute('aria-label', 'Water bath at 42 degrees');
       const tube = el('div', 'bw-tube');
       const clock = el('div', 'bw-clock', '0 s');
       rig.append(ice, bath, tube, clock);
