@@ -563,6 +563,15 @@
       out[i] = lightR[i] > 0.15 ? PACKED.lemon : PACKED.steel;
     }
 
+    /* The cell, the slide and the circuit window are painted (css/bench-kit.css), so
+       only the light is kept: each pixel shows as much as it is lit, and the canvas is
+       drawn smooth, so the reporter's glow, the polymerase's warm pool and the
+       ribosomes' sparks fall softly over the paintings. */
+    for (let i = 0; i < W * H; i++) {
+      const a = Math.min(170, Math.round(lightR[i] * 380));
+      out[i] = a < 24 ? 0 : ((out[i] & 0x00ffffff) | (a << 24)) >>> 0;
+    }
+
     this.ctx.putImageData(this.image, 0, 0);
   };
 

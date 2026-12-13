@@ -1,0 +1,317 @@
+/*
+ * The painted workbench kit (SpriteCook UI kit 08edb616, approved by Felix 2026-12-13).
+ *
+ * A reskin only: every class and id is the one app.js, drawer.js and bench-layout.js
+ * already use, so nothing here changes how the bench works. The pieces live in
+ * assets/bench/ at about twice their size on screen; the 9-slice borders come from
+ * the kit's own manifest, halved to match.
+ */
+
+/* ------------------------------------------------------------ part glyphs */
+
+/* Promoter, RBS, gene and terminator wear the painted glyphs; other types keep the
+   drawn SBOL outline. Switch tabs use the promoter glyph, as before. */
+.part-promoter .part-glyph, .block-promoter .block-glyph,
+.drawer-tab[data-role="start"] .part-glyph,
+.drawer-tab[data-role="switch"] .part-glyph { background-image: url(../assets/bench/part-promoter.png); }
+.part-rbs .part-glyph, .block-rbs .block-glyph,
+.drawer-tab[data-role="volume"] .part-glyph { background-image: url(../assets/bench/part-rbs.png); }
+.part-cds .part-glyph, .block-cds .block-glyph,
+.drawer-tab[data-role="make"] .part-glyph { background-image: url(../assets/bench/part-gene.png); }
+.part-terminator .part-glyph, .block-terminator .block-glyph,
+.drawer-tab[data-role="stop"] .part-glyph { background-image: url(../assets/bench/part-terminator.png); }
+
+:is(.part-promoter, .part-rbs, .part-cds, .part-terminator) .part-glyph,
+:is(.block-promoter, .block-rbs, .block-cds, .block-terminator) .block-glyph,
+.drawer-tab:is([data-role="start"], [data-role="switch"], [data-role="volume"], [data-role="make"], [data-role="stop"]) .part-glyph {
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  image-rendering: auto;
+}
+:is(.part-promoter, .part-rbs, .part-cds, .part-terminator) .part-glyph > g,
+:is(.block-promoter, .block-rbs, .block-cds, .block-terminator) .block-glyph > g,
+.drawer-tab:is([data-role="start"], [data-role="switch"], [data-role="volume"], [data-role="make"], [data-role="stop"]) .part-glyph > g { display: none; }
+.part[disabled] .part-glyph { filter: grayscale(1) opacity(0.5); }
+
+/* ------------------------------------------------------------- goal strip */
+
+.clipboard:not(.brief-open) {
+  background: none;
+  border: 20px solid transparent;
+  border-image: url(../assets/bench/goal-strip.png) 20 fill / 20px stretch;
+  box-shadow: none;
+  padding: 0 4px;
+}
+.clipboard .obj-mark {
+  display: inline-block;
+  width: 20px; height: 20px;
+  flex: none;
+  align-self: center;
+  font-size: 0;
+  color: transparent;
+  background: url(../assets/bench/tick-box-unchecked.png) center / contain no-repeat;
+}
+.clipboard .objectives li.is-met .obj-mark { background-image: url(../assets/bench/tick-box-checked.png); }
+
+/* --------------------------------------------------- name plates (labels) */
+
+.bench-head #build-h, .drawer > h2 {
+  background: none;
+  border: 10px solid transparent;
+  border-image: url(../assets/bench/label-wood.png) 15 fill / 10px stretch;
+  padding: 0 6px;
+  color: var(--paper);
+  text-shadow: 2px 2px 0 var(--ink);
+  box-shadow: none;
+}
+
+/* ------------------------------------------------- construct on the rail */
+
+.bench .strip {
+  background: none;
+  border: 0;
+  border-image: url(../assets/bench/dna-rail.png) 20 112 20 112 fill / 18px 90px round;
+  box-shadow: none;
+  padding: 10px 88px;
+  align-items: center;
+}
+.bench .block, .bench .block[class*="block-"] {
+  width: 82px;
+  background-color: transparent;
+  background: url(../assets/bench/slot-empty.png) center 2px / 76px 74px no-repeat;
+  border: 0;
+  box-shadow: none;
+  padding-top: 6px;
+}
+.bench .block-glyph { height: 58px; background-size: 52px 46px; background-position: center 6px; }
+.bench .block-names .name-big, .bench .block-names .name-small { color: var(--paper); text-shadow: 2px 2px 0 var(--ink); }
+.bench .block[class*="block-"]:hover { box-shadow: none; filter: brightness(1.12); }
+.bench .block.is-selected, .bench .block.is-head.is-selected { background-color: transparent; box-shadow: none; outline: 3px solid var(--gold); outline-offset: -3px; }
+.bench .block.is-flagged { background-color: transparent; box-shadow: none; outline: 3px solid var(--coral); outline-offset: -3px; }
+
+/* ---------------------------------------------------------- drawer cards */
+
+.drawer .drawer-grid .part[class*="part-"]:not(.part-cassette) {
+  background: none;
+  border: 12px solid transparent;
+  border-image: url(../assets/bench/button-wood-normal.png) 18 fill / 12px stretch;
+  box-shadow: none;
+  padding: 0;
+}
+.drawer .drawer-grid .part[class*="part-"]:not(.part-cassette):hover:not(:disabled) {
+  border-image-source: url(../assets/bench/button-wood-hover.png);
+}
+.drawer .drawer-grid .part[class*="part-"]:not(.part-cassette):disabled {
+  border-image-source: url(../assets/bench/button-wood-disabled.png);
+}
+.drawer .drawer-grid .part .name-big { color: var(--paper); text-shadow: 2px 2px 0 var(--ink); }
+
+/* ------------------------------------------------------------- load meter */
+
+.bench .load-bar {
+  height: 24px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-image: url(../assets/bench/bar-empty.png) 15 20 fill / 12px 16px stretch;
+  overflow: hidden;
+}
+.bench .load-fill {
+  background: none;
+  box-shadow: none;
+  border-image: url(../assets/bench/bar-full.png) 15 20 fill / 12px 16px stretch;
+}
+.bench .load-fill.is-over { filter: hue-rotate(250deg) saturate(1.4); }
+
+/* -------------------------------------------------------------- buttons */
+
+.bench .controls #run {
+  width: 64px; height: 75px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  color: transparent;
+  text-shadow: none;
+  background: url(../assets/bench/run-button-normal.png) center / contain no-repeat;
+}
+.bench .controls #run:hover:not(:disabled) { background-image: url(../assets/bench/run-button-hover.png); }
+.bench .controls #run:active:not(:disabled) { background-image: url(../assets/bench/run-button-pressed.png); }
+.bench .controls #run:disabled { background-image: url(../assets/bench/run-button-disabled.png); }
+
+.bench .controls > .btn:not(#run), .bench .bench-more > summary.btn {
+  background: none;
+  border: 12px solid transparent;
+  border-image: url(../assets/bench/button-wood-normal.png) 18 fill / 12px stretch;
+  box-shadow: none;
+  padding: 0 4px;
+  color: var(--paper);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+.bench .controls > .btn:not(#run):hover:not(:disabled), .bench .bench-more > summary.btn:hover {
+  border-image-source: url(../assets/bench/button-wood-hover.png);
+}
+.bench .controls > .btn:not(#run):active:not(:disabled), .bench .bench-more[open] > summary.btn {
+  border-image-source: url(../assets/bench/button-wood-pressed.png);
+}
+.bench .controls > .btn:not(#run):disabled {
+  border-image-source: url(../assets/bench/button-wood-disabled.png);
+  color: var(--mist);
+}
+
+/* ------------------------------------------------ warm the bench screen */
+
+/* Felix, 2026-12-13: "move away from the blue/grey stuff". On the bench only, the cool
+   panel shades are swapped for the warm ones from the same palette, and the cool
+   generated panel textures are dropped, so every panel reads as wood and paper. */
+#columns {
+  --panel: var(--plum);
+  --slate: var(--umber);
+  --steel: var(--fawn);
+  --mist: var(--fawn);
+  --paper: var(--sand);
+  --muted: var(--fawn);
+  --tex-panel: none;
+  --tex-sunk: none;
+}
+
+/* --------------------------------------------- the whole screen is a desk */
+
+/* Felix, 2026-12-13: "make it feel like a workbench". The desk wood is cut from the
+   approved concept and mirror-tiled; the drawer is a dark tray let into it, and the
+   bench itself has no box of its own, so parts sit straight on the wood. */
+body:has(#columns:not([hidden])) .app {
+  background: var(--umber) url(../assets/bench/desk.png) 0 0 / 205px 350px repeat;
+}
+#columns .bench {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+#columns .bench::before, #columns .bench::after { display: none; }
+#columns .drawer, #columns .scope, #columns .rack {
+  background:
+    linear-gradient(color-mix(in srgb, var(--ink) 45%, transparent), color-mix(in srgb, var(--ink) 45%, transparent)),
+    url(../assets/bench/desk.png) 0 0 / 205px 350px repeat;
+  border: 12px solid transparent;
+  border-image: url(../assets/bench/label-wood.png) 15 / 12px stretch;
+  box-shadow: 0 6px 10px color-mix(in srgb, var(--ink) 55%, transparent);
+}
+#columns .scope::after { display: none; }
+#columns .drawer-theme, #columns .drawer-card {
+  background: none;
+  border: 10px solid transparent;
+  border-image: url(../assets/bench/label-wood.png) 15 fill / 10px stretch;
+  box-shadow: none;
+}
+#columns .drawer-rail span { background: color-mix(in srgb, var(--ink) 40%, transparent); color: var(--sand); }
+#columns .drawer-rail span.is-on { background: var(--gold); color: var(--ink); }
+
+/* The tutorial note is a slip of the same parchment as the goal strip. */
+.tut {
+  background: none;
+  border: 18px solid transparent;
+  border-image: url(../assets/bench/goal-strip.png) 20 fill / 18px stretch;
+  box-shadow: 0 6px 10px color-mix(in srgb, var(--ink) 55%, transparent);
+  padding: 0 4px;
+}
+
+/* Every other button on the bench screen is a wood button too. */
+body:has(#columns:not([hidden])) :is(#wall, #columns, .tut) .btn:not(.btn-run),
+body:has(#columns:not([hidden])) :is(#wall, #columns, .tut) summary.btn {
+  background: none;
+  border: 10px solid transparent;
+  border-image: url(../assets/bench/button-wood-normal.png) 18 fill / 10px stretch;
+  box-shadow: none;
+  padding: 0 4px;
+  color: var(--sand);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+body:has(#columns:not([hidden])) :is(#wall, #columns, .tut) .btn:not(.btn-run):hover:not(:disabled) {
+  border-image-source: url(../assets/bench/button-wood-hover.png);
+}
+body:has(#columns:not([hidden])) :is(#wall, #columns, .tut) .btn:not(.btn-run):disabled {
+  border-image-source: url(../assets/bench/button-wood-disabled.png);
+}
+#columns .drawer-tab { background: color-mix(in srgb, var(--ink) 35%, transparent); box-shadow: none; border: 0; }
+#columns .drawer-tab[aria-selected="true"] { background: color-mix(in srgb, var(--gold) 35%, transparent); box-shadow: 0 0 0 2px var(--gold); }
+#columns .drawer #palette { background: none; }
+
+/* ---------------------------------------------- the painted cell (scope) */
+
+/* The scope looks down a microscope at a slide; the painted cell sits where the old
+   pixel capsule was (58, 44, 150 by 234 in the cutaway's 900 by 320 frame), and glows
+   in its reporter's colour as js/pixelart.js reports the level (--cell-glow). */
+#columns .scope {
+  background: var(--ink) url(../assets/bench/slide.jpg) center / cover no-repeat;
+}
+#columns .scope .cutaway-stage {
+  border: 0;
+  box-shadow: none;
+  background: url(../assets/bench/circuit-window.svg) 93.1% 61.1% / 61.33% 77.5% no-repeat;
+}
+.cutaway-stage::before {
+  content: "";
+  position: absolute;
+  left: 3.2%; top: 6%; width: 22%; height: 90%;
+  pointer-events: none;
+  background: url(../assets/bench/cell.png) center top / contain no-repeat;
+}
+/* The circuit close-up (glass, brass rim, helix) is the stage's own background, on the
+   cutaway's circuit window (324 to 876 across, 44 to 292 down). Over it and the cell,
+   the light from js/pixelart.js, drawn soft. */
+#columns .cutaway-art { image-rendering: auto; filter: blur(2px); }
+
+#columns .rack { background-image: linear-gradient(color-mix(in srgb, var(--ink) 45%, transparent), color-mix(in srgb, var(--ink) 45%, transparent)), url(../assets/bench/desk.png); }
+#columns .messages {
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+  border: 10px solid transparent;
+  border-image: url(../assets/bench/label-wood.png) 15 / 10px stretch;
+  box-shadow: none;
+}
+#columns .selection-bar { background: var(--plum); box-shadow: 0 0 0 3px var(--umber); }
+
+/* ---------------------------------------------- the top bar, on the bench */
+
+body:has(#columns:not([hidden])) #world-back {
+  background: none;
+  border: 10px solid transparent;
+  border-image: url(../assets/bench/button-wood-normal.png) 18 fill / 10px stretch;
+  box-shadow: none;
+  color: var(--sand);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+body:has(#columns:not([hidden])) #world-back:hover { border-image-source: url(../assets/bench/button-wood-hover.png); }
+body:has(#columns:not([hidden])) .wall .wordmark,
+body:has(#columns:not([hidden])) .wall .purse {
+  background: none;
+  border: 10px solid transparent;
+  border-image: url(../assets/bench/label-wood.png) 15 fill / 10px stretch;
+  box-shadow: none;
+}
+body:has(#columns:not([hidden])) .wall .seg {
+  background: none;
+  border: 8px solid transparent;
+  border-image: url(../assets/bench/button-wood-normal.png) 18 fill / 8px stretch;
+  box-shadow: none;
+  color: var(--sand);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+body:has(#columns:not([hidden])) .wall .seg.is-on { border-image-source: url(../assets/bench/button-wood-hover.png); color: var(--ink); text-shadow: none; }
+body:has(#columns:not([hidden])) .wall .xp-bar {
+  height: 22px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-image: url(../assets/bench/bar-empty.png) 15 20 fill / 11px 14px stretch;
+  overflow: hidden;
+}
+body:has(#columns:not([hidden])) .wall .xp-fill {
+  background: none;
+  box-shadow: none;
+  border-image: url(../assets/bench/bar-full.png) 15 20 fill / 11px 14px stretch;
+}
+body:has(#columns:not([hidden])) .wall.bar { box-shadow: inset 0 -6px 0 var(--umber), inset 0 -9px 0 var(--plum); }
+/* The blocks in hand sit at the right end of the construct's head row, clear of its
+   name plate and the load meter, rather than over them. */
+#columns .bench .selection-bar { left: auto; right: 0; max-width: 62%; }
