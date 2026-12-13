@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 
 import world from '../js/world.js';
 import art from '../js/world-art.js';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
 import registered from './registered-actions.mjs';
 import pixel from '../js/pixelart.js';
 import look from '../js/look.js';
@@ -120,9 +122,12 @@ test('every prop that does something points at a real control of the lab', () =>
 });
 
 test('the packed sprites match the PNGs in assets/world', () => {
-  for (const name of ['tiles', 'props', 'player', 'pets']) {
+  const inline = require('../js/world-art-inline.js');
+  assert.deepEqual(Object.keys(inline), Object.keys(art.sheets), 'run node tools/build-world-art.mjs');
+  for (const name of Object.keys(art.sheets)) {
+    assert.equal(art.sheets[name], 'assets/world/' + name + '.png', name + ' points at its PNG');
     const file = readFileSync(join(root, 'assets', 'world', name + '.png')).toString('base64');
-    assert.equal(art.sheets[name], 'data:image/png;base64,' + file, name + ': run node tools/build-world-art.mjs');
+    assert.equal(inline[name], 'data:image/png;base64,' + file, name + ': run node tools/build-world-art.mjs');
   }
   assert.deepEqual(art.atlas, JSON.parse(readFileSync(join(root, 'assets', 'world', 'props.json'), 'utf8')));
 });

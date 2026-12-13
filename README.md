@@ -105,7 +105,8 @@ js/visitors.js      Pellet the cat, and Dr Vance's wagers. Pure
 js/lab-ui.js        the lab panel and the gear shop, on app.js's hooks
 js/world.js         the walkable rooms: tile maps, props, doors, walking. Pure
 js/world-view.js    draws the walkable lab and drives it from the keyboard
-js/world-art.js     the sprite sheets as data URLs. Generated: node tools/build-world-art.mjs
+js/world-art.js     the sprite atlas and sheet paths; js/world-art-inline.js holds the sheets as
+                    data URLs for file:// only. Generated: node tools/build-world-art.mjs
 js/look.js          how your scientist looks. Pure
 js/look-view.js     recolours the player sheet into one look
 js/creator-ui.js    making your scientist: name, skin, hair, coat and pet
