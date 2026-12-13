@@ -1,0 +1,155 @@
+/*
+ * The stations lab: part roles, the shapes they take on the rail, the drawers they
+ * live in, and the run that is carried from bench to incubator to scope.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+
+const require = createRequire(import.meta.url);
+const stations = require('../js/stations.js');
+const parts = require('../js/parts.js');
+const engine = require('../js/engine.js');
+
+test('the stations module touches neither window nor document', () => {
+  const raw = readFileSync(new URL('../js/stations.js', import.meta.url), 'utf8');
+  const source = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  assert.equal(/\bdocument\b/.test(source), false, 'stations.js must not use document');
+  assert.equal(/\bwindow\b/.test(source), false, 'stations.js must not use window');
+  assert.equal(/\blocalStorage\b/.test(source), false, 'stations.js must not use localStorage');
+});
+
+/* ------------------------------------------------------------------- the roles */
+
+test('every part type has a role and every role has a shape', () => {
+  for (const type of parts.TYPE_ORDER) {
+    const role = stations.ROLE_OF_TYPE[type];
+    assert.ok(role, type + ' has no role');
+    assert.ok(stations.shapeOf(role), role + ' has no shape');
+  }
+});
+
+test('every part in the library has a role', () => {
+  for (const p of parts.PARTS) {
+    assert.ok(stations.roleOf(p.id), p.id + ' has no role');
+  }
+});
+
+test('a part nobody has heard of has no role rather than throwing', () => {
+  assert.equal(stations.roleOf('NOT_A_PART'), null);
+});
+
+/* -------------------------------------------------------------------- the rail */
+
+test('the rail refuses a gene before its starter', () => {
+  const rail = stations.place(stations.newRun(), 'J23119', 0).rail;
+  assert.equal(stations.canPlace(rail, 'GFP', 0).ok, false);
+  assert.equal(stations.canPlace(rail, 'GFP', 1).ok, true);
+});
+
+test('a refusal says why, in a line a person could read out', () => {
+  const rail = stations.place(stations.newRun(), 'J23119', 0).rail;
+  const why = stations.canPlace(rail, 'GFP', 0).why;
+  assert.ok(why.length > 0 && why.length < 90);
+  assert.ok(!why.includes('\n'));
+});
+
+test('the stop piece will not go in front of the gene it stops', () => {
+  let run = stations.place(stations.newRun(), 'J23119', 0);
+  run = stations.place(run, 'GFP', 1);
+  assert.equal(stations.canPlace(run.rail, 'B0015', 1).ok, false);
+  assert.equal(stations.canPlace(run.rail, 'B0015', 2).ok, true);
+});
+
+test('lifting a piece off the rail leaves the rest in order', () => {
+  let run = stations.place(stations.newRun(), 'J23119', 0);
+  run = stations.place(run, 'GFP', 1);
+  run = stations.place(run, 'B0015', 2);
+  assert.deepEqual(stations.lift(run.rail, 1), ['J23119', 'B0015']);
+});
+
+/* ----------------------------------------------------------------- the drawers */
+
+test('a drawer whose role has no unlocked parts is shut and unlabelled', () => {
+  const made = stations.drawers({ unlocked: ['J23119'] }).find((d) => d.role === 'make');
+  assert.equal(made.shut, true);
+  assert.equal(made.label, null);
+  assert.deepEqual(made.parts, []);
+});
+
+test('an unlocked drawer carries its parts and a label', () => {
+  const start = stations.drawers({ unlocked: ['J23119'] }).find((d) => d.role === 'start');
+  assert.equal(start.shut, false);
+  assert.ok(start.label);
+  assert.deepEqual(start.parts, ['J23119']);
+});
+
+test('the drawers come in the order the rail reads', () => {
+  const got = stations.drawers({ unlocked: [] }).map((d) => d.role);
+  assert.deepEqual(got, stations.ROLES);
+});
+
+/* --------------------------------------------------------------------- the run */
+
+test('an empty run describes itself and never throws', () => {
+  assert.equal(typeof stations.describe(stations.newRun()), 'string');
+});
+
+test('a rail holding only a starter still describes itself', () => {
+  const run = stations.place(stations.newRun(), 'J23119', 0);
+  assert.equal(typeof stations.describe(run), 'string');
+});
+
+test('sealing fits a default RBS in front of every gene', () => {
+  let run = stations.place(stations.newRun(), 'J23119', 0);
+  run = stations.place(run, 'GFP', 1);
+  run = stations.place(run, 'B0015', 2);
+  const ids = stations.seal(run).ids;
+  assert.deepEqual(ids, ['J23119', 'B0034', 'GFP', 'B0015']);
+  assert.equal(engine.validate(ids).ok, true);
+});
+
+test('a volume knob the player placed suppresses the default', () => {
+  let run = stations.place(stations.newRun(), 'J23119', 0);
+  run = stations.place(run, 'B0031', 1);
+  run = stations.place(run, 'GFP', 2);
+  run = stations.place(run, 'B0015', 3);
+  assert.deepEqual(stations.seal(run).ids, ['J23119', 'B0031', 'GFP', 'B0015']);
+});
+
+test('a tube cannot be taken to the scope before the incubator', () => {
+  const run = stations.seal(stations.place(stations.newRun(), 'J23119', 0));
+  const got = stations.accepts(run, 'scope');
+  assert.equal(got.ok, false);
+  assert.match(got.why, /warm box/);
+});
+
+test('an incubated sample is accepted at the scope', () => {
+  let run = stations.place(stations.newRun(), 'J23119', 0);
+  run = stations.incubate(stations.seal(run));
+  assert.equal(stations.accepts(run, 'scope').ok, true);
+});
+
+test('the bench always accepts you back', () => {
+  for (const run of [stations.newRun(), stations.seal(stations.newRun())]) {
+    assert.equal(stations.accepts(run, 'bench').ok, true);
+  }
+});
+
+test('what is in your hands depends on the stage', () => {
+  const run = stations.newRun();
+  assert.equal(stations.carry(run), null);
+  assert.equal(stations.carry(stations.seal(run)), 'tube');
+  assert.equal(stations.carry(stations.incubate(stations.seal(run))), 'tube-live');
+});
+
+test('placing never changes the run it was given', () => {
+  const run = stations.newRun();
+  stations.place(run, 'J23119', 0);
+  assert.deepEqual(run.rail, []);
+});
+
+test('the four stations are the four stations', () => {
+  assert.deepEqual(stations.STATIONS, ['bench', 'conditions', 'incubator', 'scope']);
+});
