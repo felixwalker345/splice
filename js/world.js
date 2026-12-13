@@ -344,7 +344,7 @@
 
   const tree = function (id, x, y) { return { id: id, art: 'tree', x: x, y: y, w: 2, h: 3, solid: [x, y + 2, 2, 1], use: null, label: null }; };
   const lamp = function (id, x, y) { return { id: id, art: 'lamppost', x: x, y: y, w: 1, h: 1, solid: [x, y, 1, 1], use: null, label: null }; };
-  const seat = function (id, x, y) { return { id: id, art: 'parkbench', x: x, y: y, w: 2, h: 1, solid: [x, y, 2, 1], use: null, label: null }; };
+  const seat = function (id, x, y) { return { id: id, art: 'campusbench', x: x, y: y, w: 3, h: 1, solid: [x, y, 3, 1], use: null, label: null }; };
   /* A building with no art yet stands as a flat grey box (greybox first: docs/rules.md). */
   const grey = function (id, x, y, w, h, colour, more) {
     return Object.assign({ id: id, grey: colour, x: x, y: y, w: w, h: h, solid: [x, y + 1, w, h - 1], use: null, label: null }, more || {});
@@ -364,6 +364,10 @@
       { id: 'chapel', x: 12, y: 3, w: 8, h: 9, solid: [12, 7, 8, 5], use: 'story', label: 'The chapel: the story so far' },
       { id: 'dininghall', x: 21, y: 3, w: 22, h: 9, solid: [21, 7, 22, 5], use: 'events-info', label: 'The dining hall' },
       { id: 'tower', x: 44, y: 0, w: 3, h: 12, solid: [44, 10, 3, 2], use: 'ranks', label: 'The ivory tower: the ranks' },
+      // the founder in the middle of the quad, benches along the lawn's north edge
+      { id: 'statue', x: 31, y: 15, w: 2, h: 1, solid: [31, 15, 2, 1], use: 'read', label: 'The founder',
+        text: 'Dr Isobel Glenbrae, founder of the Glenbrae Institute of Living Light, 1911. She holds the first glowing flask.' },
+      seat('bench1', 23, 13), seat('bench2', 38, 13),
       // outside the quad's north-west corner, the library
       { id: 'library', x: 3, y: 3, w: 9, h: 9, solid: [3, 7, 9, 5], use: 'labbook-open', label: 'The library: the lab book' },
       // the west and east ranges close the quad's sides, gable ends to the street
@@ -382,8 +386,9 @@
       { id: 'wall', x: 13, y: 23, w: 5, h: 5, solid: [13, 26, 5, 2], use: null, label: null },
       // the gate street, and the river beyond it
       { id: 'signpost', x: 27, y: 30, w: 2, h: 1, solid: [27, 30, 2, 1], use: null, label: null },
-      { id: 'busstop', x: 34, y: 30, w: 2, h: 2, solid: [34, 31, 2, 1], use: 'daily', label: "The bus stop: today's puzzle from town" },
+      { id: 'busstop', x: 33, y: 29, w: 3, h: 3, solid: [33, 31, 3, 1], use: 'daily', label: "The bus stop: today's puzzle from town" },
       { id: 'booth', x: 4, y: 26, w: 2, h: 2, solid: [4, 27, 2, 1], event: true, use: 'event-open', label: 'The stand' },
+      { id: 'noticeboard', x: 20, y: 29, w: 3, h: 2, solid: [20, 30, 3, 1], use: 'board-open', label: 'The noticeboard: the post' },
       { id: 'punt', x: 40, y: 33, w: 11, h: 2, use: null, label: null },
       { id: 'boathouse', x: 51, y: 25, w: 9, h: 8, solid: [51, 25, 9, 7], use: 'punt', label: 'The boathouse: punt down the river', to: [6, 37] },
       tree('tree1', 2, 13), tree('tree2', 5, 16), tree('tree3', 2, 19), tree('willow1', 14, 30), tree('willow2', 44, 30), tree('tree4', 58, 16),
