@@ -43,11 +43,13 @@ These have the hand-coded v4 art. Redo them only if the SpriteCook style replace
 - [x] The lab (18 x 13): floor, wall, window and all the furniture are SpriteCook (floor and wall laid by tools/art/room_ground.py).
 - [x] The lab's seven wall pieces (awards, coat hook, map, clock, whiteboard, poster, noticeboard) (SpriteCook).
 - [x] The corridor: the lab's floor, panelling and wall pieces, with the new doors and doormat (SpriteCook). Still v4: the park benches and the grants desk, and the green frame round the edge.
-- [ ] Your own bench
-- [ ] The cold room
-- [ ] The teaching room
-- [ ] The culture room
-- [ ] The corner office
+- [ ] Your own bench: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
+- [ ] The cold room: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
+- [ ] The teaching room: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
+- [ ] The culture room: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
+- [ ] The corner office: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
+
+Old pieces still to draw: kettle (grant), desk (grants office, teaching room), plaques, freezer, boxes, chalkboard, lectern, books, globe, big desk; campus allotments and market stall (grey).
 
 ## People and creatures
 

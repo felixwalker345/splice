@@ -463,6 +463,21 @@
     main: MAIN_LAB, hall: HALL, campus: CAMPUS, 'own-bench': OWN_BENCH, 'cold-room': COLD_ROOM,
     'teaching-room': TEACHING_ROOM, 'culture-room': CULTURE_ROOM, 'corner-office': CORNER_OFFICE,
   };
+  /*
+   * Furniture that has a SpriteCook drawing already (the lab's, or the campus bench) wears it
+   * in every room, so no old piece stands next to a new one. A prop with its own art keeps it.
+   */
+  const REDRAWN = {
+    frames: 'lab-wall-frames', clock: 'lab-wall-clock', plant: 'lab-plant-small', bigplant: 'lab-plant-tall',
+    stool: 'lab-stool', floorlamp: 'lab-lamp', bin: 'lab-bin', armchair: 'lab-armchair', rug: 'lab-rug',
+    parkbench: 'campusbench',
+  };
+  for (const id of Object.keys(ROOMS)) {
+    for (const p of ROOMS[id].props) {
+      const now = REDRAWN[p.art || p.id];
+      if (now) p.art = now;
+    }
+  }
 
   /*
    * The weather: rain for some hours, the same for every player at that hour. FNV-1a
@@ -646,6 +661,8 @@
 
   /* Draw order: things whose feet are lower on screen are drawn later (in front). */
   function sortY(prop) {
+    // something you walk through (the arch) sorts by its front's top, so you stay in view under it
+    if (prop.gap && prop.solid) return prop.solid[1] * TILE;
     return (prop.solid ? prop.solid[1] + prop.solid[3] : prop.y + prop.h) * TILE;
   }
 
