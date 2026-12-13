@@ -144,6 +144,8 @@ SPRITES = {
     'common-sofa': (84, ROW + 1792, 64, 32),
     'common-coffeetable': (148, ROW + 1792, 30, 16),
     'common-cardtable': (178, ROW + 1792, 48, 26),
+    # the third pet, the axolotl (pets/, 15:45), at the cat's scale
+    'pet-axolotl': (226, ROW + 1792, 16, 16),
 }
 
 
