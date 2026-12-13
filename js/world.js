@@ -59,68 +59,73 @@
     name: 'The lab',
     look: 'warm',
     wallRows: 4,
+    /*
+     * Resized (Felix, 2026-12-13) to the SpriteCook furniture, which is drawn life-size against
+     * the player: 18 x 13, a room rather than a hall. Four corners: the work in the middle (bench,
+     * microscope, the incubator just behind), the cultures by the left wall, the shop and
+     * the gel tank on the left, somewhere to sit on the right. The door is in the front wall.
+     */
     tiles: [
-      '########################',
-      '###ww#####ww#######ww###',
-      '###ww#####ww#######ww###',
-      '########################',
-      '#......................#',
-      '#......................#',
-      '#......................#',
-      '#......................#',
-      '#......................#',
-      '#......................#',
-      '#......................#',
-      '#......................#',
-      '#......................#',
-      '#......................#',
-      '#......................#',
-      '###########dd###########',
+      '##################',
+      '###ww#############',
+      '###ww#############',
+      '##################',
+      '#................#',
+      '#................#',
+      '#................#',
+      '#................#',
+      '#................#',
+      '#................#',
+      '#................#',
+      '#................#',
+      '########dd########',
     ],
-    start: { x: 192, y: 216, facing: 'up' },
+    start: { x: 144, y: 168, facing: 'up' },
     props: [
       // on the back wall
       { id: 'frames',     x: 1,  y: 1, w: 1, h: 2, wall: true, use: 'ach-open',      label: 'Awards' },
       { id: 'coathook',   x: 2,  y: 1, w: 1, h: 2, wall: true, use: 'profile-open',  label: 'Your lab coat: players and saves' },
       { id: 'map',        x: 5,  y: 1, w: 3, h: 2, wall: true, use: 'to-map',        label: 'The map' },
       { id: 'clock',      x: 8,  y: 1, w: 1, h: 1, wall: true, use: 'chal-open',     label: 'Challenges' },
-      { id: 'whiteboard', x: 12, y: 1, w: 3, h: 2, wall: true, use: 'labbook-open',  label: 'The lab book' },
-      { id: 'poster',     x: 15, y: 1, w: 1, h: 2, wall: true, use: null,            label: null },
-      { id: 'noticeboard', x: 21, y: 1, w: 2, h: 2, wall: true, use: 'board-open',   label: 'Visitors and contracts' },
-      // standing against the back wall
-      { id: 'scope',      x: 3,  y: 4, w: 2, h: 2, solid: [3, 4, 2, 2],  use: 'scope',     label: 'Look down the microscope' },
-      { id: 'sink',       x: 9,  y: 3, w: 2, h: 2, solid: [9, 4, 2, 1],  use: null,        label: null },
-      { id: 'shelf',      x: 16, y: 2, w: 3, h: 3, solid: [16, 4, 3, 1], use: 'to-shelf',  label: 'The shelf' },
-      { id: 'incubator',  x: 19, y: 3, w: 2, h: 2, solid: [19, 4, 2, 1], use: 'incubator', label: 'Check your creature' },
-      { id: 'bigplant',   x: 22, y: 3, w: 1, h: 2, solid: [22, 4, 1, 1], use: null,        label: null },
-      { id: 'plant',      x: 1,  y: 4, w: 1, h: 1, solid: [1, 4, 1, 1],  use: null,        label: null },
-      { id: 'bin',        x: 7,  y: 4, w: 1, h: 1, solid: [7, 4, 1, 1],  use: null,        label: null },
-      // the middle of the room
-      { id: 'rug',        x: 8,  y: 9, w: 7, h: 4, decal: true,          use: null,        label: null },
-      { id: 'bench',      x: 9,  y: 7, w: 6, h: 2, solid: [9, 7, 6, 2],  use: 'bench',     label: 'Build a circuit' },
-      { id: 'stool',      x: 8,  y: 8, w: 1, h: 1, solid: null,          use: null,        label: null },
-      { id: 'stool2', art: 'stool', x: 15, y: 8, w: 1, h: 1, solid: null, use: null,       label: null },
-      // the sides
-      { id: 'radio',      x: 1,  y: 7, w: 1, h: 1, solid: [1, 7, 1, 1],  use: 'settings-open', label: 'Settings' },
-      { id: 'till',       x: 1,  y: 10, w: 2, h: 2, solid: [1, 10, 2, 2], use: 'shop-open', label: 'The shop' },
-      { id: 'tv',         x: 21, y: 7, w: 2, h: 2, solid: [21, 7, 2, 2], use: 'battle-open', label: 'The glow-off' },
-      { id: 'tank',       x: 21, y: 11, w: 2, h: 2, solid: [21, 11, 2, 2], use: 'gel-open', label: 'Gel tank' },
-      { id: 'armchair',   x: 16, y: 12, w: 2, h: 1, solid: [16, 12, 2, 1], use: 'bed-sleep', label: 'Nap in the armchair: end the day' },
-      { id: 'floorlamp',  x: 19, y: 12, w: 1, h: 1, solid: [19, 12, 1, 1], use: 'lamp',   label: 'The lamp' },
-      { id: 'boxes',      x: 1,  y: 13, w: 2, h: 2, solid: [1, 14, 2, 1], use: null,       label: null },
-      // the culture tanks along the front wall: `tank` is the slot in js/cultures.js
-      { id: 'labtank1', art: 'culturetank', tank: 0, x: 3, y: 13, w: 2, h: 2, solid: [3, 14, 2, 1], use: 'cultures-open', label: 'Your culture tanks' },
-      { id: 'labtank2', art: 'culturetank', tank: 1, x: 5, y: 13, w: 2, h: 2, solid: [5, 14, 2, 1], use: 'cultures-open', label: 'Your culture tanks' },
-      { id: 'labtank3', art: 'culturetank', tank: 2, x: 7, y: 13, w: 2, h: 2, solid: [7, 14, 2, 1], use: 'cultures-open', label: 'Your culture tanks' },
+      { id: 'whiteboard', x: 11, y: 1, w: 3, h: 2, wall: true, use: 'labbook-open',  label: 'The lab book' },
+      { id: 'poster',     x: 14, y: 1, w: 1, h: 2, wall: true, use: null,            label: null },
+      { id: 'noticeboard', x: 15, y: 1, w: 2, h: 2, wall: true, use: 'board-open',   label: 'Visitors and contracts' },
+      // standing against the back wall, clear of the things you use there: the shelf under the
+      // window, the incubator on the bare wall just behind the bench, the sink under the poster
+      { id: 'shelf',      x: 3,  y: 2, w: 2, h: 3, solid: [3, 4, 2, 1],  use: 'to-shelf',  label: 'The shelf' },
+      { id: 'bin',        x: 8,  y: 4, w: 1, h: 1, solid: [8, 4, 1, 1],  use: null,        label: null },
+      { id: 'incubator',  x: 9,  y: 3, w: 2, h: 2, solid: [9, 4, 2, 1],  use: 'incubator', label: 'Check your creature' },
+      { id: 'sink',       x: 14, y: 3, w: 2, h: 2, solid: [14, 4, 2, 1], use: null,        label: null },
+      { id: 'bigplant',   x: 16, y: 3, w: 1, h: 2, solid: [16, 4, 1, 1], use: null,        label: null },
+      // the middle of the room: the bench, with the microscope on it (`over`: drawn after it);
+      // face the microscope from behind the bench. `on`: it moves when the bench is moved
+      { id: 'rug',        x: 5,  y: 8, w: 7, h: 4, decal: true,          use: null,        label: null },
+      { id: 'scope',      x: 10, y: 6, w: 1, h: 1, over: true, on: 'bench', use: 'scope',     label: 'Look down the microscope' },
+      { id: 'bench',      x: 6,  y: 6, w: 6, h: 2, solid: [6, 6, 6, 2],  use: 'bench',     label: 'Build a circuit' },
+      { id: 'stool',      x: 12, y: 7, w: 1, h: 1, solid: null,          use: null,        label: null },
+      { id: 'stool2', art: 'stool', x: 5, y: 7, w: 1, h: 1, solid: null, use: null,        label: null },
+      // the left: the shop till, the gel tank, and the culture tanks in a row
+      { id: 'till',       x: 1,  y: 6, w: 2, h: 2, solid: [1, 6, 2, 2],  use: 'shop-open', label: 'The shop' },
+      { id: 'tank',       x: 1,  y: 8, w: 2, h: 2, solid: [1, 8, 2, 2],  use: 'gel-open',  label: 'Gel tank' },
+      // `tank` is the slot in js/cultures.js
+      { id: 'labtank1', art: 'culturetank', tank: 0, x: 1, y: 10, w: 1, h: 2, solid: [1, 11, 1, 1], use: 'cultures-open', label: 'Your culture tanks' },
+      { id: 'labtank2', art: 'culturetank', tank: 1, x: 2, y: 10, w: 1, h: 2, solid: [2, 11, 1, 1], use: 'cultures-open', label: 'Your culture tanks' },
+      { id: 'labtank3', art: 'culturetank', tank: 2, x: 3, y: 10, w: 1, h: 2, solid: [3, 11, 1, 1], use: 'cultures-open', label: 'Your culture tanks' },
+      // the right: somewhere to sit
+      { id: 'tv',         x: 15, y: 6, w: 2, h: 2, solid: [15, 6, 2, 2], use: 'battle-open', label: 'The glow-off' },
+      { id: 'radio',      x: 16, y: 8, w: 1, h: 1, solid: [16, 8, 1, 1], use: 'settings-open', label: 'Settings' },
+      { id: 'armchair',   x: 13, y: 10, w: 2, h: 1, solid: [13, 10, 2, 1], use: 'bed-sleep', label: 'Nap in the armchair: end the day' },
+      { id: 'floorlamp',  x: 15, y: 10, w: 1, h: 1, solid: [15, 10, 1, 1], use: 'lamp',   label: 'The lamp' },
+      { id: 'plant',      x: 16, y: 10, w: 1, h: 1, solid: [16, 10, 1, 1], use: null,      label: null },
       // bought with a grant (js/grants.js): only there once it is
-      { id: 'kettle',     x: 11, y: 4, w: 1, h: 1, solid: [11, 4, 1, 1], grant: 'kettle', use: 'grant-info', label: 'The kettle' },
+      { id: 'kettle',     x: 12, y: 4, w: 1, h: 1, solid: [12, 4, 1, 1], grant: 'kettle', use: 'grant-info', label: 'The kettle' },
     ],
     exits: [
-      { x: 11, y: 15, w: 2, h: 1, to: 'hall', label: 'Out to the corridor' },
+      { x: 8, y: 12, w: 2, h: 1, to: 'hall', label: 'Out to the corridor' },
     ],
-    entries: { hall: { x: 192, y: 228, facing: 'up' } },
+    entries: { hall: { x: 144, y: 180, facing: 'up' } },
     // warm lamp light pools hanging over the room, in room pixels
-    lamps: [[96, 120], [288, 110], [312, 176]],
+    lamps: [[64, 96], [176, 88], [240, 168]],
   };
 
 
@@ -237,8 +242,8 @@
   const CULTURE_ROOM = rankRoom('culture-room', 'The culture room', 'culture', [], [
     { id: 'plaque', x: 8, y: 1, w: 1, h: 1, wall: true, use: INFO, label: 'What this room gives you' },
     { id: 'culturetank', tank: 3, x: 1, y: 3, w: 2, h: 2, solid: [1, 4, 2, 1], use: 'cultures-open', label: 'The tanks: watch your cultures grow' },
-    { id: 'culturetank2', tank: 4, x: 4, y: 3, w: 2, h: 2, solid: [4, 4, 2, 1], use: 'cultures-open', label: 'The tanks: watch your cultures grow' },
-    { id: 'culturetank3', x: 10, y: 3, w: 2, h: 2, solid: [10, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
+    { id: 'culturetank2', art: 'culturetank', tank: 4, x: 4, y: 3, w: 2, h: 2, solid: [4, 4, 2, 1], use: 'cultures-open', label: 'The tanks: watch your cultures grow' },
+    { id: 'culturetank3', art: 'culturetank', x: 10, y: 3, w: 2, h: 2, solid: [10, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
     { id: 'culturetank4', art: 'culturetank', x: 13, y: 3, w: 2, h: 2, solid: [13, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
     { id: 'armchair', x: 6, y: 8, w: 2, h: 1, solid: [6, 8, 2, 1], use: null, label: null },
     { id: 'floorlamp', x: 9, y: 8, w: 1, h: 1, solid: [9, 8, 1, 1], use: 'lamp', label: 'The lamp' },
@@ -400,51 +405,24 @@
     .map(function (p) { return [p.x * 16 + 8, p.y * 16 + 6]; });
 
   /*
-   * The campus hedge is a living border, not a ruled line: two tiles deep where there is
-   * room, three in a few bulges, thinning back to one beside anything you can walk up to.
-   * Paths and the river run out through it, so they lead somewhere.
+   * The campus hedge: a clipped box hedge round the edge, drawn from SpriteCook pieces by
+   * tools/art/ground_tiles.py. It stands two tiles deep along the top, down both sides to the
+   * river, and along the foot below the towpath, where the path south runs out through a gap.
    */
-  function hedged(tiles, keepClear) {
+  function ringed(tiles) {
     const H = tiles.length, W = tiles[0].length;
-    const g = tiles.map(function (r) { return r.split(''); });
-    const near = function (x, y) {
-      return keepClear.some(function (k) {
-        return x >= k[0] - 2 && x < k[0] + k[2] + 2 && y >= k[1] - 2 && y < k[1] + k[3] + 2;
-      });
-    };
-    for (let pass = 0; pass < 3; pass++) for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
-        const edge = Math.min(x, y, W - 1 - x, H - 1 - y);
-        if (edge !== pass) continue;
-        if (edge === 0) {
-          /* a path or the river meeting the edge carries on out through the hedge */
-          const inward = y === 0 ? g[1][x] : y === H - 1 ? g[H - 2][x] : null;
-          if (inward === '=' || inward === 'r') g[y][x] = inward;
-          continue;
-        }
-        if (g[y][x] !== '.' && g[y][x] !== ',') continue;
-        const along = y === edge || y === H - 1 - edge ? x : y;
-        const bulge = Math.sin(along / 3.1) + Math.sin(along / 1.7 + 2) > 0.9;
-        /* one step further out, towards the border: a bulge only grows from hedge */
-        const ox = x === edge ? x - 1 : x === W - 1 - edge ? x + 1 : x;
-        const oy = y === edge ? y - 1 : y === H - 1 - edge ? y + 1 : y;
-        if (g[oy][ox] !== 'T' || near(x, y)) continue;
-        if (edge === 1 || bulge) g[y][x] = 'T';
-      }
-    }
-    /* a lone bump reads as a post, not a hedge: trim it */
-    for (let y = 1; y < H - 1; y++) {
-      for (let x = 1; x < W - 1; x++) {
-        const edge = Math.min(x, y, W - 1 - x, H - 1 - y);
-        if (g[y][x] !== 'T' || tiles[y][x] === 'T') continue;
-        const alongX = y === edge || y === H - 1 - edge;
-        if ((alongX ? g[y][x - 1] : g[y - 1][x]) !== 'T' && (alongX ? g[y][x + 1] : g[y + 1][x]) !== 'T') g[y][x] = '.';
-      }
-    }
-    return g.map(function (r) { return r.join(''); });
+    return tiles.map(function (row, y) {
+      return row.split('').map(function (c, x) {
+        if (c === 'r' || c === 'b') return c;
+        const side = x <= 1 || x >= W - 2;
+        if (y <= 1 || (side && y < RIVER[0])) return 'T';
+        if (y >= H - 2) return tiles[H - 2][x] === '=' ? '=' : 'T';      // the path south runs out
+        if (y === H - 3 && (x === 0 || x === W - 1)) return 'T';
+        return c === 'T' ? '.' : c;
+      }).join('');
+    });
   }
-  CAMPUS.tiles = hedged(CAMPUS.tiles, CAMPUS.props.map(function (p) { return [p.x, p.y, p.w, p.h]; })
-      .concat([[52, 2, 1, 1]]));   // the note of js/explore.js behind the lab building
+  CAMPUS.tiles = ringed(CAMPUS.tiles);
 
   /*
    * Where the people of js/friends.js stand in each room, in tiles, taken in cast

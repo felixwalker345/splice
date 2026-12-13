@@ -94,7 +94,7 @@ test('you cannot walk through the bench, and facing it offers the circuit editor
 
 test('wall props are used from the floor below them, past dressing in the way', () => {
   const map = room.props.find((p) => p.id === 'map');
-  const s = walk(Object.assign(world.newPlayer(room), { x: (map.x + 1.5) * world.TILE, y: 150 }), 'up', 3);
+  const s = walk(Object.assign(world.newPlayer(room), { x: (map.x + 1.5) * world.TILE, y: 90 }), 'up', 3);
   assert.equal(world.usable(room, s).id, 'map');
 });
 

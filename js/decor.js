@@ -99,11 +99,11 @@
   }
 
   /* The pieces placed in one room, as props, in a steady order. */
-  function propsFor(record, roomId) {
+  function propsFor(record, roomId, room) {
     const out = [];
     for (const id of ORDER) {
       const at = where(record, id);
-      if (at && at.room === roomId) out.push(propOf(id, at));
+      if (at && at.room === roomId && inside(room, propOf(id, at))) out.push(propOf(id, at));
     }
     return out;
   }
@@ -287,10 +287,25 @@
     return out;
   }
 
-  /* The room's props with your moves applied. */
-  function layout(record, roomId, props) {
+  /* Is the prop inside the room? A room can be resized after a save was made. */
+  function inside(room, prop) {
+    return !room || (prop.x >= 0 && prop.y >= 0 && prop.x + prop.w <= room.tiles[0].length && prop.y + prop.h <= room.tiles.length);
+  }
+
+  /* The room's props with your moves applied; a move that no longer fits the room is dropped. */
+  function layout(record, roomId, props, room) {
     const m = (record && record.moved && record.moved[roomId]) || {};
-    return props.map(function (p) { return m[p.id] ? shifted(p, m[p.id].x, m[p.id].y) : p; });
+    const out = props.map(function (p) {
+      const q = m[p.id] ? shifted(p, m[p.id].x, m[p.id].y) : p;
+      return inside(room, q) ? q : p;
+    });
+    /* a thing standing on another (the microscope on the bench) goes where that went */
+    return out.map(function (p, i) {
+      if (!p.on) return p;
+      const k = props.findIndex(function (b) { return b.id === p.on; });
+      if (k < 0) return p;
+      return shifted(p, p.x + out[k].x - props[k].x, p.y + out[k].y - props[k].y);
+    });
   }
 
   /* May the room's prop `propId` stand at (x, y)? `room.props` is the room as it is now. */

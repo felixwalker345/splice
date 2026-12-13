@@ -53,7 +53,7 @@
       title: 'A note behind the lab building', text: 'Weighted down with a stone, in capitals:' }),
     Object.freeze({ id: 'desk-doodle', room: 'teaching-room', x: 14, y: 9, secret: 'ode',
       title: 'A doodle in a desk', text: 'Mostly a drawing of a professor, with a caption:' }),
-    Object.freeze({ id: 'armchair-list', room: 'main', x: 18, y: 13, secret: null,
+    Object.freeze({ id: 'armchair-list', room: 'main', x: 12, y: 10, secret: null,
       title: 'A list down the side of the armchair',
       text: 'Things nobody tells you: the kettle is older than the building. The pond has fish nobody put there. The groundskeeper keeps the shed key on a nail and the nail inside the shed.' }),
     Object.freeze({ id: 'shed-note', room: null, x: 0, y: 0, secret: null,

@@ -47,7 +47,7 @@
     ['bench', 49, 8, 50, 'cyan'], ['incubator', 15, 20, 34, 'green'], ['shelf', 24, 22, 38, 'lemon'],
     ['tank', 15, 14, 32, 'sky'], ['scope', 13, 16, 20, 'cyan'], ['till', 12, 6, 18, 'gold'],
     ['tv', 14, 10, 30, 'green'], ['floorlamp', 6, 2, 30, 'gold'],
-    ['culturetank', 16, 18, 36, 'green'], ['culturetank2', 16, 18, 36, 'cyan'], ['culturetank3', 16, 18, 36, 'orchid'],
+    ['culturetank', 9, 17, 28, 'green'], ['culturetank2', 9, 17, 28, 'cyan'], ['culturetank3', 9, 17, 28, 'orchid'],
     ['lamppost', 8, 9, 40, 'gold'], ['freezer', 16, 10, 24, 'cyan'], ['bigdesk', 9, 4, 26, 'gold'],
     ['fountain', 24, 12, 44, 'cyan'], ['deco-lamp-desk', 8, 5, 28, 'gold'], ['deco-lamp-lava', 6, 9, 22, 'orange'], ['deco-lamp-neon', 16, 6, 34, 'orchid'],
   ];
@@ -991,10 +991,11 @@
     if (!s || !S.cultures) return;
     tanks(t);
     const A = 1 / AS;
-    const gx = s.x + 4, gy = s.y + 7, gw = 26, gh = 22;     // the glass, in room pixels
+    const gx = s.x + 4, gy = s.y + 8, gw = 11, gh = 17;     // the glass of the SpriteCook tank, in room pixels
+    const kx = gw / 26, ky = gh / 30;                         // BLOBS were laid out for the older, wider tank
     const tank = tankData ? tankData[prop.tank] : null;
     const shut = prop.tank >= tankOpen;
-    ctx.fillStyle = shut ? HEX.ink : HEX.abyss;
+    ctx.fillStyle = shut ? HEX.ink : hexA(HEX.abyss, 0.7);
     ctx.fillRect(gx, gy, gw, gh);
     if (!shut) {   // deeper water at the bottom, light at the surface, a glint on the glass
       ctx.fillStyle = hexA(HEX.ink, 0.35); ctx.fillRect(gx, gy + gh * 0.6, gw, gh * 0.4);
@@ -1004,22 +1005,22 @@
     }
     if (shut) {
       ctx.fillStyle = '#3a4466';
-      for (let i = 0; i < 4; i++) ctx.fillRect(gx + 3 + i * 6, gy + gh - 3, 3, A * 2);
+      for (let i = 0; i < 3; i++) ctx.fillRect(gx + 1 + i * 4, gy + gh - 3, 2, A * 2);
       return;
     }
     // bubbles rising
     ctx.fillStyle = hexA(HEX.cyan, 0.7);
     for (let i = 0; i < 3; i++) {
       const by = gy + gh - ((t * 9 + i * 7 + prop.tank * 5) % gh);
-      ctx.fillRect(gx + 4 + i * 8 + Math.round(Math.sin(t * 2 + i) * 1), Math.round(by * AS) / AS, A * 2, A * 2);
+      ctx.fillRect(gx + 2 + i * 3 + Math.round(Math.sin(t * 2 + i) * 1), Math.round(by * AS) / AS, A * 2, A * 2);
     }
     if (!tank) return;
     const colour = CULTURE[String(tank.kind || '').split('-')[0]] || HEX.paper;
     const n = Math.min(BLOBS.length, 2 + (tank.growth || 0) + (S.cultures.stateOf(tank) === 'ready' ? 2 : 0));
     for (let i = 0; i < n; i++) {
       const b = BLOBS[i];
-      const r = 1.5 + (tank.growth || 0) * 0.6 + (i % 2) * 0.5;
-      const bx = gx + b[0] + Math.sin(t * 0.8 + i) * 1.2, by = gy + b[1] + Math.cos(t * 0.6 + i * 2) * 1;
+      const r = 1 + (tank.growth || 0) * 0.35 + (i % 2) * 0.4;
+      const bx = gx + b[0] * kx + Math.sin(t * 0.8 + i) * 1.2, by = gy + b[1] * ky + Math.cos(t * 0.6 + i * 2) * 1;
       ctx.fillStyle = hexA(colour, 0.35);
       ctx.fillRect(Math.round((bx - r - A) * AS) / AS, Math.round((by - r + A) * AS) / AS, (r + A) * 2, r * 2 - A * 2);
       ctx.fillStyle = colour;
@@ -1031,7 +1032,7 @@
       ctx.fillStyle = HEX.lemon;
       for (let i = 0; i < 3; i++) {
         if (Math.sin(t * 3 + i * 2.1) < 0.4) continue;
-        ctx.fillRect(gx + 5 + i * 8, gy + 3 + (i % 2) * 6, A * 2, A * 2);
+        ctx.fillRect(gx + 2 + i * 3, gy + 3 + (i % 2) * 5, A * 2, A * 2);
       }
     }
   }
@@ -1044,8 +1045,8 @@
   function dress(id) {
     const base = W.ROOMS[id];
     if (!S.decor) return Object.assign({}, base, { props: built(base.props).concat(notes(id), people(id)) });
-    const own = S.decor.layout ? S.decor.layout(decorRec(), id, built(base.props)) : built(base.props);
-    return Object.assign({}, base, { props: own.concat(notes(id), people(id), S.decor.propsFor(decorRec(), id)) });
+    const own = S.decor.layout ? S.decor.layout(decorRec(), id, built(base.props), base) : built(base.props);
+    return Object.assign({}, base, { props: own.concat(notes(id), people(id), S.decor.propsFor(decorRec(), id, base)) });
   }
   function canDecorate() {
     return !!S.decor && S.decor.ROOMS.indexOf(room.id) >= 0 && !shut.has(room.id);

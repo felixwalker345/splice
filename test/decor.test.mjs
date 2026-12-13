@@ -25,29 +25,29 @@ test('every shop decoration can be placed, and has art', () => {
 });
 
 test('a plant goes on clear floor and stands in the way', () => {
-  const r = D.place(main, null, 'plant-cactus', 4, 12);
+  const r = D.place(main, null, 'plant-cactus', 4, 9);
   assert.equal(r.ok, true, r.why);
   const props = D.propsFor(r.record, 'main');
   assert.equal(props.length, 1);
-  assert.deepEqual(props[0].solid, [4, 12, 1, 1]);
-  assert.equal(D.at(r.record, main, 4, 12), 'plant-cactus');
+  assert.deepEqual(props[0].solid, [4, 9, 1, 1]);
+  assert.equal(D.at(r.record, main, 4, 9), 'plant-cactus');
   assert.equal(D.propsFor(r.record, 'hall').length, 0);
 });
 
 test('not on walls, other things, or the door', () => {
   assert.equal(D.check(main, null, 'mug', 4, 2).ok, false);           // the back wall
   assert.equal(D.check(main, null, 'mug', 10, 7).ok, false);          // the bench
-  assert.equal(D.check(main, null, 'mug', 11, 15).ok, false);         // the doorway
+  assert.equal(D.check(main, null, 'mug', 8, 12).ok, false);          // the doorway
   assert.equal(D.check(main, null, 'mug', 0, 8).ok, false);           // the side wall
 });
 
 test('wall pieces hang on bare wall, not windows or other frames', () => {
-  assert.equal(D.check(main, null, 'poster-cell', 9, 1).ok, true);   // the sink stands in front of it
+  assert.equal(D.check(main, null, 'poster-cell', 9, 1).ok, true);   // bare wall
   assert.equal(D.check(main, null, 'poster-cell', 3, 1).ok, false);   // a window
   assert.equal(D.check(main, null, 'poster-cell', 5, 1).ok, false);   // the map
   assert.equal(D.check(main, null, 'poster-cell', 9, 8).ok, false);   // the floor
-  assert.equal(D.check(main, null, 'poster-cell', 17, 1).ok, false);  // behind the shelf
-  assert.equal(D.check(main, null, 'lamp-neon', 16, 1).ok, true);
+  assert.equal(D.check(main, null, 'poster-cell', 11, 1).ok, false);  // the whiteboard
+  assert.equal(D.check(main, null, 'lamp-neon', 9, 1).ok, true);
 });
 
 test('the rug lies on floor but not over another rug', () => {
@@ -56,25 +56,25 @@ test('the rug lies on floor but not over another rug', () => {
 });
 
 test('a piece that would wall off something you use is refused, and so is the way in', () => {
-  // the radio (1, 7) is reached from above, below or its right
-  let r = D.place(main, null, 'plant-spider', 1, 6);
+  // the radio (16, 8) is reached from below or its left (the glow-off screen is above it)
+  let r = D.place(main, null, 'plant-spider', 16, 9);
   assert.equal(r.ok, true, r.why);
-  r = D.place(main, r.record, 'plant-cactus', 1, 8);
+  r = D.place(main, r.record, 'plant-cactus', 13, 8);
   assert.equal(r.ok, true, r.why);
-  const shut = D.check(main, r.record, 'mug', 2, 7);
+  const shut = D.check(main, r.record, 'mug', 15, 8);
   assert.equal(shut.ok, false);
   assert.equal(shut.why, 'That would block the way');
-  assert.equal(D.check(main, null, 'mug', 12, 13).why, 'That is where you walk in');
+  assert.equal(D.check(main, null, 'mug', 9, 11).why, 'That is where you walk in');
 });
 
 test('a stool does not block, so it may stand anywhere free', () => {
-  const r = D.place(main, null, 'stool', 11, 14);
+  const r = D.place(main, null, 'stool', 14, 8);
   assert.equal(r.ok, true, r.why);
   assert.equal(D.propsFor(r.record, 'main')[0].solid, null);
 });
 
 test('moving a piece ignores its own old place; remove puts it back in the pocket', () => {
-  let r = D.place(main, null, 'mug', 4, 12);
+  let r = D.place(main, null, 'mug', 4, 10);
   r = D.place(main, r.record, 'mug', 4, 11);
   assert.equal(r.ok, true);
   assert.deepEqual(D.where(r.record, 'mug'), { room: 'main', x: 4, y: 11 });
@@ -90,8 +90,8 @@ test('only the lab and rank rooms can be decorated', () => {
 });
 
 test('sanitise drops junk, and lamps can be switched', () => {
-  const rec = D.sanitise({ placed: { mug: { room: 'main', x: '4', y: 12 }, nope: { room: 'main', x: 1, y: 1 }, rug: { room: 'moon', x: 1, y: 1 } } });
-  assert.deepEqual(rec.placed, { mug: { room: 'main', x: 4, y: 12 } });
+  const rec = D.sanitise({ placed: { mug: { room: 'main', x: '4', y: 11 }, nope: { room: 'main', x: 1, y: 1 }, rug: { room: 'moon', x: 1, y: 1 } } });
+  assert.deepEqual(rec.placed, { mug: { room: 'main', x: 4, y: 11 } });
   assert.equal(D.propOf('lamp-desk', { x: 4, y: 12 }).use, 'lamp');
   assert.equal(D.propOf('lamp-neon', { x: 4, y: 1 }).wall, true);
 });
@@ -102,11 +102,13 @@ test('the lab bench can move to clear floor, and the move is kept', () => {
   const room = W.ROOMS.main;
   const bench = room.props.find((p) => p.id === 'bench');
   assert.ok(D.movable(room, bench));
-  const r = D.move(room, D.sanitise(null), 'bench', bench.x, bench.y + 3);
+  const r = D.move(room, D.sanitise(null), 'bench', bench.x, bench.y + 2);
   assert.ok(r.ok, r.why);
   const moved = D.layout(r.record, 'main', room.props).find((p) => p.id === 'bench');
-  assert.equal(moved.y, bench.y + 3);
-  assert.equal(moved.solid[1], bench.solid[1] + 3);
+  assert.equal(moved.y, bench.y + 2);
+  assert.equal(moved.solid[1], bench.solid[1] + 2);
+  const scope = D.layout(r.record, 'main', room.props).find((p) => p.id === 'scope');
+  assert.equal(scope.y, room.props.find((p) => p.id === 'scope').y + 2, 'the microscope goes with the bench');
 });
 
 test('furniture cannot block the door, sit on the wall, or leave anything out of reach', () => {
@@ -129,8 +131,8 @@ test('the rug, the stools and the wall pieces move too', () => {
   const rug = room.props.find((p) => p.id === 'rug');
   const stool = room.props.find((p) => p.id === 'stool');
   const map = room.props.find((p) => p.id === 'map');
-  assert.ok(D.checkMove(room, null, 'rug', rug.x, rug.y + 1).ok, D.checkMove(room, null, 'rug', rug.x, rug.y + 1).why);
-  assert.ok(D.checkMove(room, null, 'stool', stool.x - 2, stool.y + 3).ok);
+  assert.ok(D.checkMove(room, null, 'rug', rug.x - 1, rug.y).ok, D.checkMove(room, null, 'rug', rug.x - 1, rug.y).why);
+  assert.ok(D.checkMove(room, null, 'stool', stool.x + 1, stool.y + 1).ok);
   const clock = room.props.find((p) => p.id === 'clock');
   assert.ok(D.checkMove(room, null, 'clock', clock.x + 1, clock.y).ok, 'a wall piece slides along the wall');
   assert.equal(D.checkMove(room, null, 'map', map.x, map.y + 4).ok, false, 'wall pieces stay on the wall');
