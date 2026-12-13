@@ -116,10 +116,22 @@ test('furniture cannot block the door, sit on the wall, or leave anything out of
   const dy = bench.solid[1] - bench.y;
   assert.equal(D.checkMove(room, null, 'bench', exit.x, exit.y - dy).ok, false);
   assert.equal(D.checkMove(room, null, 'bench', bench.x, 0).ok, false);
-  assert.equal(D.checkMove(room, null, 'frames', 3, 6).ok, false, 'wall pieces stay on the wall');
+  assert.equal(D.checkMove(room, null, 'frames', 3, 6).ok, false, 'wall pieces cannot come down to the floor');
 });
 
 test('the corridor is not yours to rearrange', () => {
   const hall = W.ROOMS.hall;
   assert.equal(D.movable(hall, hall.props.find((p) => p.id === 'bin')), false);
+});
+
+test('the rug, the stools and the wall pieces move too', () => {
+  const room = W.ROOMS.main;
+  const rug = room.props.find((p) => p.id === 'rug');
+  const stool = room.props.find((p) => p.id === 'stool');
+  const map = room.props.find((p) => p.id === 'map');
+  assert.ok(D.checkMove(room, null, 'rug', rug.x, rug.y + 1).ok, D.checkMove(room, null, 'rug', rug.x, rug.y + 1).why);
+  assert.ok(D.checkMove(room, null, 'stool', stool.x - 2, stool.y + 3).ok);
+  const clock = room.props.find((p) => p.id === 'clock');
+  assert.ok(D.checkMove(room, null, 'clock', clock.x + 1, clock.y).ok, 'a wall piece slides along the wall');
+  assert.equal(D.checkMove(room, null, 'map', map.x, map.y + 4).ok, false, 'wall pieces stay on the wall');
 });
