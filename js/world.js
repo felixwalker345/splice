@@ -497,74 +497,89 @@
     };
   }
 
+  const art = function (id, artName, x, y, w, h, solid, more) {
+    return Object.assign({ id: id, art: artName, x: x, y: y, w: w, h: h, solid: solid, use: null, label: null }, more || {});
+  };
+  const onWall = function (id, artName, x, w, more) {
+    return Object.assign({ id: id, art: artName, x: x, y: 1, w: w, h: 2, solid: null, wall: true, use: null, label: null }, more || {});
+  };
+
   const LODGE = inside('lodge', "The porters' lodge", 'warm', [7, 8, 9, 10], [
-    grey('pigeonholes', 1, 1, 4, 2, '#8a6a4a', { solid: null, wall: true, use: 'board-open', label: 'The pigeonholes: the post' }),
-    grey('keyrack', 13, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
-    grey('counter', 4, 5, 8, 2, '#7a5a3a'),
-    grey('waiting-bench', 1, 8, 3, 1, '#6b5040', { solid: [1, 8, 3, 1] }),
+    onWall('pigeonholes', 'lodge-pigeonholes', 1, 4, { use: 'board-open', label: 'The pigeonholes: the post' }),
+    onWall('keyrack', 'lodge-keyrack', 13, 2),
+    art('counter', 'bigdesk', 5, 5, 3, 2, [5, 6, 3, 1]),
+    art('counter2', 'bigdesk', 8, 5, 3, 2, [8, 6, 3, 1]),
+    art('waiting-bench', 'campusbench', 1, 8, 3, 2, [1, 9, 3, 1]),
     { id: 'bigplant', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
   ]);
 
   const LIBRARY = inside('library', 'The library', 'warm', [7, 8], [
-    grey('stacks-west', 1, 1, 5, 3, '#5a3f30', { solid: [1, 3, 5, 1] }),
-    grey('stacks-east', 10, 1, 5, 3, '#5a3f30', { solid: [10, 3, 5, 1] }),
-    grey('lectern', 7, 4, 2, 2, '#8a6a4a', { use: 'labbook-open', label: 'The lectern: the lab book' }),
-    grey('reading-west', 2, 6, 4, 2, '#7a5a3a'),
-    grey('reading-east', 10, 6, 4, 2, '#7a5a3a'),
-    grey('catalogue', 1, 8, 2, 2, '#6b5040', { solid: [1, 9, 2, 1] }),
+    art('books-1', 'books', 1, 2, 2, 2, [1, 3, 2, 1]),
+    art('books-2', 'books', 3, 2, 2, 2, [3, 3, 2, 1]),
+    art('stack-west', 'shelf', 5, 1, 2, 3, [5, 3, 2, 1]),
+    art('stack-east', 'shelf', 9, 1, 2, 3, [9, 3, 2, 1]),
+    art('books-3', 'books', 11, 2, 2, 2, [11, 3, 2, 1]),
+    art('books-4', 'books', 13, 2, 2, 2, [13, 3, 2, 1]),
+    art('lectern', 'lectern', 7, 4, 2, 2, [7, 5, 2, 1], { use: 'labbook-open', label: 'The lectern: the lab book' }),
+    art('reading-west', 'library-readingtable', 2, 6, 4, 2, [2, 7, 4, 1]),
+    art('reading-east', 'library-readingtable', 10, 6, 4, 2, [10, 7, 4, 1]),
+    art('catalogue', 'library-catalogue', 1, 8, 2, 2, [1, 9, 2, 1]),
     { id: 'bigplant', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
   ], [[64, 120], [192, 120]]);
 
   const CHAPEL = inside('chapel', 'The chapel', 'warm', [3, 4, 11, 12], [
-    grey('altar', 6, 1, 4, 3, '#8a6a4a', { solid: [6, 3, 4, 1], use: 'story', label: 'The altar: the story so far' }),
-    grey('pews-west-1', 1, 5, 5, 1, '#6b5040', { solid: [1, 5, 5, 1] }),
-    grey('pews-east-1', 10, 5, 5, 1, '#6b5040', { solid: [10, 5, 5, 1] }),
-    grey('pews-west-2', 1, 7, 5, 1, '#6b5040', { solid: [1, 7, 5, 1] }),
-    grey('pews-east-2', 10, 7, 5, 1, '#6b5040', { solid: [10, 7, 5, 1] }),
+    art('altar', 'chapel-altar', 6, 1, 4, 3, [6, 3, 4, 1], { use: 'story', label: 'The altar: the story so far' }),
+    art('pew-1', 'chapel-pew', 2, 5, 3, 2, [2, 6, 3, 1]),
+    art('pew-2', 'chapel-pew', 11, 5, 3, 2, [11, 6, 3, 1]),
+    art('pew-3', 'chapel-pew', 2, 7, 3, 2, [2, 8, 3, 1]),
+    art('pew-4', 'chapel-pew', 11, 7, 3, 2, [11, 8, 3, 1]),
   ], [[128, 70], [64, 140], [192, 140]]);
 
+  const WHATS_ON = { use: 'events-info', label: "The high table: what's on" };
   const DINING_HALL = inside('dininghall', 'The dining hall', 'warm', [3, 4, 11, 12], [
-    grey('high-table', 3, 4, 10, 1, '#7a5a3a', { solid: [3, 4, 10, 1], use: 'events-info', label: "The high table: what's on" }),
-    grey('portrait', 7, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
-    grey('long-table-west', 2, 6, 2, 3, '#6b5040', { solid: [2, 6, 2, 3] }),
-    grey('long-table-mid-w', 5, 6, 2, 3, '#6b5040', { solid: [5, 6, 2, 3] }),
-    grey('long-table-mid-e', 9, 6, 2, 3, '#6b5040', { solid: [9, 6, 2, 3] }),
-    grey('long-table-east', 12, 6, 2, 3, '#6b5040', { solid: [12, 6, 2, 3] }),
+    onWall('portrait', 'hall-founder', 7, 2),
+    art('high-table', 'hall-hightable', 3, 4, 5, 2, [3, 5, 5, 1], WHATS_ON),
+    art('high-table-2', 'hall-hightable', 8, 4, 5, 2, [8, 5, 5, 1], WHATS_ON),
+    art('long-table-1', 'hall-refectory', 2, 6, 2, 3, [2, 7, 2, 2]),
+    art('long-table-2', 'hall-refectory', 5, 6, 2, 3, [5, 7, 2, 2]),
+    art('long-table-3', 'hall-refectory', 9, 6, 2, 3, [9, 7, 2, 2]),
+    art('long-table-4', 'hall-refectory', 12, 6, 2, 3, [12, 7, 2, 2]),
   ], [[64, 120], [192, 120]]);
 
   const BUTTERY = inside('buttery', 'The buttery', 'warm', [2, 3, 12, 13], [
-    grey('counter', 4, 4, 8, 2, '#7a5a3a', { use: 'gossip', label: "The counter: today's gossip" }),
-    grey('cake-shelf', 6, 1, 4, 2, '#8a6a4a', { solid: null, wall: true }),
-    grey('table-west', 2, 7, 2, 2, '#6b5040', { solid: [2, 8, 2, 1] }),
-    grey('table-east', 12, 7, 2, 2, '#6b5040', { solid: [12, 8, 2, 1] }),
+    onWall('cake-shelf', 'buttery-shelf', 6, 3),
+    art('counter', 'buttery-counter', 4, 4, 7, 2, [4, 5, 7, 1], { use: 'gossip', label: "The counter: today's gossip" }),
+    art('table-west', 'buttery-cafetable', 1, 7, 3, 2, [1, 8, 3, 1]),
+    art('table-east', 'buttery-cafetable', 12, 7, 3, 2, [12, 8, 3, 1]),
     { id: 'bigplant', x: 14, y: 4, w: 1, h: 2, solid: [14, 5, 1, 1], use: null, label: null },
   ]);
 
   const TOWER = inside('tower', 'The ivory tower', 'warm', [7, 8], [
-    grey('stair', 6, 2, 4, 4, '#d8cfc0', { solid: [6, 2, 4, 4], use: 'ranks', label: 'The stair: the ranks' }),
-    grey('portrait-1', 1, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
-    grey('portrait-2', 3, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
-    grey('portrait-3', 11, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
-    grey('portrait-4', 13, 1, 2, 2, '#5f4636', { solid: null, wall: true }),
+    art('stair', 'tower-stair', 6, 2, 4, 4, [6, 3, 4, 3], { use: 'ranks', label: 'The stair: the ranks' }),
+    onWall('portrait-1', 'tower-portrait-student', 1, 2),
+    onWall('portrait-2', 'tower-portrait-postdoc', 3, 2),
+    onWall('portrait-3', 'tower-portrait-lecturer', 11, 2),
+    onWall('portrait-4', 'tower-portrait-professor', 13, 2),
     { id: 'bigplant', x: 1, y: 8, w: 1, h: 2, solid: [1, 9, 1, 1], use: null, label: null },
     { id: 'bigplant2', art: 'lab-plant-tall', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
   ], [[128, 120]]);
 
   // the side ranges, entered by the porches on their quad sides
   const COLLEGE_ROOM = inside('college-room', 'Your college room', 'warm', [7, 8], [
-    grey('bed', 1, 4, 3, 3, '#7d5a8a', { solid: [1, 5, 3, 2], use: 'bed-sleep', label: 'Your bed: sleep till morning' }),
-    grey('desk', 11, 4, 4, 2, '#7a5a3a', { solid: [11, 5, 4, 1] }),
-    grey('wardrobe', 12, 1, 3, 3, '#5f4636', { solid: [12, 3, 3, 1] }),
-    { id: 'rug', x: 6, y: 6, w: 4, h: 2, solid: null, use: null, label: null },
+    art('bed', 'room-bed', 1, 4, 2, 3, [1, 5, 2, 2], { use: 'bed-sleep', label: 'Your bed: sleep till morning' }),
+    art('desk', 'desk', 10, 4, 2, 2, [10, 5, 2, 1]),
+    art('wardrobe', 'room-wardrobe', 13, 2, 2, 3, [13, 4, 2, 1]),
+    { id: 'rug', x: 5, y: 6, w: 4, h: 2, solid: null, use: null, label: null },
     { id: 'floorlamp', x: 14, y: 8, w: 1, h: 1, solid: [14, 8, 1, 1], use: 'lamp', label: 'The lamp' },
   ]);
 
   const COMMON_ROOM = inside('common-room', 'The common room', 'warm', [3, 4, 11, 12], [
-    grey('fireplace', 6, 1, 4, 3, '#8a6a4a', { solid: [6, 3, 4, 1] }),
+    art('fireplace', 'common-fireplace', 6, 1, 4, 3, [6, 3, 4, 1]),
     { id: 'armchair', x: 4, y: 5, w: 2, h: 1, solid: [4, 5, 2, 1], use: null, label: null },
     { id: 'armchair2', art: 'lab-armchair', x: 10, y: 5, w: 2, h: 1, solid: [10, 5, 2, 1], use: null, label: null },
-    grey('low-table', 6, 6, 4, 1, '#6b5040', { solid: [6, 6, 4, 1] }),
-    grey('card-table', 12, 8, 2, 2, '#6b5040', { solid: [12, 9, 2, 1] }),
+    art('coffee-table', 'common-coffeetable', 7, 5, 2, 1, [7, 5, 2, 1]),
+    art('sofa', 'common-sofa', 6, 6, 4, 2, [6, 7, 4, 1]),
+    art('card-table', 'common-cardtable', 12, 8, 3, 2, [12, 9, 3, 1]),
     { id: 'bigplant', x: 1, y: 8, w: 1, h: 2, solid: [1, 9, 1, 1], use: null, label: null },
   ], [[128, 80], [64, 140], [192, 140]]);
 

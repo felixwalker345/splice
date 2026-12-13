@@ -120,6 +120,30 @@ SPRITES = {
     # the side ranges' porch (doors/, 15:21): as drawn for the west range, mirrored for the east
     'range-porch': (254, ROW + 1636, 24, 38),
     'range-porch-m': (278, ROW + 1636, 24, 38),
+    # the building interiors (interiors/, sprites thread 15:30)
+    'lodge-pigeonholes': (0, ROW + 1680, 56, 32),
+    'lodge-keyrack': (56, ROW + 1680, 32, 30),
+    'library-readingtable': (88, ROW + 1680, 64, 30),
+    'library-catalogue': (152, ROW + 1680, 32, 30),
+    'chapel-altar': (184, ROW + 1680, 44, 48),
+    'chapel-pew': (228, ROW + 1680, 48, 28),
+    'hall-hightable': (276, ROW + 1680, 80, 32),
+    'hall-refectory': (356, ROW + 1680, 28, 48),
+    'hall-founder': (0, ROW + 1728, 26, 32),
+    'buttery-counter': (26, ROW + 1728, 104, 32),
+    'buttery-shelf': (130, ROW + 1728, 46, 32),
+    'buttery-cafetable': (176, ROW + 1728, 48, 28),
+    'tower-stair': (224, ROW + 1728, 40, 64),
+    'tower-portrait-student': (264, ROW + 1728, 26, 32),
+    'tower-portrait-postdoc': (290, ROW + 1728, 24, 32),
+    'tower-portrait-lecturer': (314, ROW + 1728, 26, 32),
+    'tower-portrait-professor': (340, ROW + 1728, 26, 32),
+    'room-bed': (366, ROW + 1728, 32, 48),
+    'room-wardrobe': (0, ROW + 1792, 30, 48),
+    'common-fireplace': (30, ROW + 1792, 54, 48),
+    'common-sofa': (84, ROW + 1792, 64, 32),
+    'common-coffeetable': (148, ROW + 1792, 30, 16),
+    'common-cardtable': (178, ROW + 1792, 48, 26),
 }
 
 

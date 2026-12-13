@@ -37,15 +37,15 @@ buildings about 9 tiles wide, doors the height of a person. Step one is the way 
 
 Every campus building opens onto a room (Felix, 2026-12-13). Each starts as a greybox.
 
-- [ ] Porters' lodge interior: greybox done (pigeonholes = the post, counter, key rack, waiting bench). Needs pigeonholes, counter, key rack and bench drawn.
-- [ ] Library interior: greybox done (stacks, lectern = the lab book, reading tables, card catalogue).
-- [ ] Chapel interior: greybox done (altar = the story so far, pews).
-- [ ] Dining hall interior: greybox done (high table = events, four long tables, portrait).
-- [ ] Buttery interior: greybox done (counter = gossip, cake shelf, two tables).
-- [ ] Ivory tower interior: greybox done (stair = the ranks, four portraits).
+- [x] Porters' lodge interior: drawn (pigeonholes = the post, counter, key rack, waiting bench).
+- [x] Library interior: drawn (stacks, lectern = the lab book, reading tables, card catalogue).
+- [x] Chapel interior: drawn (altar = the story so far, pews).
+- [x] Dining hall interior: drawn (high table = events, four long tables, portrait).
+- [x] Buttery interior: drawn (counter = gossip, cake shelf, two tables).
+- [x] Ivory tower interior: drawn (stair = the ranks, four portraits).
 - [x] Side range doors: SpriteCook porch, mirrored for the east range.
-- [ ] Your college room: greybox done (bed = sleep till morning, desk, wardrobe).
-- [ ] Common room: greybox done (fireplace, low table, card table; armchairs drawn).
+- [x] Your college room: drawn (bed = sleep till morning, desk, wardrobe).
+- [x] Common room: drawn (fireplace, low table, card table; armchairs drawn).
 - [ ] Greenhouse interior (opens with a grant).
 
 ## Rooms with older art
