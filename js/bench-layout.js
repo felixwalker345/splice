@@ -88,6 +88,25 @@
   const app = globalThis.Splice && globalThis.Splice.app;
   if (app && app.on) app.on('level', function () { setBrief(false); show('cell'); if (pip) pip.hidden = true; });
 
+  /* ------------------------------------------------------------- the graph */
+
+  /* The cell gets the room; the graph of the run waits behind a button. */
+  const bar = doc.querySelector('#replay .replay-bar');
+  const replay = $('replay');
+  if (bar && replay) {
+    const graph = doc.createElement('button');
+    graph.type = 'button';
+    graph.className = 'btn btn-quiet replay-btn replay-graph';
+    graph.textContent = 'Graph';
+    graph.setAttribute('aria-pressed', 'false');
+    graph.addEventListener('click', function () {
+      const on = !replay.classList.contains('show-graph');
+      replay.classList.toggle('show-graph', on);
+      graph.setAttribute('aria-pressed', String(on));
+    });
+    bar.appendChild(graph);
+  }
+
   globalThis.Splice = globalThis.Splice || {};
   globalThis.Splice.benchLayout = { show: show, brief: setBrief };
 })();
