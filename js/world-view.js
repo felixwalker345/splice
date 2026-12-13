@@ -1125,7 +1125,7 @@
     return hits.find(function (p) { return !p.decal; }) || hits[0] || null;
   }
   function decoHint() {
-    if (deco.why) return deco.why;
+    if (deco.why) return deco.why + (deco.pick ? '. Esc puts it back.' : '');
     if (inHand(deco.pick)) return 'Click to put it down. Esc puts it back.';
     if (deco.pick) return nameOf(deco.pick) + ': click or E puts it down, Q swaps, F is done';
 
@@ -1173,14 +1173,14 @@
     if (!deco) {
       if ((k === 'f' || k === 'F') && !e.repeat) {
         if (!canDecorate()) { if (S.lab && S.lab.toast) S.lab.toast('Not here', 'You can decorate the lab and your own rooms'); return true; }
-        deco = { pick: pocket()[0] || null, why: '' };
+        deco = { pick: null, why: '' };   // empty-handed: click furniture, or pick from the tray
         held.clear();
         decoStrip();
         return true;
       }
       return false;
     }
-    if (k === 'Escape' && inHand(deco.pick)) { deco.pick = null; return true; }
+    if (k === 'Escape' && deco.pick) { deco.pick = null; deco.why = ''; decoStrip(); return true; }
     if (k === 'f' || k === 'F' || k === 'Escape') { deco = null; decoStrip(); lastHint = null; return true; }
     deco.why = '';
     const audio = S.audio;
@@ -1209,7 +1209,7 @@
           if (audio && audio.play) audio.play('error');
           return true;
         }
-        deco.pick = pocket()[0] || null;
+        deco.pick = null;
         if (audio && audio.play) audio.play('success');
         decoStrip();
         return true;
@@ -1256,18 +1256,26 @@
     deco.mouse = mouseTile(e);
     if (e.type !== 'click') return;
     deco.why = '';
-    if (deco.pick) { decoKey({ key: 'e', repeat: false }); return; }
-    const rec = decorRec();
-    const piece = S.decor.at(rec, room, deco.mouse.x, deco.mouse.y);
-    if (piece) {
-      S.decor.save(storage(), S.decor.remove(rec, piece));
-      deco.pick = piece;
-      redress();
+    const m = deco.mouse, rec = decorRec();
+    const f = furnitureAt(m.x, m.y);
+    const under = S.decor.at(rec, room, m.x, m.y) || (f ? 'prop:' + f.id : null);
+    const act = S.decor.clickDoes(deco.pick, !!deco.pick && fitsHere(deco.pick), under);
+    if (act === 'drop' || act === 'refuse') { decoKey({ key: 'e', repeat: false }); return; }
+    if (act !== 'lift') return;
+    if (under.indexOf('prop:') === 0) {
+      deco.pick = under;
+      deco.grab = { x: m.x - f.x, y: m.y - f.y };
     } else {
-      const f = furnitureAt(deco.mouse.x, deco.mouse.y);
-      if (f) { deco.pick = 'prop:' + f.id; deco.grab = { x: deco.mouse.x - f.x, y: deco.mouse.y - f.y }; }
+      S.decor.save(storage(), S.decor.remove(rec, under));
+      deco.pick = under;
+      redress();
     }
-    if (deco.pick && S.audio && S.audio.play) S.audio.play('press');
+    if (S.audio && S.audio.play) S.audio.play('press');
+  }
+  /* Would the piece in hand go down where the pointer is? */
+  function fitsHere(id) {
+    const c = cursor(id), base = inHand(id), rec = decorRec();
+    return base ? S.decor.checkMove(room, rec, base.id, c.x, c.y).ok : S.decor.check(room, rec, id, c.x, c.y).ok;
   }
   /* The piece in hand, faint, where it would go: green if it fits, red if not. */
   function drawGhost(t) {
