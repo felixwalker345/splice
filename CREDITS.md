@@ -260,4 +260,9 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/boathouse.png` | `0362c9ff-8908-4131-961b-d758e56bb3e0` | the boathouse on the river |
 | `assets/world/spritecook/dininghall.png` | `7951d0e6-e93b-4355-9212-8c3e2c85737a` + `d8903cdc-120c-4697-94d4-243f5bc247c1` | the dining hall: left wing, centre porch, left wing mirrored |
 | `assets/world/spritecook/tower.png` | `f61b26ef-1cdb-40c9-a87a-e70aaddaddc6` | the ivory tower (ranks) |
+| `assets/world/spritecook/arch.png` | `a3c73c8d-1229-4aff-bbf0-dc40a6d2fa72` | the domed arch, the way into the quad |
+| `assets/world/spritecook/range.png` | `bace8b52-f6db-4fdd-a527-012b74dae610` | the quad's west and east ranges |
+| `assets/world/spritecook/wall.png` | `3550e437-6fbf-4e8d-951e-bb5fa208cb3f` | the stone wall and railing |
+| `assets/world/spritecook/library.png` | `6531d8c5-d635-4950-a023-aa88f7b51731` | the library (lab book) |
+| `assets/world/spritecook/punt.png` | `53a175e5-af55-42c3-9b63-c3b7c843933d` | the punt on the river |
 | `assets/world/spritecook/ground-grass-path.png` | `d7e795b4-1ebf-478f-b047-5e357b0a1ce0` | grass and gravel textures for the campus ground (tileset) |

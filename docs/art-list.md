@@ -23,11 +23,11 @@ buildings about 9 tiles wide, doors the height of a person. Step one is the way 
 - [ ] River, bridge and towpath: older code-painted ground for now.
 - [ ] Quad lawn: plain grass for now. It wants mown stripes.
 - [ ] Lab building, 16 x 9: grey box. Its door leads into the corridor.
-- [ ] Front gate, bus stop, lampposts, trees and the event stand: older v4 art, to redraw in the new look.
+- [ ] Bus stop, lampposts, trees and the event stand: older v4 art, to redraw in the new look.
 - [ ] Campus hedge: older code-painted art, tile-blocky.
-- [ ] Quad east and west ranges, entrance arch, boundary wall (SpriteCook, approved, not placed yet).
+- [x] Domed arch (the gate), west and east ranges, wall and railing, library, punt (SpriteCook).
 
-Places still to rebuild, each with a sprite at the lodge's scale: the library, the
+Places still to rebuild, each with a sprite at the lodge's scale: the
 botanic garden and greenhouse, the fellows' garden (pond, shed, Glow Stones), the founder's statue.
 
 ## Rooms not built yet

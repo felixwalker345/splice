@@ -291,7 +291,8 @@
     { w: 1.1, pts: [[1, 28.6], [8, 28.2], [16, 29], [24, 28.4], [31.5, 28.8], [40, 28.3], [46, 29], [49.5, 28.6]] },  // the gate street
     { w: 0.8, pts: [[53.5, 12.6], [50, 13.2], [47, 12.6], [44.5, 12.5]] },                                          // lab door to the quad
     { w: 0.65, pts: [[43.5, 12], [43.4, 7], [43.8, 3], [48, 2.4], [53, 2.6]] },                                    // behind the lab
-    { w: 0.7, pts: [[13, 19.5], [9.5, 22], [7.5, 25], [8, 28.4]] },                                                // the quad's west corner to the street
+    { w: 0.7, pts: [[13, 19.5], [12.4, 22], [12.7, 25], [12.3, 28.4]] },                                           // the quad's west corner to the street
+    { w: 0.6, pts: [[7.5, 12.4], [10, 12.7], [13, 12.5]] },                                                         // the library door to the quad
     { w: 0.62, pts: [[1, 37.4], [20, 37.6], [31.5, 37.4], [50, 37.6], [63, 37.5]] },                               // the towpath
   ];
 
@@ -363,20 +364,29 @@
       { id: 'chapel', x: 12, y: 3, w: 8, h: 9, solid: [12, 7, 8, 5], use: 'story', label: 'The chapel: the story so far' },
       { id: 'dininghall', x: 21, y: 3, w: 22, h: 9, solid: [21, 7, 22, 5], use: 'events-info', label: 'The dining hall' },
       { id: 'tower', x: 44, y: 0, w: 3, h: 12, solid: [44, 10, 3, 2], use: 'ranks', label: 'The ivory tower: the ranks' },
+      // outside the quad's north-west corner, the library
+      { id: 'library', x: 3, y: 3, w: 9, h: 9, solid: [3, 7, 9, 5], use: 'labbook-open', label: 'The library: the lab book' },
+      // the west and east ranges close the quad's sides, gable ends to the street
+      { id: 'range-west', art: 'range', x: 8, y: 13, w: 4, h: 12, solid: [8, 13, 4, 12], use: null, label: null },
+      { id: 'range-east', art: 'range', x: 47, y: 14, w: 4, h: 12, solid: [47, 14, 4, 12], use: null, label: null },
       // the east side: the lab building, grey until it is drawn
       grey('labhouse', 47, 3, 16, 9, '#b8a27a'),
       // the south range, fronts to the gate street: the lodge, the gate, the buttery
-      { id: 'lodge', x: 21, y: 20, w: 9, h: 8, solid: [21, 24, 9, 4], use: 'board-open', label: "The porters' lodge: the post" },
-      { id: 'gate', x: 30, y: 25, w: 4, h: 3, solid: [30, 27, 1, 1], use: 'read', label: 'The college gate',
+      { id: 'lodge', x: 19, y: 20, w: 9, h: 8, solid: [19, 24, 9, 4], use: 'board-open', label: "The porters' lodge: the post" },
+      // the domed arch on the axis: the way into the quad (gap: the walk-through under it)
+      { id: 'arch', x: 28, y: 20, w: 8, h: 8, solid: [28, 24, 8, 4], gap: [AXIS[0], 2], use: 'read', label: 'The college gate',
         text: 'Glenbrae Institute of Living Light. Founded 1911. Visitors welcome. Glowing samples are not to leave the grounds.' },
-      { id: 'buttery', x: 35, y: 22, w: 11, h: 6, solid: [35, 25, 11, 3], use: 'gossip', label: "The buttery: today's gossip" },
-      lamp('lamppost', 20, 27), lamp('lamppost2', 34, 27), lamp('lamppost3', 13, 20), lamp('lamppost4', 44, 20),
+      { id: 'buttery', x: 36, y: 22, w: 11, h: 6, solid: [36, 25, 11, 3], use: 'gossip', label: "The buttery: today's gossip" },
+      lamp('lamppost', 18, 27), lamp('lamppost2', 47, 27), lamp('lamppost3', 11, 26), lamp('lamppost4', 45, 21),
+      // the railing between the west range and the lodge
+      { id: 'wall', x: 13, y: 23, w: 5, h: 5, solid: [13, 26, 5, 2], use: null, label: null },
       // the gate street, and the river beyond it
       { id: 'signpost', x: 27, y: 30, w: 2, h: 1, solid: [27, 30, 2, 1], use: null, label: null },
       { id: 'busstop', x: 34, y: 30, w: 2, h: 2, solid: [34, 31, 2, 1], use: 'daily', label: "The bus stop: today's puzzle from town" },
       { id: 'booth', x: 4, y: 26, w: 2, h: 2, solid: [4, 27, 2, 1], event: true, use: 'event-open', label: 'The stand' },
+      { id: 'punt', x: 40, y: 33, w: 11, h: 2, use: null, label: null },
       { id: 'boathouse', x: 51, y: 25, w: 9, h: 8, solid: [51, 25, 9, 7], use: 'punt', label: 'The boathouse: punt down the river', to: [6, 37] },
-      tree('tree1', 3, 4), tree('tree2', 6, 12), tree('tree3', 2, 19), tree('willow1', 14, 30), tree('willow2', 44, 30), tree('tree4', 58, 16),
+      tree('tree1', 2, 13), tree('tree2', 5, 16), tree('tree3', 2, 19), tree('willow1', 14, 30), tree('willow2', 44, 30), tree('tree4', 58, 16),
     ],
     exits: [{ x: LAB_DOOR[0], y: LAB_DOOR[1], w: 2, h: 1, to: 'hall', label: 'Into the lab building' }],
     entries: { hall: { x: (LAB_DOOR[0] + 1) * 16, y: (LAB_DOOR[1] + 1) * 16 + 14, facing: 'down' } },
@@ -494,7 +504,8 @@
     for (const p of room.props) {
       const s = p.solid;
       if (ignore && ignore.has(p)) continue;
-      if (s && tx >= s[0] && tx < s[0] + s[2] && ty >= s[1] && ty < s[1] + s[3]) return true;
+      if (s && tx >= s[0] && tx < s[0] + s[2] && ty >= s[1] && ty < s[1] + s[3] &&
+          !(p.gap && tx >= p.gap[0] && tx < p.gap[0] + p.gap[1])) return true;   // gap: a way through, as under an arch
     }
     return false;
   }

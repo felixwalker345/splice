@@ -30,12 +30,20 @@ SPRITES = {
     'boathouse': (0, ROW + 358, 138, 128),
     'tower': (140, ROW + 358, 42, 184),
     'dininghall': (0, ROW + 544, 352, 138),
+    'arch': (0, ROW + 682, 129, 127),
+    'range': (130, ROW + 682, 56, 183),
+    'library': (190, ROW + 682, 139, 139),
+    'punt': (0, ROW + 866, 174, 35),
+    'wall': (180, ROW + 866, 80, 82, 119),   # tileable: the left 119 source px, five tiles
 }
 
 
-def fit(name, w, h):
+def fit(name, w, h, crop=None):
     im = Image.open(os.path.join(WORLD, 'spritecook', name + '.png')).convert('RGBA')
-    im = im.crop(im.getbbox()).resize((round(w * SCALE), round(h * SCALE)), Image.LANCZOS)
+    im = im.crop(im.getbbox())
+    if crop:
+        im = im.crop((0, 0, crop, im.height))
+    im = im.resize((round(w * SCALE), round(h * SCALE)), Image.LANCZOS)
     a = np.array(im)
     a[..., 3] = np.where(a[..., 3] > 110, 255, 0)
     return Image.fromarray(a)
@@ -44,16 +52,16 @@ def fit(name, w, h):
 def main():
     sheet = Image.open(os.path.join(WORLD, 'props.png')).convert('RGBA')
     atlas = json.load(open(os.path.join(WORLD, 'props.json')))
-    bottom = round(max(y + h for _, y, _, h in SPRITES.values()) * SCALE)
-    right = round(max(x + w for x, _, w, _ in SPRITES.values()) * SCALE)
+    bottom = round(max(v[1] + v[3] for v in SPRITES.values()) * SCALE)
+    right = round(max(v[0] + v[2] for v in SPRITES.values()) * SCALE)
     if sheet.height < bottom or sheet.width < right:
         grown = Image.new('RGBA', (max(sheet.width, right), max(sheet.height, bottom)))
         grown.paste(sheet, (0, 0))
         sheet = grown
-    for name, (x, y, w, h) in SPRITES.items():
+    for name, (x, y, w, h, *crop) in SPRITES.items():
         box = (round(x * SCALE), round(y * SCALE), round((x + w) * SCALE), round((y + h) * SCALE))
         sheet.paste(Image.new('RGBA', (box[2] - box[0], box[3] - box[1])), box[:2])
-        sheet.paste(fit(name, w, h), box[:2])
+        sheet.paste(fit(name, w, h, *crop), box[:2])
         atlas[name] = [x, y, w, h]
     sheet.save(os.path.join(WORLD, 'props.png'))
     with open(os.path.join(WORLD, 'props.json'), 'w') as f:
