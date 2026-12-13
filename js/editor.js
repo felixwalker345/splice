@@ -363,13 +363,13 @@
       lines.push(names.length === 1
         ? 'Sends the blunt scissors to ' + names[0] + ' and parks them there.'
         : 'Sends the blunt scissors to all ' + names.length + ' of the always-on starters.');
-      lines.push('Needs no Start here block: it is RNA, and is never translated.');
+      lines.push('Needs no Volume block: it is RNA, and is never translated.');
     }
 
     if (part.type === 'tune') {
       lines.push('Turns the starter in front of it down to ' +
         Math.round(part.factor * 100) + '% and leaves every other starter alone.');
-      lines.push('Goes straight after a starter, before the Start here block.');
+      lines.push('Goes straight after a starter, before the Volume block.');
     }
 
     if (part.type === 'site') {

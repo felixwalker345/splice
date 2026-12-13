@@ -2093,14 +2093,10 @@
     const validation = engine.validate(state.construct, { naming: state.naming });
     state.lastValidation = validation;
 
-    const flagged = new Set();
-    for (const item of validation.errors) {
-      for (const index of item.indices) flagged.add(index);
-    }
-
+    /* No scolding mid-build: problems are reported when Run is pressed. */
     renderPalette();
-    renderStrip(flagged);
-    renderMessages(validation);
+    renderStrip(new Set());
+    renderMessages({ errors: [], warnings: [] });
     renderObjectives();
     renderStars();
     renderLoad(validation);
@@ -2366,7 +2362,7 @@
     units.forEach(function (u, unitIndex) {
       for (const gene of u.unit.genes) {
         /* How many ribosomes are on the strand at once stands in for the rate at
-           which they land, which is what the Start here block sets. */
+           which they land, which is what the Volume block sets. */
         const count = Math.max(1, Math.round(4 * Math.sqrt(gene.strength)));
         for (let j = 0; j < count; j++) {
           const g = spriteGroup('ribosome', 'sprite-ribo');
@@ -2539,7 +2535,7 @@
     }
 
     /*
-     * A gene with no Start here block in front of it: ribosomes come down to the
+     * A gene with no Volume block in front of it: ribosomes come down to the
      * mRNA and never land. This is the failure the lesson is about, so it is shown
      * rather than described.
      */
@@ -2928,7 +2924,7 @@
       return 'No promoter, so nothing starts reading the DNA. The polymerase has nowhere to begin.';
     }
     if (validation.errors.some(function (e) { return e.code === 'cds-without-rbs'; })) {
-      return 'Watch the ribosomes: with no Start here block they come down to the mRNA and cannot land.';
+      return 'Watch the ribosomes: with no Volume block they come down to the mRNA and cannot land.';
     }
     if (!result) return 'Fix the errors above, then run again.';
     if (!scene || !scene.reporter) {

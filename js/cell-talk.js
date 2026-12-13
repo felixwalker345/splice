@@ -81,7 +81,7 @@
     const units = (run.result && run.result.units) || [];
     for (let u = 0; u < units.length; u++) {
       if ((run.result.unitActivity || [])[u] < 0.05 && units[u].promoterIndex != null) {
-        return { index: units[u].promoterIndex, line: 'Start here: this barely reads.' };
+        return { index: units[u].promoterIndex, line: 'Volume: this barely reads.' };
       }
     }
     for (const item of v.warnings || []) {

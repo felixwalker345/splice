@@ -1066,6 +1066,9 @@
       briefing.shown = true;
       if (seenLevels().indexOf(briefing.level) !== -1) return;
       markSeen(briefing.level);
+      /* The coach teaches its own levels; the box stays one click away under New here. */
+      const coach = root.Splice.tutorial;
+      if (coach && coach.coaching && coach.coaching(briefing.level)) return;
       briefingBox(briefing);
     }
 
@@ -1177,8 +1180,19 @@
         actions.push({ label: 'To the map', primary: true, run: function () { if (toMap) toMap.click(); } });
       }
       actions.push({ label: n.stars < 3 ? 'Try for more stars' : 'Keep tinkering' });
-      openBox({ kind: 'result', kicker: 'Level passed', title: n.title, body: body, actions: actions });
+      /* Let the run play out first: the lit cell is the reward, the box comes after. */
+      afterRun(function () {
+        openBox({ kind: 'result', kicker: 'Level passed', title: n.title, body: body, actions: actions });
+      });
     });
+
+    function afterRun(fn, waited) {
+      const app = root.Splice.app;
+      const t = waited || 0;
+      if (t < 20000 && app && app.isRunning && app.isRunning()) {
+        root.setTimeout(function () { afterRun(fn, t + 250); }, 250);
+      } else root.setTimeout(fn, t ? 700 : 0);
+    }
 
     /* ---- an achievement earned between runs ---- */
 

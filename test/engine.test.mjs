@@ -284,7 +284,7 @@ test('a gene with no start block in front of it is an error', () => {
   const error = result.errors.find((e) => e.code === 'cds-without-rbs');
   assert.equal(
     error.message,
-    'Nothing will be made from Green glow. Put a Start here block in front of it.'
+    'Nothing will be made from Green glow. Put a Volume block in front of it.'
   );
   assert.deepEqual(error.indices, [1]);
 });
@@ -294,7 +294,7 @@ test('that same error can be read in lab words', () => {
   const error = result.errors.find((e) => e.code === 'cds-without-rbs');
   assert.equal(
     error.message,
-    'Nothing will be made from GFP. Put a Start here block in front of it.'
+    'Nothing will be made from GFP. Put a Volume block in front of it.'
   );
 });
 
@@ -310,7 +310,7 @@ test('a start block with nothing after it is an error', () => {
   const error = result.errors.find((e) => e.code === 'rbs-without-cds');
   assert.equal(
     error.message,
-    'This Start here block has nothing to start. Put a gene after it.'
+    'This Volume block has nothing to start. Put a gene after it.'
   );
 });
 

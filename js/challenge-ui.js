@@ -205,7 +205,7 @@
   }
 
   function kindOf(part) {
-    return { promoter: 'starter', rbs: 'Start here block', cds: 'recipe', terminator: 'stopper' }[part.type];
+    return { promoter: 'starter', rbs: 'Volume block', cds: 'recipe', terminator: 'stopper' }[part.type];
   }
 
   /* -------------------------------------------------------------- attempts */
@@ -327,7 +327,7 @@
         kind: 'error',
         mark: '✗',
         text: 'The ' + event.name.toLowerCase() + ' put the lights out. ' + summary +
-          '. A stronger starter or Start here block leaves more to spare.',
+          '. A stronger starter or Volume block leaves more to spare.',
       });
     }
     save();

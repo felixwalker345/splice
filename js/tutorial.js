@@ -33,17 +33,11 @@
 
   const STEPS = Object.freeze([
     /* ---------------------------------------------------------- level 1 */
-    { level: 1, id: 'construct', at: '#strip',
-      title: 'Your construct',
-      text: 'The cell reads this row from left to right.',
-      more: 'This row is the DNA you will give the cell. The cell reads it from left to right, ' +
-        'like a sentence. One block is already in: a starter, which tells the cell where to begin reading.',
-      done: 'ok' },
     { level: 1, id: 'start-here', at: '#palette [data-part="B0034"]',
-      title: 'Volume',
-      text: 'Click Start here, strong. It sets how much gets made.',
-      more: 'Reading is not enough on its own. A Start here block is where the cell\'s machinery grabs on ' +
-        'to make something. Click Start here, strong to add it after the starter.',
+      title: 'Build left to right',
+      text: 'The cell reads this row. Click Volume, strong.',
+      more: 'The row is the DNA you give the cell, read left to right like a sentence. A starter is ' +
+        'already in. A Volume block is where the cell\'s machinery grabs on to make something, and sets how much.',
       done: has('B0034') },
     { level: 1, id: 'recipe', at: '#palette [data-part="GFP"]',
       title: 'What to make',
@@ -57,23 +51,10 @@
       more: 'Last, a Stop here block ends the reading, so the cell does not carry on into whatever comes next. ' +
         'Click Stop here, strong.',
       done: has('B0015') },
-    { level: 1, id: 'read', at: '#objectives',
-      title: 'The goal',
-      text: 'Glow above 300 AU passes. Each line ticks when met.',
-      more: 'Glow is measured in glow units, written AU. This level wants more than 300. ' +
-        'Each line here ticks when its goal is met. Meet them all to pass; doing it neatly earns extra stars.',
-      done: 'ok' },
-    { level: 1, id: 'load', at: '#load-bar',
-      title: 'The cost',
-      text: 'Making things tires the cell. Lighter builds earn stars.',
-      more: 'Everything the circuit makes costs the cell effort. This meter is that cost, the load. ' +
-        'Too much and the cell grows slowly, so a lighter build can earn the third star.',
-      done: 'ok' },
-
     { level: 1, id: 'run', at: '#run',
       title: 'Try it',
       text: 'Press Run and watch the cell.',
-      more: 'That is a whole working stretch: starter, Start here, recipe, Stop here. Press Run to grow the cell ' +
+      more: 'That is a whole working stretch: starter, Volume, recipe, Stop here. Press Run to grow the cell ' +
         'and watch what it does. The cell grows for a few hours of game time in a few seconds.',
       done: function (bench) { return !!bench.result; } },
 
@@ -164,6 +145,12 @@
     if (left + w > vw - 8) left = r.left - w - 14;          /* not to the right: try the left */
     if (left < 8) { left = Math.min(Math.max(8, r.left), vw - w - 8); top = r.bottom + 14; }
     if (top + h > vh - 8) top = Math.max(8, r.top - h - 14); /* not below: go above */
+    /* Keep the strip and Run in sight: drop below them unless Run is the target. */
+    const run = globalThis.document.getElementById('run');
+    if (run && target !== run) {
+      const k = run.getBoundingClientRect();
+      if (left < k.right && left + w > k.left && top < k.bottom && top + h > k.top) top = k.bottom + 14;
+    }
     box.style.left = Math.round(left) + 'px';
     box.style.top = Math.round(Math.max(8, Math.min(top, vh - h - 8))) + 'px';
   }
@@ -236,5 +223,8 @@
     }
   }
 
-  return { STEPS: STEPS, stepsFor: stepsFor, nextStep: nextStep, restart: restart };
+  /* Whether the coach will teach this level, so the briefing can stand aside. */
+  function coaching(level) { return !skipped() && stepsFor(level).length > 0; }
+
+  return { STEPS: STEPS, stepsFor: stepsFor, nextStep: nextStep, restart: restart, coaching: coaching };
 });

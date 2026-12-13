@@ -391,22 +391,22 @@
     },
 
     {
-      id: 'B0034', type: 'rbs', plain: 'Start here, strong', lab: 'B0034',
+      id: 'B0034', type: 'rbs', plain: 'Volume, strong', lab: 'B0034',
       desc: 'A landing pad that pulls in ribosomes very well.',
       strength: 1.00, unlockedIn: 1, shown: true,
     },
     {
-      id: 'B0032', type: 'rbs', plain: 'Start here, medium', lab: 'B0032',
+      id: 'B0032', type: 'rbs', plain: 'Volume, medium', lab: 'B0032',
       desc: 'A landing pad that pulls in some ribosomes.',
       strength: 0.30, unlockedIn: 2, shown: true,
     },
     {
-      id: 'B0031', type: 'rbs', plain: 'Start here, weak', lab: 'B0031',
+      id: 'B0031', type: 'rbs', plain: 'Volume, weak', lab: 'B0031',
       desc: 'A landing pad that ribosomes find only rarely.',
       strength: 0.07, unlockedIn: 1, shown: true,
     },
     {
-      id: 'B0033', type: 'rbs', plain: 'Start here, barely', lab: 'B0033',
+      id: 'B0033', type: 'rbs', plain: 'Volume, barely', lab: 'B0033',
       desc: 'A landing pad ribosomes almost never find. Use it when you want a trace.',
       strength: 0.02, unlockedIn: 11, shown: true,
     },
@@ -720,7 +720,7 @@
       unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
     },
     {
-      id: 'B0030', type: 'rbs', plain: 'Start here, fairly strong', lab: 'B0030',
+      id: 'B0030', type: 'rbs', plain: 'Volume, fairly strong', lab: 'B0030',
       desc: 'A landing pad that pulls in ribosomes fairly well.',
       strength: 0.60, unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
     },
@@ -781,7 +781,7 @@
 
   const TYPE_LABELS = Object.freeze({
     promoter: { plain: 'Starters', lab: 'Promoters' },
-    rbs: { plain: 'Start here', lab: 'Ribosome entry sites' },
+    rbs: { plain: 'Volume', lab: 'Ribosome entry sites' },
     cds: { plain: 'Recipes', lab: 'Coding sequences' },
     guide: { plain: 'Guides', lab: 'Guide RNAs' },
     tune: { plain: 'Dials', lab: 'Promoter attenuators' },
