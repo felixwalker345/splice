@@ -17,7 +17,7 @@ test('the scope loads before app.js, which hands it the drawing', () => {
 test('the scope stays a small file and draws only abstract things itself (rules 3, 15)', () => {
   const src = read('js', 'scope.js');
   assert.ok(src.split('\n').length < 800);
-  for (const sprite of ['cell-pixel.png', 'scope-pixel.png', 'tails-pixel.png']) {
+  for (const sprite of ['cell-body.png', 'cell-flagella.png', 'cell-peri.png', 'scope-pixel.png']) {
     assert.match(src, new RegExp('assets/bench/' + sprite.replace('.', '\\.')));
   }
 });

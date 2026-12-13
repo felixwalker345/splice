@@ -96,9 +96,10 @@ and mirror-tiled.
 The strand pieces `piece-start.png`, `piece-volume.png`, `piece-make.png` and
 `piece-stop.png` are cut from one SpriteCook sheet (asset `1c8fc85f-5d2a-4e62-b565-bbc91ee1309a`,
 gpt-image-2.5-flare) and scaled down. The scope's pixel sprites were made with SpriteCook
-(gemini-nano-banana-3): `cell-pixel.png` (asset `3f26c8a4-4a0b-497f-a2ac-efcd0a9357e9`),
-`scope-pixel.png` (asset `69021526-b059-4bd7-bb97-18f248c7b560`) and `tails-pixel.png`
-(asset `98907e9f-70b8-4625-b188-2a665fb6c58b`). All were made for this game on 2026-12-13;
+(gemini-nano-banana-3): `cell-peri.png`, with its layers `cell-body.png` and
+`cell-flagella.png` split from it (asset `437e3127-d99a-4db0-8ee9-7768935a52d9`, an edit of
+`3f26c8a4-4a0b-497f-a2ac-efcd0a9357e9`), and `scope-pixel.png` (asset
+`69021526-b059-4bd7-bb97-18f248c7b560`). All were made for this game on 2026-12-13;
 Felix picked the pixel cell, and the rest were approved under the art calls he handed over.
 
 ## Pop-up kit (SpriteCook)
