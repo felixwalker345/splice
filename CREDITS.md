@@ -1,8 +1,9 @@
 # Credits
 
-Every asset in this repository, with its source, author, and licence. Nothing generated
-by an image model is used anywhere, and nothing is included whose licence could not be
-read in full.
+Every asset in this repository, with its source, author, and licence. Nothing is
+included whose licence could not be read in full. Sprites made with the SpriteCook image
+model are allowed (Felix, 2026-12-13); each is approved by Felix before it goes in, and
+each is listed below.
 
 ## Part glyphs
 
@@ -80,6 +81,15 @@ the same terms as the rest of this repository.
 `js/creature-view.js`, from the palette colours and a 4 by 4 Bayer dither. No image
 files are used and none were generated. Released under the same terms as the rest of
 this repository.
+
+## Workbench kit (SpriteCook)
+
+The painted workbench pieces in `assets/bench/` (RUN button, part glyphs, DNA rail, slot,
+goal strip, tick boxes, load bar, wood buttons and name plates) come from SpriteCook UI kit
+`08edb616-4379-45f4-b557-782b3dd30d41`, which was generated for this game and approved by
+Felix on 2026-12-13. The files were scaled down, and the rail was cut into its two helix
+ends around one long tray. The kit's promoter, RBS and terminator follow the SBOL Visual
+shapes. Its gene piece is a set of chevrons, not the SBOL arrow block.
 
 ## Palette
 

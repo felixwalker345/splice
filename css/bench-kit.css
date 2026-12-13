@@ -1,0 +1,160 @@
+/*
+ * The painted workbench kit (SpriteCook UI kit 08edb616, approved by Felix 2026-12-13).
+ *
+ * A reskin only: every class and id is the one app.js, drawer.js and bench-layout.js
+ * already use, so nothing here changes how the bench works. The pieces live in
+ * assets/bench/ at about twice their size on screen; the 9-slice borders come from
+ * the kit's own manifest, halved to match.
+ */
+
+/* ------------------------------------------------------------ part glyphs */
+
+/* Promoter, RBS, gene and terminator wear the painted glyphs; other types keep the
+   drawn SBOL outline. Switch tabs use the promoter glyph, as before. */
+.part-promoter .part-glyph, .block-promoter .block-glyph,
+.drawer-tab[data-role="start"] .part-glyph,
+.drawer-tab[data-role="switch"] .part-glyph { background-image: url(../assets/bench/part-promoter.png); }
+.part-rbs .part-glyph, .block-rbs .block-glyph,
+.drawer-tab[data-role="volume"] .part-glyph { background-image: url(../assets/bench/part-rbs.png); }
+.part-cds .part-glyph, .block-cds .block-glyph,
+.drawer-tab[data-role="make"] .part-glyph { background-image: url(../assets/bench/part-gene.png); }
+.part-terminator .part-glyph, .block-terminator .block-glyph,
+.drawer-tab[data-role="stop"] .part-glyph { background-image: url(../assets/bench/part-terminator.png); }
+
+:is(.part-promoter, .part-rbs, .part-cds, .part-terminator) .part-glyph,
+:is(.block-promoter, .block-rbs, .block-cds, .block-terminator) .block-glyph,
+.drawer-tab:is([data-role="start"], [data-role="switch"], [data-role="volume"], [data-role="make"], [data-role="stop"]) .part-glyph {
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  image-rendering: auto;
+}
+:is(.part-promoter, .part-rbs, .part-cds, .part-terminator) .part-glyph > g,
+:is(.block-promoter, .block-rbs, .block-cds, .block-terminator) .block-glyph > g,
+.drawer-tab:is([data-role="start"], [data-role="switch"], [data-role="volume"], [data-role="make"], [data-role="stop"]) .part-glyph > g { display: none; }
+.part[disabled] .part-glyph { filter: grayscale(1) opacity(0.5); }
+
+/* ------------------------------------------------------------- goal strip */
+
+.clipboard:not(.brief-open) {
+  background: none;
+  border: 20px solid transparent;
+  border-image: url(../assets/bench/goal-strip.png) 20 fill / 20px stretch;
+  box-shadow: none;
+  padding: 0 4px;
+}
+.clipboard .obj-mark {
+  display: inline-block;
+  width: 20px; height: 20px;
+  flex: none;
+  align-self: center;
+  font-size: 0;
+  color: transparent;
+  background: url(../assets/bench/tick-box-unchecked.png) center / contain no-repeat;
+}
+.clipboard .objectives li.is-met .obj-mark { background-image: url(../assets/bench/tick-box-checked.png); }
+
+/* --------------------------------------------------- name plates (labels) */
+
+.bench-head #build-h, .drawer > h2 {
+  background: none;
+  border: 10px solid transparent;
+  border-image: url(../assets/bench/label-wood.png) 15 fill / 10px stretch;
+  padding: 0 6px;
+  color: var(--paper);
+  text-shadow: 2px 2px 0 var(--ink);
+  box-shadow: none;
+}
+
+/* ------------------------------------------------- construct on the rail */
+
+.bench .strip {
+  background: none;
+  border: 0;
+  border-image: url(../assets/bench/dna-rail.png) 20 112 20 112 fill / 18px 90px round;
+  box-shadow: none;
+  padding: 10px 88px;
+  align-items: center;
+}
+.bench .block, .bench .block[class*="block-"] {
+  width: 82px;
+  background-color: transparent;
+  background: url(../assets/bench/slot-empty.png) center 2px / 76px 74px no-repeat;
+  border: 0;
+  box-shadow: none;
+  padding-top: 6px;
+}
+.bench .block-glyph { height: 58px; background-size: 52px 46px; background-position: center 6px; }
+.bench .block-names .name-big, .bench .block-names .name-small { color: var(--paper); text-shadow: 2px 2px 0 var(--ink); }
+.bench .block[class*="block-"]:hover { box-shadow: none; filter: brightness(1.12); }
+.bench .block.is-selected, .bench .block.is-head.is-selected { background-color: transparent; box-shadow: none; outline: 3px solid var(--gold); outline-offset: -3px; }
+.bench .block.is-flagged { background-color: transparent; box-shadow: none; outline: 3px solid var(--coral); outline-offset: -3px; }
+
+/* ---------------------------------------------------------- drawer cards */
+
+.drawer .drawer-grid .part[class*="part-"]:not(.part-cassette) {
+  background: none;
+  border: 12px solid transparent;
+  border-image: url(../assets/bench/button-wood-normal.png) 18 fill / 12px stretch;
+  box-shadow: none;
+  padding: 0;
+}
+.drawer .drawer-grid .part[class*="part-"]:not(.part-cassette):hover:not(:disabled) {
+  border-image-source: url(../assets/bench/button-wood-hover.png);
+}
+.drawer .drawer-grid .part[class*="part-"]:not(.part-cassette):disabled {
+  border-image-source: url(../assets/bench/button-wood-disabled.png);
+}
+.drawer .drawer-grid .part .name-big { color: var(--paper); text-shadow: 2px 2px 0 var(--ink); }
+
+/* ------------------------------------------------------------- load meter */
+
+.bench .load-bar {
+  height: 24px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-image: url(../assets/bench/bar-empty.png) 15 20 fill / 12px 16px stretch;
+  overflow: hidden;
+}
+.bench .load-fill {
+  background: none;
+  box-shadow: none;
+  border-image: url(../assets/bench/bar-full.png) 15 20 fill / 12px 16px stretch;
+}
+.bench .load-fill.is-over { filter: hue-rotate(250deg) saturate(1.4); }
+
+/* -------------------------------------------------------------- buttons */
+
+.bench .controls #run {
+  width: 64px; height: 75px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  color: transparent;
+  text-shadow: none;
+  background: url(../assets/bench/run-button-normal.png) center / contain no-repeat;
+}
+.bench .controls #run:hover:not(:disabled) { background-image: url(../assets/bench/run-button-hover.png); }
+.bench .controls #run:active:not(:disabled) { background-image: url(../assets/bench/run-button-pressed.png); }
+.bench .controls #run:disabled { background-image: url(../assets/bench/run-button-disabled.png); }
+
+.bench .controls > .btn:not(#run), .bench .bench-more > summary.btn {
+  background: none;
+  border: 12px solid transparent;
+  border-image: url(../assets/bench/button-wood-normal.png) 18 fill / 12px stretch;
+  box-shadow: none;
+  padding: 0 4px;
+  color: var(--paper);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+.bench .controls > .btn:not(#run):hover:not(:disabled), .bench .bench-more > summary.btn:hover {
+  border-image-source: url(../assets/bench/button-wood-hover.png);
+}
+.bench .controls > .btn:not(#run):active:not(:disabled), .bench .bench-more[open] > summary.btn {
+  border-image-source: url(../assets/bench/button-wood-pressed.png);
+}
+.bench .controls > .btn:not(#run):disabled {
+  border-image-source: url(../assets/bench/button-wood-disabled.png);
+  color: var(--mist);
+}
