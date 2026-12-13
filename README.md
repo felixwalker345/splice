@@ -78,6 +78,8 @@ js/chaos.js         chaos events and how a run survives them. Pure
 js/challenges.js    speedruns, personal bests, and the collectable parts. Pure
 js/challenge-ui.js  the challenge panel and the daily puzzle; feeds the Collection tab
 js/daily.js         the daily puzzle: made from the date, streaks, share text. Pure
+js/contest.js       the bench-off: scored competitions and their ladders. Pure
+js/contest-ui.js    the card table's ladder, and your best score
 js/problems.js      the problem board: stated problems, judged on behaviour. Pure
 js/problems-ui.js   the board inside the Challenges panel, and what has been solved
 js/reverse.js       reverse engineering: the case files and how a dish is matched. Pure
@@ -897,6 +899,23 @@ B0012. One drops, at random from those not yet owned, the first time each level 
 three stars, and one more the first time every chaos event has been survived. A part
 found goes straight into the palette. A collectable part never shows as a padlock: the
 album is where the missing ones are.
+
+### The bench-off
+
+Four scored competitions on the card table in the common room (`js/contest.js`,
+`js/contest-ui.js`): brightest per block, both colours at once, the widest switch, and
+quickest to the line. Each states one rule for scoring and nothing else. The bench is
+open, so the job is to find a better circuit than anyone else has.
+
+The department's entries are real constructs, scored by the same engine at the same
+moment the table is drawn, so no score is a number somebody typed in and the ladder
+cannot drift away from the simulation. Scores are always "higher is better", so one
+table draws them all, and your best sits in the ladder by score rather than in a list
+of its own. A test checks that every ladder can actually be beaten.
+
+Everything stays on this machine. Nothing is sent anywhere, and the tests forbid this
+code from mentioning a network at all. Your best is kept per player in
+`splice.contest.v1`.
 
 ### The problem board
 

@@ -53,6 +53,7 @@
     'splice.daily.v1',
     'splice.reverse.v1',
     'splice.problems.v1',
+    'splice.contest.v1',
     'splice.microscope.v1',
     'splice.gel.v1',
     'splice.lab.v1',
