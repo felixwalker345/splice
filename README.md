@@ -69,6 +69,7 @@ js/labbook.js       the lab book: reference pages, as data
 js/app.js           everything that touches the DOM
 js/save.js          the progress save: payload to state and back. Pure, no DOM
 js/map-ui.js        the map: chapter tabs, level cards, finales, rank panel
+js/labbook-ui.js    the lab book screen and the tap-a-word glossary
 js/creature.js      creatures and the petri dish colony. Pure functions, like the engine
 js/creature-view.js draws the creature and the dish on pixel canvases
 js/audio.js         sound effects, the generated music, its scenes and cues, and volume
