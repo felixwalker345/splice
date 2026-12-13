@@ -107,9 +107,23 @@ def ground_campus(tiles):
     def ch(tx, ty):
         if 0 <= ty < len(tiles) and 0 <= tx < len(tiles[0]): return tiles[ty][tx]
         return 'T'
+    # Paths are traced softly, not tile by tile: how much path is near a pixel is blended
+    # from the four nearest tile centres, so a stepped run of tiles reads as one curve with
+    # rounded, ragged edges (Felix, 2026-12-13: paths not so straight and defined).
+    def is_path(tx, ty): return 1.0 if ch(tx, ty) == '=' else 0.0
+    def path_here(x, y):
+        fx, fy = (x - T / 2) / T, (y - T / 2) / T
+        tx, ty = int(fx // 1), int(fy // 1)
+        u, v = fx - tx, fy - ty
+        u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+        a = is_path(tx, ty) * (1 - u) + is_path(tx + 1, ty) * u
+        b = is_path(tx, ty + 1) * (1 - u) + is_path(tx + 1, ty + 1) * u
+        return a * (1 - v) + b * v > 0.5 + (noise(x, y, 11, 57) - 0.5) * 0.35
     def kind(x, y):
         k = ch(x // T, y // T)
-        return 'grass' if k in '.,' else {'=': 'path', 'T': 'hedge', '~': 'water', 'r': 'river', 'b': 'bridge', ':': 'soil'}[k]
+        if k in '.,=':
+            return 'path' if path_here(x, y) else 'grass'
+        return {'T': 'hedge', '~': 'water', 'r': 'river', 'b': 'bridge', ':': 'soil'}[k]
 
     # 1. grass: broad patches of three tones; the edges between them are jittered a
     #    pixel or two by fine noise, not dithered, so patches read as clean shapes
@@ -260,8 +274,19 @@ def ground_campus(tiles):
             for (dx, dy) in ((0, 0), (1, 0), (2, 0), (-1, 1), (0, 1), (1, 1), (2, 1), (3, 1), (0, 2), (1, 2), (2, 2)): c.px(x + dx, y + dy, LEAF[3])
             c.px(x + 1, y, LEAF[5]); c.px(x + 1, y + 1, LEAF[2]); c.px(x + 3, y + 2, LEAF[1])
             if i == 0: c.px(x + 2, y - 1, 'fdd2ed'); c.px(x + 3, y - 1, 'f389f5')
-    river_bridge_soil(c, W, H, ch, kind)
+    if any(all(ch(tx, ty) in 'rb' for tx in range(len(tiles[0]))) for ty in range(len(tiles))):
+        # a river running east to west: paint it on the canvas turned corner to corner
+        river_bridge_soil(Turned(c), H, W, lambda tx, ty: ch(ty, tx), lambda x, y: kind(y, x))
+    else:
+        river_bridge_soil(c, W, H, ch, kind)
     return c.img
+
+class Turned:
+    """A canvas seen corner to corner (x and y swapped), so a river running east to west
+    paints with the same code as one running north to south."""
+    def __init__(self, c): self.c = c; self.w, self.h = c.h, c.w
+    def px(self, x, y, k): self.c.px(y, x, k)
+    def get(self, x, y): return self.c.get(y, x)
 
 def river_bridge_soil(c, W, H, ch, kind):
     """The river (banks of mud and stones, deeper in its middle, current streaks, reeds), the
@@ -312,7 +337,8 @@ def river_bridge_soil(c, W, H, ch, kind):
                 c.px(x, y - j, LEAF[3] if j % 2 else LEAF[4]); c.px(x + 1, y - j + 2, LEAF[2])
             if hh & 16: c.px(x, y - 6 - hh % 4, WOOD[2]); c.px(x, y - 7 - hh % 4, WOOD[3])
     # the footbridge: boards across the walkway, a rail of posts along each side
-    bx = [x for x in range(W) if kind(x, 10 * T + 2) == 'bridge']
+    rows = sorted({y for y in range(2, H, T) if any(kind(x, y) == 'bridge' for x in range(0, W, T))})
+    bx = [x for x in range(W) if kind(x, rows[len(rows) // 2]) == 'bridge'] if rows else []
     by = [y for y in range(H) if kind(bx[0], y) == 'bridge'] if bx else []
     if bx:
         x0, x1, y0, y1 = min(bx) - 4, max(bx) + 4, min(by), max(by)

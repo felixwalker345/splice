@@ -1,8 +1,8 @@
 # Credits
 
-Every asset in this repository, with its source, author, and licence. Nothing generated
-by an image model is used anywhere, and nothing is included whose licence could not be
-read in full.
+Every asset in this repository, with its source, author, and licence. The only sprites
+made by an image model are the SpriteCook ones listed under their own heading, each
+approved by Felix before it went in (docs/rules.md).
 
 ## Part glyphs
 
@@ -241,3 +241,28 @@ is no longer needed. It is not declared any more.
 | Kenney Digital Audio | CC0 | Not read, site returned 403 | No |
 | Sprites, sounds, and music | Same terms as this repository | Written for this project | Yes |
 | Walkable lab tiles, props, player | Same terms as this repository | Drawn by hand for this project | Yes |
+
+## SpriteCook sprites
+
+Made with [SpriteCook](https://spritecook.ai) on Felix's own account, model
+`gemini-nano-banana-3`, pixel art mode, and approved by Felix on 2026-12-13. The full-size
+originals are in `assets/world/spritecook/`; `tools/art/spritecook.py` shrinks them to the
+game's 24 px tiles and packs them into `assets/world/props.png`. Use is under SpriteCook's
+terms of service for assets generated on that account; the terms page could not be opened
+from the build environment, so Felix to confirm they allow use in a published game.
+
+| File | SpriteCook asset id | Used as |
+|---|---|---|
+| `assets/world/spritecook/lodge.png` | `da538195-639e-4bc9-8b23-83156f23840c` | the porters' lodge on the campus |
+| `assets/world/spritecook/signpost.png` | `1bb51735-de9a-4457-b9bf-1e86f3b1a0b5` | the campus signpost |
+| `assets/world/spritecook/chapel.png` | `f0c4020b-84b9-4b64-87f5-6802d9b5b2bb` | the chapel on the quad |
+| `assets/world/spritecook/buttery.png` | `67c4e0a4-6fdd-4de9-ab4c-131d256079f3` | the buttery by the gate street |
+| `assets/world/spritecook/boathouse.png` | `0362c9ff-8908-4131-961b-d758e56bb3e0` | the boathouse on the river |
+| `assets/world/spritecook/dininghall.png` | `7951d0e6-e93b-4355-9212-8c3e2c85737a` + `d8903cdc-120c-4697-94d4-243f5bc247c1` | the dining hall: left wing, centre porch, left wing mirrored |
+| `assets/world/spritecook/tower.png` | `f61b26ef-1cdb-40c9-a87a-e70aaddaddc6` | the ivory tower (ranks) |
+| `assets/world/spritecook/arch.png` | `a3c73c8d-1229-4aff-bbf0-dc40a6d2fa72` | the domed arch, the way into the quad |
+| `assets/world/spritecook/range.png` | `bace8b52-f6db-4fdd-a527-012b74dae610` | the quad's west and east ranges |
+| `assets/world/spritecook/wall.png` | `3550e437-6fbf-4e8d-951e-bb5fa208cb3f` | the stone wall and railing |
+| `assets/world/spritecook/library.png` | `6531d8c5-d635-4950-a023-aa88f7b51731` | the library (lab book) |
+| `assets/world/spritecook/punt.png` | `53a175e5-af55-42c3-9b63-c3b7c843933d` | the punt on the river |
+| `assets/world/spritecook/ground-grass-path.png` | `d7e795b4-1ebf-478f-b047-5e357b0a1ce0` | grass and gravel textures for the campus ground (tileset) |
