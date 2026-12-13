@@ -10,7 +10,7 @@
 
 /* ----------------------------------------------------------- the frame */
 
-:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog) {
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .profile-dialog, .gel, .microscope) {
   /* Ink on parchment: the light text shades are swapped for dark warm ones. */
   --paper: var(--plum);
   --text: var(--plum);
@@ -28,6 +28,8 @@
   --slate: var(--fawn);
   --tex-panel: none;
   --tex-sunk: none;
+  --sunk: color-mix(in srgb, var(--white) 30%, var(--tan));
+  --ink-line: color-mix(in srgb, var(--plum) 30%, transparent);
   color: var(--plum);
   background: none;
   border-style: solid;
@@ -37,13 +39,13 @@
   box-shadow: 0 10px 18px color-mix(in srgb, var(--ink) 60%, transparent);
   padding: 4px 0 0;
 }
-:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog)::before,
-:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog)::after {
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .profile-dialog, .gel, .microscope)::before,
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .profile-dialog, .gel, .microscope)::after {
   display: none;
 }
 
 /* Headings stay in the pixel label face, in dark oak. */
-:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog) :is(h2, h3, h4) {
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .profile-dialog, .gel, .microscope) :is(h2, h3, h4) {
   color: var(--umber);
   text-shadow: none;
 }
@@ -65,14 +67,14 @@
 }
 
 /* Lists and cards inside a pop-up lose their dark boxes and sit on the paper. */
-:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog) :is(.panel, .notice-idea, li) {
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .profile-dialog, .gel, .microscope) :is(.panel, .notice-idea, li) {
   background-color: transparent;
   box-shadow: none;
 }
 
 /* ------------------------------------------------------- wood buttons */
 
-:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog) :is(.btn, summary.btn):not(.btn-run) {
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .profile-dialog, .gel, .microscope) :is(.btn, summary.btn):not(.btn-run) {
   background: none;
   border: 10px solid transparent;
   border-image: url(../assets/bench/button-wood-normal.png) 18 fill / 10px stretch;
@@ -81,19 +83,19 @@
   color: var(--blush);
   text-shadow: 2px 2px 0 var(--ink);
 }
-:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog) .btn:not(.btn-run):hover:not(:disabled) {
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .profile-dialog, .gel, .microscope) .btn:not(.btn-run):hover:not(:disabled) {
   border-image-source: url(../assets/bench/button-wood-hover.png);
 }
-:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog) .btn:not(.btn-run):active:not(:disabled) {
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .profile-dialog, .gel, .microscope) .btn:not(.btn-run):active:not(:disabled) {
   border-image-source: url(../assets/bench/button-wood-pressed.png);
 }
-:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog) .btn:not(.btn-run):disabled {
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .profile-dialog, .gel, .microscope) .btn:not(.btn-run):disabled {
   border-image-source: url(../assets/bench/button-wood-disabled.png);
   color: var(--fawn);
 }
 
 /* Segmented tabs (the shop's) are small wood buttons; the chosen one is pressed in. */
-:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog) .seg {
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .profile-dialog, .gel, .microscope) .seg {
   background: none;
   border: 8px solid transparent;
   border-image: url(../assets/bench/button-wood-normal.png) 18 fill / 8px stretch;
@@ -101,7 +103,7 @@
   color: var(--blush);
   text-shadow: 2px 2px 0 var(--ink);
 }
-:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog) .seg.is-on {
+:is(.prop-dialog, .notice, .shop-dialog, .labbook-book, .settings-dialog, .profile-dialog, .gel, .microscope) .seg.is-on {
   border-image-source: url(../assets/bench/button-wood-pressed.png);
   color: #fee761; /* lemon: --lemon is rust on paper */
 }
@@ -120,3 +122,18 @@
   padding: 0 4px;
 }
 .toast::before, .toast::after { display: none; }
+
+/* ----------------------------------------------------------- the lab book */
+
+.labbook-head { background: none; border-bottom: 2px solid var(--ink-line); }
+.labbook-contents { border-right: 2px solid var(--ink-line); }
+.labbook-entry:hover { background: color-mix(in srgb, var(--white) 50%, var(--tan)); }
+.labbook-entry.is-open { border-left-color: var(--rust); background: color-mix(in srgb, var(--white) 60%, var(--tan)); color: var(--rust); }
+
+/* ----------------------------------------------------------- the coat hook (profile) */
+
+.profile-dialog .prof-name,
+.profile-dialog .prof-add .prof-name { background: color-mix(in srgb, var(--white) 70%, var(--tan)); color: var(--plum); }
+.profile-dialog .prof-card { background: color-mix(in srgb, var(--white) 40%, var(--tan)); }
+.profile-dialog .prof-card.is-me { background: color-mix(in srgb, var(--white) 65%, var(--tan)); }
+.profile-dialog .prof-stat { background: color-mix(in srgb, var(--white) 55%, var(--tan)); }
