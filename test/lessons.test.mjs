@@ -360,3 +360,13 @@ test('the campaign past the hidden chapter never grants its secret parts', () =>
     for (const part of own) assert.ok(lessonsModule.unlockedThrough(id).includes(part));
   }
 });
+
+test('chapter seven waits for chapter six\'s finale, whatever the stars say', () => {
+  const seven = lessons.CHAPTERS.find((c) => c.id === 7);
+  const stars = {};
+  for (const c of lessons.CHAPTERS) if (c.id <= 4) for (const id of c.levels.concat([c.boss])) stars[id] = 3;
+  assert.ok(lessons.totalStars(stars) >= seven.starsNeeded, 'enough stars from chapters one to four');
+  assert.equal(lessons.chapterOpen(seven, stars), false);
+  stars[105] = 1;
+  assert.equal(lessons.chapterOpen(seven, stars), true);
+});

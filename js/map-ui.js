@@ -193,7 +193,10 @@
         if (said.detail) tale.appendChild(globalThis.Splice.why.button(said.detail));
         const blurb = document.createElement('p');
         blurb.className = 'chapter-blurb';
-        blurb.textContent = open ? '' : 'Locked. ' + chapter.starsNeeded + ' stars opens this chapter, and you have ' +
+        const afterBoss = chapter.after && !(state.stars[chapter.after] > 0) ? lessons.lessonById(chapter.after) : null;
+        blurb.textContent = open ? '' : afterBoss
+          ? 'Opens after ' + afterBoss.title + ', the chapter ' + afterBoss.chapter + ' finale.'
+          : 'Locked. ' + chapter.starsNeeded + ' stars opens this chapter, and you have ' +
             lessons.totalStars(state.stars) + '.';
         section.appendChild(head);
         if (open && tale.textContent) section.appendChild(tale);
@@ -228,7 +231,9 @@
             ? lesson.goal
             : open
               ? 'Pass the level before it to open this.'
-              : 'Chapter ' + chapter.id + ' opens at ' + chapter.starsNeeded + ' stars.';
+              : chapter.after && !(state.stars[chapter.after] > 0)
+                ? 'Opens after the chapter ' + (chapter.id - 1) + ' finale.'
+                : 'Chapter ' + chapter.id + ' opens at ' + chapter.starsNeeded + ' stars.';
 
           node.appendChild(number);
           node.appendChild(title);
@@ -256,8 +261,8 @@
 
       const open = sandboxOpen();
       el['sandbox-state'].textContent = open
-        ? story.SANDBOX_STORY + ' Every part, every chemical, and your construct is kept here.'
-        : 'Opens once every level in chapter one is passed.';
+        ? 'Free build. Every part, nothing marked.'
+        : 'Opens after chapter one.';
       el['enter-sandbox'].disabled = !open;
     }
 

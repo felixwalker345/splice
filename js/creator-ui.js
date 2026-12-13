@@ -241,6 +241,15 @@
     const me = S.profiles && store ? S.profiles.active(store) : null;
     nameInput.value = me ? me.name : '';
     sync();
+    /* A save from before the creator existed: say why it is here, not "who walks in". */
+    const stars = S.app && S.app.stars ? S.app.stars() : {};
+    const returning = first && Object.keys(stars).some(function (id) { return stars[id] > 0; });
+    const sub = dialog.querySelector('.creator-sub');
+    if (sub) {
+      sub.textContent = returning
+        ? 'New: choose how you look. Change it any time at the coat hook.'
+        : 'Who walks into the lab? You can change any of this later from the coat hook.';
+    }
     if (!dialog.open) dialog.showModal();
     nameInput.focus();
     nameInput.select();
