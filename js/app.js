@@ -421,8 +421,7 @@
   const chapterGateHooks = [];
   let animationScale = 1;
   /* A run's verdict, waiting for its cell to finish filling (see stopAnimation). */
-  let reveal = null;
-  let runEndedAt = 0;
+  let reveal = null, runEndedAt = 0;
 
   function emit(name, payload) {
     const out = [];
@@ -583,12 +582,9 @@
     /* 'plain' or 'lab': which set of names an add-on should show. */
     naming: function () { return state.naming; },
     isRunning: function () { return state.running; },
-    /* Has the player seen the last run through to its end? Pausing or scrubbing back
-     * does not count, so the level-passed box waits for the lit cell (js/lab.js). */
+    /* For js/lab.js's level-passed box: run seen to its end (pausing does not count), when it ended. */
     runSeen: function () { return !state.running && (!scene || !scene.run || replayAt >= 1); },
-    /* performance.now() when the last run played to its end by itself, or 0. */
-    runEndedAt: function () { return runEndedAt; },
-    onBench: function () { return state.screen === 'build'; },
+    runEndedAt: function () { return runEndedAt; }, onBench: function () { return state.screen === 'build'; },
     /* How long a run's animation lasts, in ms, so timed effects can line up with it. */
     animationMs: function () { return reducedMotion() ? 0 : DURATION * animationScale; },
   };
@@ -2321,11 +2317,7 @@
     el['replay-step'].addEventListener('click', function () { jump(1); });
     el['replay-play'].addEventListener('click', function () {
       if (!scene || !scene.run) return;
-      if (state.running) {
-        stopAnimation();
-        renderReplay(replayAt);
-        return;
-      }
+      if (state.running) { stopAnimation(); renderReplay(replayAt); return; }   // a pause
       startAnimation(function () { renderReplay(1); }, replayAt >= 1 ? 0 : replayAt);
       renderReplay(replayAt >= 1 ? 0 : replayAt);
     });
@@ -2355,8 +2347,7 @@
       if (progress < 1) {
         raf = globalThis.requestAnimationFrame(tick);
       } else {
-        runEndedAt = globalThis.performance.now();
-        stopAnimation();
+        runEndedAt = globalThis.performance.now(); stopAnimation();
         if (onDone) onDone();
       }
     };
