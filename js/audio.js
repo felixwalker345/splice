@@ -88,7 +88,32 @@
     return ctx;
   }
 
+  /*
+   * Rule 11: every click answers. Screens that play their own sound keep it; any other
+   * button, part or toggle gets the plain press, so nothing in the game is silent.
+   * lastAsked is set by every play() and cue(), muted or not, so a screen's own sound
+   * is never doubled.
+   */
+  let lastAsked = 0;
+  const ANSWERS = 'button, [role="button"], [data-part], summary, select, ' +
+    'input[type="checkbox"], input[type="radio"], .chem, .node';
+
+  function answerClicks(doc) {
+    if (!doc || typeof doc.addEventListener !== 'function' || doc.__spliceAnswers) return false;
+    doc.__spliceAnswers = true;
+    doc.addEventListener('click', function (event) {
+      const target = event.target && event.target.closest ? event.target.closest(ANSWERS) : null;
+      if (!target || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
+      const asked = lastAsked;
+      globalThis.setTimeout(function () {
+        if (lastAsked === asked) play('press');
+      }, 0);
+    }, true); /* capture: note the count before the screen's own handler can play */
+    return true;
+  }
+
   function init() {
+    if (globalThis.document) answerClicks(globalThis.document);
     muted = read();
     musicEnabled = musicRead();
     volumeRead();
@@ -110,6 +135,7 @@
 
   /* Play one named sound. Silent, and harmless, when muted or unsupported. */
   function play(name) {
+    lastAsked += 1;
     if (muted) return;
     const spec = SOUNDS[name];
     if (!spec) return;
@@ -1553,6 +1579,7 @@
    *   if (!Splice.audio.cue('star')) Splice.audio.play('success');
    */
   function cue(name) {
+    lastAsked += 1;
     if (!musicEnabled || musicTimer === null || !song) return false;
     const audio = context();
     if (!audio || !musicMaster) return false;
@@ -1600,6 +1627,7 @@
     step: step,
     rain: rain,
     isMuted: isMuted,
+    answerClicks: answerClicks,
     setMuted: setMuted,
     toggle: toggle,
     startMusic: startMusic,

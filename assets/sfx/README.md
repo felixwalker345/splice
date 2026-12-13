@@ -13,3 +13,7 @@ removing a part, an error, and a success fanfare.
 
 Sound effects are on by default (rule 11: every action answers). Music starts off until
 the player turns it on from the title screen. See CREDITS.md.
+
+Every click answers (rule 11): `audio.answerClicks` listens for clicks on any button, part
+or toggle, and plays the plain press when the screen's own handler played nothing. A
+screen that wants its own sound simply calls `audio.play`, and the press steps aside.
