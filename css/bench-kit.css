@@ -279,6 +279,12 @@ body:has(#columns:not([hidden])) :is(#wall, #columns, .tut) .btn:not(.btn-run):d
 #cutaway .scope-part-hit { stroke: transparent; }
 #cutaway .scope-ring-poly { fill: var(--gold); stroke: var(--ink); stroke-width: 2; }
 #cutaway .scope-beads circle { fill: var(--reporter); stroke: var(--ink); stroke-width: 1.5; }
+#cutaway { --blocker-bead: #b46ce0; --scent-bead: #f2d35c; }
+.scope-fly { --blocker-bead: #b46ce0; --scent-bead: #f2d35c; }
+#cutaway .scope-tint { mix-blend-mode: color; pointer-events: none; }
+#cutaway .scope-specks rect { stroke: var(--ink); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; }
+#cutaway .scope-puff { fill: var(--scent-bead); pointer-events: none; }
+#cutaway .scope-mini { image-rendering: pixelated; }
 
 /* The run on the strand: polymerase, beads flying to the cell, ribosomes that cannot land. */
 .scope-fly { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 8; overflow: visible; }
@@ -287,6 +293,13 @@ body:has(#columns:not([hidden])) :is(#wall, #columns, .tut) .btn:not(.btn-run):d
 .scope-fly .strand-poly.is-lost { fill: var(--coral); filter: drop-shadow(0 0 6px var(--coral)); }
 .scope-fly .strand-bead { stroke: var(--ink); stroke-width: 1.5; filter: drop-shadow(0 0 4px currentColor); }
 .scope-fly .strand-stray { fill: none; stroke: var(--rbs); stroke-width: 3; stroke-dasharray: 4 3; }
+.scope-fly .strand-reg-repressed rect { fill: var(--blocker-bead); stroke: var(--ink); stroke-width: 2.5; }
+.scope-fly .strand-reg-activated path { fill: #ffcf6a; stroke: var(--ink); stroke-width: 2.5; }
+.scope-fly .strand-sense { stroke-width: 4; stroke-dasharray: 6 5; }
+.scope-fly .strand-sense-temperature { stroke: #ff8a3c; }
+.scope-fly .strand-sense-light { stroke: #fff2a8; }
+.scope-fly .strand-sense-cold { stroke: #5aa8ff; }
+.scope-fly .strand-sense:is(.strand-sense-pH, .strand-sense-oxygen, .strand-sense-metal) { stroke: var(--cyan); }
 body:not(:has(#columns:not([hidden]))) .scope-fly { display: none; }
 
 #columns .rack { background-image: linear-gradient(color-mix(in srgb, var(--ink) 45%, transparent), color-mix(in srgb, var(--ink) 45%, transparent)), url(../assets/bench/desk.png); }
@@ -339,6 +352,6 @@ body:has(#columns:not([hidden])) .wall .xp-fill {
   border-image: url(../assets/bench/bar-full.png) 15 20 fill / 11px 14px stretch;
 }
 body:has(#columns:not([hidden])) .wall.bar { box-shadow: inset 0 -6px 0 var(--umber), inset 0 -9px 0 var(--plum); }
-/* The blocks in hand sit at the right end of the construct's head row, clear of its
-   name plate and the load meter, rather than over them. */
-#columns .bench .selection-bar { left: auto; right: 0; max-width: 62%; }
+/* The blocks in hand cover the construct's whole head row while held: the bench is
+   narrow beside the scope, and a part-width bar ran its buttons into the cell tabs. */
+#columns .bench .selection-bar { left: 0; right: 0; max-width: none; }
