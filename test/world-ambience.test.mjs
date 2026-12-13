@@ -30,6 +30,8 @@ test('every chimney and fire names a sprite in the atlas, inside it', () => {
     assert.ok(c[0] > 0 && c[0] < a[2], k + ' chimney sits on the sprite');
   }
   for (const k of Object.keys(A.FIRES)) assert.ok(ART.atlas[k], k + ' is in the atlas');
+  for (const [k, list] of Object.entries(A.CANDLES)) for (const c of list) assert.ok(c[0] < ART.atlas[k][2] && c[1] < ART.atlas[k][3], k + ' candle on the sprite');
+  for (const [k, r] of Object.entries(A.SCREENS)) assert.ok(r[0] + r[2] <= ART.atlas[k][2] && r[1] + r[3] <= ART.atlas[k][3], k + ' screen on the sprite');
 });
 
 test('sun leans one way in the morning and the other in the evening', () => {
