@@ -1,0 +1,52 @@
+/* Bench work (js/benchwork-ui.js): one small close-up job per rank room. Greybox. */
+.benchwork { width: min(440px, 92vw); text-align: center; }
+.bw-line { min-height: 2.6em; margin: 4px 0 10px; font-size: 20px; }
+.bw-line.is-good { color: #3e8948; }
+.bw-line.is-bad { color: var(--red); }
+.bw-pop { animation: bw-pop 260ms ease-out; }
+@keyframes bw-pop { from { transform: scale(0.92); opacity: 0.4; } to { transform: none; opacity: 1; } }
+.bw-stage { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.bw-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.bw-coins { font-size: 16px; opacity: 0.8; }
+.bw-plate { border-radius: 50%; box-shadow: 0 3px 0 #0006; max-width: 100%; }
+
+/* Heat shock: the tube drops from the ice into the bath while held. */
+.bw-rig { position: relative; width: 300px; height: 150px; }
+.bw-ice, .bw-bath { position: absolute; bottom: 0; width: 120px; height: 70px; border-radius: 6px;
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; font-size: 16px; }
+.bw-ice { left: 10px; background: #dfeef2; color: #3a4466; }
+.bw-bath { right: 10px; background: #e07a3a; color: #fff; }
+.bw-tube { position: absolute; left: 58px; top: 10px; width: 22px; height: 80px; border-radius: 4px 4px 11px 11px;
+  background: linear-gradient(#f4f4f4 0 30%, #f0d78c 30%); border: 2px solid #3a4466;
+  transition: transform 220ms ease-in-out; }
+.bw-rig.is-in .bw-tube { transform: translate(162px, 34px); }
+.bw-clock { position: absolute; left: 0; right: 0; top: 0; font-size: 28px; }
+.bw-hold { min-width: 140px; touch-action: none; user-select: none; }
+
+/* Marking: a student's strand of pieces. */
+.bw-strand { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.bw-piece { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px; border-radius: 6px;
+  border: 2px solid transparent; background: #0001; cursor: pointer; transition: transform 160ms; font: inherit; }
+.bw-piece:hover { transform: translateY(-3px); }
+.bw-piece img { width: 48px; height: 48px; object-fit: contain; }
+.bw-piece.is-right, .bw-dtube.is-right { border-color: #3e8948; }
+.bw-piece.is-wrong, .bw-dtube.is-wrong { border-color: var(--red); animation: bw-shake 300ms; }
+@keyframes bw-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+/* Dilute and plate: eight tubes, cloudier on the left. */
+.bw-od { font-size: 30px; }
+.bw-rack { display: flex; gap: 4px; }
+.bw-dtube { width: 32px; height: 92px; border-radius: 4px 4px 14px 14px; border: 2px solid #3a4466; cursor: pointer;
+  background: linear-gradient(transparent 0 25%, rgb(222 200 140 / var(--cloud)) 25%); display: flex;
+  align-items: flex-end; justify-content: center; padding-bottom: 4px; font: inherit; font-size: 14px; transition: transform 160ms; }
+.bw-dtube:hover { transform: translateY(-3px); }
+
+/* Peer review: the figure. */
+.bw-figure { width: 280px; height: 190px; background: #fbf6e9; border-radius: 6px; }
+.bw-axis, .bw-err { stroke: #3a4466; stroke-width: 2; }
+.bw-bar { fill: #9aa3b5; }
+.bw-bar.is-on { fill: #63c74d; }
+.bw-dot { fill: #181425; }
+.bw-tick { font-size: 15px; text-anchor: middle; fill: #3a4466; }
+.bw-verdict { display: flex; gap: 12px; }
+@media (prefers-reduced-motion: reduce) { .bw-pop, .bw-piece.is-wrong, .bw-dtube.is-wrong { animation: none; } .bw-tube { transition: none; } }

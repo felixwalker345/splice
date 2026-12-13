@@ -102,3 +102,8 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 - [x] Dialogs: settings, shop, lab book and grants (`dialog`).
 - [x] The world hint bar (css/popup-kit.css).
 - [ ] The decorating tray (`.world-decor`).
+
+### Bench work (rank-room jobs, greybox)
+
+- [ ] Close-ups for js/benchwork-ui.js, painted HD like the bench: agar plate, ice bucket + 42 °C water bath + tube, dilution rack, figure paper. Colonies and glow stay code (abstract).
+- [ ] A water bath prop for the cold room (it borrows `lab-sink` for now) and a plate incubator for the own-bench room (borrows `incubator`).

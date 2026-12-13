@@ -32,6 +32,7 @@ against the curve below, and change this page and the tests together.
 | Achievement (31) | 25-100 | |
 | New creature kind, daily puzzle, friendly bout, secret, chaos survived, gel read | | 6, 20, 18, 30-50, 8, 6+ |
 | Culture tanks: first find of each variant (6 variants) | | 10-40, 120 in all |
+| Bench work in a rank room (js/benchwork.js): first good result of the in-game day, per room job (5 jobs) | | 12 each, at most 60 a day |
 
 Stars are the spine of both currencies: about half of all XP and most coins.
 
