@@ -155,8 +155,12 @@ test('the campus is a campaign-long goal: something after the first review, all 
   const costs = grantsMod.CAMPUS.map((c) => c.cost);
   assert.ok(Math.min(...costs) <= typical.terms[0].funding, 'the first review buys something');
   const all = costs.reduce((a, b) => a + b, 0);
-  assert.ok(all > typical.chapters[1].funds, 'not all of it by the end of chapter two');
-  assert.ok(all <= typical.chapters[MAIN - 1].funds, 'all of it by the end of chapter four');
+  const at = (run, id) => run.chapters.find((c) => c.id === id).funds;
+  const last = typical.chapters[typical.chapters.length - 1];
+  assert.ok(all > at(typical, 4), 'something is still to buy after chapter four');
+  assert.ok(all > at(typical, 6), 'and still after chapter six, so chapter seven funds the last piece');
+  assert.ok(all <= last.funds, 'all of it by the end of the campaign');
+  assert.ok(last.funds - all < 30, 'no more than one term left over at the end');
 });
 
 test('sets and campus together never lift coins or hints too far', () => {
