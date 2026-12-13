@@ -144,9 +144,7 @@
             if (!m) tile(T.mat, px, py);
             else if (rows[y][x - 1] !== 'd') blit(sheets.props, m[0], m[1], m[2], m[3], px + TILE - m[2] / 2, py);
           }
-          else if (ch === '#' && y === h - 1) tile(T.front, px, py);
-          else if (edge >= 0) tile(edge, px, py);
-          continue;
+          continue;                 // the frame is laid too: oak round the sides and front
         }
         if (ch === 'D') tile(T.wainscot, px, py);
         else if (y === 0) tile(T.top, px, py);
@@ -308,13 +306,41 @@
     ctx.fillStyle = '#ffffff'; ctx.fillRect(snap(cx + j), snap(s.y), 1 / AS, 1 / AS);
   }
 
+  /*
+   * Walking under an arch: you pass behind it, but never vanish. Where it hides you, you show
+   * as a faint figure, and solid through the opening (`opening`: room px from the sprite's top
+   * down to where the archway starts).
+   */
+  function throughArch(p, t) {
+    const sp = spritePos(p);
+    if (!sp) return;
+    const top = sp.y + p.opening, bottom = sp.y + sp.a[3];
+    const x0 = p.gap[0] * TILE - 4, x1 = (p.gap[0] + p.gap[1]) * TILE + 4;
+    // anywhere the arch hides you on the axis: a faint figure, then the real one in the opening
+    const under = function (o) { return o && o.x > x0 && o.x < x1 && o.y < W.sortY(p) && o.y > sp.y + 24; };
+    if (!under(player) && !under(pet)) return;
+    ctx.save();
+    ctx.globalAlpha = 0.45;
+    if (under(pet)) drawPet();
+    if (under(player)) drawPlayer(t);
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.rect(x0, top, x1 - x0, bottom - top);
+    ctx.clip();
+    if (under(pet)) drawPet();
+    if (under(player)) drawPlayer(t);
+    ctx.restore();
+  }
+
   function drawPlayer(t) {
     let col = player.moving ? player.frame : 0;
     if (!player.moving && t < blinkUntil) col = 4;
     const sx = col * 16, sy = ROWS[player.facing] * 32;
     const x = Math.round(player.x) - 8, y = Math.round(player.y) - 31;
     oval(Math.round(player.x), Math.round(player.y), 7, 2);
-    blit(sheets.me || sheets.player, sx, sy, 16, 32, x, y);
+    const me = sheets.me;
+    if (me && me.single) blit(me, 0, 0, me.width / AS, me.height / AS, Math.round(player.x - me.width / AS / 2), Math.round(player.y) + 1 - me.height / AS);
+    else blit(me || sheets.player, sx, sy, 16, 32, x, y);
   }
 
   /*
@@ -375,7 +401,9 @@
     const since = petLove < 0 ? 9 : now - petLove;
     const hop = since < 0.3 ? Math.round(Math.sin(since / 0.3 * Math.PI) * 3) : 0;
     oval(Math.round(pet.x), Math.round(pet.y), 5, 1.5);
-    blit(sheets.pets, f * 16, (row + ROWS[pet.facing]) * 16, 16, 16, Math.round(pet.x) - 8, Math.round(pet.y) - 15 - hop);
+    const drawn = ART.atlas['pet-' + (S.look && look ? S.look.normalise(look).pet : '')];
+    if (drawn) blit(sheets.props, drawn[0], drawn[1], drawn[2], drawn[3], Math.round(pet.x - drawn[2] / 2), Math.round(pet.y) + 1 - drawn[3] - hop);
+    else blit(sheets.pets, f * 16, (row + ROWS[pet.facing]) * 16, 16, 16, Math.round(pet.x) - 8, Math.round(pet.y) - 15 - hop);
     if (since < 1.4) {
       const hx = snap(pet.x) - 7 / AS, hy = snap(pet.y - 24 - since * 8);
       ctx.globalAlpha = since > 1 ? (1.4 - since) / 0.4 : 1;
@@ -566,6 +594,7 @@
     if (pet) floor.push({ y: pet.y, draw: drawPet });
     floor.sort(function (a, b) { return a.y - b.y; });
     for (const f of floor) f.draw();
+    for (const p of room.props) if (p.gap && p.opening) throughArch(p, t);
     for (const p of room.props) if (p.over) drawProp(p);
     drawLight(t, lights());
     drawRain(t, dt);

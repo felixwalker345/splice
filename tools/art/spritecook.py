@@ -29,7 +29,6 @@ SPRITES = {
     'chapel': (0, ROW + 126, 122, 138),
     'buttery': (0, ROW + 264, 172, 94),
     'boathouse': (0, ROW + 358, 138, 128),
-    'tower': (140, ROW + 358, 42, 184),
     'dininghall': (0, ROW + 544, 352, 138),
     'arch': (0, ROW + 682, 129, 127),
     'range': (130, ROW + 682, 56, 183),
@@ -101,6 +100,23 @@ SPRITES = {
     'door': (220, ROW + 1554, 32, 48),
     'doorshut': (252, ROW + 1554, 32, 48),
     'doormat': (284, ROW + 1554, 30, 16),
+    # batch 11 (approved 14:56): the wider ivory tower, and the rooms' last old pieces
+    'tower': (0, ROW + 1604, 134, 182),
+    'kettle': (134, ROW + 1604, 10, 10),
+    'desk': (144, ROW + 1604, 32, 18),
+    'plaque': (176, ROW + 1604, 12, 16),
+    'freezer': (188, ROW + 1604, 20, 32),
+    'boxes': (208, ROW + 1604, 10, 16),
+    'chalkboard': (218, ROW + 1604, 48, 26),
+    'lectern': (266, ROW + 1604, 16, 30),
+    'books': (282, ROW + 1604, 32, 30),
+    'globe': (314, ROW + 1604, 12, 32),
+    'bigdesk': (326, ROW + 1604, 48, 30),
+    'allotments': (134, ROW + 1636, 48, 24),
+    'market': (182, ROW + 1636, 48, 32),
+    # the pet that follows you: the cast's cat (Pellet's drawing) and the dog, at pet size
+    'pet-cat': (230, ROW + 1636, 12, 16),
+    'pet-dog': (242, ROW + 1636, 12, 18),
 }
 
 

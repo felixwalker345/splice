@@ -29,7 +29,7 @@ buildings about 9 tiles wide, doors the height of a person. Step one is the way 
 
 - [x] Botanic garden greenhouse, fellows' garden (shed, pond, Glow Stones) (SpriteCook).
 - [x] Grant pieces: fountain and observatory (SpriteCook).
-- [ ] Allotments, 3 x 2, and the market stall (a grant), 3 x 2: grey boxes.
+- [x] Allotments and the market stall (SpriteCook).
 
 ## Rooms not built yet
 
@@ -43,17 +43,19 @@ These have the hand-coded v4 art. Redo them only if the SpriteCook style replace
 - [x] The lab (18 x 13): floor, wall, window and all the furniture are SpriteCook (floor and wall laid by tools/art/room_ground.py).
 - [x] The lab's seven wall pieces (awards, coat hook, map, clock, whiteboard, poster, noticeboard) (SpriteCook).
 - [x] The corridor: the lab's floor, panelling and wall pieces, with the new doors and doormat (SpriteCook). Still v4: the park benches and the grants desk, and the green frame round the edge.
-- [ ] Your own bench
-- [ ] The cold room
-- [ ] The teaching room
-- [ ] The culture room
-- [ ] The corner office
+- [ ] Your own bench: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
+- [ ] The cold room: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
+- [ ] The teaching room: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
+- [ ] The culture room: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
+- [ ] The corner office: new floor, panelling, frame and the shared furniture; old pieces left are listed below.
+
+Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 
 ## People and creatures
 
-- [x] The cast (SpriteCook, chunky people style): front-facing idles. Still to draw: walk frames, and the player (still the look builder).
+- [x] The cast (SpriteCook, chunky people style): front-facing idles. Still to draw: walk frames.
 - [x] Pellet the cat (SpriteCook).
-- [ ] The player's following pets.
+- [x] The player (five drawn bases, recoloured to your look in js/look-view.js) and the following cat and dog (SpriteCook). The axolotl and the glasses, beard and freckles extras are not drawn yet.
 
 ## Interface
 
