@@ -421,12 +421,6 @@
 
   CellArt.prototype.update = function (snap) {
     this.snap = snap;
-    /* How brightly the painted cell glows, and in which reporter colour. */
-    const stage = this.canvas.parentElement;
-    if (stage) {
-      stage.style.setProperty('--cell-glow', String(Math.max(0, Math.min(1, snap.frac || 0))));
-      stage.dataset.reporter = snap.reporter || 'green';
-    }
     if (this.still) this.render(0);
   };
 
@@ -569,15 +563,13 @@
       out[i] = lightR[i] > 0.15 ? PACKED.lemon : PACKED.steel;
     }
 
-    /* The cell itself is painted (assets/bench/cell.png, behind this canvas): only the
-       circuit window stays drawn here, and the cell's glow is a CSS layer fed by update. */
-    const F = LAYOUT.circuit;
-    const wx0 = Math.floor(F.x0 / S), wx1 = Math.ceil(F.x1 / S);
-    const wy0 = Math.floor(F.top / S), wy1 = Math.ceil(F.bottom / S);
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
-        if (x < wx0 || x >= wx1 || y < wy0 || y >= wy1) out[y * W + x] = 0;
-      }
+    /* The cell, the slide and the circuit window are painted (css/bench-kit.css), so
+       only the light is kept: each pixel shows as much as it is lit, and the canvas is
+       drawn smooth, so the reporter's glow, the polymerase's warm pool and the
+       ribosomes' sparks fall softly over the paintings. */
+    for (let i = 0; i < W * H; i++) {
+      const a = Math.min(170, Math.round(lightR[i] * 380));
+      out[i] = a < 24 ? 0 : ((out[i] & 0x00ffffff) | (a << 24)) >>> 0;
     }
 
     this.ctx.putImageData(this.image, 0, 0);

@@ -32,6 +32,7 @@
    frame, and each dy was read from that glyph's own specification SVG.
   */
   const GLYPH_FRAME = { w: 45, h: 60, backbone: 45 };
+  const PAINTED_GLYPH = { promoter: 'promoter', rbs: 'rbs', cds: 'gene', terminator: 'terminator' };
 
   const GLYPHS = {
     promoter: {
@@ -2261,8 +2262,6 @@
      * drawn on the canvas under this SVG by js/pixelart.js. The SVG keeps what the
      * player reads: the captions, their own part glyphs, and the molecules.
      */
-    const wash = null;
-    const membrane = null;
 
     /* Small captions. */
     const cap = function (x, y, text, anchor) {
@@ -2291,8 +2290,11 @@
         'stroke-linejoin': 'round', 'data-index': index, // js/cell-talk.js asks by index
       });
       g.style.stroke = orphan.has(index) ? 'var(--faint)' : colourFor(part);
-      const inner = svgEl('g', { transform: 'translate(0 ' + spec.dy + ')' });
-      for (const d of spec.paths) inner.appendChild(svgEl('path', { d: d }));
+      /* The four main roles wear the painted workbench glyphs (css/bench-kit.css). */
+      const art = PAINTED_GLYPH[part.type];
+      const inner = art ? svgEl('image', { href: 'assets/bench/part-' + art + '.png', width: GLYPH_FRAME.w, height: GLYPH_FRAME.backbone,
+        preserveAspectRatio: 'xMidYMax meet', opacity: orphan.has(index) ? 0.4 : 1 }) : svgEl('g', { transform: 'translate(0 ' + spec.dy + ')' });
+      if (!art) for (const d of spec.paths) inner.appendChild(svgEl('path', { d: d }));
       g.appendChild(inner);
       svg.appendChild(g);
       if (!orphan.has(index)) {
@@ -2459,7 +2461,7 @@
     scene = {
       svg: svg, width: width, units: units, mrna: mrna, polys: polys,
       riders: riders, strays: strays, particles: particles, transit: transit,
-      reporter: reporter, wash: wash, membrane: membrane, glyphLights: glyphLights,
+      reporter: reporter, glyphLights: glyphLights,
       reporterKind: reporter ? reporter.kind : null,
       validation: validation, run: null,
     };
@@ -2579,14 +2581,6 @@
       p.node.setAttribute('visibility', 'visible');
       p.node.setAttribute('transform', 'translate(' + (x - 8) + ' ' + (y - 8) + ') scale(1.0)');
     });
-
-    /* The wash rises with the level; the membrane brightens toward the colour. */
-    if (scene.wash) scene.wash.setAttribute('opacity', (frac * 0.5).toFixed(3));
-    if (scene.membrane) {
-      scene.membrane.style.stroke = frac > 0.02
-        ? 'color-mix(in srgb, ' + scene.reporter.colour + ' ' + Math.round(frac * 100) + '%, var(--paper))'
-        : 'var(--paper)';
-    }
 
     /* Transit dots run from the circuit into the cell when product is being made. */
     for (const tr of scene.transit) {
