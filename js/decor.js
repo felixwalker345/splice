@@ -53,6 +53,9 @@
     'lamp-lava':       { kind: 'floor', w: 1, h: 1, art: 'deco-lamp-lava', lamp: true },
     'stool':           { kind: 'floor', w: 1, h: 1, art: 'stool', walkable: true },
     'rug':             { kind: 'decal', w: 3, h: 2, art: 'deco-rug' },
+    'orrery':          { kind: 'floor', w: 1, h: 1, art: 'deco-orrery' },
+    'portrait-oils':   { kind: 'wall',  w: 1, h: 2, art: 'deco-portrait-oils' },
+    'gown-stand':      { kind: 'floor', w: 1, h: 1, art: 'deco-gown-stand' },
   };
   const ORDER = Object.keys(ITEMS);
 

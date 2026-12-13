@@ -332,6 +332,8 @@
       for (const item of coins.itemsOfKind(kind)) {
         /* Limited pieces live on the stall, and are not ordinary stock. */
         if (item.limited && !coins.owns(purse, item.id)) continue;
+        /* A rank's own stock stays hidden until you hold the rank. */
+        if (!coins.rankOpen(item, reached())) continue;
         list.appendChild(shopRow(item));
       }
     }
@@ -525,7 +527,7 @@
   }
 
   function buyItem(id) {
-    const done = coins.buy(purse, id, stall);
+    const done = coins.buy(Object.assign({}, purse, { reached: reached() }), id, stall);
     if (!done.ok) {
       say(done.reason === 'poor' ? 'Not enough coins yet.'
         : done.reason === 'not-today' ? 'That one is only out when it is on the stall.'
@@ -589,7 +591,14 @@
   function boosted() {
     const g = globalThis.Splice && globalThis.Splice.grantsUI;
     const campus = g && typeof g.bonuses === 'function' ? g.bonuses() : null;
-    return campus ? Object.assign({}, purse, { campus: campus }) : purse;
+    return Object.assign({}, purse, { reached: reached() }, campus ? { campus: campus } : null);
+  }
+
+  /* The rank ids held, for the stock only a Head of Department or a Dean is sold. */
+  function reached() {
+    const S = globalThis.Splice || {}, R = S.ranks, app = S.app;
+    if (!R || !app || typeof app.xp !== 'function') return [];
+    return R.RANKS.slice(0, R.rankFor(app.xp()).index + 1).map(function (r) { return r.id; });
   }
 
   /*

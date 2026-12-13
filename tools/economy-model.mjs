@@ -197,7 +197,12 @@ export function rankReaching(kind, rank) {
 
 /* Everything the shop sells once, at list price. */
 export function shopTotal() {
-  return coins.ITEMS.reduce((n, s) => n + s.price, 0);
+  return coins.ITEMS.filter((s) => !s.rank).reduce((n, s) => n + s.price, 0);
+}
+
+/* The late shop: what only a Head of Department or a Dean is sold. */
+export function lateShopTotal() {
+  return coins.ITEMS.filter((s) => s.rank).reduce((n, s) => n + s.price, 0);
 }
 
 export function campusTotal() {
@@ -221,5 +226,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const r of ranks.RANKS.slice(1)) {
     console.log(`  ${r.name}: typical ch ${rankReaching('typical', r).toFixed(2)}, completionist ch ${rankReaching('completionist', r).toFixed(2)}`);
   }
-  console.log('shop total', shopTotal(), ' gear total', gearTotal(), ' campus total', campusTotal());
+  console.log('shop total', shopTotal(), ' late shop', lateShopTotal(), ' gear total', gearTotal(), ' campus total', campusTotal());
 }

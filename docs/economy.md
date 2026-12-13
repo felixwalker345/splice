@@ -88,6 +88,18 @@ one; a typical player who buys everything finishes the set in chapter four.
 - Hints cost 20, 30, then 45 on a level, under half a level's coins; the retainer halves that
   and the plant set takes a further quarter off.
 
+## The late shop (chapters six and seven)
+
+Three decorations are sold only to the ranks past Professor (`rank` on the item in
+js/coins.js), hidden from the shop and the stall until you hold the rank: the brass
+orrery (320) and the last head in oils (300) for a Head of Department, the gown and tam
+(380) for a Dean, 1,000 in all. A typical player has about 400 coins left over when
+promoted at chapter six's finale and earns about 500 more in chapter seven, so they buy
+one piece at each finale and still want the last; a completionist has the lot. Each costs
+at most three quarters of a late chapter's coins. Grant funding still runs ahead of the
+campus list after chapter four (about £85k unspent by the end); a late campus piece is
+the next sink if one is wanted.
+
 ## Set bonuses
 
 Sets reward collecting without running away. The papers set (290 coins) adds 10% to every

@@ -9,7 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { playthrough, chapterReaching, rankReaching, shopTotal, gearTotal } from '../tools/economy-model.mjs';
+import { playthrough, chapterReaching, rankReaching, shopTotal, lateShopTotal, gearTotal } from '../tools/economy-model.mjs';
 
 const require = createRequire(import.meta.url);
 const ranks = require('../js/ranks.js');
@@ -80,7 +80,7 @@ test('the first purchase comes after a level or two, not before one and not afte
 
 test('every ordinary item costs at most a chapter of play; the limited ones at most half again', () => {
   const chapterCoins = typical.chapters[0].coinsEarned;
-  for (const item of coins.ITEMS) {
+  for (const item of coins.ITEMS.filter((i) => !i.rank)) {
     const cap = item.limited ? chapterCoins * 0.5 : chapterCoins * 0.4;
     assert.ok(item.price <= cap, `${item.id} at ${item.price} is out of reach (${cap.toFixed(0)})`);
   }
@@ -91,6 +91,30 @@ test('the whole shop takes the campaign to buy, and a completionist can finish i
   assert.ok(all > typical.chapters[1].coins, 'two chapters do not empty the shop');
   assert.ok(all <= completionist.chapters[MAIN - 1].coins, 'everything is buyable by the end of chapter four');
   assert.ok(all >= typical.chapters[MAIN - 1].coins * 0.9, 'a typical player still has something left to want');
+});
+
+test('chapters six and seven have a shop of their own to spend into', () => {
+  const late = coins.ITEMS.filter((i) => i.rank);
+  assert.ok(late.length >= 3, 'the late ranks are sold something');
+  const lateCoins = (p) => p.chapters.find((c) => c.id === 6).coinsEarned;
+  for (const item of late) {
+    assert.ok(ranks.rankById(item.rank).after, item.id + ' belongs to a rank held for a late finale');
+    assert.ok(item.price <= lateCoins(typical) * 0.75, `${item.id} at ${item.price} is under most of a late chapter`);
+  }
+  const end = (p) => p.chapters[p.chapters.length - 1].coins;
+  const everything = shopTotal() + lateShopTotal();
+  assert.ok(end(typical) < everything, 'a typical player finishing chapter seven still has something left to want');
+  assert.ok(end(typical) >= everything * 0.9, 'but nearly all of it');
+  assert.ok(end(completionist) >= everything, 'and a completionist can have the lot');
+});
+
+test('the late stock is hidden and refused until you hold its rank', () => {
+  const item = coins.ITEMS.find((i) => i.rank === 'dean');
+  const rich = { coins: 5000 };
+  assert.equal(coins.buy(Object.assign({ reached: ['undergrad', 'professor'] }, rich), item.id).reason, 'rank');
+  assert.ok(coins.buy(Object.assign({ reached: ['dean'] }, rich), item.id).ok);
+  const stall = coins.stallFor('day-1', Object.assign({ reached: [] }, rich));
+  assert.ok(!stall.offered.some((id) => coins.item(id).rank), 'nor is it on the stall');
 });
 
 test('a hint costs well under a level, even before the retainer', () => {

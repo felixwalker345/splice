@@ -146,6 +146,10 @@ SPRITES = {
     'common-cardtable': (178, ROW + 1792, 48, 26),
     # the third pet, the axolotl (pets/, 15:45), at the cat's scale
     'pet-axolotl': (226, ROW + 1792, 16, 16),
+    # the late shop (sprites/late-game/, 17:52): pieces sold only to a Head of Department or a Dean
+    'deco-orrery': (242, ROW + 1792, 15, 24),
+    'deco-portrait-oils': (257, ROW + 1792, 18, 25),
+    'deco-gown-stand': (275, ROW + 1792, 14, 34),
 }
 
 
