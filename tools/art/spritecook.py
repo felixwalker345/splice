@@ -83,6 +83,20 @@ SPRITES = {
     'lab-wall-poster': (198, ROW + 1490, 16, 24),
     'lab-wall-whiteboard': (214, ROW + 1490, 48, 28),
     'lab-wall-noticeboard': (262, ROW + 1490, 32, 28),
+    # the cast (people/, approved 14:41): front-facing idles at native size; Pellet is the cat
+    'npc-ode': (0, ROW + 1554, 18, 32),
+    'npc-vance': (18, ROW + 1554, 16, 32),
+    'npc-priya': (34, ROW + 1554, 16, 32),
+    'npc-morag': (50, ROW + 1554, 18, 32),
+    'npc-agnes': (68, ROW + 1554, 20, 32),
+    'npc-iain': (88, ROW + 1554, 18, 30),
+    'npc-lorna': (106, ROW + 1554, 16, 30),
+    'npc-coll': (122, ROW + 1554, 18, 32),
+    'npc-bex': (140, ROW + 1554, 18, 32),
+    'npc-sandy': (158, ROW + 1554, 18, 32),
+    'npc-eilidh': (176, ROW + 1554, 16, 32),
+    'npc-rab': (192, ROW + 1554, 16, 32),
+    'npc-pellet': (208, ROW + 1554, 12, 16),
 }
 
 
