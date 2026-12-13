@@ -1492,3 +1492,21 @@ html.calm #run.is-nudged { animation: none; }
 }
 .neighbour-note { margin: 4px 0 0; font-size: 15px; color: var(--steel); }
 .neighbour-read { margin: 2px 0 0; font-size: 16px; color: var(--paper); }
+
+/* The readings strip: one line of characterisation under the run report, rest behind Why?. */
+.readings {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: -2px 10px 4px;
+  font-family: var(--font-label);
+  font-size: 12px;
+  color: var(--sand);
+}
+.readings-label {
+  color: var(--mist);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.readings-line { color: var(--paper); }
