@@ -164,6 +164,7 @@
     cellArt.body.onload = done;
     cellArt.tails.onload = done;
     cellArt.body.src = 'assets/bench/cell-body.png';
+    if (ns.cellPaint) { left++; ns.cellPaint.load(done); }
     cellArt.tails.src = 'assets/bench/cell-flagella.png';
   }
 
@@ -210,7 +211,7 @@
     const tints = c.colour === 'mixed' && c.colours && c.colours.length > 1
       ? c.colours.map(function (k) { return glowColour(pal, k); })
       : [glowColour(pal, c.colour)];
-    const amount = c.colour === 'none' ? 0 : 0.35 + 0.6 * glow;
+    const amount = c.colour === 'none' ? 0 : Math.min(1, 0.45 + 0.6 * glow);
     const swim = c.swim || 0;
     const size = 0.74 + 0.1 * Math.min(1, (c.load || 0) / 2);
     const bob = still ? 0 : Math.round(Math.sin(t / 420) * (1 + 3 * swim));
@@ -240,7 +241,27 @@
       ctx.shadowColor = tints[0];
       ctx.shadowBlur = 6 + 22 * glow * pulse;
     }
-    ctx.drawImage(tintedBody(tints, amount, ghost, pal), 0, 0);
+    if (ghost) ctx.drawImage(tintedBody(tints, 0, true, pal), 0, 0);
+    else {
+      /* The grey body, then the same body painted in its glow colour over it, in
+         bands for a mixed creature: a blue cell is blue all through. */
+      ctx.drawImage(cellArt.body, 0, 0);
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = 'transparent';
+      const paint = ns.cellPaint;
+      if (paint && amount > 0) {
+        ctx.globalAlpha = amount;
+        if (tints.length === 1) ctx.drawImage(paint.tinted(tints[0]), 0, 0);
+        else {
+          const band = 24;
+          const bb = CELL_ART.body;
+          for (let x = bb.x, k = 0; x < bb.x + bb.w; x += band, k++) {
+            ctx.drawImage(paint.tinted(tints[k % tints.length]), x, 0, band, CELL_ART.h, x, 0, band, CELL_ART.h);
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
     ctx.shadowBlur = 0;
     ctx.shadowColor = 'transparent';
 

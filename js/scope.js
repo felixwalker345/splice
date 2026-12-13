@@ -38,9 +38,9 @@
   /* The inside of the cell, clear of the wall: where the glow fills. */
   const INSIDE = { cx: 320, cy: 353, rx: 178, ry: 52 };
   const SPECKS = 14;
-  /* The polymerase sprite (839 by 660 art), drawn this wide on the strand at full size,
+  /* The polymerase sprite (82 by 70 pixel art, SpriteCook 4db366b0), drawn 1:1 on the strand at full size,
      and where the helix runs, down from the top of a piece, at full size. */
-  const POLY = { w: 70, h: 55 };
+  const POLY = { w: 82, h: 70 };
   const HELIX_Y = 64;
   /* What a full cell of each kind of protein means, in AU (the reporter's "on"). */
   const FULL = 300;
@@ -134,6 +134,10 @@
       class: 'scope-cell-art',
     });
     wobble.appendChild(art);
+    /* The same body repainted in the reporter's own colour, faded in as it glows. */
+    const cellTint = el('image', { x: SPRITE.x, y: SPRITE.y, width: SPRITE.w, height: SPRITE.h, class: 'scope-cell-tint', opacity: 0 });
+    wobble.appendChild(cellTint);
+    if (ns.cellPaint) ns.cellPaint.load(function () {});
     const wash = el('ellipse', { cx: INSIDE.cx, cy: INSIDE.cy, rx: INSIDE.rx + 20, ry: INSIDE.ry + 22, fill: 'url(#scope-glow-grad)', opacity: 0, class: 'scope-wash' });
     wobble.appendChild(wash);
     view.appendChild(wobble);
@@ -281,7 +285,7 @@
     return {
       proteins: proteins, partner: partner, regs: regs, clamps: clamps, loops: loops, inducers: o.inducers || {}, tint: tint, specks: specks, puffs: puffs, crowd: crowd,
       svg: svg, units: units, reporter: reporter, reporterKind: reporter ? reporter.kind : null,
-      halo: halo, wash: wash, wobble: wobble, tails: tails, art: art,
+      halo: halo, wash: wash, wobble: wobble, tails: tails, art: art, cellTint: cellTint, tintColour: null,
       polys: polys, strays: strays, run: null,
     };
   }
@@ -503,7 +507,16 @@
     /* A tagged light is chewed up and remade all the time, so its glow flickers. */
     const flicker = lit && lit.tagged ? 0.85 + 0.15 * Math.sin(t / 110) : 1;
     const g = frac * flicker * (0.94 + 0.06 * Math.sin(t / 650));
-    scene.wash.setAttribute('opacity', (0.8 * g).toFixed(3));
+    scene.wash.setAttribute('opacity', (0.3 * g).toFixed(3));
+    if (ns.cellPaint && g > 0.01) {
+      const colour = getComputedStyle(scene.svg).getPropertyValue('--reporter').trim();
+      if (colour && colour !== scene.tintColour) {
+        const url = ns.cellPaint.tintedUrl(colour);
+        if (url) { scene.cellTint.setAttribute('href', url); scene.tintColour = colour; }
+      }
+    }
+    scene.cellTint.setAttribute('opacity', Math.min(1, 0.15 + 0.95 * g).toFixed(3));
+    if (g <= 0.01) scene.cellTint.setAttribute('opacity', '0');
     scene.halo.setAttribute('opacity', (0.8 * g).toFixed(3));
     scene.art.style.filter = g > 0.01
       ? 'brightness(' + (1 + 0.3 * g).toFixed(3) + ') drop-shadow(0 0 ' + (4 + 10 * g).toFixed(1) + 'px var(--reporter)) drop-shadow(0 0 ' + (18 * g).toFixed(1) + 'px var(--reporter))'
