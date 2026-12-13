@@ -1083,73 +1083,49 @@
   function renderPalette() {
     const host = el.palette;
     host.textContent = '';
-    /* Only the parts in hand are shown: what is still to come stays out of sight. */
+    /*
+     * Only the parts in hand are shown. A part the bench hides until it is held - a
+     * collectable or a secret - shows once it is owned. js/drawer.js sorts them into
+     * one tab per role.
+     */
+    const items = [];
     for (const type of TYPE_ORDER) {
-      const group = PARTS.filter(function (p) {
-        /*
-         * A part the bench hides until it is held - a collectable or a secret - shows
-         * once it is owned, and never as a padlock.
-         */
-        if (inCustom()) return p.type === type && UNLOCKED.has(p.id); /* only today's bench */
-        return p.type === type && p.shown && (!parts.isHidden(p) || UNLOCKED.has(p.id));
-      });
-      if (!group.length) continue;
-
-      const section = document.createElement('div');
-      section.className = 'part-group';
-      const heading = document.createElement('h3');
-      heading.textContent =
-        state.naming === 'lab' ? TYPE_LABELS[type].lab : TYPE_LABELS[type].plain;
-      section.appendChild(heading);
-      let inHand = 0;
-
-      for (const part of group) {
-        if (!UNLOCKED.has(part.id)) continue;
-        inHand += 1;
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'part part-' + part.type;
-        button.dataset.part = part.id;
-
-        button.appendChild(glyphSvg(part.type, 'part-glyph'));
-        const names = nameBlock(part);
-        button.title = part.desc;
-        /*
-         * A part this level has just granted is called out, with what it is for.
-         * Not on level one, where everything is new and the briefings cover it:
-         * the tag is for an opportunity that has just appeared, not for a full
-         * drawer.
-         */
-        if (!inSandbox() && LESSON.id > 1 && part.unlockedIn === LESSON.id) {
-          button.classList.add('is-new');
-          const tag = document.createElement('span');
-          tag.className = 'new-tag';
-          tag.textContent = 'New: ' + part.desc;
-          names.appendChild(tag);
-        }
-        button.appendChild(names);
-
-        /* One line description on hover and on focus, for every part. */
-        button.setAttribute(
-          'aria-label',
-          nameOf(part) + ', ' + otherNameOf(part) + '. ' +
-            part.desc
-        );
-        button.addEventListener('click', function () {
-          addPart(part.id);
-        });
-        button.addEventListener('focus', function () {
-          showPartNote(part.desc);
-        });
-        button.addEventListener('mouseenter', function () {
-          showPartNote(part.desc);
-        });
-        section.appendChild(button);
+      for (const part of PARTS) {
+        if (part.type !== type || !UNLOCKED.has(part.id)) continue;
+        if (!inCustom() && !part.shown) continue;
+        items.push({ part: part, name: nameOf(part), button: partButton(part) });
       }
-      if (inHand) host.appendChild(section);
     }
+    const at = insertIndex();
+    const body = globalThis.Splice.drawer.layout(host, items, {
+      before: getPart(state.construct[at - 1]),
+      level: inSandbox() ? 'sandbox' : LESSON.id,
+      key: at + ':' + state.construct.join(','),
+      glyph: function (type) { return glyphSvg(type, 'part-glyph'); },
+      redraw: renderPalette,
+    });
+    renderCassetteGroup(body);
+  }
 
-    renderCassetteGroup(host);
+  function partButton(part) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'part part-' + part.type;
+    button.dataset.part = part.id;
+    button.title = part.desc;
+    button.appendChild(glyphSvg(part.type, 'part-glyph'));
+    const names = nameBlock(part);
+    /* A part this level has just granted is called out (not on level one, where all is new). */
+    if (!inSandbox() && LESSON.id > 1 && part.unlockedIn === LESSON.id) {
+      button.classList.add('is-new');
+      names.appendChild(Object.assign(document.createElement('span'), { className: 'new-tag', textContent: 'New' }));
+    }
+    button.appendChild(names);
+    button.setAttribute('aria-label', nameOf(part) + ', ' + otherNameOf(part) + '. ' + part.desc);
+    button.addEventListener('click', function () { addPart(part.id); });
+    button.addEventListener('focus', function () { showPartNote(part.desc); });
+    button.addEventListener('mouseenter', function () { showPartNote(part.desc); });
+    return button;
   }
 
   /*
