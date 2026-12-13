@@ -54,7 +54,44 @@ test('the arc runs from the first day to the last line, one of each ending', () 
   const order = arc.BEATS.map(function (b) { return b.at; });
   const chapterAt = order.filter(function (a) { return a.kind === 'chapter'; })
     .map(function (a) { return a.key; });
-  assert.deepEqual(chapterAt, [2, 3, 4], 'chapter one is the opening, not a chapter beat');
+  assert.deepEqual(chapterAt, [2, 3, 4, 6, 7],
+    'chapter one is the opening, and chapter five is the secret drawer');
+});
+
+test('the story runs the whole campaign, not only the first half', () => {
+  /* Every chapter the map teaches has an opening, bar the first (the opening) and the
+     secret drawer (which has no story to tell until it is found). */
+  for (const chapter of lessons.CHAPTERS) {
+    if (chapter.id === 1 || chapter.secret) continue;
+    assert.ok(arc.beatAt('chapter', chapter.id),
+      'chapter ' + chapter.id + ' opens with no scene');
+  }
+  /* And every finale is answered, including the two after the midpoint. */
+  for (const chapter of lessons.CHAPTERS) {
+    if (!chapter.boss) continue;
+    assert.ok(arc.beatAt('boss', chapter.boss),
+      'boss ' + chapter.boss + ' passes with no scene');
+  }
+});
+
+test('the ending waits for the last boss in the game', () => {
+  const ids = arc.BEATS.map(function (b) { return b.id; });
+  const bosses = lessons.CHAPTERS.map(function (c) { return c.boss; }).filter(Boolean);
+  const last = Math.max.apply(null, bosses);
+  const lastBossBeat = arc.beatAt('boss', last);
+  const finale = arc.BEATS.findIndex(function (b) { return b.at.kind === 'finale'; });
+  const epilogue = arc.BEATS.findIndex(function (b) { return b.at.kind === 'epilogue'; });
+  assert.ok(ids.indexOf(lastBossBeat.id) < finale, 'the open day comes after the last boss');
+  assert.ok(finale < epilogue, 'the epilogue comes last');
+  /* The midpoint is a reprieve, not the verdict: the verdict is the epilogue. */
+  const mid = arc.beatById('a-year-to-prove-it').lines.join(' ');
+  assert.match(mid, /year/i, 'the midpoint buys time rather than ending the story');
+
+  /* The UI has to be told which boss the ending hangs off. */
+  const ui = readFileSync(join(here, '..', 'js', 'arc-ui.js'), 'utf8');
+  const named = /LAST_BOSS\s*=\s*(\d+)/.exec(ui);
+  assert.ok(named, 'arc-ui.js names a last boss');
+  assert.equal(Number(named[1]), last, 'arc-ui.js waits on the last boss in the game');
 });
 
 test('the stakes are set on the first day and paid off at the end', () => {
