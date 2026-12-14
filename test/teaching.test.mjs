@@ -39,7 +39,7 @@ test('tracing a run changes nothing in it', () => {
 
 test('the bench has the replay controls the app looks for', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  for (const id of ['replay', 'replay-play', 'replay-back', 'replay-step', 'replay-scrub',
+  for (const id of ['replay', 'replay-play', 'replay-scrub',
     'replay-time', 'replay-chart', 'replay-now']) {
     assert.ok(html.includes('id="' + id + '"'), id);
   }

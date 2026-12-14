@@ -32,6 +32,7 @@
     'no-sites': 'This recombinase has no sites to work on.',
     'duplicate-cds': 'One gene appears twice. The copies add up.',
     'burden': 'Heavy load: a real cell would grow slowly.',
+    'growth': 'Off 37°C: the cells divide at another speed.',
   });
 
   function count(text) {

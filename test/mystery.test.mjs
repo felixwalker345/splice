@@ -198,3 +198,12 @@ test('the way in is offered once, and stops once anything is found', () => {
   rec = mystery.read(rec, 'brass').record;
   assert.equal(mystery.progress(rec).read, 1);
 });
+
+test('the open day gains its tail only when the dish was relit, and names her', () => {
+  const said = mystery.OPEN_DAY_TAIL.join(' ');
+  assert.match(said, /Nell Carrick/);
+  const finale = arc.beatById('the-open-day');
+  assert.ok(finale, 'the finale is still there to add to');
+  /* the tail reads on from the finale rather than repeating it */
+  for (const line of mystery.OPEN_DAY_TAIL) assert.equal(finale.lines.includes(line), false);
+});

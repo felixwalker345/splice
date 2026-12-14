@@ -249,6 +249,8 @@
     const grants = lesson.grantsThrough || id;
     UNLOCKED = unlockedFor(sandbox ? id : grants);
     CHEMS = sandbox ? new Set(Object.keys(INDUCERS)) : new Set(lessons.chemicalsThrough(grants));
+    /* A chemical that came with a wild strain rather than with a lesson. */
+    for (const extra of extraChemicals()) CHEMS.add(extra);
     /* A chemical this lesson has not granted is never left switched on. */
     for (const chem of Object.keys(state.chemicals)) {
       if (!CHEMS.has(chem)) state.chemicals[chem] = 0;
@@ -418,6 +420,7 @@
   /* Several add-ons can each contribute, so both of these are lists. */
   const simOptionsHooks = [];
   const extraUnlockedHooks = [];
+  const extraChemicalHooks = [];
   const chapterGateHooks = [];
   let animationScale = 1;
   /* A run's verdict, waiting for its cell to finish filling (see stopAnimation). */
@@ -452,6 +455,19 @@
       }
     }
     return false;
+  }
+
+  /* Chemicals an add-on has granted, the way extraUnlocked does it for parts. */
+  function extraChemicals() {
+    const out = [];
+    for (const hook of extraChemicalHooks) {
+      try {
+        for (const id of hook() || []) if (out.indexOf(id) === -1) out.push(id);
+      } catch (e) {
+        /* One add-on failing leaves the others' chemicals in place. */
+      }
+    }
+    return out;
   }
 
   function extraUnlocked() {
@@ -532,6 +548,7 @@
     },
     setSimOptions: function (fn) { if (typeof fn === 'function') simOptionsHooks.push(fn); },
     setExtraUnlocked: function (fn) { if (typeof fn === 'function') extraUnlockedHooks.push(fn); },
+    setExtraChemicals: function (fn) { if (typeof fn === 'function') extraChemicalHooks.push(fn); },
     setChapterGate: function (fn) {
       if (typeof fn !== 'function') return;
       chapterGateHooks.push(fn);
@@ -568,6 +585,7 @@
     note: function (id, value) { noteFact(id, value); }, partsOwned: function () { return Array.from(UNLOCKED); },
     refreshUnlocked: function () {
       UNLOCKED = unlockedFor(state.lessonId);
+      for (const extra of extraChemicals()) CHEMS.add(extra);
       render();
     },
     restartLevel: resetBench,
@@ -932,8 +950,8 @@
       'palette', 'strip', 'strip-empty', 'run', 'undo', 'fix', 'clear', 'messages',
       'objectives', 'achievements', 'ach-count', 'ach-note', 'chemicals', 'sliders', 'fine', 'hint', 'hint-text',
       'notebook', 'notebook-count', 'notebook-list',
-      'counter', 'cutaway', 'cutaway-note', 'replay', 'replay-play', 'replay-back',
-      'replay-step', 'replay-scrub', 'replay-time', 'replay-chart', 'replay-now', 'chassis', 'cell-panel', 'xp-fill',
+      'counter', 'cutaway', 'cutaway-note', 'replay', 'replay-play',
+      'replay-scrub', 'replay-time', 'replay-chart', 'replay-now', 'chassis', 'cell-panel', 'xp-fill',
       'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'music',
       'lesson-goal', 'lesson-intro', 'eyebrow', 'objectives-h', 'mission-h', 'advance',
       'stars', 'stars-count', 'load-bar', 'load-fill', 'load-par', 'load-text',
@@ -1888,7 +1906,9 @@
         locked.appendChild(lockLed);
         locked.appendChild(lockLabel);
         locked.appendChild(lockUnit);
-        locked.title = 'Locked. Unlocks in lesson ' + lessonId + ', ' + title + '.';
+        locked.title = chem.wild
+          ? 'Not in the stores. It comes with a wild strain, if you can find one.'
+          : 'Locked. Unlocks in lesson ' + lessonId + ', ' + title + '.';
         locked.setAttribute('aria-label', chem.plain + '. ' + locked.title);
         host.appendChild(locked);
         continue;
@@ -2149,7 +2169,6 @@
   */
 
   const REPLAY_STEPS = 1000; /* the scrubber's resolution */
-  const REPLAY_JUMP = 10; /* minutes per step button */
   let replayAt = 1;
 
   /* The sample of a traced run nearest a point in the animation, 0 to 1. */
@@ -2303,14 +2322,6 @@
     el['replay-scrub'].addEventListener('input', function () {
       seekReplay(Number(el['replay-scrub'].value) / REPLAY_STEPS);
     });
-    const jump = function (sign) {
-      const run = scene && scene.run;
-      if (!run) return;
-      const tEnd = run.time[run.time.length - 1] || CONSTANTS.tEnd;
-      seekReplay(replayAt + sign * REPLAY_JUMP / tEnd);
-    };
-    el['replay-back'].addEventListener('click', function () { jump(-1); });
-    el['replay-step'].addEventListener('click', function () { jump(1); });
     el['replay-play'].addEventListener('click', function () {
       if (!scene || !scene.run) return;
       if (state.running) { stopAnimation(); renderReplay(replayAt); return; }   // a pause

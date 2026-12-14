@@ -185,14 +185,10 @@
         </div>
         </div>
         <p class="cutaway-note" id="cutaway-note"></p>
-        <!-- Filled in by app.js after a run: step back through it and watch it build. -->
+        <!-- Filled in by app.js after a run: scrub back through it and watch it build. -->
         <div class="replay" id="replay" hidden>
           <div class="replay-bar">
-            <button type="button" class="btn btn-quiet replay-btn" id="replay-back"
-                    aria-label="Back ten minutes">&#9664;10</button>
             <button type="button" class="btn replay-btn" id="replay-play" aria-pressed="false">Play</button>
-            <button type="button" class="btn btn-quiet replay-btn" id="replay-step"
-                    aria-label="On ten minutes">10&#9654;</button>
             <input type="range" class="replay-scrub" id="replay-scrub" min="0" max="1000" value="1000"
                    aria-label="Moment in the run">
             <output class="replay-time" id="replay-time" for="replay-scrub"></output>
@@ -468,6 +464,16 @@
       <button type="button" class="btn btn-quiet" data-close>Close</button>
     </header>
     <div class="bioart-body" id="bioart-body"></div>
+  </dialog>
+
+  <!-- The field notes: every wild strain cultured off the campus. Filled in by js/prospect-ui.js. -->
+  <dialog class="prop-dialog panel field-dialog" id="field-dialog" aria-labelledby="field-h">
+    <header class="prop-dialog-head">
+      <h2 id="field-h">Field notes</h2>
+      <p class="field-count"></p>
+      <button type="button" class="btn prop-dialog-close">Close</button>
+    </header>
+    <div class="field-body"></div>
   </dialog>
 
   <!-- The culture tanks and the day: filled in by js/farm-ui.js. -->
@@ -792,6 +798,8 @@
 <script src="js/bioart-ui.js"></script>
 <script src="js/terrarium.js"></script>
 <script src="js/terrarium-ui.js"></script>
+<script src="js/prospect.js"></script>
+<script src="js/prospect-ui.js"></script>
 <script src="js/secrets-ui.js"></script>
 <script src="js/microscope-ui.js"></script>
 <script src="js/gel-ui.js"></script>
@@ -835,6 +843,7 @@
 <script src="js/registry-ui.js"></script>
 <script src="js/goals-ui.js"></script>
 <script src="js/flask-ui.js"></script>
+<script src="js/growth-note.js"></script>
 <script src="js/reverse-ui.js"></script>
 <script src="js/problems-ui.js"></script>
 <script src="js/trips.js"></script>

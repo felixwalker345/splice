@@ -86,6 +86,16 @@
     showLine();
   }
 
+  /*
+   * The open day gains three lines if the player found the Glenbrae mystery and relit the
+   * dish before it (js/mystery.js). Nothing else changes, and nothing waits on it.
+   */
+  function tailFor(beat) {
+    const M = ns.mystery, mu = ns.mysteryUi;
+    if (!M || !mu || beat.id !== 'the-open-day') return [];
+    return mu.dish && mu.dish() === 'lit' ? M.OPEN_DAY_TAIL.slice() : [];
+  }
+
   function show(beat) {
     const box = dialog();
     if (!box) return;
@@ -97,7 +107,7 @@
     const who = document.getElementById('arc-who');
     if (title) title.textContent = beat.title;
     if (who) who.textContent = beat.who;
-    talk = { lines: beat.lines.slice(), at: 0 };
+    talk = { lines: beat.lines.concat(tailFor(beat)), at: 0 };
     if (typeof box.showModal === 'function') {
       if (!box.open) box.showModal();
     } else {

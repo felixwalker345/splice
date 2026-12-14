@@ -243,12 +243,18 @@ test('a sugar switch stays off with no sugar and turns on with it', () => {
   const ids = ['pBAD', 'B0034', 'GFP', 'B0015'];
   const off = engine.simulate(ids, { chemicals: { arabinose: 0 } });
   const on = engine.simulate(ids, { chemicals: { arabinose: 0.5 } });
-  assert.equal(off.final.GFP, 0);
+  /*
+   * Off is a floor, not a zero: a sugar switch fires a little with no sugar in it,
+   * which is the leak a characterisation reports as its fold induction.
+   */
+  assert.ok(off.final.GFP > 0, 'a real promoter is never silent');
+  assert.ok(on.final.GFP / off.final.GFP > 50, 'fold induction: ' + on.final.GFP / off.final.GFP);
   assert.equal(off.state.GFP, 'off');
   assert.equal(on.state.GFP, 'on');
-  /* At Ks the promoter should sit at half its maximum. */
+  /* At Ks the promoter should sit half way between its floor and its maximum. */
   const half = engine.regulation(parts.getPart('pBAD'), { arabinose: 0.20 }, {});
-  assert.ok(Math.abs(half - 0.5) < 1e-12);
+  const leak = parts.getPart('pBAD').regulation.leak;
+  assert.ok(Math.abs(half - (leak + (1 - leak) * 0.5)) < 1e-12);
 });
 
 test('two copies of the same gene add together, plus what reads through the first stopper', () => {

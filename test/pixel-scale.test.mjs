@@ -76,3 +76,11 @@ test("the corkboard and the creator wear the room's wood and parchment", () => {
   assert.match(read('js', 'creator-ui.js'), /preview\.width = 144; preview\.height = 126;/);
   assert.match(read('css', 'entry.css'), /\.creator-preview \{\s*width: 288px;\s*height: 252px;/);
 });
+
+test('while the cell runs, the bench hides its editing tools and the final reading', () => {
+  const css = read('css', 'bench-kit.css');
+  const rule = css.match(/body:has\(#run\.is-running\) #columns :is\(([^)]*)\)/);
+  assert.ok(rule, 'a running-bench rule');
+  for (const id of ['#readings', '#undo', '#redo', '#bench-more', '#selection-bar']) assert.ok(rule[1].includes(id), id);
+  assert.match(read('js', 'app.js'), /el\.run\.classList\.add\('is-running'\)/);
+});
