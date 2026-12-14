@@ -111,3 +111,10 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 
 - [x] Close-ups for js/benchwork-ui.js, painted HD: agar plate, ice bucket, 42 °C water bath, tube (assets/bench/benchwork/). Colonies, glow, dilution tubes and the figure stay code/CSS.
 - [x] A water bath prop for the cold room (`waterbath`). The own-bench plates use the lab `incubator` sprite, which fits.
+
+## The Glenbrae mystery (js/mystery.js)
+
+- **The dish on the windowsill** (corner office, wall prop `dish`): a small petri dish with a dried
+  ring in it, and a lit version for once it is rebuilt. Standing in with the mug sprite.
+- **A find on the ground**: the folded-note sprite is standing in for all eleven finds. A brass in a
+  chapel floor, a card, a rubbing and a photograph would each read better as their own 8x6 piece.
