@@ -103,7 +103,7 @@
     Object.freeze({
       id: 'observatory',
       name: 'The old observatory, reopened',
-      cost: 72,
+      cost: 86,
       blurb: 'A little domed observatory between the hall and the lab, with the telescope working again.',
       bonus: null,
     }),
@@ -116,6 +116,14 @@
       name: 'The dye works on the bank',
       cost: 45,
       blurb: 'The old boat shed by the river, re-roofed, with vats and a drying line for the dye the lab now sells.',
+      bonus: null,
+    }),
+    Object.freeze({
+      id: 'culture-store',
+      name: 'A culture store under the stairs',
+      cost: 38,
+      blurb: 'Shelves, a cold wall and a logbook, so a flask that has stopped growing is ' +
+        'put away rather than poured down the sink.',
       bonus: null,
     }),
   ]);

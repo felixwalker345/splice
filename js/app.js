@@ -375,7 +375,7 @@
       if (!got) continue;
       merged = merged || {};
       if (Array.isArray(got.events)) merged.events = (merged.events || []).concat(got.events);
-      if (got.tube) merged.tube = true; /* a cell-free run, from js/tube-ui.js */
+      if (got.tube) merged.tube = true; /* a cell-free run, from js/tube-ui.js */ if (got.budget) merged.budget = true; /* the cell's own budget, js/budget.js */
       if (got.mutations) {
         merged.mutations = merged.mutations || {};
         const mul = function (was, now) { return (was === undefined ? 1 : was) * now; };
@@ -2453,7 +2453,7 @@
       if (extraOptions && Array.isArray(extraOptions.events)) {
         options.events = (options.events || []).concat(extraOptions.events);
       }
-      for (const key of ['mutations', 'tube']) if (extraOptions && extraOptions[key]) options[key] = extraOptions[key];
+      for (const key of ['mutations', 'tube', 'budget']) if (extraOptions && extraOptions[key]) options[key] = extraOptions[key];
       /* The cell on the page is traced, so the replay can show each starter's pace. */
       result = engine.simulate(state.construct, Object.assign({ trace: true, headroom: globalThis.Splice.bench.value() }, options));
       /*

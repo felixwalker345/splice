@@ -17,14 +17,16 @@
   const parts = inNode ? require('./parts.js') : globalThis.Splice.parts;
   /* And, for chapter eight, the pathway solver: a batch is read the way a glow is. */
   const metabolism = inNode ? require('./metabolism.js') : globalThis.Splice.metabolism;
-  const api = factory(engine, parts, metabolism);
+  /* And, for chapter nine, what the cell can afford: a flask is read the same way. */
+  const physiology = inNode ? require('./physiology.js') : globalThis.Splice.physiology;
+  const api = factory(engine, parts, metabolism, physiology);
   if (inNode) {
     module.exports = api;
   } else {
     const ns = (globalThis.Splice = globalThis.Splice || {});
     ns.lessons = api;
   }
-})(function (engine, parts, metabolism) {
+})(function (engine, parts, metabolism, physiology) {
   'use strict';
 
   /* Every protein that glows, read from the library so a new reporter joins the
@@ -45,6 +47,44 @@
    * conditionObjective), and one level in the bottom drawer leaves this open on purpose.
    */
   const USUAL_WARMTH = Object.freeze({ temperature: Object.freeze({ above: 36, below: 38 }) });
+
+  /*
+   * Chapter nine quotes its numbers in a particular dish too, and here the dish is
+   * half the point: a cell in broth at 37 for the brief that is about sharing the
+   * cell out, and a cell on minimal salts for the brief that is about going without.
+   * See js/physiology.js: the food dial is how much there is to eat, 1 being rich
+   * broth and about 0.08 being salts with one poor sugar in them.
+   */
+  const FED_AND_WARM = Object.freeze({
+    temperature: Object.freeze({ above: 36, below: 38 }),
+    food: Object.freeze({ above: 0.9 }),
+  });
+  const ON_SALTS = Object.freeze({
+    temperature: Object.freeze({ above: 36, below: 38 }),
+    food: Object.freeze({ below: 0.12 }),
+  });
+  const SALTS_SETUP = Object.freeze({
+    temperature: Object.freeze({ above: 36, below: 38 }),
+    food: Object.freeze({ below: 0.1 }),
+  });
+
+  /*
+   * The flask level's own food, eaten over eight hours. Worked out once, here, from
+   * the same model the panel draws (js/physiology.js), and handed to the engine as
+   * the timed changes it already understands, so the level, the screen and the tests
+   * are all reading one flask. The circuit's own share is left out of this curve on
+   * purpose: the food is the level's, the same on every run, however you build.
+   */
+  const FLASK_EVENTS = Object.freeze(
+    physiology.events({ load: 0, food: 1, minutes: 480, slice: 10 }).events.map(function (ev) {
+      return Object.freeze({
+        from: ev.from,
+        to: ev.to,
+        scale: Object.freeze(ev.scale),
+        set: Object.freeze(ev.set),
+      });
+    })
+  );
 
   /*
    * Lesson titles are listed for every lesson, including the ones not built yet,
@@ -70,6 +110,7 @@
     36: 'Wait and see',
     37: 'Quiet it without a protein',
     38: 'Half a glow each',
+    39: 'A reading at half past',
     16: 'Get it moving',
     17: 'Blue without a lamp',
     18: 'Call and answer',
@@ -100,6 +141,10 @@
     42: 'The pile-up',
     43: 'Blue from the same jar',
     44: 'Red into orange',
+    45: 'Three at once',
+    46: 'Thin soup',
+    47: 'After the food runs out',
+    108: 'The weighed culture',
     107: 'The dye house',
   });
 
@@ -163,7 +208,7 @@
       id: 6,
       title: 'Finer tools',
       blurb: 'Instruments that work on anything, not only on what they were built for.',
-      levels: Object.freeze([24, 25, 26, 36, 37, 38, 27, 28, 29]),
+      levels: Object.freeze([24, 25, 26, 36, 37, 38, 27, 28, 29, 39]),
       starsNeeded: 36,
       boss: 105,
     }),
@@ -190,6 +235,21 @@
       boss: 107,
       starsNeeded: 56,
       after: 106,
+    }),
+    /*
+     * What it costs. The cell has been a free bench until now: whatever the brief
+     * asked for, the drawer could be made to say it. These three ask what the saying
+     * costs, because a cell is a fixed amount of protein and your circuit is made out
+     * of the same stuff as the ribosomes that make it. See js/physiology.js.
+     */
+    Object.freeze({
+      id: 9,
+      title: 'What it costs',
+      blurb: 'The cell is a budget. Spend it, and watch the flask.',
+      levels: Object.freeze([45, 46, 47]),
+      boss: 108,
+      starsNeeded: 64,
+      after: 107,
     }),
   ]);
 
@@ -1720,6 +1780,97 @@
         if (end <= 600) {
           return 'It holds its nerve through the flicker, but it is only at ' + Math.round(end) +
             ' AU by the end. Both halves of the gate are being made too faintly.';
+        }
+        return null;
+      },
+    }),
+
+    /*
+     * The instrument has a lag of its own. Every reading the player has taken so far
+     * has been taken at four hours, where everything has settled and the difference
+     * between the protein that is there and the protein that is glowing hardly shows.
+     * Ask for a reading at half past and it shows enormously: the chromophore has to
+     * form before the protein gives off any light at all, and that takes four minutes
+     * for the oldest green and the best part of an hour for some reds.
+     *
+     * So this level cannot be answered by building harder. The brightest reporter in
+     * the drawer is one of the slowest, and two stretches of it make plenty of protein
+     * and not much light. The answer is to pick the instrument to suit the clock, which
+     * is a thing a working lab does every week and a thing no circuit can make up for.
+     */
+    Object.freeze({
+      id: 39,
+      chapter: 6,
+      title: LESSON_TITLES[39],
+      goal:
+        'A reading at half past: over 550 AU of light, and nearly all of the protein ' +
+        'already glowing.',
+      intro:
+        'Someone is coming round at half past with a handheld reader, and whatever is ' +
+        'glowing then is the answer; there is no waiting for it to settle. A protein ' +
+        'is made dark and lights up afterwards, each one at its own speed, so what you ' +
+        'pick to glow with matters more here than anything you do to the starter.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      /* The handsome try: the brightest green in the drawer, twice over. It makes half
+         again as much protein as the plain one and is still dark at half past. */
+      seed: Object.freeze(['J23119', 'B0034', 'sfGFP', 'B0015', 'J23119', 'B0034', 'sfGFP', 'B0015']),
+      /* Eight blocks: two stretches of the fast green. A high-copy ring does it in four. */
+      par: Object.freeze({ parts: 8, burden: 2.6 }),
+      hintAfter: 2,
+      hints: Object.freeze([
+        'Run it and read the two numbers apart: how much protein there is, and how much of it is giving off light.',
+        'Nothing is wrong with the circuit. It is making plenty. The light is behind the protein.',
+        'Each glow in the drawer lights up at its own speed. The lab book has the times.',
+        'The plain green is the quickest of them, and the brightest green is nearly four times slower.',
+        'Then it is only a matter of making enough of it: a second stretch, or a ring with more copies on it.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'reading',
+          text: 'Light at half past: over 550 AU glowing',
+          check: function (ctx) {
+            const best = brightestAt(ctx.result, 30);
+            return !!best && best.lit > 550;
+          },
+          progress: function (ctx) {
+            const best = brightestAt(ctx.result, 30);
+            if (!best) return null;
+            return Math.round(best.lit) + ' AU glowing';
+          },
+        }),
+        Object.freeze({
+          id: 'settled',
+          text: 'And lit, not merely made: 65% of it glowing',
+          check: function (ctx) {
+            const best = brightestAt(ctx.result, 30);
+            if (!best) return false;
+            const there = levelAt(ctx.result, best.name, 30);
+            return there > 1 && best.lit / there >= 0.65;
+          },
+          progress: function (ctx) {
+            const best = brightestAt(ctx.result, 30);
+            if (!best) return null;
+            const there = levelAt(ctx.result, best.name, 30);
+            if (!(there > 1)) return 'nothing made';
+            return Math.round((best.lit / there) * 100) + '% of it lit';
+          },
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const best = brightestAt(ctx.result, 30);
+        if (!best) return 'Nothing here glows at all yet. One starter, one Volume block, one glow, one stopper.';
+        const there = levelAt(ctx.result, best.name, 30);
+        const share = there > 1 ? best.lit / there : 0;
+        if (share < 0.65) {
+          return 'At half past the cell holds ' + Math.round(there) + ' AU of ' + best.part.plain.toLowerCase() +
+            ' and only ' + Math.round(best.lit) + ' of it is giving off light. It takes about ' +
+            best.part.mature + ' minutes to half light up, and the reader will not wait.';
+        }
+        if (best.lit <= 550) {
+          return 'That one lights up quickly enough, and there is not enough of it: ' +
+            Math.round(best.lit) + ' AU of light at half past. Make more of it.';
         }
         return null;
       },
@@ -3610,6 +3761,303 @@
         return null;
       },
     }),
+
+    /*
+     * ------------------------------------------------------- chapter nine
+     *
+     * The budget. Everything in the drawer has been free so far: the load meter said
+     * a number and a hard line stopped the worst of it, and that was all. From here
+     * the cell is what it really is - one fixed pot of protein, shared between the
+     * ribosomes that make everything and whatever you have asked it to make - so a
+     * heavy circuit is paid for in growth, poor food is paid for in ribosomes, and a
+     * flask that has eaten everything stops. See js/physiology.js for the two laws.
+     */
+    Object.freeze({
+      id: 45,
+      chapter: 9,
+      budget: true,
+      title: LESSON_TITLES[45],
+      goal: 'Three colours at once, with the cells still dividing briskly.',
+      intro:
+        'Three colours, all three plainly on. That is the easy half. The hard half is ' +
+        'on the new strip under the meter: your circuit and the cell’s own ribosomes ' +
+        'are made out of the same protein, so every gene you turn up is a ribosome the ' +
+        'cell does not have. Turn all three up and it stops growing.',
+      unlocks: Object.freeze(['pStarve']),
+      chemicals: Object.freeze([]),
+      /* The obvious try: three strong starters. It glows, and it half kills the cell. */
+      seed: Object.freeze([
+        'J23119', 'B0034', 'GFP', 'B0015',
+        'J23119', 'B0034', 'RFP', 'B0015',
+        'J23119', 'B0034', 'BFP', 'B0015',
+      ]),
+      par: Object.freeze({ parts: 12, burden: 1.5 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Leave the dish warm and the food dial full: the brief is quoting a cell in broth at 37.',
+        'Three strong starters take half the cell. Read the strip: half the room is gone.',
+        'You do not need the strongest starter. Try the medium one on all three.',
+        'Blue is the faintest of the three, so it is blue that decides how far down you can go.',
+      ]),
+      objectives: Object.freeze([
+        costBrightObjective('green', 'GFP', 'Green', 300),
+        costBrightObjective('red', 'RFP', 'Red', 300),
+        costBrightObjective('blue', 'BFP', 'Blue', 300),
+        dividingObjective({ minutes: 45 }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        if (!inWorld(r, FED_AND_WARM)) {
+          return 'The brief is quoting a cell in rich broth at 37. Put the food dial back up and the incubator at 37.';
+        }
+        const budget = budgetOf(r);
+        const faint = ['GFP', 'RFP', 'BFP'].filter(function (name) {
+          const v = reporterLevel(r, name);
+          return v === undefined || v <= 300;
+        });
+        if (budget && budget.doubling > 45 && !faint.length) {
+          return 'All three are on, but the cells are taking ' + Math.round(budget.doubling) +
+            ' minutes to double: your circuit has ' + Math.round(budget.taken * 100) +
+            ' per cent of the cell.';
+        }
+        if (faint.length && budget && budget.doubling <= 45) {
+          return 'The cells are happy enough. It is the glow that is short now: ' +
+            faint.join(' and ') + ' under 300 AU.';
+        }
+        return null;
+      },
+    }),
+
+    /*
+     * Poor food. Nothing about the circuit changes here; what changes is the dish it
+     * is standing in. Fewer ribosomes means less of everything, your gene included,
+     * and a culture that cannot afford to carry what it carried in broth.
+     */
+    Object.freeze({
+      id: 46,
+      chapter: 9,
+      budget: true,
+      tEnd: 480,
+      title: LESSON_TITLES[46],
+      goal: 'Green above 1000 AU on minimal salts, and the flask still filling.',
+      intro:
+        'The stores are out of broth. Minimal salts, one poor sugar, and a shift of ' +
+        'eight hours to show something for it. A hungry cell takes its own ribosomes ' +
+        'apart, so there are fewer of them to read your gene with, and far less room ' +
+        'to carry a heavy circuit. Turn the food dial down to the salts and see.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015', 'J23119', 'B0034', 'GFP', 'B0015']),
+      par: Object.freeze({ parts: 4, burden: 1.2 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Take the food dial down to 0.1: the brief is about minimal salts, not broth.',
+        'Slow cells throw less away, so a hungry cell holds MORE of what it makes. One strong gene is plenty.',
+        'Watch the flask, not the meter. Two strong copies glow twice as bright and leave the flask two thirds empty.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'bright',
+          text: 'Green above 1000 AU, on the salts',
+          check: function (ctx) {
+            if (!ctx.result || !inWorld(ctx.result, ON_SALTS)) return false;
+            return reporterLevel(ctx.result, 'GFP') > 1000;
+          },
+          progress: function (ctx) {
+            if (!ctx.result) return null;
+            const v = reporterLevel(ctx.result, 'GFP');
+            return v === undefined ? 'not made' : Math.round(v) + ' AU';
+          },
+          setup: Object.freeze({ chemicals: {}, where: SALTS_SETUP }),
+        }),
+        fullFlaskObjective({ id: 'flask', share: 0.75, text: 'The flask three quarters full by the end of the shift' }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        if (!inWorld(r, ON_SALTS)) {
+          return 'That is still broth. The brief is for minimal salts: take the food dial down to about 0.1.';
+        }
+        const flask = cultureOf(r);
+        const v = reporterLevel(r, 'GFP');
+        if (flask && flask.density < 0.75) {
+          return 'Bright enough, but the flask is only ' + Math.round(flask.density * 100) +
+            ' per cent full: on this food the cells cannot carry that circuit and grow as well.';
+        }
+        if (v !== undefined && v <= 1000) {
+          return 'The culture is healthy and the glow is short: ' + Math.round(v) + ' AU.';
+        }
+        return null;
+      },
+    }),
+
+    /*
+     * Stationary phase. The flask is the level: it eats its way through the food over
+     * eight hours and stops, and the brief wants nothing at all until it has. The only
+     * honest way to read that is the promoter a real cell reads it with.
+     */
+    Object.freeze({
+      id: 47,
+      chapter: 9,
+      budget: true,
+      tEnd: 480,
+      flask: true,
+      title: LESSON_TITLES[47],
+      goal: 'Dark while the flask grows. Green once it has eaten everything.',
+      intro:
+        'This flask is poured at the start of the run and left: it grows, it eats what ' +
+        'it was given, and some hours in it stops. The brief wants nothing while there ' +
+        'is food and plenty once there is none - which is a question about the flask, ' +
+        'not about the dish, and there is exactly one starter in the drawer that asks it.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze(['J23106', 'B0034', 'GFP', 'B0015']),
+      /*
+       * The flask's own food, eaten over the run. It is the level's own, on every run,
+       * the way chapter six's lamp is: the food dial is left where it is and the brief
+       * is scored on what the flask did.
+       */
+      events: FLASK_EVENTS,
+      par: Object.freeze({ parts: 4, burden: 1.0 }),
+      hintAfter: 2,
+      hints: Object.freeze([
+        'Nothing to pour and nothing to set. Run it and watch the food line on the flask.',
+        'A cell going into stationary phase reads a different set of genes. One of your starters is from that set.',
+        'Switch, needs hunger. It is shut while there is food and opens once there is none.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'quiet',
+          text: 'Nothing while it is growing: under 100 AU at two hours',
+          check: function (ctx) {
+            return !!ctx.result && levelAt(ctx.result, 'GFP', 120) < 100;
+          },
+          progress: function (ctx) {
+            if (!ctx.result) return null;
+            const v = levelAt(ctx.result, 'GFP', 120);
+            return v === undefined ? 'not made' : Math.round(v) + ' AU at 2 h';
+          },
+        }),
+        Object.freeze({
+          id: 'after',
+          text: 'Green above 400 AU once the food has gone',
+          check: function (ctx) {
+            return !!ctx.result && reporterLevel(ctx.result, 'GFP') > 400;
+          },
+          progress: function (ctx) {
+            if (!ctx.result) return null;
+            const v = reporterLevel(ctx.result, 'GFP');
+            return v === undefined ? 'not made' : Math.round(v) + ' AU at the end';
+          },
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const early = levelAt(r, 'GFP', 120);
+        const end = reporterLevel(r, 'GFP');
+        if (end === undefined) return 'Nothing here makes Green glow yet.';
+        if (early >= 100) {
+          return 'It is already at ' + Math.round(early) + ' AU two hours in, with the flask still growing. ' +
+            'Whatever starts it is not asking about the food.';
+        }
+        if (end <= 400) {
+          return 'It stays dark, which is half of it, but it only reaches ' + Math.round(end) +
+            ' AU once the food has gone. Give it a stronger landing pad.';
+        }
+        return null;
+      },
+    }),
+
+    /*
+     * Chapter nine's finale. Nothing new: the three things the chapter has said, asked
+     * for at once, which is the only way to show they pull against each other. Glow is
+     * free; glow in a cell that still grows is not; and glow in a cell that still grows
+     * on poor food is the job.
+     */
+    Object.freeze({
+      id: 108,
+      chapter: 9,
+      boss: true,
+      budget: true,
+      tEnd: 480,
+      grantsThrough: 47,
+      chaos: true,
+      eyebrow: 'Chapter nine finale',
+      title: LESSON_TITLES[108],
+      goal: 'Two colours, brisk cells, and a flask that fills on soup.',
+      intro:
+        'The last of the chapter, and all of it at once. Two colours plainly on. The ' +
+        'cells still dividing as though they were carrying nothing. And the whole thing ' +
+        'done on salts, with the flask filling anyway, because that is the difference ' +
+        'between a circuit that works and a circuit anybody can use.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 8, burden: 1.2 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'The first stage is the warm broth one: two colours over 300 AU, nothing clever.',
+        'For the second, read the strip. A fifth of the cell is plenty for two colours.',
+        'For the last, take the food dial down to the salts and watch the flask, not the meter.',
+      ]),
+      stages: Object.freeze([
+        Object.freeze({
+          title: 'Both colours on',
+          brief: 'Green and red, both plainly on, in broth at 37.',
+          objectives: Object.freeze(['green', 'red']),
+        }),
+        Object.freeze({
+          title: 'And the cell unbothered',
+          brief: 'The same two, with the cells still doubling inside 40 minutes.',
+          objectives: Object.freeze(['dividing']),
+        }),
+        Object.freeze({
+          title: 'On soup',
+          brief: 'Green above 600 AU on minimal salts, and the flask still four fifths full.',
+          objectives: Object.freeze(['salts', 'flask']),
+        }),
+      ]),
+      objectives: Object.freeze([
+        costBrightObjective('green', 'GFP', 'Green', 300),
+        costBrightObjective('red', 'RFP', 'Red', 300),
+        dividingObjective({ minutes: 40 }),
+        Object.freeze({
+          id: 'salts',
+          text: 'Green above 600 AU on the salts',
+          check: function (ctx) {
+            if (!ctx.result || !inWorld(ctx.result, ON_SALTS)) return false;
+            return reporterLevel(ctx.result, 'GFP') > 600;
+          },
+          progress: function (ctx) {
+            if (!ctx.result) return null;
+            const v = reporterLevel(ctx.result, 'GFP');
+            return v === undefined ? 'not made' : Math.round(v) + ' AU';
+          },
+          setup: Object.freeze({ chemicals: {}, where: SALTS_SETUP }),
+        }),
+        fullFlaskObjective({ id: 'flask', share: 0.8, text: 'The flask four fifths full by the end of the shift' }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const budget = budgetOf(r);
+        if (budget && budget.doubling > 40) {
+          return 'The colours are there, but the cells are at ' + Math.round(budget.doubling) +
+            ' minutes to the doubling. Turn something down.';
+        }
+        const flask = cultureOf(r);
+        if (inWorld(r, ON_SALTS) && flask && flask.density < 0.8) {
+          return 'On the salts the flask only reaches ' + Math.round(flask.density * 100) +
+            ' per cent full. There is less room on this food than there was in broth.';
+        }
+        return null;
+      },
+    }),
   ]);
 
   /* ------------------------------------------- the load, as an objective
@@ -3634,6 +4082,91 @@
       text: 'A load no heavier than ' + limit,
       check: function (ctx) { return loadOf(ctx) <= limit; },
       progress: function (ctx) { return loadOf(ctx).toFixed(2); },
+    });
+  }
+
+  /* --------------------------------------- what it costs, as an objective
+
+   Chapter nine is scored on the cell as well as on the circuit. Every run already
+   reports what the circuit has taken and what that leaves to grow on (engine's
+   `budget`, see js/physiology.js), so these read it the way the others read a glow.
+  */
+
+  /* What the cell could afford at the end of this run. */
+  function budgetOf(run) {
+    if (run && run.budget) return run.budget;
+    if (!run) return null;
+    return physiology.allocate({ load: run.load || 0, food: (run.environment || {}).food });
+  }
+
+  /*
+   * A reporter above a bar, in the dish the brief is quoting: rich broth at 37. The
+   * food dial matters as much as the incubator here, because a hungry cell holds on
+   * to more of what it makes, so a brief about a number has to say what it was fed.
+   */
+  function costBrightObjective(id, name, plain, above) {
+    return Object.freeze({
+      id: id,
+      text: plain + ' above ' + above + ' AU',
+      check: function (ctx) {
+        if (!ctx.result || !inWorld(ctx.result, FED_AND_WARM)) return false;
+        const v = reporterLevel(ctx.result, name);
+        return v !== undefined && v > above;
+      },
+      progress: function (ctx) {
+        if (!ctx.result) return null;
+        const v = reporterLevel(ctx.result, name);
+        return v === undefined ? 'not made' : Math.round(v) + ' AU';
+      },
+      setup: Object.freeze({ chemicals: {}, where: FED_AND_WARM }),
+    });
+  }
+
+  /* How full the flask got by the end of the shift, which burden and food both set. */
+  function fullFlaskObjective(opts) {
+    const share = opts.share;
+    return Object.freeze({
+      id: opts.id || 'flask',
+      text: opts.text,
+      check: function (ctx) {
+        const flask = cultureOf(ctx.result);
+        return !!flask && flask.density >= share;
+      },
+      progress: function (ctx) {
+        const flask = cultureOf(ctx.result);
+        return flask ? Math.round(flask.density * 100) + '% full' : null;
+      },
+    });
+  }
+
+  /* Still dividing inside so many minutes: the brief's way of setting a budget. */
+  function dividingObjective(opts) {
+    const minutes = opts.minutes;
+    return Object.freeze({
+      id: opts.id || 'dividing',
+      text: opts.text || ('The cells still doubling inside ' + minutes + ' minutes'),
+      check: function (ctx) {
+        const budget = budgetOf(ctx.result);
+        return !!budget && budget.doubling <= minutes;
+      },
+      progress: function (ctx) {
+        const budget = budgetOf(ctx.result);
+        if (!budget) return null;
+        if (!isFinite(budget.doubling)) return 'not dividing at all';
+        return Math.round(budget.doubling) + ' min';
+      },
+    });
+  }
+
+  /* The flask this run was made in, grown out from what the circuit was costing. */
+  function cultureOf(run) {
+    if (!run) return null;
+    const world = run.environment || {};
+    return physiology.batch({
+      load: run.load || 0,
+      food: typeof world.food === 'number' ? world.food : 1,
+      heat: engine.growth(world.temperature),
+      minutes: run.tEnd || parts.CONSTANTS.tEnd,
     });
   }
 
@@ -3754,6 +4287,40 @@
     let top = 0;
     for (let i = 0; i <= last; i++) if (line[i] > top) top = line[i];
     return top;
+  }
+
+  /*
+   * What was actually GLOWING at a given minute, rather than what was there. A
+   * fluorescent protein is made dark and lights up over the minutes that follow, so a
+   * reading taken early is a reading of the mature share alone. See the maturation
+   * block in js/engine.js. Falls back to the protein itself for anything the model
+   * has no maturation time for, so an objective can ask this of any reporter.
+   */
+  function litAt(run, name, minute) {
+    if (!run) return 0;
+    const lines = run.lit || null;
+    const line = lines && lines[name] ? lines[name] : null;
+    if (!line) return levelAt(run, name, minute);
+    const dt = run.dt || 1;
+    const i = Math.max(0, Math.min(line.length - 1, Math.round(minute / dt)));
+    return line[i];
+  }
+
+  /*
+   * The reporter a run is actually answering with: the one with most light in it at
+   * the given minute. A brief that cares about the reading rather than about which
+   * protein gives it leaves the choice open, and this is how it is read back.
+   */
+  function brightestAt(run, minute) {
+    if (!run || !run.series) return null;
+    let best = null;
+    for (const name of Object.keys(run.series)) {
+      const part = parts.PARTS.find(function (p) { return p.protein === name && p.reporter; });
+      if (!part) continue;
+      const value = litAt(run, name, minute);
+      if (!best || value > best.lit) best = { name: name, lit: value, part: part };
+    }
+    return best;
   }
 
   function levelAt(run, name, minute) {
@@ -4610,5 +5177,7 @@
     chemicalLesson: chemicalLesson,
     partnerLevel: partnerLevel,
     flaskLevel: flaskLevel,
+    budgetOf: budgetOf,
+    cultureOf: cultureOf,
   };
 });

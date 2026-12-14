@@ -30,6 +30,7 @@
     offBelow: 100, //  AU, a protein reads as OFF below this
     burdenLimit: 2.0, // sum over genes of pmax times RBS strength: a warning past here
     loadLimit: 3.0, //  and past here the ribosomes run out and everything slows down
+    txLimit: 8.0, //    total reading rate the spare polymerases can keep up with
     inducerHill: 2, // the exponent on I/Ki in the free repressor calculation
     leakyAbove: 0.05, // readthrough past which a stopper is worth warning about
     /*
@@ -82,6 +83,55 @@
      * enzyme sets the ceiling and the pool in front of it sets how close to the
      * ceiling the reaction runs.
      */
+    /*
+     * What the cell can afford. See js/physiology.js, which is where these are used
+     * and where the two growth laws they belong to are written out.
+     *
+     * phiQ, phiMax and phiR0 cut the cell's protein up: housekeeping it cannot touch,
+     * the most that can ever go to ribosomes plus your circuit, and the ribosomes
+     * that sit idle at any growth rate. gammaFull is how fast a ribosome works flat
+     * out and nuPoor/nuRich are how much a cell can get out of minimal salts and out
+     * of rich broth. All six are Scott and Hwa's measured values (Science 330:1099,
+     * 2010; Mol Syst Biol 10:747, 2014), in per-hour units.
+     */
+    phiQ: 0.45, //      the housekeeping share, untouchable
+    phiMax: 0.55, //    ribosomes plus your circuit, at most
+    phiR0: 0.07, //     ribosomes that sit idle however fast the cells grow
+    gammaFull: 5.9, //  per hour, a ribosome's own pace
+    nuPoor: 2.5, //     per hour, what minimal salts will support (the dial near 0.08)
+    nuRich: 5.8, //     per hour, what rich broth will support
+    /*
+     * How the load the drawer already measures turns into a share of the cell.
+     * Pinned so a circuit at the old hard limit (loadLimit) has taken about half the
+     * room there was, and so a single bright reporter costs a cell a tenth of itself,
+     * which is about what a strong GFP costs in practice (Ceroni, Algar, Stan &
+     * Ellis, "Quantifying cellular capacity identifies gene expression designs with
+     * reduced burden", Nat Methods 12:415, 2015).
+     */
+    lambdaStopped: 0.05, // per hour, under which the cells count as not dividing at all
+    loadShare: 0.08, // share of the cell per unit of load
+    shareTight: 0.45, // of the room: past here the cells are visibly slower
+    shareSpent: 0.75, // of the room: past here there is nothing left to grow on
+    /*
+     * The flask. An inoculum out of an overnight culture starts poor in ribosomes
+     * (phiRRested) and takes ribosomeLag minutes to build them back, which is what a
+     * lag phase is. foodK is Monod's half-saturation as a share of the pour, and
+     * flaskYield how much of a flask one pour of food will fill.
+     */
+    inoculum: 0.01, //    how full the flask starts, as a share of a full one
+    phiRRested: 0.09, //  ribosome share in a stationary-phase cell
+    ribosomeLag: 45, //   minutes, how long the ribosomes take to come back
+    foodK: 0.12, //       Monod half-saturation, as a share of the food poured in
+    flaskYield: 1.0, //   flasks of cells one pour of food will make
+    flaskStep: 1.0, //    minutes, the step the flask is grown at
+    phaseLog: 0.5, //     of best growth: over this the culture counts as growing
+    phaseDone: 0.08, //   of best growth: under this it has stopped
+    phaseWords: Object.freeze({
+      lag: 'waiting',
+      log: 'growing',
+      slowing: 'running out',
+      stationary: 'stopped',
+    }),
     enzymeAt: 500, //   AU of enzyme at which a reaction runs at its full kcat
     batchStep: 0.5, //  minutes, the step the pathway is integrated at
     yieldFull: 300, //  AU of product made over a run that counts as a full batch
@@ -242,6 +292,24 @@
         { at: 5, text: 'almost none' },
         { at: 15, text: 'thin' },
         { at: 99, text: 'open air' },
+      ]),
+    }),
+    /*
+     * What there is to eat. 1 is rich broth straight out of the bottle, 0 is minimal
+     * salts with one poor sugar in them, and a flask on its way to stationary phase
+     * slides from one to the other over a few hours as the cells eat it. A cell reads
+     * this for itself through the alarm molecule ppGpp, which is why a promoter can
+     * be shut while the food lasts and open once it has gone. See js/physiology.js.
+     */
+    food: Object.freeze({
+      id: 'food', plain: 'Food', lab: 'carbon source, as a share of rich broth',
+      unit: '', min: 0, max: 1, step: 0.05, default: 1,
+      desc: 'What there is to eat. 1 is rich broth, 0 is minimal salts. A flask eats its way down.',
+      words: Object.freeze([
+        { at: 0.05, text: 'starving' },
+        { at: 0.3, text: 'thin' },
+        { at: 0.7, text: 'a decent medium' },
+        { at: 99, text: 'rich broth' },
       ]),
     }),
     /*
@@ -497,6 +565,24 @@
       pmax: 1.00, regulation: { kind: 'repressed', blocker: 'LacI', K: 0.15, n: 2 },
       unlockedIn: 2, shown: true,
     },
+    /*
+     * The same switch with one operator instead of three. The lac promoter carries a
+     * main operator and two auxiliary ones, and the blocker holds two of them at once
+     * by looping the DNA between them: that cooperation is where the switch gets both
+     * its depth and its sharpness. Oehler, Eismann, Kraemer & Mueller-Hill (EMBO J
+     * 9:973, 1990) took the auxiliaries away one at a time and watched repression
+     * fall from about 1300-fold to about 20. So this part is the honest single-site
+     * promoter: a Hill coefficient of one rather than two, needing far more blocker
+     * for the same shut-off, and a switch that comes on gradually instead of snapping.
+     * There are jobs where gradual is what you want, and jobs where it is useless.
+     */
+    {
+      id: 'pLacO1', type: 'promoter', plain: 'Switch, needs IPTG, soft', lab: 'pLacO1',
+      source: 'Oehler, Eismann, Kraemer & Mueller-Hill, EMBO J 9:973, 1990: the three operators of the lac operon cooperate, and removing the auxiliary sites drops repression from roughly 1300-fold to roughly 20-fold',
+      desc: 'One blocker site instead of three. It answers IPTG gently, over a wide range, rather than flipping.',
+      pmax: 1.00, regulation: { kind: 'repressed', blocker: 'LacI', K: 1.20, n: 1 },
+      unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
+    },
     {
       id: 'pTet', type: 'promoter', plain: 'Switch, needs aTc', lab: 'pTet',
       desc: 'Held shut by the TetR blocker until aTc pulls the blocker away.',
@@ -612,6 +698,24 @@
       regulation: { kind: 'sensed', sense: 'light', direction: 'up', at: 0.35, width: 0.07, leak: 0.02 },
       unlockedIn: 3, shown: true,
     },
+    /*
+     * The promoter that waits for the food to run out. A cell going into stationary
+     * phase swaps the sigma factor on its polymerases for RpoS and starts reading a
+     * whole set of genes it ignores while it is growing; osmY is the plainest of them.
+     */
+    {
+      id: 'pStarve', type: 'promoter', plain: 'Switch, needs hunger', lab: 'J45992',
+      registry: 'BBa_J45992',
+      desc: 'Shut while there is food. Opens once the flask has eaten it and stopped.',
+      pmax: 0.85,
+      regulation: { kind: 'sensed', sense: 'food', direction: 'down', at: 0.18, width: 0.05, leak: 0.02 },
+      source:
+        'The full-length stationary phase promoter of Escherichia coli osmY, read by ' +
+        'RpoS once the cells stop growing (Yim & Villarejo, Journal of Bacteriology ' +
+        '174:3637, 1992; Weichart, Lange, Henneberg & Hengge-Aronis, Molecular ' +
+        'Microbiology 10:407, 1993). Registry BBa_J45992.',
+      unlockedIn: 47, shown: true,
+    },
 
     {
       id: 'B0034', type: 'rbs', plain: 'Volume, strong', lab: 'B0034',
@@ -642,12 +746,14 @@
       id: 'GFP', type: 'cds', plain: 'Green glow', lab: 'GFP',
       desc: 'The recipe for a protein that glows green.',
       protein: 'GFP', colour: 'green', reporter: true,
+      mature: 4.1, matureSource: 'GFPmut3 (the green of BBa_E0040). Balleza, Kim & Cluzel, Nature Methods 15:47, 2018, half-maturation at 37 degrees',
       unlockedIn: 1, shown: true,
     },
     {
       id: 'RFP', type: 'cds', plain: 'Red glow', lab: 'RFP',
       desc: 'The recipe for a protein that glows red.',
       protein: 'RFP', colour: 'red', reporter: true,
+      mature: 40, matureSource: 'mRFP1 was reported to mature in under an hour (Campbell et al., PNAS 99:7877, 2002); 40 minutes is that figure read across from the mCherry-L measurement in Balleza, Kim & Cluzel, Nature Methods 15:47, 2018, half-maturation at 37 degrees',
       unlockedIn: 3, shown: true,
     },
     /*
@@ -659,12 +765,14 @@
       id: 'sfGFP', type: 'cds', plain: 'Green glow, bright', lab: 'sfGFP',
       desc: 'The recipe for a green protein that folds well, so it glows half again as brightly.',
       protein: 'sfGFP', colour: 'green', reporter: true, brightness: 1.50,
+      mature: 13.6, matureSource: 'sfGFP. Balleza, Kim & Cluzel, Nature Methods 15:47, 2018, half-maturation at 37 degrees. It folds well but lights up slowly: brightness and maturation are separate things',
       unlockedIn: 12, shown: true,
     },
     {
       id: 'BFP', type: 'cds', plain: 'Blue glow', lab: 'mTagBFP2',
       desc: 'The recipe for a protein that glows blue, though not very strongly.',
       protein: 'BFP', colour: 'blue', reporter: true, brightness: 0.80,
+      mature: 13, matureSource: 'mTagBFP was reported to form its chromophore with a half-time near 13 minutes (Subach et al., Chemistry & Biology 15:1116, 2008); mTagBFP2 itself was not in the 2018 survey',
       unlockedIn: 12, shown: true,
     },
     {
@@ -1184,12 +1292,14 @@
       id: 'YFP', type: 'cds', plain: 'Yellow glow', lab: 'YFP',
       desc: 'The recipe for a protein that glows yellow.',
       protein: 'YFP', colour: 'yellow', reporter: true,
+      mature: 9.6, matureSource: 'mVenus. Balleza, Kim & Cluzel, Nature Methods 15:47, 2018, half-maturation at 37 degrees. The yellows vary widely between variants, from 4 to 19 minutes',
       unlockedIn: null, shown: true, collectable: true, rarity: 'rare',
     },
     {
       id: 'CFP', type: 'cds', plain: 'Cyan glow', lab: 'CFP',
       desc: 'The recipe for a protein that glows cyan.',
       protein: 'CFP', colour: 'cyan', reporter: true,
+      mature: 15, matureSource: 'The cyans were not in the 2018 survey; 15 minutes is taken from mCerulean\u2019s reported folding and chromophore formation, and should be read as an estimate',
       unlockedIn: null, shown: true, collectable: true, rarity: 'rare',
     },
     {
@@ -1222,6 +1332,7 @@
       id: 'mCherry', type: 'cds', plain: 'Red glow, bright', lab: 'mCherry',
       desc: 'The recipe for a deep red protein that glows far more brightly than the first one.',
       protein: 'mCherry', colour: 'red', reporter: true, brightness: 1.40,
+      mature: 22.8, matureSource: 'mCherry2-L. Balleza, Kim & Cluzel, Nature Methods 15:47, 2018, half-maturation at 37 degrees. The original mCherry-L was slower still, at 37 minutes',
       unlockedIn: null, shown: true, collectable: true, rarity: 'rare',
     },
     {

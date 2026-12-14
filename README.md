@@ -63,6 +63,7 @@ css/splice.css      the base styling; lab.css (the bench room), world.css, entry
                     onboarding.css and tutorial.css add to it
 js/parts.js         the parts library, as plain data
 js/engine.js        parse, validate, simulate. Pure functions
+js/physiology.js    what the cell can afford: the growth laws and the flask. Pure
 js/editor.js        selections, stretch edits, undo and redo, cassettes. Pure
 js/lessons.js       lesson definitions and the gamification config
 js/labbook.js       the lab book: reference pages, as data
@@ -447,6 +448,22 @@ it too, so turning a starter down really does leave more of the cell for the res
 
 ### Sharing the cell out
 
+Before the ribosomes, the polymerases. A cell holds a few thousand RNA polymerases and
+nearly all of them are busy with its own genes; what a circuit gets is the spare, and
+the starters on the strand compete for it:
+
+```
+demand    = sum over genes of the reading rate driving it
+txSqueeze = demand <= txLimit ? 1 : txLimit / demand
+```
+
+So six loud starters do not give six times one starter's output, and adding a gene can
+dim the gene beside it with no shortage of ribosomes at all. It is also why winding the
+copy number up stops helping and then starts hurting: every copy adds demand, and the
+ring itself costs `ringCost` on top. Bremer and Dennis (EcoSal Plus, 2008) put the free
+polymerase at a small fraction of the cell's few thousand; `txLimit` itself is a
+calibration, set where a circuit heavier than any lesson asks for begins to feel it.
+
 Everything is translated by the same ribosomes. Up to `loadLimit` there are enough to
 go round and nothing is slowed; past it they are shared out:
 
@@ -461,6 +478,38 @@ is counted as it stands rather than as the drawer adds it up, so a gene being he
 costs nothing while it is shut. The warning on the bench still comes earlier, at
 `burdenLimit`, because a heavy cell is worth mentioning before it is in trouble.
 
+### What the cell can afford
+
+That hard line is a stand-in. What a cell really does is share one fixed amount of
+protein between the ribosomes that make protein and whatever else it has been asked to
+make, so taking more of it is taking ribosomes, and taking ribosomes is growing more
+slowly. `js/physiology.js` is that, in the form Scott and Hwa measured it:
+
+```
+growth = gamma * (R - R0)              what the ribosomes you have can build
+growth = nu    * (max - R - X)         what the food you have can supply
+      => growth = gamma*nu/(gamma+nu) * (max - R0 - X)
+```
+
+`X` is your circuit's share of the cell, converted from the load at `loadShare` per
+unit. So growth falls in a straight line as the circuit takes more of the cell and
+reaches zero at about 48 per cent of it, which is what forcing useless protein into
+E. coli actually does (Science 330:1099, 2010; Mol Syst Biol 10:747, 2014).
+
+Two factors come out of it, both exactly 1 in rich broth with an empty cell, which is
+the cell every other constant here was measured in: how many ribosomes there are to
+translate with, and how fast the cells divide, which is the only way an untagged
+protein ever leaves one. So nothing that was here before moves, and from chapter nine
+on, `options.budget` makes the circuit's own share count too, in place of the hard
+line at `loadLimit`.
+
+`physiology.batch` grows a flask rather than a cell, and its lag, log, slowing and
+stationary phases are not scripted: the lag is the ribosomes being rebuilt in cells
+that came out of an overnight flask, and stationary phase is the food running out on
+Monod's curve (Annual Review of Microbiology 3:371, 1949). `physiology.events` hands
+that flask to the engine as the timed changes it already understands, so a level can
+be run in a growing culture without a line of new machinery in the model.
+
 ### Per gene
 
 ```
@@ -474,6 +523,37 @@ light a reporter gives for the same reading, against the original GFP at 1.00; e
 part without one counts as 1.00, so it changes nothing that was here before. It is
 light rather than weight: burden is still `Pmax * rbs`, so a brighter reporter is a way
 of reaching a target without leaning harder on the cell.
+
+### Made, then lit
+
+Finishing the protein is not finishing the job. A fluorescent protein has to fold, and
+then three of its own residues have to react with each other and with oxygen to form
+the chromophore; until that has happened the protein is in the cell and gives off no
+light. So each maturing pool carries its dark share:
+
+```
+d(dark)/dt = made - (degrade + dilution) * dark - kmat * dark
+lit        = pool - dark          kmat = ln 2 / mature
+```
+
+`mature` is the measured half-maturation time of that protein, in minutes, and it is a
+field on the part: 4.1 for GFPmut3, 13.6 for sfGFP, 22.8 for mCherry2-L, and the best
+part of an hour for the first red of all. Balleza, Kim and Cluzel timed sixty
+fluorescent proteins in living *E. coli* (*Nature Methods* 15:47, 2018); every part
+names where its own figure came from in `matureSource`, and the two that were not in
+that survey say so.
+
+A run reports `lit` beside `series` and `litFinal` beside `final`. The protein numbers
+are untouched by any of this - the dark share is a slice of the pool, not a pool of its
+own - so everything that reads a protein level reads what it always read, and what
+maturation adds is a second line: how much of it is glowing yet.
+
+Two consequences are worth the trouble. A reading taken early reads only what has had
+time to light up, so a job with a deadline wants a quick protein whatever the catalogue
+says about brightness. And in cells that halve every half hour, a protein slower to
+light than the cells are to divide is thinned out faster than it matures: less than half
+of it is ever glowing, which is why the brightest protein on paper can be the dimmest in
+a growing flask.
 
 Protein is held in pools rather than one lump per species: a pool is one protein at one
 loss rate, and the level reported for a species is the sum of its pools. Two copies of
@@ -508,6 +588,7 @@ tag is what makes the inverter, the latch and the blinker of chapter three possi
 | `kdm` | 0.23 per minute | mRNA degradation |
 | `kdp` | 0.0231 per minute | protein loss by dilution, at a 30 minute doubling time |
 | `ktl` | 5.0 | protein per mRNA per minute, at an RBS strength of 1.0 |
+| `txLimit` | 8.0 | total reading rate the spare polymerases keep up with |
 
 ### Parts
 

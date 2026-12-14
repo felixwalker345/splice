@@ -37,9 +37,9 @@ test('every sensing promoter names a condition the bench can set', () => {
   }
 });
 
-test('an untouched dish is warm, dark, in open air and free of phage', () => {
+test('an untouched dish is warm, dark, well fed, in open air and free of phage', () => {
   assert.deepEqual({ ...DEFAULT_ENVIRONMENT },
-    { temperature: 37, light: 0, oxygen: 21, phage: 0 });
+    { temperature: 37, light: 0, food: 1, oxygen: 21, phage: 0 });
 });
 
 test('a run that says nothing about the world is a run in an untouched dish', () => {

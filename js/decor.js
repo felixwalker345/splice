@@ -59,6 +59,9 @@
     /* Chapter eight's two. Both borrow art until their own is drawn (docs/art-list.md). */
     'dye-press':       { kind: 'floor', w: 1, h: 1, art: 'waterbath' },
     'pigment-shelf':   { kind: 'wall',  w: 2, h: 1, art: 'buttery-shelf' },
+    /* Chapter nine's two, borrowing art in the same way. */
+    'shaker':          { kind: 'floor', w: 1, h: 1, art: 'waterbath' },
+    'growth-chart':    { kind: 'wall',  w: 1, h: 1, art: 'deco-portrait-oils' },
   };
   const ORDER = Object.keys(ITEMS);
 

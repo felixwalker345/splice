@@ -20,14 +20,19 @@
     typeof module === 'object' && module.exports
       ? require('./metabolism.js')
       : globalThis.Splice.metabolism;
-  const api = factory(parts, metabolism);
+  /* What the cell can afford, which is pure in the same way again. */
+  const physiology =
+    typeof module === 'object' && module.exports
+      ? require('./physiology.js')
+      : globalThis.Splice.physiology;
+  const api = factory(parts, metabolism, physiology);
   if (typeof module === 'object' && module.exports) {
     module.exports = api;
   } else {
     const ns = (globalThis.Splice = globalThis.Splice || {});
     ns.engine = api;
   }
-})(function (parts, metabolism) {
+})(function (parts, metabolism, physiology) {
   'use strict';
 
   const { CONSTANTS, HOST, INDUCERS, ENVIRONMENT, DEFAULT_ENVIRONMENT, TYPE_ORDER, getPart } = parts;
@@ -990,6 +995,27 @@
       pool.genes.push(i);
     });
     /*
+     * Maturation. Making the protein is not the end of it. A fluorescent protein has
+     * to fold, and then its chromophore has to form, which is a slow chemical step
+     * needing oxygen; until it has happened the protein is there and does nothing.
+     * Measured half-times in Escherichia coli run from four minutes for GFPmut3 to
+     * well over half an hour for some reds (Balleza, Kim & Cluzel, Nature Methods
+     * 15:47, 2018). See the `mature` field in parts.js.
+     *
+     * Each maturing pool gets a slot of its own at the very end of the state, holding
+     * how much of that pool is still dark. The pool's own slot still holds all of the
+     * protein, dark and lit together, so everything that reads a protein level -
+     * blockers, effects, burden, the end-of-run reading - is untouched by this, and
+     * what maturation adds is a second line: how much of it is actually glowing yet.
+     */
+    const matures = [];
+    pools.forEach(function (pool, s) {
+      const minutes = genes[pool.genes[0]].cds.mature;
+      if (typeof minutes !== 'number' || !(minutes > 0)) return;
+      matures.push({ pool: s, protein: pool.protein, minutes: minutes, k: Math.LN2 / minutes });
+    });
+
+    /*
      * Signals. A gene whose protein makes one adds a source; each distinct signal
      * gets a slot of its own in the state, after the protein pools. A signal is not a
      * protein: it is a small molecule the cell leaks out, so a promoter listening for
@@ -1135,6 +1161,7 @@
       genes: genes,
       species: species,
       pools: pools,
+      matures: matures,
       signals: signals,
       guides: guides,
       rnas: rnas,
@@ -1144,6 +1171,22 @@
       stopRegions: stopRegions,
       geneRegions: geneRegions,
     };
+  }
+
+  /*
+   * How many numbers the cell is described by, in the one order every part of the
+   * model agrees on: a message per gene, then a protein pool each, the signals, the
+   * guides, the flip regions, the small RNAs, and last the dark share of each
+   * maturing pool. New slots go on the end, so nothing already written has to move.
+   */
+  function stateSize(plan) {
+    return plan.genes.length + plan.pools.length + plan.signals.length +
+      plan.guides.length + plan.regions.length + plan.rnas.length + plan.matures.length;
+  }
+
+  /* Where the dark share of the maturing pools starts in that order. */
+  function matureBase(plan) {
+    return stateSize(plan) - plan.matures.length;
   }
 
   /*
@@ -1254,6 +1297,24 @@
    * value an untouched dish sits at, so a run that says nothing about the world is
    * still a run in a warm, dark, neutral, airy dish.
    */
+  /*
+   * Which of the dials a run was standing at, whether they were set as conditions or
+   * poured in with the chemicals: a condition rides in the same map as a chemical, so
+   * a run that was handed `{ food: 0.1 }` among its chemicals really was on salts and
+   * the report has to say so, or an objective about the dish cannot be checked.
+   */
+  function conditionsIn(chemicals) {
+    if (!chemicals) return null;
+    const out = Object.create(null);
+    for (const key of Object.keys(chemicals)) {
+      if (Object.prototype.hasOwnProperty.call(DEFAULT_ENVIRONMENT, key) &&
+          typeof chemicals[key] === 'number') {
+        out[key] = chemicals[key];
+      }
+    }
+    return out;
+  }
+
   function withEnvironment(chemicals, environment) {
     const out = Object.assign(Object.create(null), DEFAULT_ENVIRONMENT, chemicals || {});
     if (environment) {
@@ -1384,10 +1445,34 @@
       driven.push(unitActivity[u] + carried);
     }
 
+    /*
+     * The polymerases are shared out too, and before the ribosomes are. A cell holds
+     * a few thousand RNA polymerases and nearly all of them are busy with its own
+     * genes; what a circuit gets is the spare, and the starters on the strand compete
+     * for it. So the reading rate asked for is added up, and past the ceiling every
+     * stretch is read more slowly in proportion:
+     *
+     *   demand   = sum over genes of the reading rate driving it
+     *   txSqueeze = demand <= txLimit ? 1 : txLimit / demand
+     *
+     * This is why six loud starters do not give six times one starter's output, and
+     * why adding a gene can dim the gene next to it without any shortage of
+     * ribosomes at all. Bremer & Dennis (EcoSal Plus, 2008) put the free polymerase
+     * at a small fraction of the cell's few thousand; the ceiling here is set where a
+     * circuit noticeably heavier than any lesson asks for starts to feel it.
+     */
+    let demand = 0;
+    for (let i = 0; i < n; i++) demand += shareOf(plan.geneRegions[i]) * driven[genes[i].unit];
+    const txSqueeze = demand > CONSTANTS.txLimit ? CONSTANTS.txLimit / demand : 1;
+    if (probe) {
+      probe.txDemand = demand;
+      probe.txSqueeze = txSqueeze;
+    }
+
     const d = new Array(state.length).fill(0);
     for (let i = 0; i < n; i++) {
       const gene = genes[i];
-      d[i] = tx * shareOf(plan.geneRegions[i]) * driven[gene.unit] - kdm * state[i];
+      d[i] = tx * txSqueeze * shareOf(plan.geneRegions[i]) * driven[gene.unit] - kdm * state[i];
     }
     /*
      * The ribosomes are shared out. Up to the cell's limit there are enough to go
@@ -1434,20 +1519,67 @@
     load *= CONSTANTS.kdm;
     /* And the ring itself, which costs to copy whether anything on it speaks or not. */
     load += CONSTANTS.ringCost * Math.max(0, copyNumber - 1);
-    const squeeze = load > loadLimit ? loadLimit / load : 1;
+    /*
+     * What the cell can afford. See js/physiology.js: the ribosomes and your circuit
+     * share one fixed pot of protein, so how much food there is sets how many
+     * ribosomes there are to read your message with, and how much of the cell your
+     * circuit has taken sets how fast the cells still divide - which is the only way
+     * an untagged protein ever leaves one.
+     *
+     * Both factors are exactly 1 in rich broth with an empty cell, the cell every
+     * constant in parts.js was measured in, so this changes no run made in one. The
+     * circuit's own share counts only when the level asked for it (options.budget);
+     * otherwise the old ribosome ceiling stands, with its hard line at loadLimit.
+     */
+    const food = typeof chem.food === 'number' ? chem.food : undefined;
+    const share = plan.budget ? physiology.shareOf(load) : 0;
+    const ribosomes = physiology.translation(share, food);
+    rate *= physiology.dilution(share, food);
+    const squeeze = plan.budget
+      ? ribosomes
+      : ribosomes * (load > loadLimit ? loadLimit / load : 1);
 
+    const poolMade = new Array(pools.length).fill(0);
     for (let s = 0; s < pools.length; s++) {
       const pool = pools[s];
       let made = 0;
       for (const i of pool.genes) {
         made += tl * squeeze * ktl * plan.geneStrength[i] * gates[i] * genes[i].brightness * state[i];
       }
+      poolMade[s] = made;
       /*
        * What it loses: the tag's own doing, which carries on whatever the cells are
        * up to, plus dilution by growth, which is slower in the cold and stops in the
        * heat. kdp scaling from an event applies to both.
        */
       d[n + s] = made - (pool.degrade * c.kdp + kdp * rate) * state[n + s];
+    }
+
+    /*
+     * The dark share of a maturing pool: every molecule arrives dark, matures at
+     * ln2 / t50, and is lost meanwhile exactly as the pool is lost. Written this way
+     * - a slice of the pool rather than a pool of its own - the sum of the two is the
+     * protein the rest of the model already had, to the last decimal place.
+     *
+     *   d(dark)/dt = made - (degrade + dilution) * dark - kmat * dark
+     *   lit        = pool - dark
+     *
+     * The consequence worth knowing is not the lag but the loss: a protein that takes
+     * 37 minutes to light up in cells that halve every 30 is diluted away faster than
+     * it matures, so less than half of it is ever glowing. That is why a fast red is
+     * worth having, and why the brightest protein on paper can be the dimmest in a
+     * growing flask.
+     */
+    const matures = plan.matures || [];
+    if (matures.length) {
+      const darkBase = matureBase(plan);
+      for (let m = 0; m < matures.length; m++) {
+        const entry = matures[m];
+        const pool = pools[entry.pool];
+        const dark = state[darkBase + m];
+        d[darkBase + m] = poolMade[entry.pool] -
+          (pool.degrade * c.kdp + kdp * rate + entry.k) * dark;
+      }
     }
     /*
      * A signal is leaked by every cell in the dish, not only by the one being
@@ -1581,7 +1713,7 @@
     const opts = options || {};
     const chemicals = opts.chemicals || {};
     const conditions = withEnvironment(chemicals, opts.environment);
-    const environment = withEnvironment(null, opts.environment);
+    const environment = withEnvironment(conditionsIn(opts.chemicals), opts.environment);
     const dt = opts.dt || CONSTANTS.dt;
     const tEnd = opts.tEnd === undefined ? CONSTANTS.tEnd : opts.tEnd;
     const events = Array.isArray(opts.events) ? opts.events : [];
@@ -1598,6 +1730,7 @@
       const tree = parse(ids);
       const plan = layout(tree);
       plan.headroom = headroomOf(opts);
+      plan.budget = opts.budget === true;
       plan.units = tree.units;
       applyMutations(plan, c === 0 ? opts.mutations : opts.partnerMutations);
       const n = plan.genes.length;
@@ -1606,10 +1739,7 @@
         tree: tree,
         plan: plan,
         n: n,
-        state: new Array(
-          n + plan.pools.length + plan.signals.length + plan.guides.length +
-            plan.regions.length + plan.rnas.length
-        ).fill(0),
+        state: new Array(stateSize(plan)).fill(0),
         series: Object.create(null),
       };
     });
@@ -1734,7 +1864,7 @@
     /* Conditions and chemicals in one map, so a sensing promoter reads the world the
        same way an inducible one reads the dish. See regulation. The run reports the
        two apart, because one is what you poured in and the other is where the dish was. */
-    const environment = withEnvironment(null, opts.environment);
+    const environment = withEnvironment(conditionsIn(opts.chemicals), opts.environment);
     const conditions = withEnvironment(chemicals, opts.environment);
     const dt = opts.dt || CONSTANTS.dt;
     const tEnd = opts.tEnd === undefined ? CONSTANTS.tEnd : opts.tEnd;
@@ -1757,14 +1887,12 @@
     copies *= copiesOf(tree);
     const plan = layout(tree);
     plan.headroom = headroomOf(opts);
+    plan.budget = opts.budget === true;
     plan.units = tree.units;
     applyMutations(plan, opts.mutations);
 
     const n = plan.genes.length;
-    let state = new Array(
-      n + plan.pools.length + plan.signals.length + plan.guides.length +
-        plan.regions.length + plan.rnas.length
-    ).fill(0);
+    let state = new Array(stateSize(plan)).fill(0);
 
     const steps = Math.round(tEnd / dt);
     const time = [0];
@@ -1773,6 +1901,29 @@
     const mrna = plan.genes.map(function () { return [0]; });
     for (const name of plan.species) series[name] = [0];
     for (const signal of plan.signals) signalSeries[signal.name] = [0];
+    /*
+     * And, for the proteins that have to mature, how much of each is actually
+     * glowing: the pool less its dark share. Reported beside the protein rather than
+     * instead of it, so a reading of the protein stays the reading it always was.
+     */
+    const darkBase = matureBase(plan);
+    const litNames = [];
+    for (const entry of plan.matures) {
+      if (litNames.indexOf(entry.protein) === -1) litNames.push(entry.protein);
+    }
+    const lit = Object.create(null);
+    for (const name of litNames) lit[name] = [0];
+    const litNow = function () {
+      for (const name of litNames) {
+        let dark = 0;
+        for (let m = 0; m < plan.matures.length; m++) {
+          if (plan.matures[m].protein === name) dark += state[darkBase + m];
+        }
+        const line = series[name];
+        const total = line[line.length - 1];
+        lit[name].push(total - dark > 0 ? total - dark : 0);
+      }
+    };
     /*
      * options.trace asks for how hard each starter was reading at every step, which
      * the bench's step-through replay draws. It costs one more look per step, so only
@@ -1812,6 +1963,7 @@
           line[line.length - 1] = now[split.protein];
         }
       }
+      if (litNames.length) litNow();
       for (let g = 0; g < plan.signals.length; g++) {
         signalSeries[plan.signals[g].name].push(state[n + plan.pools.length + g]);
       }
@@ -1914,18 +2066,40 @@
       signals[signal.name] = line[line.length - 1];
     }
 
+    /* The glowing share at the end of the run, by protein. See layout. */
+    const litFinal = Object.create(null);
+    for (const name of litNames) {
+      const line = lit[name];
+      litFinal[name] = line[line.length - 1];
+    }
+
 
     return {
       time: time,
       series: series,
       signalSeries: signalSeries,
       signals: signals,
+      /* What is glowing rather than what is there, where the two differ. */
+      lit: lit,
+      litFinal: litFinal,
+      matures: plan.matures,
       guides: guides,
       rnas: rnas,
       flips: flips,
       flipSeries: flipSeries,
       load: endLoad,
       squeeze: squeeze,
+      /*
+       * What that load costs the cell, as a share of its protein, and what it leaves
+       * to grow on. Report only: nothing in the run above has been changed by it. A
+       * level that wants the budget to bite says so with a flask (js/budget.js), which
+       * works through the events the engine already understands.
+       */
+      budget: physiology.allocate({
+        load: endLoad,
+        food: typeof lastChem.food === 'number' ? lastChem.food : undefined,
+        heat: tube ? 1 : growth(conditions.temperature),
+      }),
       /* How fast the cells were dividing, as a multiple of their speed at 37. In a
          tube there are no cells, so nothing is dividing at all. */
       growth: tube ? 0 : growth(conditions.temperature),
@@ -2037,6 +2211,7 @@
     const tree = parse(ids);
     const plan = layout(tree);
     plan.headroom = headroomOf(opts);
+    plan.budget = opts.budget === true;
     const levels = blockerLevels(opts.proteins || {});
 
     const unitActivity = tree.units.map(function (unit) {
