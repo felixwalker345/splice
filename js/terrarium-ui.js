@@ -37,6 +37,7 @@
   let watching = false;
   let timer = 0;
   let frame = 0;
+  const bottledKinds = new Set();
   let raf = 0;
   const el = {};
 
@@ -294,18 +295,28 @@
       fill.style.width = Math.round(100 * Math.min(1, r.pop / model.C.cap)) + '%';
       fill.style.background = dot.style.background;
       bar.appendChild(fill);
-      const out = button('Take out');
-      out.className = 'btn btn-quiet terra-out';
+      const out = button(r.ready ? 'Bottle it' : 'Take out', r.ready ? 'btn-primary' : 'btn-quiet');
+      out.className += ' terra-out';
       out.addEventListener('click', function () {
-        glass = model.remove(glass, i);
-        last = null;
-        save();
-        render();
+        if (r.ready) bottleOne(i);
+        else {
+          glass = model.remove(glass, i);
+          last = null;
+          save();
+          render();
+        }
       });
       li.append(dot, name, how, bar, out);
       who.appendChild(li);
     });
     body.appendChild(who);
+
+    if (read.best.days || read.best.together > 1) {
+      const best = document.createElement('p');
+      best.className = 'terra-best';
+      best.textContent = 'Best: ' + read.best.together + ' strains, day ' + read.best.days + '.';
+      body.appendChild(best);
+    }
 
     /* The controls. */
     const bar = document.createElement('div');
@@ -462,6 +473,63 @@
       const chorus = read.residents.some(function (r) { return r.glow > 300; });
       if (chorus && Object.keys(read.signals).length) app.note('terrarium-chorus', 1);
     }
+  }
+
+  /*
+   * Bottle a strain that has held its own for a day. It counts towards its kind the
+   * same way a harvested culture does (js/evolution.js), and pays coins the first
+   * time that kind comes out of the glass, never again (docs/economy.md).
+   */
+  function bottleOne(index) {
+    const out = model.bottle(glass, index);
+    if (!out.ok) return;
+    glass = out.glass;
+    last = null;
+    save();
+
+    let grew = null;
+    const evolution = ns.evolution;
+    if (evolution) {
+      let grown = evolution.sanitise(readKey(evolution.STORAGE_KEY));
+      for (let i = 0; i < out.uses; i++) {
+        grew = evolution.record(grown, out.kind);
+        grown = grew.record;
+      }
+      writeKey(evolution.STORAGE_KEY, grown);
+    }
+
+    let paid = 0;
+    if (out.coins && ns.wallet && typeof ns.wallet.earn === 'function') {
+      paid = ns.wallet.earn(out.coins, 'terrarium:' + out.kind) || out.coins;
+    }
+
+    const app = ns.app;
+    if (app && typeof app.note === 'function') {
+      bottledKinds.add(out.kind);
+      app.note('terrarium-bottled', bottledKinds.size);
+    }
+    if (ns.lab && ns.lab.toast) {
+      ns.lab.toast('Bottled', out.name + (paid ? ', and ' + paid + ' coins.' : '.'));
+    }
+    if (!(ns.audio && ns.audio.cue && ns.audio.cue(out.isNew ? 'unlock' : 'success'))) {
+      if (ns.audio && ns.audio.play) ns.audio.play('place');
+    }
+    document.dispatchEvent(new CustomEvent('splice:terrarium-bottle', {
+      detail: { kind: out.kind, isNew: out.isNew, coins: paid, uses: out.uses },
+    }));
+    render();
+  }
+
+  function readKey(key) {
+    const s = store();
+    if (!s) return null;
+    try { return JSON.parse(s.getItem(key) || 'null'); } catch (e) { return null; }
+  }
+
+  function writeKey(key, value) {
+    const s = store();
+    if (!s) return;
+    try { s.setItem(key, JSON.stringify(value)); } catch (e) { /* full: lasts until reload */ }
   }
 
   function start() {

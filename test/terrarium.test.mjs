@@ -196,3 +196,50 @@ test('the warmth dial stays where it is put, inside what a room can do', () => {
   assert.equal(warm.environment.temperature, 40);
   assert.equal(terrarium.setWeather(warm, 'temperature', 900).environment.temperature, 42);
 });
+
+test('a strain that holds its own for a day can be bottled, once', () => {
+  const day = terrarium.run(glassWith(['Keeper', QUIET]), 30);
+  const read = terrarium.describe(day.glass);
+  assert.equal(read.residents[0].ready, true, 'held ' + read.residents[0].held + ' hours');
+  const first = terrarium.bottle(day.glass, 0);
+  assert.equal(first.ok, true);
+  assert.equal(first.isNew, true);
+  assert.equal(first.coins, terrarium.C.bottleCoins);
+  assert.equal(first.uses, terrarium.C.bottleUses);
+  assert.equal(first.glass.residents.length, 0, 'it came out of the glass');
+
+  /* The same kind again pays nothing: coins come from finding, not from waiting. */
+  const again = terrarium.run(terrarium.introduce(first.glass, { name: 'Keeper', ids: QUIET }).glass, 30);
+  const second = terrarium.bottle(again.glass, 0);
+  assert.equal(second.ok, true);
+  assert.equal(second.isNew, false);
+  assert.equal(second.coins, 0);
+});
+
+test('a strain just put in cannot be bottled', () => {
+  const fresh = glassWith(['New', QUIET]);
+  assert.equal(terrarium.describe(fresh).residents[0].ready, false);
+  const no = terrarium.bottle(fresh, 0);
+  assert.equal(no.ok, false);
+  assert.equal(no.glass.residents.length, 1);
+});
+
+test('the glass keeps its own record book', () => {
+  const after = terrarium.run(glassWith(['A', QUIET], ['B', GLOWER]), 40);
+  const best = terrarium.describe(after.glass).best;
+  assert.ok(best.crowd > 0.2, 'crowd ' + best.crowd);
+  assert.ok(best.glow > 0, 'it remembers the brightest hour');
+  assert.equal(best.together, 2);
+  assert.ok(best.days >= 1);
+  /* Records only ever go up: a crash does not take them away. */
+  const crashed = terrarium.run(after.glass, 120);
+  const later = terrarium.describe(crashed.glass).best;
+  assert.ok(later.crowd >= best.crowd && later.glow >= best.glow);
+});
+
+test('a bottled strain is a creature kind, the same as one grown at the bench', () => {
+  const creature = require('../js/creature.js');
+  const day = terrarium.run(glassWith(['Glower', GLOWER]), 30);
+  const out = terrarium.bottle(day.glass, 0);
+  assert.ok(creature.TYPES.some((t) => t.id === out.kind), out.kind);
+});
