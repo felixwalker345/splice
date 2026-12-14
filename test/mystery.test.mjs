@@ -191,6 +191,14 @@ test('no two finds, or a find and a note, lie on the same tile', () => {
   }
 });
 
+test('the way in is offered once, and stops once anything is found', () => {
+  /* statueLine lives in the UI; the rule it follows is this one, on the record. */
+  let rec = mystery.sanitise(null);
+  assert.equal(mystery.progress(rec).read, 0);
+  rec = mystery.read(rec, 'brass').record;
+  assert.equal(mystery.progress(rec).read, 1);
+});
+
 test('the open day gains its tail only when the dish was relit, and names her', () => {
   const said = mystery.OPEN_DAY_TAIL.join(' ');
   assert.match(said, /Nell Carrick/);

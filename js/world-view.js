@@ -1555,6 +1555,13 @@
     const h = doc.createElement('h2'); h.textContent = prop.label;
     const p = doc.createElement('p'); p.textContent = prop.text;
     cap.append(h, p);
+    const nudge = S.mysteryUi && S.mysteryUi.statueLine ? S.mysteryUi.statueLine() : null;
+    if (nudge) {
+      const n = doc.createElement('p');
+      n.className = 'world-statue-scratch';
+      n.textContent = nudge;
+      cap.appendChild(n);
+    }
     veil.append(c, cap);
     doc.body.appendChild(veil);
     if (S.audio && S.audio.play) S.audio.play('open');

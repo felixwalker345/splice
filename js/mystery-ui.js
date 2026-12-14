@@ -263,8 +263,14 @@
       if (got.coins && S.wallet && S.wallet.earn) S.wallet.earn(got.coins, 'mystery');
       const p = M.progress(record);
       const tail = 'Find ' + p.read + ' of ' + p.finds +
+<<<<<<< HEAD
+        (got.coins ? '. ' + got.coins + ' coins for the find.' : '.') +
+        (p.read === 1 ? ' The desk in your room keeps them.' : '');
+      if (S.audio && S.audio.play) S.audio.play('success');
+=======
         (got.coins ? '. ' + got.coins + ' coins for the find.' : '.');
       sting('discover', 'success');
+>>>>>>> origin/main
       letter(find, tail, after);
       return true;
     },
@@ -317,6 +323,16 @@
       return M.hasRead(record, 'rubbing')
         ? 'The film on the stones is lit, the way it has been every winter.'
         : 'Under the lanterns the moss is lit, and it is not moss.';
+    },
+    /*
+     * The way in. Everybody presses E on the founder sooner or later, so that is where
+     * the mystery taps them on the shoulder — once, and only before they have found
+     * anything themselves.
+     */
+    statueLine: function () {
+      return M.progress(record).read === 0
+        ? 'Somebody has been at the back of the plinth with a chisel. The cut only reads after dark.'
+        : null;
     },
     casebook: casebook,
     progress: function () { return M.progress(record); },
