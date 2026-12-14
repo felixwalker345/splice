@@ -161,3 +161,38 @@ test('the glass has achievements of its own', () => {
   assert.ok(ids.includes('glass-world'));
   assert.ok(ids.includes('overheard'));
 });
+
+const COLD = ['pCold', 'B0034', 'GFP', 'B0015'];
+const DAWN = ['pDawn', 'B0034', 'RFP', 'B0015'];
+
+test('the glass keeps time: it cools overnight and takes the window light by day', () => {
+  const glass = glassWith(['Cold', COLD]);
+  const dawn = terrarium.weather(terrarium.run(glass, 6).glass);
+  const noon = terrarium.weather(terrarium.run(glass, 13).glass);
+  const dark = terrarium.weather(terrarium.run(glass, 24).glass);
+  assert.ok(noon.temperature > dawn.temperature, 'warmer by the afternoon');
+  assert.ok(dark.temperature < dawn.temperature, 'colder in the small hours');
+  assert.ok(noon.light > 0 && dark.light === 0, 'the window only gives light by day');
+});
+
+test('a cold-sensing strain glows at night and dims by day, with nothing switched', () => {
+  const glass = glassWith(['Cold', COLD]);
+  const night = terrarium.describe(terrarium.run(glass, 24).glass).residents[0].glow;
+  const noon = terrarium.describe(terrarium.run(glass, 12).glass).residents[0].glow;
+  assert.ok(night > noon * 1.5, 'night ' + Math.round(night) + ' vs noon ' + Math.round(noon));
+});
+
+test('the lamp stands in for the sun, and a light-sensing strain believes it', () => {
+  const dark = terrarium.describe(terrarium.run(glassWith(['Dawn', DAWN]), 24).glass).residents[0];
+  assert.ok(dark.glow < engine.CONSTANTS.offBelow, 'dark at night: ' + dark.glow);
+  const lit = terrarium.describe(
+    terrarium.run(terrarium.setWeather(glassWith(['Dawn', DAWN]), 'light', 1), 24).glass
+  ).residents[0];
+  assert.ok(lit.glow > engine.CONSTANTS.onAbove, 'the lamp did it: ' + lit.glow);
+});
+
+test('the warmth dial stays where it is put, inside what a room can do', () => {
+  const warm = terrarium.setWeather(terrarium.sanitise(null), 'temperature', 40);
+  assert.equal(warm.environment.temperature, 40);
+  assert.equal(terrarium.setWeather(warm, 'temperature', 900).environment.temperature, 42);
+});

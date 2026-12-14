@@ -113,3 +113,8 @@
 @media (prefers-reduced-motion: reduce) {
   .terrarium-dialog .terra-bar span { transition: none; }
 }
+
+.terrarium-dialog .terra-clock {
+  float: right;
+  opacity: 0.8;
+}
