@@ -350,6 +350,7 @@
         acrossRuns({
           id: 'quiet',
           text: 'No sugar: barely a smell',
+          setup: { chemicals: { arabinose: 'off' } },
           when: function (run) { return chemLevel(run, 'arabinose') <= 0; },
           met: function (run, what, ctx) {
             return !what.scent || what.scent.level < ctx.offBelow;
@@ -361,6 +362,7 @@
         acrossRuns({
           id: 'bananas',
           text: 'Sugar in: the flask smells of bananas',
+          setup: { chemicals: { arabinose: 'on' } },
           when: function (run) { return chemLevel(run, 'arabinose') > 0; },
           met: function (run, what) { return !!what.scent && what.scent.strength >= 0.6; },
           says: function (run, what) {
@@ -3570,6 +3572,7 @@
     return Object.freeze({
       id: opts.id,
       text: opts.text,
+      setup: opts.setup ? Object.freeze({ chemicals: opts.setup.chemicals || {}, where: opts.setup.where || {} }) : null,
       check: function (ctx) {
         return sameConstructRuns(ctx).some(function (run) {
           return opts.when(run, ctx) && opts.met(run, outcomeOf(run, ctx), ctx);

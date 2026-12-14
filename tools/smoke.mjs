@@ -107,6 +107,18 @@ try {
   await page.waitForSelector('#advance:not([hidden])', { timeout: 30000 });
   await shot('4-passed');
 
+  /* The first glow goes into the scrapbook, with a photo, and the book opens on it. */
+  step('the first glow is kept in the scrapbook');
+  await page.waitForFunction(() => Splice.scrapbook && Splice.scrapbook.count() > 0, null, { timeout: 8000 });
+  const kept = await page.evaluate(() => Splice.scrapbook.memories()[0]);
+  if (kept.kind !== 'first-glow' || !/^data:image\/jpeg/.test(kept.image || '')) throw new Error('scrapbook kept ' + JSON.stringify(kept).slice(0, 120));
+  await shot('4b-kept');
+  await page.evaluate(() => Splice.scrapbook.open());
+  await page.waitForSelector('.sb-book[open] .sb-photo img', { state: 'visible' });
+  await page.waitForTimeout(600);
+  await shot('4c-scrapbook');
+  await page.evaluate(() => document.querySelector('.sb-book').close());
+
   /* Rule 10 on the corkboard: no pinned note and no card says more than 12 words. */
   step('the corkboard keeps to the word budget');
   await page.evaluate(() => { Splice.worldView.leave(); Splice.actions.run('to-map'); });
