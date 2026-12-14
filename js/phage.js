@@ -200,6 +200,7 @@
       titre: 0,
       held: 0,           /* clean nights in a row */
       sampled: false,    /* has the player taken a plate and read the genome */
+      treated: [],       /* the strain the lab is running in its tanks, if you have treated them */
       receptor: 'LamB',
       escaped: [],       /* spacer ids the phage has mutated past */
       escapes: 0,        /* escape mutations spent: each one costs it, so there are few */
@@ -223,6 +224,9 @@
     out.titre = clamp01(raw.titre);
     out.held = whole(raw.held, 0, 99);
     out.sampled = raw.sampled === true;
+    out.treated = Array.isArray(raw.treated)
+      ? raw.treated.filter(function (id) { return typeof id === 'string' && parts.getPart(id); }).slice(0, 60)
+      : [];
     out.receptor = RECEPTORS.indexOf(raw.receptor) >= 0 ? raw.receptor : 'LamB';
     out.escaped = Array.isArray(raw.escaped)
       ? raw.escaped.filter(function (id) { return !!spacerById(id); }).slice(0, SPACERS.length)
@@ -600,6 +604,27 @@
   }
 
   /*
+   * Treat the lab: take the strain on the bench and put it in every tank. This is the
+   * one thing that moves a defence out of the flask and into the lab, and it is also
+   * why a defence that poisons its own colony is worth catching before you use it.
+   */
+  function treat(state, construct) {
+    const s = sanitise(state);
+    const ids = Array.isArray(construct)
+      ? construct.filter(function (id) { return typeof id === 'string' && parts.getPart(id); })
+      : [];
+    if (!ids.length) return s;
+    const read = readDefences(ids, s);
+    const next = Object.assign({}, s, { treated: ids.slice(0, 60) });
+    next.history = s.history.concat([
+      read.defences.length
+        ? 'You ran the new strain into every tank. ' + Math.round(read.protection * 100) + ' per cent held.'
+        : 'You ran a strain with no defence in it into every tank.',
+    ]).slice(-12);
+    return next;
+  }
+
+  /*
    * Take another plate and write a new page. A real CRISPR array keeps acquiring: a
    * strain that survives an escape mutant picks up a fresh spacer from the same phage
    * and the old page goes back to work (primed acquisition, Datsenko et al. 2012, Nat
@@ -642,7 +667,7 @@
       receptor: s.receptor,
       blind: s.escaped.map(function (id) { return spacerById(id).plain; }),
       acr: s.acr, methyl: s.methyl, dmd: s.dmd,
-      sampled: s.sampled, night: s.night, held: s.held,
+      sampled: s.sampled, night: s.night, held: s.held, treated: s.treated.slice(),
       moves: [].concat(
         s.receptor !== 'LamB' ? [MOVES['host-range']] : [],
         s.escaped.length ? [MOVES.escape] : [],
@@ -668,7 +693,7 @@
     STORAGE_KEY, NAME, PLAIN_NAME, RECEPTORS, SPACERS, KIT_PARTS, SPACER_PARTS, DEFENCES, MOVES, C,
     empty, sanitise, conditions, describe, severity, prize,
     readDefences, protectionOf, settle,
-    start, night, sample, reacquire, spacersFound,
+    start, night, sample, treat, reacquire, spacersFound,
     pressed, unpressed, defenceById, spacerById,
   };
 });

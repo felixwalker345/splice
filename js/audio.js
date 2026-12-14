@@ -1601,6 +1601,9 @@
     if (wave === 'wave') osc.setPeriodicWave(waveTable(audio));
     else if (wave === 'bell') osc.setPeriodicWave(bellTable(audio));
     else if (wave === 'soft') osc.type = 'triangle';
+    /* A sick lead: a triangle pulled off pitch, so it beats against everything else.
+       Used by the outbreak wobble (js/music-places.js). */
+    else if (wave === 'detuned') osc.type = 'triangle';
     else if (wave === 'pluck') osc.setPeriodicWave(pulseWave(audio, 0.25));
     else if (wave === 'pulse25') osc.setPeriodicWave(pulseWave(audio, 0.25));
     else if (wave === 'pulse12') osc.setPeriodicWave(pulseWave(audio, 0.125));
@@ -1613,7 +1616,7 @@
 
   function musicNote(audio, voice, wave, midi, start, length, vel, dest, detune) {
     const spec = VOICE[voice];
-    const level = spec[0] * vel * (wave === 'triangle' || wave === 'wave' || wave === 'soft' ? 1.35 : wave === 'bell' ? 1.25 : wave === 'sawtooth' ? 0.7 : 1);
+    const level = spec[0] * vel * (wave === 'triangle' || wave === 'wave' || wave === 'soft' || wave === 'detuned' ? 1.35 : wave === 'bell' ? 1.25 : wave === 'sawtooth' ? 0.7 : 1);
     /* A soft lead swells in a little; struck sounds hit at once. */
     const attack = Math.min(wave === 'soft' && voice !== 'arp' ? 0.04 : STRUCK[wave] ? 0.003 : spec[1], length * 0.4);
     const release = Math.min(spec[2], length * 0.5);
@@ -1625,7 +1628,12 @@
     gain.gain.value = 0;
     setWave(audio, osc, wave);
     osc.frequency.setValueAtTime(midiHz(midi), start);
-    if (detune && osc.detune) osc.detune.setValueAtTime(detune, start);
+    const off = (detune || 0) + (wave === 'detuned' ? 17 : 0);
+    if (off && osc.detune) osc.detune.setValueAtTime(off, start);
+    /* The sick lead sinks a little further off as it holds, which is the queasy part. */
+    if (wave === 'detuned' && osc.detune && length > 0.3) {
+      osc.detune.linearRampToValueAtTime(off + 12, start + length);
+    }
     /* A touch of vibrato on long lead notes, so they sing rather than drone. */
     if (voice === 'lead' && length > 0.4) {
       const lfo = audio.createOscillator();
