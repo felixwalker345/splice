@@ -59,12 +59,18 @@
       done: function (bench) { return !!bench.result; } },
 
     /* ---------------------------------------------------------- level 2 */
+    { level: 2, id: 'pick-old', at: '#strip .block-promoter',
+      title: 'Swap a part',
+      text: 'Click the always-on start. You will swap it out.',
+      more: 'Each level hands you a few new parts, marked New in the drawer. To swap one in, click the ' +
+        'block on the strand first, then click a part that does the same job.',
+      done: function (b) { return b.construct.indexOf('J23119') < 0 || b.construct[b.selected] === 'J23119'; } },
     { level: 2, id: 'new-parts', at: '#palette .is-new',
       title: 'New parts',
-      text: 'This start only reads with IPTG. Swap it in.',
-      more: 'Each level hands you a few new parts, marked New in the drawer. This one is a starter that only ' +
-        'reads when you add a chemical called IPTG. Swap it in for the always-on starter.',
-      done: has('pLac') },
+      text: 'Now pick the new start. It swaps in.',
+      more: 'This starter only reads when you add a chemical called IPTG, so the cell stays dark until ' +
+        'you do. Clicking it while the old starter is picked puts it in that place.',
+      done: function (b) { return b.construct.indexOf('pLac') >= 0 && b.construct.indexOf('J23119') < 0; } },
     { level: 2, id: 'reagents', at: '#chemicals',
       title: 'Reagents',
       text: 'Run once dark. Then add IPTG and run again.',
