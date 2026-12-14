@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="css/noticeboard.css">
 <link rel="stylesheet" href="css/shop-shelves.css">
 <link rel="stylesheet" href="css/benchwork.css">
+<link rel="stylesheet" href="css/bioart.css">
 </head>
 <body>
 
@@ -454,6 +455,15 @@
     <div class="battle-body" id="battle-body"></div>
   </dialog>
 
+  <!-- The gallery wall and the easel: filled in by js/bioart-ui.js. -->
+  <dialog class="prop-dialog panel bioart-dialog" id="bioart-dialog" aria-labelledby="bioart-h">
+    <header class="prop-dialog-head">
+      <h2 id="bioart-h">The gallery wall</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="bioart-body" id="bioart-body"></div>
+  </dialog>
+
   <!-- The culture tanks and the day: filled in by js/farm-ui.js. -->
   <dialog class="prop-dialog panel cultures-dialog" id="cultures-dialog" aria-labelledby="cultures-h">
     <header class="prop-dialog-head">
@@ -758,6 +768,8 @@
 <script src="js/shop-ui.js"></script>
 <script src="js/battle-ui.js"></script>
 <script src="js/farm-ui.js"></script>
+<script src="js/bioart.js"></script>
+<script src="js/bioart-ui.js"></script>
 <script src="js/secrets-ui.js"></script>
 <script src="js/microscope-ui.js"></script>
 <script src="js/gel-ui.js"></script>

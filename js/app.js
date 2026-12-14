@@ -565,7 +565,7 @@
         result: state.lastRun,
       };
     },
-    note: function (id, value) { noteFact(id, value); },
+    note: function (id, value) { noteFact(id, value); }, partsOwned: function () { return Array.from(UNLOCKED); },
     refreshUnlocked: function () {
       UNLOCKED = unlockedFor(state.lessonId);
       render();
