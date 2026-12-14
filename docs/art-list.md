@@ -169,3 +169,8 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
   today.
 - [ ] The outcome dish: the plate is a code-drawn circle with code-drawn colonies (abstract,
   so rule 3 allows it). A painted petri dish close-up in the bench style would be better.
+
+### The greenhouse inside (js/world.js GREENHOUSE, stranger test 2026-12-14)
+
+- [ ] Its own interior surfaces. From outside it is a glass palm house; inside it reuses the lab's plaster wall, wood panelling and plank floor, so it reads as another lab room. Wants a glazed back wall (white iron frames, sky and leaves behind) and a tiled or gravel floor with a drain, in the room sprite style.
+- [ ] The two warm tanks borrow the culture tank. A tank sitting in a heated sand tray or under a heat lamp would say "warm" at a glance.

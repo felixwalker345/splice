@@ -30,7 +30,7 @@
     'lone-site': 'This landing site has no partner.',
     'no-flipper': 'Nothing makes the recombinase these sites need.',
     'no-sites': 'This recombinase has no sites to work on.',
-    'duplicate-cds': 'One gene appears twice. The copies add up.',
+    'duplicate-cds': 'Fine: two copies of one gene, so their output adds up.',
     'burden': 'Heavy load: a real cell would grow slowly.',
     'growth': 'Off 37°C: the cells divide at another speed.',
     'timer': 'The level holds the dish to its own schedule.',

@@ -100,7 +100,7 @@
     return n === 1 ? 'One more night' : n + ' more nights';
   }
   function tankName(slot) {
-    return cultures.isWarm(slot) ? 'Warm bed ' + (slot - cultures.GREENHOUSE_FIRST + 1) : 'Tank ' + (slot + 1);
+    return cultures.isWarm(slot) ? 'Warm tank ' + (slot - cultures.GREENHOUSE_FIRST + 1) : 'Tank ' + (slot + 1);
   }
 
   function nameOf(kind) {
@@ -368,7 +368,7 @@
     const known = creature.TYPES.map(function (t) { return t.id; }).filter(function (id) { return book()[id]; });
     const open = openTanks();
     const one = focus !== null && open.indexOf(focus) >= 0;
-    if (el.title) el.title.textContent = one ? (cultures.isWarm(focus) ? 'A warm bed' : 'A culture tank') : 'The culture tanks';
+    if (el.title) el.title.textContent = one ? (cultures.isWarm(focus) ? 'A warm tank' : 'A culture tank') : 'The culture tanks';
     for (const i of one ? [focus] : open) {
       const t = tanks.tanks[i];
       const state = cultures.stateOf(t);

@@ -568,7 +568,7 @@
         if (!iptg && !sugar && reporterLevel(r, 'GFP') >= ctx.offBelow) {
           return 'It glows with neither chemical in. One of the stretches is reading on its own.';
         }
-        return 'Keep the construct as it is and run it the other way round: nothing, IPTG alone, sugar alone.';
+        return 'Same construct, other runs: nothing, IPTG alone, sugar alone.';
       },
     }),
 
@@ -661,6 +661,8 @@
         Object.freeze({
           id: 'dosed',
           text: 'A chemical is in, above zero',
+          /* A small dose on the slider, so the player sees there is a slider to turn. */
+          setup: Object.freeze({ chemicals: { arabinose: 0.05 }, where: {} }),
           check: function (ctx) {
             if (!ctx.result) return false;
             const chems = ctx.result.chemicals || {};
@@ -2581,7 +2583,7 @@
         if (!r) return null;
         const g = reporterLevel(r, 'GFP');
         if (g === undefined) return 'Nothing here makes Green glow yet.';
-        return 'Clear the stages in order. The one you are on is the first still open above.';
+        return null;   // the stage list above already says which one is open
       },
     }),
 
@@ -2669,7 +2671,7 @@
       nudge: function (ctx) {
         const r = ctx.result;
         if (!r) return null;
-        return 'Clear the stages in order. The one you are on is the first still open above.';
+        return null;   // the stage list above already says which one is open
       },
     }),
 
@@ -2770,7 +2772,7 @@
       ]),
       nudge: function (ctx) {
         if (!ctx.result) return null;
-        return 'Clear the stages in order. The one you are on is the first still open above.';
+        return null;   // the stage list above already says which one is open
       },
     }),
 
@@ -2886,7 +2888,7 @@
         if (!what.effects.length) {
           return 'Nothing here does a job yet. The motor, the stain, the call and the poison are all on the bench.';
         }
-        return 'Clear the stages in order. The one you are on is the first still open above.';
+        return null;   // the stage list above already says which one is open
       },
     }),
 

@@ -29,6 +29,8 @@
       if (typeof want === 'number') {
         const slider = document.getElementById('slider-' + id);
         if (slider) {
+          const fold = slider.closest('details');
+          if (fold) fold.open = true;   // the dose slider lives in Fine control: show it
           slider.value = String(want);
           slider.dispatchEvent(new Event('input', { bubbles: true }));
           continue;

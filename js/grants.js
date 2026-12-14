@@ -97,7 +97,7 @@
       id: 'greenhouse',
       name: 'The rooftop greenhouse',
       cost: 58,
-      blurb: 'Glass on the roof, tomatoes mostly, and two warm beds where cultures grow a night faster.',
+      blurb: 'Glass on the roof, tomatoes mostly, and two warm tanks where cultures grow a night faster.',
       bonus: null,
     }),
     Object.freeze({
