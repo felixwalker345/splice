@@ -117,3 +117,8 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 - [ ] The bus-window ride on the trip scene (`.trip-ride`): CSS bands stand in for hills, trees and road.
 - [ ] A postcard face per place (`.trip-card`): Cairn Geyser, the county hospital, the Rockall station, the Ferry Road brewery, the city water works, Kilbarra salt marsh.
 - [ ] A souvenir sprite per place, for the shelf: sinter pebble, slide, deep shell, bottle cap, tap washer, driftwood.
+
+### The terrarium (js/terrarium-ui.js)
+
+- [ ] A terrarium prop for the culture room: a wide glass tank on a stand, straight-on, in the room sprite style. It stands in for `culturetank` art today.
+- [ ] A frame for the glass itself inside the pop-up (lid, brass clips, water line). The cells, glow, mist and sugar inside stay code: they are abstract (rule 3).

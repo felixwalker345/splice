@@ -77,6 +77,7 @@
     'splice.grants.v1',
     'splice.days.v1',
     'splice.cultures.v1',
+    'splice.terrarium.v1',
     'splice.tutorial.v1',
     'splice.lab.seen.v1', /* which level briefings this player has read */
     migrate.VERSION_KEY, /* the whole save's version, see js/migrate.js */
@@ -88,6 +89,7 @@
     'splice.muted.v1',
     'splice.music.v1',
     'splice.volume.v1',
+    'splice.listen.v1',
   ]);
 
   const INDEX_KEY = 'splice.profiles.v1';

@@ -19,6 +19,9 @@
 <link rel="stylesheet" href="css/shop-shelves.css">
 <link rel="stylesheet" href="css/benchwork.css">
 <link rel="stylesheet" href="css/trips.css">
+<link rel="stylesheet" href="css/juice.css">
+<link rel="stylesheet" href="css/terrarium.css">
+<link rel="stylesheet" href="css/listen.css">
 </head>
 <body>
 
@@ -464,6 +467,15 @@
     <div class="cultures-body" id="cultures-body"></div>
   </dialog>
 
+  <!-- The terrarium: strains living together in one glass. Filled in by js/terrarium-ui.js. -->
+  <dialog class="prop-dialog panel terrarium-dialog" id="terrarium-dialog" aria-labelledby="terrarium-h">
+    <header class="prop-dialog-head">
+      <h2 id="terrarium-h">The terrarium</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="terrarium-body" id="terrarium-body"></div>
+  </dialog>
+
   <!-- The bottom drawer: rumours, and what you have found. Filled in by js/secrets-ui.js. -->
   <dialog class="prop-dialog panel drawer-dialog" id="drawer-dialog" aria-labelledby="drawer-h">
     <header class="prop-dialog-head">
@@ -700,6 +712,7 @@
 <script src="js/migrate.js"></script>
 <script src="js/profiles.js"></script>
 <script src="js/save-boot.js"></script>
+<script src="js/pixel-scale.js"></script>
 <script src="js/parts.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/engine.js"></script>
@@ -730,7 +743,9 @@
 <script src="js/reverse.js"></script>
 <script src="js/problems.js"></script>
 <script src="js/contest.js"></script>
+<script src="js/music-places.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/sonify.js"></script>
 <script src="js/pixelart.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/save.js"></script>
@@ -759,6 +774,8 @@
 <script src="js/shop-ui.js"></script>
 <script src="js/battle-ui.js"></script>
 <script src="js/farm-ui.js"></script>
+<script src="js/terrarium.js"></script>
+<script src="js/terrarium-ui.js"></script>
 <script src="js/secrets-ui.js"></script>
 <script src="js/microscope-ui.js"></script>
 <script src="js/gel-ui.js"></script>
@@ -801,5 +818,7 @@
 <script src="js/benchwork.js"></script>
 <script src="js/benchwork-ui.js"></script>
 <script src="js/tutorial.js"></script>
+<script src="js/juice.js"></script>
+<script src="js/listen-ui.js"></script>
 </body>
 </html>

@@ -558,7 +558,7 @@
     },
     bench: function () {
       return {
-        lessonId: state.lessonId, construct: state.construct.slice(),
+        lessonId: state.lessonId, construct: state.construct.slice(), selected: state.selected,
         chemicals: Object.assign({}, state.chemicals),
         environment: Object.assign({}, state.environment),
         validation: state.lastValidation,
@@ -627,6 +627,7 @@
     const opts = options || {};
     if (!opts.noHistory) pushHistory();
     state.construct = next;
+    picked = null;
     if (state.selected !== null && state.selected >= next.length) {
       state.selected = next.length ? next.length - 1 : null;
     }
@@ -644,13 +645,14 @@
     return state.insertAt === null ? n : Math.max(0, Math.min(n, state.insertAt));
   }
 
-  /* Put a part in at the marker, then move the marker past it, so clicks build in order. */
+  /* Add a part at the marker and move past it; a clicked block of the same job is swapped instead. */
   function addPart(id) {
     if (!UNLOCKED.has(id)) return;
-    const at = insertIndex();
-    const next = engine.insertAt(state.construct, at, id);
+    const swap = editor.swapIn(state.construct, picked, id, function (p) { return (getPart(p) || {}).type; });
+    const at = swap ? picked : insertIndex();
+    const next = swap || engine.insertAt(state.construct, at, id);
     state.selected = at;
-    if (state.insertAt !== null) state.insertAt = at + 1;
+    if (state.insertAt !== null && !swap) state.insertAt = at + 1;
     audio.play('place');
     setConstruct(next, { focusIndex: at });
     snapFx(at, getPart(id));
@@ -691,13 +693,8 @@
     render();
   }
 
-  function undo() {
-    stepHistory('back');
-  }
-
-  function redo() {
-    stepHistory('forward');
-  }
+  function undo() { stepHistory('back'); }
+  function redo() { stepHistory('forward'); }
 
   /* ========================================================= the selection
 
@@ -1165,7 +1162,7 @@
         shiftPress = false;
         if (dragMoved) return;
         if (event.shiftKey) extendTo(index);
-        else selectOne(index);
+        else { selectOne(index); picked = index; }
         markSelected();
         renderSelection();
         renderInspector();
@@ -1230,7 +1227,7 @@
    gap the stretch would land in lights up as the pointer passes it.
   */
 
-  let dragging = null;
+  let dragging = null, picked = null; /* picked: the block the player last clicked */
   let dragMoved = false;
   /* True between the press and the click of a shift-click, so focus leaves the
      anchor where the player put it. */
@@ -2914,7 +2911,7 @@
       if (outcome.passed || outcome.gained) {
         const ramp = (scene && scene.reporterKind) || 'green';
         juice('success', el.cutaway ? el.cutaway.getBoundingClientRect() : null, ramp,
-          { passed: !!outcome.passed });
+          { passed: !!outcome.passed, ramp: ramp });
         el['cell-panel'].classList.remove('is-cheering');
         void el['cell-panel'].offsetWidth;
         el['cell-panel'].classList.add('is-cheering');
