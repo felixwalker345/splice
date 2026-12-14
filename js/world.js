@@ -241,7 +241,7 @@
     { id: 'culturetank', tank: 3, x: 1, y: 3, w: 2, h: 2, solid: [1, 4, 2, 1], use: 'cultures-open', label: 'The tanks: watch your cultures grow' },
     { id: 'culturetank2', art: 'culturetank', tank: 4, x: 4, y: 3, w: 2, h: 2, solid: [4, 4, 2, 1], use: 'cultures-open', label: 'The tanks: watch your cultures grow' },
     { id: 'culturetank3', art: 'culturetank', x: 10, y: 3, w: 2, h: 2, solid: [10, 4, 2, 1], use: 'benchwork-dilute', label: 'An overnight culture: dilute and plate it' },
-    { id: 'culturetank4', art: 'culturetank', x: 13, y: 3, w: 2, h: 2, solid: [13, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
+    { id: 'terrarium', art: 'culturetank', x: 13, y: 3, w: 2, h: 2, solid: [13, 4, 2, 1], use: 'terrarium-open', label: 'The terrarium: a glass world of your own strains' },
     { id: 'armchair', x: 6, y: 8, w: 2, h: 1, solid: [6, 8, 2, 1], use: null, label: null },
     { id: 'floorlamp', x: 9, y: 8, w: 1, h: 1, solid: [9, 8, 1, 1], use: 'lamp', label: 'The lamp' },
     { id: 'bigplant', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
