@@ -235,6 +235,8 @@ h3 { font-size: 15px; margin-top: 10px; }
 .scope .cutaway-stage {
   margin: 0;
   width: min(100cqw, 100cqh);
+  /* In whole steps of one art pixel per lens pixel, up to the UI pixel (js/scope.js). */
+  width: round(down, min(100cqw, 100cqh, var(--px, 3px) * 700 / 6 + 0.5px), 700px / 6 - 0.01px);
   aspect-ratio: 1;
   box-shadow: 0 0 0 3px var(--abyss);
 }
