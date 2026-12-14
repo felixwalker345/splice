@@ -122,7 +122,7 @@ test('junk in the save file comes back as an empty dish', () => {
   assert.equal(bioart.painted(back), 0);
   assert.deepEqual(back.inks, []);
   const record = bioart.sanitise({ hung: 'no', pending: 7, made: -3 });
-  assert.deepEqual(record, { pending: null, hung: [], made: 0 });
+  assert.deepEqual(record, { pending: null, hung: [], made: 0, paid: {} });
 });
 
 test('a dish develops over two nights and then hangs on the wall', () => {
@@ -201,4 +201,38 @@ test('detail and colour pay better than a flat block', () => {
   const flat = blockDish('plain');
   const fancy = blockDish('stripes');
   assert.ok(bioart.score(fancy, bioart.grow(fancy, 2)) > bioart.score(flat, bioart.grow(flat, 2)));
+});
+
+test('somebody asks for a picture, the same one all day', () => {
+  const people = [{ id: 'priya', name: 'Priya' }, { id: 'morag', name: 'Morag' }];
+  const owned = lessons.unlockedThrough(34);
+  const ask = bioart.commissionFor(4, people, owned);
+  assert.deepEqual(ask, bioart.commissionFor(4, people, owned), 'it does not change under you');
+  assert.ok(people.some((p) => p.id === ask.who), 'somebody you know asks');
+  assert.ok(bioart.availableColours(owned).includes(ask.colour), 'in a colour you can make');
+  assert.ok(bioart.available(owned).some((p) => p.id === ask.programme), 'a pattern you can build');
+  assert.ok(ask.coins >= 40);
+  assert.notDeepEqual(bioart.commissionFor(5, people, owned), ask, 'a new one in the morning');
+  assert.equal(bioart.commissionFor(4, [], owned), null, 'nobody you know, nobody asking');
+  assert.equal(bioart.commissionFor(4, people, []), null, 'nothing you can paint, nobody asking');
+});
+
+test('the picture they asked for pays, and only once', () => {
+  const ask = { id: 'ask-9', who: 'priya', name: 'Priya', colour: 'green', programme: 'edge', coins: 120 };
+  let record = bioart.sanitise(null);
+  record = bioart.incubate(record, blockDish('edge', 'green'), 9).record;
+  record = bioart.night(bioart.night(record).record).record;
+  record = bioart.incubate(record, blockDish('plain', 'green'), 9).record;
+  record = bioart.night(bioart.night(record).record).record;
+  const [right, wrong] = record.hung;
+  assert.equal(bioart.answers(right, ask), true);
+  assert.equal(bioart.answers(wrong, ask), false, 'the right colour is not enough');
+
+  const toSomeoneElse = bioart.giftTo(record, right.id, 'morag', ask);
+  assert.equal(toSomeoneElse.paid, 0, 'it has to go to the one who asked');
+
+  const paid = bioart.giftTo(record, right.id, 'priya', ask);
+  assert.equal(paid.paid, ask.coins);
+  const again = bioart.giftTo(paid.record, wrong.id, 'priya', ask);
+  assert.equal(again.paid, 0, 'one payment per request');
 });
