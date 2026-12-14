@@ -982,6 +982,33 @@
   });
 
   page({
+    id: 'bioprospecting', section: 'cell', plain: 'Finding parts outdoors',
+    lab: 'Bioprospecting', unlockedIn: 1,
+    summary: 'Nobody designed the first of anything. Somebody went and found it.',
+    body: [
+      'Every part in the drawer was taken out of something living. The green glow came out of a ' +
+      'jellyfish, the first switch out of the gut bacterium that eats milk sugar, the scissors out ' +
+      'of a defence that bacteria use against viruses. None of it was invented. It was found, ' +
+      'measured, and written down so the next person could use it.',
+      'Which means the way to get a part nobody has is to go where nobody has looked. Swab a ' +
+      'place, put what you lifted on a plate with something it might eat, and wait. Most plates ' +
+      'come up with the same few hardy things, or with nothing at all. Now and then one comes up ' +
+      'with an organism that solved a problem you have.',
+      'The hard part is not the swab, it is the question: what would have to be true of a place ' +
+      'for something there to carry the trick you want? Cold water for a cold-loving promoter. ' +
+      'Poisoned ground for a sensor that feels the poison. A heap that warms itself for a ' +
+      'thermometer. You are not looking for an organism, you are looking for a pressure.',
+    ],
+    inSplice: [
+      'The swab spots round the campus each hold their own mixture, and the plates grow overnight ' +
+      'while you sleep. What you find goes in the field notes in the corridor, and anything a ' +
+      'strain carries goes straight into your drawer. Some people on the campus know a spot ' +
+      'better than you do, and will say so if you ask.',
+    ],
+    related: ['chassis', 'reporter', 'promoter'],
+  });
+
+  page({
     id: 'strength', section: 'cell', plain: 'Strong, medium and weak', lab: 'Tuning by part choice',
     unlockedIn: 1,
     summary: 'Two dials set how much protein you get: the starter and the landing pad.',

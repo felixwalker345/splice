@@ -466,6 +466,16 @@
     <div class="bioart-body" id="bioart-body"></div>
   </dialog>
 
+  <!-- The field notes: every wild strain cultured off the campus. Filled in by js/prospect-ui.js. -->
+  <dialog class="prop-dialog panel field-dialog" id="field-dialog" aria-labelledby="field-h">
+    <header class="prop-dialog-head">
+      <h2 id="field-h">Field notes</h2>
+      <p class="field-count"></p>
+      <button type="button" class="btn prop-dialog-close">Close</button>
+    </header>
+    <div class="field-body"></div>
+  </dialog>
+
   <!-- The culture tanks and the day: filled in by js/farm-ui.js. -->
   <dialog class="prop-dialog panel cultures-dialog" id="cultures-dialog" aria-labelledby="cultures-h">
     <header class="prop-dialog-head">
@@ -788,6 +798,8 @@
 <script src="js/bioart-ui.js"></script>
 <script src="js/terrarium.js"></script>
 <script src="js/terrarium-ui.js"></script>
+<script src="js/prospect.js"></script>
+<script src="js/prospect-ui.js"></script>
 <script src="js/secrets-ui.js"></script>
 <script src="js/microscope-ui.js"></script>
 <script src="js/gel-ui.js"></script>

@@ -37,6 +37,7 @@
   /* What each experiment costs. Harvesting is free: a reward never waits. */
   const COSTS = Object.freeze({
     plant: 2,
+    swab: 1,
     tend: 1,
     harvest: 0,
     paint: 2,
