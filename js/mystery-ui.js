@@ -67,6 +67,22 @@
     }
   }
 
+  /*
+   * Has the player swabbed the Glow Stones with the bioprospecting kit? Their plate is
+   * the mystery's evidence, grown by somebody who did not know what they had.
+   */
+  function swabbedStones() {
+    const P = S.prospect;
+    if (!P) return false;
+    try {
+      const raw = globalThis.localStorage.getItem(P.KEY);
+      const rec = P.sanitise(raw ? JSON.parse(raw) : null);
+      return (rec.swabbed && rec.swabbed['glow-stones'] > 0) === true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   /* The lantern night: the seasons thread's festival where there is one, else midwinter. */
   function lanternNight() {
     const seasons = S.seasons;
@@ -216,6 +232,12 @@
       const name = S.friendship && S.friendship.characterById ? S.friendship.characterById(frag.who) : null;
       said.textContent = (name ? name.name : frag.who) + ': "' + frag.line + '"';
       sheet.appendChild(said);
+    }
+    if (swabbedStones()) {
+      const plate = doc.createElement('p');
+      plate.className = 'mystery-note';
+      plate.textContent = M.hasRead(record, 'rubbing') ? M.STONE_PLATE.answered : M.STONE_PLATE.asking;
+      sheet.appendChild(plate);
     }
     const hint = M.hint(record, worldNow(isNight()));
     if (hint) {
