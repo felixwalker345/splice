@@ -1140,9 +1140,13 @@
       const v = m[index];
       return typeof v === 'number' && isFinite(v) && v >= 0 ? v : 1;
     };
-    plan.unitScale = plan.units.map(function (unit) { return f(unit.promoterIndex); });
+    /* A part the player registered (js/registry.js) carries its mutation as `gain`. */
+    const g = function (part) {
+      return part && typeof part.gain === 'number' && isFinite(part.gain) && part.gain >= 0 ? part.gain : 1;
+    };
+    plan.unitScale = plan.units.map(function (unit) { return f(unit.promoterIndex) * g(unit.promoter); });
     plan.geneStrength = plan.genes.map(function (gene) {
-      return gene.strength * f(gene.rbsIndex) * f(gene.cdsIndex);
+      return gene.strength * f(gene.rbsIndex) * f(gene.cdsIndex) * g(gene.rbs) * g(gene.cds);
     });
   }
 

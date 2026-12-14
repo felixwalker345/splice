@@ -26,7 +26,9 @@
   const PREFIX = 'SPL-';
   /* Longer than any bench a level allows, short enough to paste into a chat. */
   const MAX_PARTS = 60;
-  const FIND = /SPL-([A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*)-([0-9A-Z]{2})/;
+  const FIND = /SPL-([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)-([0-9A-Z]{2})/;
+  /* A part the player registered travels whole: FW001_pLac_180 is FW001, pLac at 1.80x. */
+  const OWN = /^([A-Z]{1,3}\d{3})_([A-Za-z0-9]+)_(\d{1,4})$/;
   const HASH = /(?:^|[#&])build=([^&]+)/;
 
   /* Two base-36 characters from the body: enough to catch a slip of the finger. */
@@ -37,11 +39,19 @@
     return s.length < 2 ? '0' + s : s;
   }
 
-  /* A build as a code. Returns '' for an empty build or one too long to share. */
-  function encode(ids) {
+  /*
+   * A build as a code. Returns '' for an empty build or one too long to share.
+   * `own(id)` returns { parent, gain } for a part the player made, so the code carries
+   * the part itself and a friend who never found it can still build with it.
+   */
+  function encode(ids, own) {
     if (!Array.isArray(ids) || !ids.length || ids.length > MAX_PARTS) return '';
     for (const id of ids) if (typeof id !== 'string' || !/^[A-Za-z0-9]+$/.test(id)) return '';
-    const body = ids.join('.');
+    const body = ids.map(function (id) {
+      const made = typeof own === 'function' ? own(id) : null;
+      if (!made || !/^[A-Za-z0-9]+$/.test(made.parent || '')) return id;
+      return id + '_' + made.parent + '_' + Math.round((made.gain || 1) * 100);
+    }).join('.');
     return PREFIX + body + '-' + check(body);
   }
 
@@ -67,13 +77,33 @@
     if (!found) return { ok: false, error: 'none' };
     const body = found[1];
     if (check(body) !== found[2]) return { ok: false, error: 'check' };
-    const parts = body.split('.');
-    if (parts.length > MAX_PARTS) return { ok: false, error: 'long' };
+    const tokens = body.split('.');
+    if (tokens.length > MAX_PARTS) return { ok: false, error: 'long' };
+    const parts = [];
+    const own = [];
+    const needs = [];
+    for (const token of tokens) {
+      if (token.indexOf('_') === -1) {
+        parts.push(token);
+        needs.push(token);
+        continue;
+      }
+      const m = token.match(OWN);
+      if (!m) return { ok: false, error: 'check' };
+      parts.push(m[1]);
+      needs.push(m[2]);
+      if (!own.some(function (o) { return o.id === m[1]; })) {
+        own.push({ id: m[1], parent: m[2], gain: parseInt(m[3], 10) / 100 });
+      }
+    }
     if (typeof known === 'function') {
-      const unknown = parts.filter(function (id) { return !known(id); });
+      const unknown = needs.filter(function (id, i) {
+        /* A made part this game already holds counts as known under its own id too. */
+        return !known(id) && !known(parts[i]);
+      });
       if (unknown.length) return { ok: false, error: 'unknown', unknown: unknown };
     }
-    return { ok: true, parts: parts };
+    return { ok: true, parts: parts, own: own };
   }
 
   /* A link that opens the game with the build waiting, or the bare code off the web. */

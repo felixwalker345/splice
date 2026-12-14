@@ -35,6 +35,18 @@
     return app && app.naming && app.naming() === 'lab' ? part.lab : part.plain;
   }
 
+  /*
+   * The build a decoded code stands for here: a friend's made parts are kept first, and
+   * renamed if this shelf already uses their code. Null when they cannot be kept.
+   */
+  function partsOf(got) {
+    if (!got.own || !got.own.length) return got.parts;
+    const made = ns().registryUI;
+    const map = made && made.adopt(got.own);
+    if (!map) return null;
+    return got.parts.map(function (id) { return map[id] || id; });
+  }
+
   function toast(title, line) {
     const lab = ns().lab;
     if (lab && lab.toast) lab.toast(title, line);
@@ -55,7 +67,8 @@
     const share = ns().sharecode;
     const ids = event.detail && event.detail.ids;
     if (!share || !ids || !ids.length) return;
-    const text = share.link(share.encode(ids), globalThis.location);
+    const made = ns().registryUI;
+    const text = share.link(share.encode(ids, made && made.ownOf), globalThis.location);
     const clip = globalThis.navigator && globalThis.navigator.clipboard;
     if (!text || !clip || !clip.writeText) return;
     clip.writeText(text).then(function () {
@@ -75,11 +88,12 @@
     if (!share || !app || !app.setClipboard || !onBench() || inField()) return;
     const text = event.clipboardData ? event.clipboardData.getData('text/plain') : '';
     const got = share.decode(text, known);
-    if (got.ok) {
-      app.setClipboard(got.parts);
+    const ids = got.ok ? partsOf(got) : null;
+    if (ids) {
+      app.setClipboard(ids);
       event.preventDefault();
     } else if (got.error !== 'none') {
-      toast('Code not pasted', share.refusal(got));
+      toast('Code not pasted', share.refusal(got) || 'Your shelf of made parts is full.');
     }
   });
 
@@ -100,10 +114,12 @@
     waiting = '';
     clearHash();
     const got = share.decode(code, known);
-    if (!got.ok) {
-      toast('Shared build not opened', share.refusal(got));
+    const ids = got.ok ? partsOf(got) : null;
+    if (!ids) {
+      toast('Shared build not opened', share.refusal(got) || 'Your shelf of made parts is full.');
       return;
     }
+    got.parts = ids;
     if (!lab || !lab.show) {
       app.setClipboard(got.parts);
       return;
