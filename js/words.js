@@ -16,6 +16,9 @@
   /* One per engine.validate code. */
   const SHORT = Object.freeze({
     'no-promoter': 'Nothing starts the reading. Put a Start first.',
+    /* js/lineage-note.js and js/lineage-ui.js: a construct that will not last. */
+    'lineage': 'It works. It will not keep working.',
+    'passage': 'Most of this flask has stopped doing the job.',
     'cds-without-rbs': 'This gene has no Volume block in front of it.',
     'tag-without-cds': 'A tag needs a gene just before it.',
     'dial-without-promoter': 'A dial needs a Start just before it.',

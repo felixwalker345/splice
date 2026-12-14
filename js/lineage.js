@@ -533,6 +533,14 @@
     for (let i = 0; i < n; i++) {
       out.push(passage(ids, Object.assign({}, c, { seed: (c.seed || 7) * 97 + i * 7919 })));
     }
+    /* Shuffled, because a plate is not sorted: the good ones are not all at the top. */
+    const next = rng((c.seed || 7) * 31 + n);
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(next() * (i + 1));
+      const swap = out[i];
+      out[i] = out[j];
+      out[j] = swap;
+    }
     return out;
   }
 

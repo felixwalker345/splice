@@ -59,3 +59,8 @@ with a play-test, not as a side effect.
   so the papers collect somewhere instead of only being read once.
 - Bistability. The toggle exhibit admits that this model has no memory; giving the engine
   cooperative repression and a slower dilution would let the real toggle be rebuilt honestly.
+- Show the damage on the construct strip. When the bench is running a strain off the shaker
+  (js/lineage-ui.js), the blocks the flask has lost are still drawn as if they were there.
+  Greying out the deleted stretch would say what happened without a word of explanation.
+- Freeze a vial on day one. Priya says nobody ever does it; there is no button for it either.
+  A freezer in the lab that keeps a dated copy of a strain, to thaw when the flask has gone.
