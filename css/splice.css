@@ -1343,6 +1343,32 @@ ul { margin: 0; padding: 0; list-style: none; }
 .bench-off-table .is-you td, .bench-off-table .is-you th { color: var(--gold); }
 .bench-off-score { font-variant-numeric: tabular-nums; }
 
+/* The puzzle board: players' own puzzles, today's puzzle, and the maker's form. */
+.workshop-section { margin: 0 0 14px; }
+.workshop-section h3 { margin: 0 0 6px; font-size: 17px; color: var(--gold); }
+.workshop-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.workshop-card { padding: 8px 12px 10px; background: var(--sunk); border: 2px solid var(--slate); }
+.workshop-card.is-daily { border-color: var(--gold); }
+.workshop-card h4 { margin: 0 0 2px; font-size: 16px; color: var(--paper); }
+.workshop-card .hint-line { margin: 2px 0; font-size: 17px; }
+.workshop-best { margin: 2px 0 6px; font-size: 15px; color: var(--muted); }
+.workshop-actions, .workshop-templates, .workshop-fields, .workshop-paste { display: flex; flex-wrap: wrap; gap: 6px; align-items: end; }
+.workshop-field { display: grid; gap: 2px; font-size: 15px; color: var(--muted); }
+.workshop-field input, .workshop-field select, .workshop-paste input, .workshop-code { font: inherit; font-size: 16px; padding: 3px 6px; background: var(--sunk); color: var(--paper); border: 2px solid var(--slate); }
+.workshop-field input[type=number] { width: 7ch; }
+.workshop-paste { margin: 0 0 8px; }
+.workshop-paste input, .workshop-code { min-width: 22ch; flex: 1; }
+.workshop-code { width: 100%; margin: 0 0 8px; }
+.workshop-brief { margin: 8px 0; font-size: 18px; color: var(--gold); }
+.workshop-editor h4 { margin: 10px 0 4px; font-size: 15px; color: var(--muted); }
+.workshop-drawer { display: grid; gap: 4px; margin: 0 0 8px; }
+.workshop-group { display: grid; grid-template-columns: 11ch 1fr; gap: 6px; align-items: start; }
+.workshop-group-name { font-size: 14px; color: var(--muted); padding-top: 4px; }
+.workshop-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.workshop-chip { font-size: 14px; padding: 2px 8px; }
+.workshop-chip[aria-pressed="false"] { opacity: 0.55; }
+.workshop-snag { margin: 4px 0; font-size: 16px; color: var(--orange); }
+
 /* The problem board, in the Challenges panel. */
 .problem-block { margin-top: 12px; border-top: 2px solid var(--slate); padding-top: 8px; }
 .problem-block h4 { margin: 0 0 4px; font-size: 14px; color: var(--gold); }

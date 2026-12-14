@@ -62,6 +62,7 @@
     'splice.clinic.v1',
     'splice.museum.v1',
     'splice.contest.v1',
+    'splice.workshop.v1',
     'splice.microscope.v1',
     'splice.gel.v1',
     'splice.lab.v1',
