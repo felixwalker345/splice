@@ -2691,10 +2691,12 @@
         if (!ev.set) continue;
         for (const id of Object.keys(ev.set)) {
           const chem = INDUCERS[id];
+          /* Only a chemical is washed out. A condition held to is somebody's timer. */
+          if (!chem) continue;
           extra.push({
             kind: 'warning',
             mark: '~',
-            text: (chem ? nameOf(chem) : id) + ' was washed out of the dish at minute ' +
+            text: nameOf(chem) + ' was washed out of the dish at minute ' +
               Math.round(ev.from) + '. Whatever happened after that, the cell did on its own.',
           });
         }

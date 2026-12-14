@@ -97,6 +97,13 @@
     15: 'A construct comes back from another bench with a complaint attached. The ' +
       'second colour is far brighter than the parts on the page say it should be, and ' +
       'nobody there can see why.',
+    35: 'The incubator on the end bay has been drifting all term, and nobody notices ' +
+      'until a week of work is ruined. The technician would like the cells themselves ' +
+      'to say when the room is right, and say nothing at all when it is not.',
+    36: 'Somebody two floors up studies cells that have to tell a passing shadow from ' +
+      'nightfall, and has spent a term proving that theirs cannot. The lamp here is on ' +
+      'a timer nobody can argue with. They would like a cell that waits before it ' +
+      'believes anything.',
     16: 'A group upstairs is tired of watching cells sit still. They would like one ' +
       'that goes somewhere, and they are not interested in how brightly it glows on ' +
       'the way.',
@@ -371,6 +378,24 @@
       lab: 'band',
     }),
     Object.freeze({
+      id: 'window',
+      title: 'Saying no to both ends',
+      line:
+        'A cell that answers one world says yes. A cell that answers a window between ' +
+        'two worlds has to say no twice: both sensors shut the same lamp, and what is ' +
+        'left is the gap they both leave open.',
+      lab: 'band',
+    }),
+    Object.freeze({
+      id: 'persistence',
+      title: 'Telling a flicker from a morning',
+      line:
+        'A switch that needs two things at once is slow by design, and that is what ' +
+        'makes it able to time something: a short signal makes a little of each half, ' +
+        'and a little of each multiplied together is nothing at all.',
+      lab: 'quorum',
+    }),
+    Object.freeze({
       id: 'tuning',
       title: 'Two dials, not one',
       line:
@@ -525,6 +550,7 @@
     13: Object.freeze(['latching']),
     14: Object.freeze(['ring']),
     15: Object.freeze(['leaking']),
+    35: Object.freeze(['window']),
     16: Object.freeze(['output']),
     17: Object.freeze(['pigment']),
     18: Object.freeze(['calling']),
@@ -533,6 +559,7 @@
     24: Object.freeze(['crispr']),
     25: Object.freeze(['recombinase']),
     26: Object.freeze(['counting']),
+    36: Object.freeze(['persistence']),
     27: Object.freeze(['sharing']),
     28: Object.freeze(['dials']),
     29: Object.freeze(['coculture']),
