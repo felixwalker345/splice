@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="css/juice.css">
 <link rel="stylesheet" href="css/terrarium.css">
 <link rel="stylesheet" href="css/swim.css">
+<link rel="stylesheet" href="css/trench.css">
 <link rel="stylesheet" href="css/phage.css">
 <link rel="stylesheet" href="css/genome.css">
 <link rel="stylesheet" href="css/listen.css">
@@ -535,6 +536,17 @@
       <button type="button" class="btn btn-quiet" data-close>Close</button>
     </header>
     <div class="swim-body" id="swim-body"></div>
+  </dialog>
+
+  <!-- The mother machine: one cell watched for generations. Filled in by js/trench-ui.js. -->
+  <dialog class="prop-dialog panel trench-dialog" id="trench-dialog" aria-labelledby="trench-h">
+    <header class="prop-dialog-head">
+      <h2 id="trench-h">The mother machine</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="trench-body" id="trench-body"></div>
+  </dialog>
+
   <!-- The outbreak: a phage in the lab, and what you do about it. Filled in by js/phage-ui.js. -->
   <dialog class="prop-dialog panel phage-dialog" id="phage-dialog" aria-labelledby="phage-h">
     <header class="prop-dialog-head">
@@ -870,6 +882,9 @@
 <script src="js/terrarium-ui.js"></script>
 <script src="js/swim.js"></script>
 <script src="js/swim-ui.js"></script>
+<script src="js/noise.js"></script>
+<script src="js/trench.js"></script>
+<script src="js/trench-ui.js"></script>
 <script src="js/phage-ui.js"></script>
 <script src="js/genome.js"></script>
 <script src="js/genome-ui.js"></script>
