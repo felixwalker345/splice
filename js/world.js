@@ -533,6 +533,7 @@
     art('reading-west', 'library-readingtable', 2, 6, 4, 2, [2, 7, 4, 1]),
     art('reading-east', 'library-readingtable', 10, 6, 4, 2, [10, 7, 4, 1]),
     art('catalogue', 'library-catalogue', 1, 8, 2, 2, [1, 9, 2, 1], { use: 'cases-open', label: 'The case files: circuits nobody wrote down' }),
+    art('history-cases', 'shelf', 11, 8, 2, 3, [11, 9, 2, 1], { use: 'museum', label: 'The history wing: experiments that were really done' }),
     art('library-globe', 'globe', 13, 8, 1, 2, [13, 9, 1, 1]),
     art('library-orrery', 'deco-orrery', 4, 8, 1, 2, [4, 9, 1, 1]),
     onWall('library-clock', 'lab-wall-clock', 7, 2, { y: 0 }),
