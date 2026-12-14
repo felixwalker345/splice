@@ -353,6 +353,16 @@
     return found;
   }
 
+  /*
+   * How much of the flask is still doing the job after so many days. Cheaper than a
+   * half-life, because it stops at the day asked about rather than searching for one,
+   * which is what a level's objective needs: it is checked on every run.
+   */
+  function holdsFor(ids, options, days) {
+    const gens = Math.max(0, Math.round((Number(days) || 0) * GENS_PER_DAY));
+    return sweep(hazards(ids, options), gens).working;
+  }
+
   /* ----------------------------------------------------------------- the survey */
 
   /*
@@ -636,6 +646,7 @@
     hazards: hazards,
     sweep: sweep,
     halfLife: halfLife,
+    holdsFor: holdsFor,
     survey: survey,
     scoreOf: scoreOf,
     gradeOf: gradeOf,

@@ -355,6 +355,50 @@
   });
 
   page({
+    id: 'stability', section: 'cell', plain: 'Circuits wear out',
+    lab: 'Evolutionary stability', unlockedIn: 48,
+    summary: 'A cell that breaks your circuit grows faster than one that keeps it.',
+    body: [
+      'A construct is not a machine you install once. It is DNA in something that is ' +
+      'copying itself, badly, a few times an hour, and every copy is a chance for the ' +
+      'construct to change. On its own that would hardly matter: the rate at which one ' +
+      'base is mistyped in E. coli is about two in ten billion per generation (Lee, ' +
+      'Popodi, Tang and Foster, PNAS 2012). What matters is what happens next.',
+      'Making protein costs ribosomes, energy and polymerases, and a cell that stops ' +
+      'making it gets all of that back; the cost of a heavy construct has been measured ' +
+      'directly at a tenth to a fifth of the growth rate (Ceroni, Algar, Stan and ' +
+      'Ellis, Nature Methods 2015). So a broken cell is not one cell lost, it is a ' +
+      'competitor with a head start, and in a flask of billions it only has to be ' +
+      'slightly faster to end up being all of them. That is why a circuit dies: not ' +
+      'because mutation is fast, but because selection is patient.',
+      'Three of the four ways it happens are things you can design against. Two ' +
+      'identical stretches of DNA in one construct recombine and delete everything ' +
+      'between them, thousands of times faster than a single base changes (Bzymek and ' +
+      'Lovett, PNAS 2001); the fix is to build the same circuit out of different parts ' +
+      '(Sleight, Bartley, Lieviant and Sauro, Nucleic Acids Research 2010). A ' +
+      'transposon can jump out of the cell\u2019s own genome into your strongest ' +
+      'promoter; a strain with its IS elements removed cannot do that at all ' +
+      '(Umenhoffer et al., Microbial Cell Factories 2010). And a plasmid nobody is ' +
+      'selecting for is simply left behind at a division. The fourth, a single base in ' +
+      'the wrong place, is the one you cannot design away, and it is also the slowest.',
+      'Predicting all of this from a sequence is a solved-enough problem to have a tool: ' +
+      'the EFM Calculator scores a design for repeat-mediated deletion, slipped-strand ' +
+      'repeats and IS hotspots before anything is built (Jack, Leonard, Mishler, Renda, ' +
+      'Woods, Sun and Barrick, ACS Synthetic Biology 2015).',
+    ],
+    inSplice: [
+      'The shaker in the lab carries a strain forward a passage a night, which is a ' +
+      'hundredfold dilution into fresh broth: six and a half doublings. The board shows ' +
+      'what fraction of the flask is still doing the job, and what it lost and when. ' +
+      'Take an aged strain to the bench and the bench runs the flask\u2019s own damage, ' +
+      'so a circuit that worked on day one simply does not work any more.',
+      'The line under a run says how long what you have built will last. Two of the ' +
+      'same part is the first thing it complains about, and the easiest to fix.',
+    ],
+    related: ['burden', 'noise', 'backbone'],
+  });
+
+  page({
     id: 'library', section: 'cell', plain: 'Build them all and pick one',
     lab: 'Combinatorial libraries', unlockedIn: 6,
     summary: 'Nobody calculates the right landing pad. They build the lot and screen it.',

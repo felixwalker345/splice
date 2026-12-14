@@ -117,6 +117,7 @@
    * test/integration.test.mjs). The bench's goal strip keeps GOALS.
    */
   const CORK = {
+    48: 'Make it survive a month in the flask.',
     1: 'Build a cell that glows green.',
     2: 'A green glow IPTG switches on.',
     3: 'Red when hot, green when cold.',
@@ -207,6 +208,7 @@
     'routing': 'Give each chemical its own start and colour to tell them apart.',
     'dose': 'How much chemical you add decides how far a switch opens.',
     'noise': 'Every cell lands a bit differently, so leave a margin.',
+    'stability': 'A broken cell grows faster than one carrying your circuit.',
     'spoiling': 'A tag makes a protein break down fast, so it clears quickly.',
     'inverting': 'A signal that makes a blocker turns the output off.',
     'latching': 'Two blockers that shut each other pick a side and hold it.',

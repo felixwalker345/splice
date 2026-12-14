@@ -134,7 +134,7 @@ try {
   await shot('3-twelve-colonies');
   const colonies = await page.evaluate(() => [...document.querySelectorAll('.passage-colony')].map((b) => b.className.includes('is-fine') ? 'o' : '.').join(''));
   console.log('  colonies: ' + colonies);
-  await page.evaluate(() => { globalThis.Splice.shaker.pick(99); });
+  await page.evaluate(() => globalThis.Splice.shaker.leave());
 
   step('leave it another fortnight');
   for (let week = 0; week < 2; week++) {
@@ -180,6 +180,34 @@ try {
   if (!(month[0].working < 0.2)) throw new Error('the flask survived a month it should not have');
   if (!(fresh > 10)) throw new Error('it did not work on day one either: ' + fresh);
   if (!(aged.red < fresh / 5)) throw new Error('the aged strain still works: ' + aged.red + ' of ' + fresh);
+  step('breed a better part');
+  await page.evaluate(() => globalThis.Splice.actions.run('passage-open'));
+  await page.waitForSelector('#passage-dialog[open]', { state: 'visible' });
+  const canBreed = await page.evaluate(() => globalThis.Splice.shaker.breedable());
+  console.log('  breedable: ' + JSON.stringify(canBreed));
+  await page.evaluate((id) => globalThis.Splice.shaker.breed(id), canBreed[0]);
+  await page.waitForTimeout(400);
+  await shot('7-bred');
+  const bred = await page.evaluate(() => ({
+    said: (document.querySelector('.passage-message') || {}).textContent || '',
+    own: (globalThis.Splice.parts.ownParts() || []).map((p) => p.id + ' ' + (p.gain || 1).toFixed(2)),
+  }));
+  console.log('  ' + bred.said);
+  console.log('  own parts: ' + JSON.stringify(bred.own));
+
+  step('level 48: built to last');
+  const level = await page.evaluate(() => {
+    const L = globalThis.Splice.lessons.lessonById(48);
+    const lin = globalThis.Splice.lineage;
+    const held = (ids) => lin.holdsFor(ids, { antibiotic: false }, 30);
+    const answer = ['J23111', 'B0032', 'GFP', 'B0015', 'J23116', 'B0034', 'RFP', 'B0010'];
+    return { title: L.title, goal: L.goal, seedHeld: held(L.seed), answerHeld: held(answer) };
+  });
+  console.log('  ' + JSON.stringify(level));
+  if (!(level.seedHeld < 0.1)) throw new Error('the level seed survives: ' + level.seedHeld);
+  if (!(level.answerHeld >= 0.5)) throw new Error('the level cannot be passed: ' + level.answerHeld);
+  if (!bred.own.length) throw new Error('nothing was bred');
+
 } catch (e) {
   failed = e;
   await shot('fail').catch(() => {});

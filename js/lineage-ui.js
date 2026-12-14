@@ -234,7 +234,7 @@
     if (!screening) return;
     const strain = state.strains[screening.index];
     const colony = screening.colonies[n];
-    if (!strain || !colony) return;
+    if (!strain || !colony) { screening = null; render(); return; }
     if (colony.cell === 'fine') {
       strain.generations = 0;
       strain.seed = (strain.seed * 31 + n * 17 + 5) % 100000 || 7;
@@ -292,6 +292,84 @@
             ? ', and this is one of the ones that is not.'
             : ', and this is one of the ones that is.')),
     }];
+  }
+
+  /* ------------------------------------------------- directed evolution */
+
+  /*
+   * The other direction. Everything above is evolution happening to you; this is
+   * evolution pointed at something. Raise the mutation rate on one part, let only the
+   * cells that do more of what you want through, and repeat: the population walks
+   * uphill, in smaller and smaller steps as the easy improvements are used up.
+   *
+   * The winner is registered on the same shelf as a lucky mutation (js/registry.js),
+   * which carries it as `gain` - a factor the engine already applies. So a bred part
+   * is a real part, in the drawer, under its own code.
+   */
+  const ROUNDS = 4;
+  const BATCH = 24;
+  const MUTAGEN = 60;
+
+  function breedable() {
+    const out = [];
+    const seen = {};
+    for (const id of benchIds()) {
+      const p = ns.parts && ns.parts.getPart(id);
+      if (!p || seen[id]) continue;
+      if (p.type !== 'promoter' && p.type !== 'rbs') continue;
+      if (p.own) continue;          /* a bred part is not bred again */
+      seen[id] = true;
+      out.push(p);
+    }
+    return out;
+  }
+
+  function breed(id) {
+    const reg = ns.registryUI;
+    if (!reg || typeof reg.claim !== 'function') return say('Nowhere to keep it yet.');
+    if (ns.farm && typeof ns.farm.spend === 'function') {
+      const step = ns.farm.spend(ACTION);
+      if (step && step.ok === false) return say('Not enough of the day left for that.');
+    }
+    const run = model.evolve({
+      rounds: ROUNDS, batch: BATCH, mutagen: MUTAGEN,
+      seed: (state.evolved + 1) * 7919 + day(),
+    });
+    state.evolved += 1;
+    save();
+    if (run.gain < 1.05) {
+      return say('Four rounds, ninety-six colonies, nothing better than what you started with.');
+    }
+    const entry = reg.claim({
+      parent: id,
+      type: (ns.parts.getPart(id) || {}).type,
+      kind: 'bred',
+      factor: run.gain,
+      by: '',
+      at: 'the shaker',
+    });
+    if (!entry) return say('The shelf is full, or that one is already on it.');
+    say(entry.code + ': ' + nameOf(id) + ', ' + run.gain.toFixed(1) + '\u00d7 as strong, in ' +
+      ROUNDS + ' rounds. It is in the drawer.');
+  }
+
+  function breedView() {
+    const list = breedable();
+    const wrap = node('div', 'passage-fresh');
+    wrap.appendChild(node('h3', null, 'Breed a better part'));
+    if (!list.length) {
+      wrap.appendChild(node('p', 'passage-read',
+        'Put a starter or a volume block on the bench and one of them can be bred.'));
+      return wrap;
+    }
+    wrap.appendChild(node('p', 'passage-read',
+      'Mutagen, then only the brightest through, four times over.'));
+    const row = node('div', 'passage-row');
+    for (const p of list.slice(0, 4)) {
+      row.appendChild(button(nameOf(p.id), function () { breed(p.id); }));
+    }
+    wrap.appendChild(row);
+    return wrap;
   }
 
   /* ----------------------------------------------------------------- drawing */
@@ -421,6 +499,7 @@
         body.appendChild(flaskCard(strain, i));
       });
     }
+    body.appendChild(breedView());
     if (message) body.appendChild(node('p', 'passage-message', message));
     const voice = VOICES[(state.passaged + state.strains.length) % VOICES.length];
     body.appendChild(node('p', 'passage-voice', voice.who + ': “' + voice.line + '”'));
@@ -428,6 +507,7 @@
 
   function open() {
     load();
+    screening = null;
     message = '';
     render();
     if (el.dialog && !el.dialog.open) el.dialog.showModal();
@@ -463,8 +543,11 @@
     night: onDay,
     screen: screen,
     pick: pick,
+    leave: function () { screening = null; render(); },
     bench: function (i) { chosen = typeof i === 'number' ? i : -1; render(); },
     chosen: function () { return chosen; },
+    breed: breed,
+    breedable: function () { return breedable().map(function (p) { return p.id; }); },
     aged: function () { const at = benchMutations(); return at ? { mutations: at.mutations, working: at.run.working } : null; },
     report: function () {
       return state.strains.map(function (s) {

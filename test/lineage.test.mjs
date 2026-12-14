@@ -231,3 +231,51 @@ test('saved state survives anything thrown at it', () => {
   assert.equal(kept.strains[0].mutagen, 200);
   assert.equal(kept.evolved, 0);
 });
+
+/* ------------------------------------------------- level 39, "Built to last" */
+
+import lessons from '../js/lessons.js';
+
+const level39 = lessons.lessonById(48);
+const ctxFor = (ids) => ({ construct: ids, result: engine.simulate(ids, { tEnd: 300 }) });
+const objective = (id) => level39.objectives.find((o) => o.id === id);
+
+test('holdsFor agrees with a passage of the same length', () => {
+  const held = lineage.holdsFor(repeated, { antibiotic: false }, 30);
+  const run = lineage.passage(repeated, { days: 30, antibiotic: false });
+  assert.ok(Math.abs(held - run.working) < 0.002, held + ' vs ' + run.working);
+});
+
+test('the level seed works today and is gone in a month', () => {
+  const ctx = ctxFor(level39.seed.slice());
+  assert.equal(objective('colours').check(ctx), true, 'it works on day one');
+  assert.equal(objective('lasts').check(ctx), false, 'and not on day thirty');
+  assert.ok(lineage.holdsFor(level39.seed, { antibiotic: false }, 30) < 0.05);
+});
+
+test('the same job out of distinct, quieter parts passes both', () => {
+  const answer = ['J23111', 'B0032', 'GFP', 'B0015', 'J23116', 'B0034', 'RFP', 'B0010'];
+  const ctx = ctxFor(answer);
+  assert.equal(objective('colours').check(ctx), true);
+  assert.equal(objective('lasts').check(ctx), true);
+});
+
+test('the level cannot be passed by simply turning everything down', () => {
+  const faint = ['J23110', 'B0031', 'GFP', 'B0015', 'J23113', 'B0033', 'RFP', 'B0010'];
+  const ctx = ctxFor(faint);
+  assert.equal(objective('colours').check(ctx), false, 'too faint to sell');
+  assert.equal(objective('lasts').check(ctx), true, 'but it would last forever');
+});
+
+test('the nudge names the repeat first, then the cost', () => {
+  assert.ok(/pTet|B0034|B0015|J23119/.test(level39.nudge(ctxFor(level39.seed.slice()))));
+  const loud = ['J23119', 'B0034', 'GFP', 'B0015', 'J23104', 'B0030', 'RFP', 'B0010'];
+  const said = level39.nudge(ctxFor(loud));
+  assert.ok(said === null || /cost|grows faster/.test(said), said);
+});
+
+test('its objectives are cheap enough to check on every run', () => {
+  const started = Date.now();
+  for (let i = 0; i < 40; i++) objective('lasts').check({ construct: repeated });
+  assert.ok(Date.now() - started < 2000, 'forty checks took ' + (Date.now() - started) + 'ms');
+});
