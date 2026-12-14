@@ -49,3 +49,15 @@ How to check main:
 - New invariant tests: floor finds (notes, mystery finds, swab spots) never share a
   tile with each other or a usable prop; a prop's solid footprint sits under its
   drawing.
+
+## 2026-12-14 04:35 - app.js ceiling, main at a340ae2 (#227)
+
+- Main went red at about 04:25: js/app.js reached 3802 lines against its 3793 ceiling
+  after #218/#219/#221, which turned every open PR's CI red. #227 moved the SBOL glyph
+  table and SVG helper into js/glyphs.js; app.js is 3679 and APP_MAX follows it down.
+  Any PR that adds lines to app.js now has to move as many out.
+- The play-through now reads each room as dressed (`Splice.worldView.props()`: its own
+  props plus notes, mystery finds, swab spots, people and decor) and fails on two usable
+  things sharing a tile. It also plays the late save on each of the four festival days,
+  by day and after dark (campus, hall, lab, greenhouse). All pass: 1,336 tests, smoke,
+  play-through, 61 fps everywhere.
