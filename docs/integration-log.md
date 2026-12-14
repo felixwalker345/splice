@@ -74,3 +74,14 @@ How to check main:
 - New test in test/integration.test.mjs holds every heading + line pair to the budget.
   The play-through now points at every card on the board and fails on any panel over
   12 words (it was a warning). `RUNS=fresh,late` picks runs.
+
+## 2026-12-14 06:10 - quiet hour, joining features up
+
+- No merges since #244. 1,566 tests, smoke and play-through green.
+- Fourteen document events had no listener. Most are fine as seams, but three are
+  moments the scrapbook (#220) should keep, so it now listens for them: a new strain
+  bottled from the terrarium ('splice:terrarium-bottle', which now carries the
+  strain's name), a written genome that divides ('splice:genome'), and graduation
+  ('splice:graduated', kept like a promotion).
+- Still unheard, left as seams: 'splice:phage', 'splice:plate', 'splice:swim',
+  'splice:season', 'splice:terrarium'.

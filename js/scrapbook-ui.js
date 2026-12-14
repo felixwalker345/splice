@@ -13,7 +13,9 @@
  * Moments come from events other modules already fire, and a few one-liners added
  * for this: 'splice:result' (first glow, promotions), 'splice:culture', 'splice:prospect',
  * 'splice:friend', 'splice:relit', 'splice:postcard', 'splice:quest', festival days (polled),
- * 'splice:rivalry' (the glow-off) and 'splice:arc' (the open day).
+ * 'splice:rivalry' (the glow-off), 'splice:arc' (the open day), 'splice:terrarium-bottle'
+ * (a new strain bottled), 'splice:genome' (a written genome that divides) and
+ * 'splice:graduated'.
  *
  * The seam, for the ending and anything else:
  *   Splice.scrapbook.memories()          oldest first: { id, kind, title, line, when, day, image }
@@ -452,6 +454,14 @@
     });
     on('splice:rivalry', function (d) { if (d.finale) keep('glow-off'); });
     on('splice:arc', function (d) { if (d.beat === 'finale' || d.beat === 'the-open-day') keep('open-day'); });
+    on('splice:terrarium-bottle', function (d) {
+      if (!d.isNew || !d.kind) return;
+      keep('bottled', 'bottled:' + d.kind, { name: d.name || d.kind });
+    });
+    on('splice:genome', function (d) {
+      if (d.outcome === 'divides') keep('genome', 'genome', { kb: d.kb });
+    });
+    on('splice:graduated', function () { keep('graduation'); });
     on('splice:profile', load);
   }
 

@@ -524,7 +524,7 @@
       if (ns.audio && ns.audio.play) ns.audio.play('place');
     }
     document.dispatchEvent(new CustomEvent('splice:terrarium-bottle', {
-      detail: { kind: out.kind, isNew: out.isNew, coins: paid, uses: out.uses },
+      detail: { kind: out.kind, name: out.name, isNew: out.isNew, coins: paid, uses: out.uses },
     }));
     render();
   }
