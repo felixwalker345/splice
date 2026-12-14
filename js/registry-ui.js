@@ -266,7 +266,25 @@
   if (ns().registry && ns().app && ns().app.setExtraUnlocked) {
     install();
     ns().app.setExtraUnlocked(ownIds);
-    ns().registryUI = { ownOf: ownOf, adopt: adopt };
+    /*
+     * claim(find): register a part somebody else's panel has earned, on the same shelf
+     * and under the same numbering as a lucky mutation. The shaker (js/lineage-ui.js)
+     * uses it for a part bred by rounds of mutagenesis and selection. find is
+     * registry.register's own shape; returns the entry, or null if the shelf refused it.
+     */
+    ns().registryUI = {
+      ownOf: ownOf,
+      adopt: adopt,
+      claim: function (find) {
+        const reg = ns().registry;
+        if (!reg || !find) return null;
+        const out = reg.register(readList(), find);
+        if (!out.entry) return null;
+        saveList(out.list);
+        refresh();
+        return out.entry;
+      },
+    };
   }
 
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot);

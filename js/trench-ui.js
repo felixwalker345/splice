@@ -42,6 +42,8 @@
     blue: '#64b6ff',
     ink: '#c0cbdc',
     faint: 'rgba(192,203,220,0.35)',
+    track: '#16343d',
+    branch: 'rgba(192,203,220,0.75)',
     dose: '#ffb347',
   };
 
@@ -341,6 +343,11 @@
 
     ctx.lineWidth = Math.max(2, rowH - 5);
     ctx.lineCap = 'butt';
+    /* A track under every line first: a cell showing no colour is still a cell. */
+    ctx.strokeStyle = COLOUR.track;
+    for (const id of Object.keys(lines)) {
+      stroke(ctx, atX(lines[id].from), atY(id), atX(lines[id].to));
+    }
     for (const id of Object.keys(lines)) {
       const line = lines[id];
       const y = atY(id);
@@ -355,15 +362,20 @@
       stroke(ctx, atX(at), y, atX(line.to));
     }
 
-    /* The branches: a thin drop from mother to daughter at the moment of division. */
-    ctx.strokeStyle = COLOUR.faint;
-    ctx.lineWidth = 1;
+    /* The branches: a drop from mother to daughter at the moment of division. */
+    ctx.strokeStyle = COLOUR.branch;
+    ctx.lineWidth = 2;
     for (const b of mine) {
       if (!lines[b.daughter]) continue;
+      const x = atX(b.at);
       ctx.beginPath();
-      ctx.moveTo(atX(b.at), atY(b.mother));
-      ctx.lineTo(atX(b.at), atY(b.daughter));
+      ctx.moveTo(x, atY(b.mother));
+      ctx.lineTo(x, atY(b.daughter));
       ctx.stroke();
+      ctx.fillStyle = COLOUR.branch;
+      ctx.beginPath();
+      ctx.arc(x, atY(b.daughter), 2.5, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     if (run.challenge && run.challenge.at >= from && run.t >= run.challenge.at) {
@@ -379,7 +391,13 @@
     ctx.fillStyle = COLOUR.ink;
     ctx.font = '10px system-ui, sans-serif';
     ctx.fillText('mother', 2, atY(lane.mother.id) + 3);
+    rows.forEach(function (id, i) {
+      if (i === 0) return;
+      ctx.fillText('daughter ' + i, 2, atY(id) + 3);
+    });
     ctx.fillText(Math.round(from) + ' min', 40, h - 3);
+    const nowAt = 'now, ' + Math.round(run.t) + ' min';
+    ctx.fillText(nowAt, w - 8 - ctx.measureText(nowAt).width, h - 3);
   }
 
   function stroke(ctx, x1, y, x2) {

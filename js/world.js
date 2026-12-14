@@ -117,6 +117,8 @@
       { id: 'labtank1', art: 'culturetank', tank: 0, x: 1, y: 10, w: 1, h: 2, solid: [1, 11, 1, 1], use: 'cultures-open', label: 'Your culture tanks' },
       { id: 'labtank2', art: 'culturetank', tank: 1, x: 2, y: 10, w: 1, h: 2, solid: [2, 11, 1, 1], use: 'cultures-open', label: 'Your culture tanks' },
       { id: 'labtank3', art: 'culturetank', tank: 2, x: 3, y: 10, w: 1, h: 2, solid: [3, 11, 1, 1], use: 'cultures-open', label: 'Your culture tanks' },
+      /* the shaker: strains carried forward, a passage a night (js/lineage-ui.js) */
+      { id: 'shaker', art: 'waterbath', x: 4, y: 10, w: 1, h: 1, solid: [4, 10, 1, 1], use: 'passage-open', label: 'The shaker: carry a strain forward' },
       // the right: somewhere to sit
       { id: 'tv', art: 'lab-tv', x: 15, y: 6, w: 2, h: 2, solid: [15, 6, 2, 2], use: 'battle-open', label: 'The glow-off' },
       { id: 'radio', art: 'lab-radio', x: 16, y: 8, w: 1, h: 1, solid: [16, 8, 1, 1], use: 'settings-open', label: 'Settings' },

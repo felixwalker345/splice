@@ -184,3 +184,9 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 
 - [ ] Its own interior surfaces. From outside it is a glass palm house; inside it reuses the lab's plaster wall, wood panelling and plank floor, so it reads as another lab room. Wants a glazed back wall (white iron frames, sky and leaves behind) and a tiled or gravel floor with a drain, in the room sprite style.
 - [ ] The two warm tanks borrow the culture tank. A tank sitting in a heated sand tray or under a heat lamp would say "warm" at a glance.
+
+### The shaker (js/lineage-ui.js)
+
+- [ ] A shaking incubator for the lab's left wall, 1 tile: a glass-fronted box with two or
+  three conical flasks on a tray, broth slopping to one side. It borrows `waterbath` today,
+  which reads as a water bath rather than a shaker.
