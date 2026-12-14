@@ -69,6 +69,9 @@
      */
     luxCDABE: 5880, ROSE: 110, ArsR: 354, pArs: 290, pRecA: 155, proU: 320,
     crtEBI: 3540, pVeg: 110,
+    /* The clinical parts (js/clinic.js). Lengths are the real coding sequences. */
+    pFdhF: 300, TtrR: 690, pTtr: 250, LasR: 720, pLas: 300,
+    IL10: 537, pyoS5: 1497, dspB: 1125, lacZ: 3075,
     /* Whole backbones, Registry lengths: these are rings, not inserts, so they dwarf a part. */
     pSB1C3: 2070, pSB3K3: 2752, pSB4K5: 3389,
   });

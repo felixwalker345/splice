@@ -1276,8 +1276,11 @@
         return Object.freeze(partPage(p));
       }))
       .concat(Object.keys(INDUCERS).filter(function (id) {
-        /* A wild chemical comes with a strain, not a lesson: the field notes are its page. */
-        return !INDUCERS[id].wild;
+        /*
+         * A wild chemical comes with a strain, not a lesson: the field notes are its
+         * page. A clinical one is something a body makes, met on the ward.
+         */
+        return !INDUCERS[id].wild && !INDUCERS[id].clinical;
       }).map(function (id) {
         return Object.freeze(chemicalPage(INDUCERS[id]));
       }))
