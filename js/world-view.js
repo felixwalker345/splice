@@ -1089,10 +1089,15 @@
     if (!F || !F.characters) return [];
     const spots = W.SPOTS[id] || [];
     const out = [];
+    const arcs = S.arcsUi;
+    let used = 0;
     for (const c of F.characters()) {
-      if (c.room !== id || !PEOPLE[c.id] || !settled(c.after)) continue;
-      const spot = spots[out.length];
-      if (!spot) break;
+      // somewhere else today, for a moment of their own (js/arcs.js), or away entirely
+      const meet = arcs ? arcs.whereIs(c.id, hour()) : undefined;
+      const here = meet === undefined ? c.room : meet && meet.room;
+      if (here !== id || !PEOPLE[c.id] || !settled(c.after)) continue;
+      const spot = meet ? [meet.x, meet.y, meet.face] : spots[used++];
+      if (!spot) continue;
       const pet = PEOPLE[c.id].pet;
       if (!pet && !npcSheets[c.id] && S.lookView && !ART.atlas['npc-' + c.id]) {
         npcSheets[c.id] = 'loading';
@@ -1141,6 +1146,11 @@
     npcFacing[prop.npc] = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
     // a festival keeper on their day runs the festival instead (js/festivals-ui.js)
     if (S.festivalsUI && S.festivalsUI.talk(prop.npc)) { held.clear(); return; }
+    const arcs = S.arcsUi;
+    if (arcs) arcs.chatted(prop.npc);
+    /* A moment of their own, ready here and now, comes before any hello. */
+    const moment = arcs ? arcs.heart(prop.npc, room.id, hour()) : null;
+    if (moment) { held.clear(); moment(); return; }
     const said = F.speak(prop.npc);
     if (!said) return;
     const c = F.characterById ? F.characterById(prop.npc) : null;
@@ -1148,6 +1158,8 @@
     line.className = 'notice-line world-said';
     line.textContent = said.line;
     const body = [line];
+    const ownLine = arcs && said.kind === 'greeting' ? arcs.aside(prop.npc, room.id, hour()) : null;
+    if (ownLine) body.push(para(ownLine, 'world-rumour'));
     let actions = [{ label: 'Bye for now', primary: true }];
     const mu = S.mysteryUi;
     if (mu && mu.willSpeak(prop.npc)) {

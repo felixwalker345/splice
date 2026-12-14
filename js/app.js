@@ -268,6 +268,8 @@
   }
 
   function nextJob() { return lessons.nextJob(levelOpen, lessonPassed); }
+  /* What E at the bench opens, and what the room's hint names: the level on the bench until it is passed. */
+  function benchJob() { return lessonPassed(state.lessonId) ? nextJob() : state.lessonId; }
 
   function inSandbox() {
     return state.lessonId === lessons.SANDBOX.id && !inCustom();
@@ -400,6 +402,8 @@
                         collected or bought parts; call refreshUnlocked() when it
                         changes. Several add-ons can each set one, and the palette gets
                         them all
+     setBuild(ids)      replace what is on the bench with this build, through the
+                        history, keeping only parts the player owns
      naming()           'plain' or 'lab', the names the player has asked for
      xp()               the experience earned so far
      addXp(n, why)      pay experience for something an add-on judged, such as a
@@ -558,7 +562,7 @@
     refreshMap: function () { if (state.screen === 'map' && el.chapters) renderMap(); },
     chapterShown: chapterShown,
     xp: function () { return state.xp; },
-    nextJob: nextJob,
+    nextJob: function () { return inSandbox() || inCustom() ? nextJob() : benchJob(); },
     addXp: addXp,
     setAnimationScale: function (x) {
       animationScale = typeof x === 'number' && x > 0 && isFinite(x) ? x : 1;
@@ -591,6 +595,13 @@
     restartLevel: resetBench,
     /* A build handed over by js/share-ui.js: held for Paste, or laid down now. */
     setClipboard: function (ids, now) { state.clipboard = ids.slice(); if (now) pasteClipboard(); else renderSelection(); },
+    /* A build that replaces what is on the bench, such as the winner off a library
+     * plate (js/library-ui.js). It goes through the history, so Undo puts the old one
+     * back. Only the parts the player owns are laid down. */
+    setBuild: function (ids) {
+      const kept = ids.filter(function (id) { return UNLOCKED.has(id); });
+      setConstruct(kept, { focusIndex: kept.length ? kept.length - 1 : undefined });
+    },
     /* Chaos switched on or off, so the music can turn to a fight or back. */
     setChaos: function (on) {
       chaosOn = !!on;
@@ -3062,8 +3073,8 @@
     /* The bench in the room resumes the job: the level on the bench until it is passed,
      * then the next open one (lessons.nextJob). The map stays a choice, not a detour. */
     actions.register('to-bench', function () {
-      const id = inSandbox() || inCustom() || !lessonPassed(state.lessonId) ? null : nextJob();
-      if (id) enterLevel(id); else if (state.screen !== 'build') showScreen('build');
+      const id = inSandbox() || inCustom() ? null : benchJob();
+      if (id && id !== state.lessonId) enterLevel(id); else if (state.screen !== 'build') showScreen('build');
     });
     actions.register('to-shelf', function () {
       if (state.screen === 'shelf') return;
