@@ -1,0 +1,14 @@
+/* The sketchpad under the cell (js/trace-ui.js): draw what the light should do. */
+.sketch-btn.is-on { outline: 2px solid var(--gold); outline-offset: 1px; }
+.pad { margin: 4px 0 0; }
+.pad[hidden] { display: none; }
+.pad-canvas {
+  display: block; width: 100%; height: 110px; touch-action: none; cursor: crosshair;
+  background: var(--ink); border: 2px solid var(--muted); image-rendering: pixelated;
+}
+.pad-canvas.is-locked { cursor: default; border-color: var(--gold); }
+.pad-line { margin: 4px 0 0; font-size: 13px; color: var(--sand); min-height: 1.2em; }
+.pad-clear { margin: 2px 0 0; }
+.pad-block { margin: 6px 0 0; }
+.pad-bar { display: flex; align-items: center; gap: 6px; }
+.pad-head { margin: 0; font-size: 15px; color: var(--gold); }
