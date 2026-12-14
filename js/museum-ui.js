@@ -62,6 +62,9 @@
     d.appendChild(ui.line);
     ui.list = el('ul', 'museum-list');
     d.appendChild(ui.list);
+    ui.glassHead = el('p', 'museum-glass-head', 'In the glass');
+    ui.glassHead.hidden = true;
+    d.appendChild(ui.glassHead);
     ui.glass = el('ul', 'museum-glass');
     d.appendChild(ui.glass);
     ui.foot = el('p', 'museum-foot', '');
@@ -100,7 +103,9 @@
     ui.list.replaceChildren();
     for (const exhibit of shown) ui.list.appendChild(row(exhibit, !!record.done[exhibit.id]));
     ui.glass.replaceChildren();
-    for (const relic of museum.relics(record)) {
+    const inGlass = museum.relics(record);
+    ui.glassHead.hidden = inGlass.length === 0;
+    for (const relic of inGlass) {
       ui.glass.appendChild(el('li', 'museum-relic', relic.name + ' · ' + relic.year));
     }
     const have = museum.doneCount(record);
@@ -187,12 +192,34 @@
       text: first ? 'That is their result, ' + exhibit.year + '.' : 'It still does what it did.',
     }];
     if (first) {
-      lines.push({ kind: 'good', mark: '✶', text: exhibit.relic.name + ' goes in the glass.' });
+      lines.push({ kind: 'good', mark: '✶', text: 'In the glass: ' + exhibit.relic.name + '.' });
       const paid = pay();
       if (paid) lines.push(paid);
       if (S.audio && S.audio.cue) S.audio.cue('unlock');
+      plaque(exhibit);
     }
     return lines;
+  }
+
+  /*
+   * What goes up on the wall once you have rebuilt it: their figure, the citation, and
+   * the thing for the glass. It queues behind the level-passed box, so it is read last.
+   */
+  function plaque(exhibit) {
+    const lab = S.lab;
+    if (!lab || !lab.show) return;
+    const card = el('div', 'museum-card');
+    card.appendChild(el('p', 'museum-card-line', 'Their figure: ' + exhibit.figure));
+    const cite = el('p', 'museum-card-cite', museum.citation(exhibit));
+    if (exhibit.paper.doi) cite.appendChild(el('span', 'museum-doi', ' doi:' + exhibit.paper.doi));
+    card.appendChild(cite);
+    lab.show({
+      kind: 'info',
+      kicker: 'The history wing',
+      title: exhibit.title + ', rebuilt',
+      body: [card, el('p', 'notice-line', 'In the case now: ' + exhibit.relic.name + '.')],
+      actions: [{ label: 'Leave it up', primary: true }],
+    });
   }
 
   function pay() {
