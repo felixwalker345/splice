@@ -80,3 +80,17 @@ body:has(.world-decor:not([hidden])) #world-intro { visibility: hidden; }
   color: var(--ink); box-shadow: 0 0 0 3px var(--umber), 0 6px 0 var(--ink); font-family: var(--font-read); }
 .world-statue-plinth h2 { margin: 0 0 4px; font-family: var(--font-label); font-size: 18px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--umber); }
 .world-statue-plinth p { margin: 0; font-size: 22px; line-height: 1.15; }
+
+/* The companion's card (js/companion-card.js): portrait, name you can type over, keepsake shelf. */
+.buddy-card { width: min(460px, calc(100vw - 40px)); }
+.buddy-card .prop-dialog-head > div { flex: 1; min-width: 0; }
+.buddy-portrait { width: 96px; height: 50px; object-fit: contain; filter: drop-shadow(0 0 8px var(--buddy-glow, var(--reporter-green))); }
+.buddy-name { font: inherit; font-size: 20px; color: var(--paper); background: transparent; border: 0; border-bottom: 2px dashed currentColor; width: 100%; max-width: 8em; padding: 0 2px; }
+.buddy-name:focus { outline: 2px solid var(--reporter-yellow); outline-offset: 2px; }
+.buddy-stage { margin: 4px 0 0; opacity: 0.85; }
+.buddy-shelf { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; padding: 0; }
+.buddy-shelf li { padding: 4px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 60%, transparent); cursor: default; }
+.buddy-shelf li:focus, .buddy-shelf li:hover { outline: 2px solid var(--reporter-yellow); }
+.buddy-token { width: 28px; height: 28px; image-rendering: pixelated; display: block; opacity: 0.3; }
+.buddy-token.got { opacity: 1; }
+.buddy-caption { margin: 4px 0 0; min-height: 1.2em; }

@@ -151,6 +151,21 @@
     closes(v, after);
   }
 
+  /*
+   * Sound, where the music thread has given us some: a sting for a find, and a
+   * character's own motif under a scene. Falls back to the old effects.
+   */
+  function sting(name, fallback) {
+    const a = S.audio;
+    if (!a) return;
+    if (a.cue && a.cue(name)) return;
+    if (a.play) a.play(fallback);
+  }
+  function motif(who) {
+    const a = S.audio;
+    if (a && a.voice) a.voice(who);
+  }
+
   /* A scene (the answer, the relit dish): the same paper, in somebody's voice. */
   function scene(beat, after) {
     letter({ title: beat.title, from: beat.who, kind: 'scene', lines: beat.lines }, null, after);
@@ -248,8 +263,9 @@
       if (got.coins && S.wallet && S.wallet.earn) S.wallet.earn(got.coins, 'mystery');
       const p = M.progress(record);
       const tail = 'Find ' + p.read + ' of ' + p.finds +
-        (got.coins ? '. ' + got.coins + ' coins for the find.' : '.');
-      if (S.audio && S.audio.play) S.audio.play('success');
+        (got.coins ? '. ' + got.coins + ' coins for the find.' : '.') +
+        (p.read === 1 ? ' The desk in your room keeps them.' : '');
+      sting('discover', 'success');
       letter(find, tail, after);
       return true;
     },
@@ -260,7 +276,8 @@
       if (!frag || !M.willSpeak(record, who)) return null;
       record = M.hear(record, who);
       save();
-      if (S.audio && S.audio.play) S.audio.play('star');
+      motif(who);
+      sting('discover', 'star');
       return frag.line;
     },
     /* Has the whole of it, and has not put it to her yet. */
@@ -269,6 +286,7 @@
       if (!api.ready()) return false;
       record = M.put(record);
       save();
+      motif('ode');
       scene(M.THEORY, after);
       return true;
     },
@@ -289,6 +307,7 @@
       if (!api.knockDue()) return false;
       record = M.knock(record);
       save();
+      motif('sandy');
       scene(M.SHED, after);
       return true;
     },
@@ -299,6 +318,16 @@
       return M.hasRead(record, 'rubbing')
         ? 'The film on the stones is lit, the way it has been every winter.'
         : 'Under the lanterns the moss is lit, and it is not moss.';
+    },
+    /*
+     * The way in. Everybody presses E on the founder sooner or later, so that is where
+     * the mystery taps them on the shoulder — once, and only before they have found
+     * anything themselves.
+     */
+    statueLine: function () {
+      return M.progress(record).read === 0
+        ? 'Somebody has been at the back of the plinth with a chisel. The cut only reads after dark.'
+        : null;
     },
     casebook: casebook,
     progress: function () { return M.progress(record); },

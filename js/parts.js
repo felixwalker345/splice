@@ -47,6 +47,27 @@
     kdGuide: 0.05, //   per minute, guide RNA lost. Steadier than mRNA, short of a protein
     kFlip: 0.05, //     per minute, how fast a recombinase cuts its stretch out at full tilt
     flipK: 60, //       AU of recombinase at which it cuts at half speed
+    /*
+     * How fast the cells are growing, which is what dilutes a protein away. kdp above
+     * is the rate at 37 degrees. Growth follows the square-root law Ratkowsky and
+     * colleagues fitted to bacterial cultures (J. Bacteriol. 149:1, 1982):
+     *
+     *   sqrt(mu) proportional to (T - Tmin) * (1 - e ^ (c * (T - Tmax)))
+     *
+     * which is a long slow climb from the lowest temperature the cells grow at, and a
+     * short sharp fall to the highest. Scaled so 37 degrees is 1.
+     */
+    growthTmin: 5, //   degrees, below which the cells have stopped
+    growthTmax: 47, //  degrees, above which they have stopped again
+    growthFall: 0.6, // per degree, how sharply the top end falls away
+    /*
+     * What the ring itself costs. A high-copy plasmid is not free: the cell copies
+     * all of that DNA every time it divides and keeps making the marker that stops
+     * it being thrown away, and a culture carrying one grows measurably slower with
+     * nothing expressed off it at all. Counted in the same units as the load, per
+     * extra multiple of the usual copy number.
+     */
+    ringCost: 0.35,
   });
 
   /*
@@ -98,7 +119,8 @@
   const HOST = Object.freeze({
     name: 'E. coli, standard lab strain',
     plainName: 'The cell you build in',
-    regulators: Object.freeze({ LacI: 1.0, TetR: 0.0, cI: 0.0, PhlF: 0.0, LuxR: 0.0, RhlR: 0.0 }),
+    regulators: Object.freeze({ LacI: 1.0, TetR: 0.0, cI: 0.0, PhlF: 0.0, LuxR: 0.0, RhlR: 0.0,
+      ArsR: 0.0, LexA: 1.0 }),
     hasAraC: true,
     /* The lab notes are the precise ones; the plain notes say the same in plainer words. */
     notes: Object.freeze([
@@ -108,6 +130,8 @@
       'Makes no cI either, so a lambda switch starts wide open too.',
       'Makes no PhlF, so a DAPG switch starts wide open as well.',
       'Makes no LuxR, so a quorum switch stays shut until the circuit makes some.',
+      'Makes no ArsR either, so a wild arsenic switch starts wide open until you add the sensor.',
+      'Makes LexA at 1.0 AU, standing watch over its own repair genes, so a repair promoter starts shut.',
     ]),
     plainNotes: Object.freeze([
       'It already makes the blocker for the IPTG switch, so that switch starts off.',
@@ -116,6 +140,8 @@
       'It makes no blocker for the lambda switch either, so that one starts on as well.',
       'It makes no blocker for the DAPG switch, so that one starts on too.',
       'It makes none of the helper the quorum switch needs, so you have to build that yourself.',
+      'It makes no blocker for the wild arsenic switch, so that one starts on until you add one.',
+      'It already makes the blocker that sits on its own repair genes, so that switch starts off.',
     ]),
   });
 
@@ -167,6 +193,32 @@
       desc: 'A second crowd signal on its own channel. Opens a reply switch, but only where RhlR is about.',
       unlockedIn: 33, shown: true,
     }),
+
+    /*
+     * Three chemicals nobody in the stores will sell you, because no lesson teaches
+     * them. They come with the wild strains you culture off the campus (js/prospect.js),
+     * and each one is the thing that strain's own sensor was listening for in the
+     * ground it was swabbed out of. `wild` marks them, the way `collectable` marks an
+     * album part: the bench shows them, locked, until the strain is on your shelf.
+     */
+    arsenite: Object.freeze({
+      id: 'arsenite', plain: 'Arsenic trace', lab: 'sodium arsenite', unit: 'uM', kind: 'derepressor',
+      blocker: 'ArsR', Ki: 0.60, onValue: 5, max: 20, step: 0.5,
+      desc: 'Pulls the ArsR blocker off an arsenic switch. The thing the sensor was built to find.',
+      unlockedIn: null, shown: true, wild: true,
+    }),
+    salt: Object.freeze({
+      id: 'salt', plain: 'Salt', lab: 'NaCl', unit: '% w/v', kind: 'activator',
+      onValue: 1.5, max: 4.0, step: 0.1,
+      desc: 'Salt in the water round the cell. A salt switch reads how hard it is having to hold on.',
+      unlockedIn: null, shown: true, wild: true,
+    }),
+    mitomycin: Object.freeze({
+      id: 'mitomycin', plain: 'DNA damage', lab: 'mitomycin C', unit: 'ug/mL', kind: 'derepressor',
+      blocker: 'LexA', Ki: 0.08, onValue: 0.5, max: 2.0, step: 0.05,
+      desc: 'Breaks DNA, which pulls the LexA blocker off every repair promoter at once.',
+      unlockedIn: null, shown: true, wild: true,
+    }),
   });
 
   /*
@@ -174,7 +226,9 @@
    * renders large. Types: promoter, rbs, cds, terminator.
    *
    *   promoter    pmax, plus a regulation block
-   *   rbs         strength, relative to B0034
+   *   rbs         strength, relative to B0034. A wild one may carry `sense`, which
+   *               gates it on a condition the dish is in: an RNA thermometer is a
+   *               landing pad that only unfolds when the dish is warm enough
    *   cds         protein species the simulation tracks, and a colour token. A reporter
    *               may carry brightness, the light it gives per unit of mRNA against the
    *               original GFP at 1.00; leaving it out means 1.00
@@ -192,7 +246,8 @@
    *
    * unlockedIn names the lesson that grants the part. shown false keeps a part in the
    * model but out of the interface for this pass. collectable true marks a part that
-   * comes from the parts album rather than from a lesson.
+   * comes from the parts album rather than from a lesson, and wild true one that comes
+   * out of the ground, cultured off the campus (js/prospect.js).
    */
   const PARTS = Object.freeze([
     {
@@ -216,6 +271,24 @@
       pmax: 0.06, regulation: { kind: 'constitutive' },
       unlockedIn: 1, shown: true,
     },
+    /*
+     * The switches. A promoter that waits to be switched ON carries a `leak`: the
+     * fraction of its maximum that fires with nothing there to switch it, which is
+     * one divided by the fold induction a characterisation reports. No switch is
+     * ever all the way off.
+     *
+     *   pBAD   BBa_I0500/K206000, tight in one cell, looser across a culture  0.008
+     *   pLux   BBa_R0062, which fires with LuxR about and no signal at all    0.010
+     *   pRhl   the same, measured on the second channel with RhlR             0.010
+     *
+     * A promoter a BLOCKER holds shut carries no floor of its own, and does not need
+     * one: the host's own LacI only half does the job, so an untouched pLac already
+     * runs at a fortieth of maximum, which is the measured background of a lac
+     * switch. Putting a floor under circuit-driven repression as well is a bigger
+     * change than it looks, because these thresholds (K, a tenth of an AU) sit far
+     * below the hundreds of AU a gene makes: see docs/later.md, "Repressor
+     * thresholds".
+     */
     {
       id: 'pLac', type: 'promoter', plain: 'Switch, needs IPTG', lab: 'pLac',
       desc: 'Held shut by the LacI blocker until IPTG pulls the blocker away.',
@@ -231,7 +304,7 @@
     {
       id: 'pBAD', type: 'promoter', plain: 'Switch, needs sugar', lab: 'pBAD',
       desc: 'Stays shut until you add sugar, which switches it on.',
-      pmax: 0.90, regulation: { kind: 'activated', inducer: 'arabinose', Ks: 0.20, n: 2 },
+      pmax: 0.90, regulation: { kind: 'activated', inducer: 'arabinose', Ks: 0.20, n: 2, leak: 0.008 },
       unlockedIn: 4, shown: true,
     },
 
@@ -291,7 +364,7 @@
       id: 'pLux', type: 'promoter', plain: 'Switch, needs a crowd', lab: 'pLux',
       desc: 'Stays shut until both LuxR and the crowd signal are in the cell together.',
       pmax: 0.95,
-      regulation: { kind: 'coactivated', activator: 'LuxR', inducer: 'AHL', Ka: 30, Ks: 0.20, n: 2 },
+      regulation: { kind: 'coactivated', activator: 'LuxR', inducer: 'AHL', Ka: 30, Ks: 0.20, n: 2, leak: 0.010 },
       unlockedIn: 15, shown: true,
     },
 
@@ -303,7 +376,7 @@
       id: 'pRhl', type: 'promoter', plain: 'Switch, needs a reply', lab: 'pRhl',
       desc: 'Stays shut until both RhlR and the second signal are in the cell together.',
       pmax: 0.95,
-      regulation: { kind: 'coactivated', activator: 'RhlR', inducer: 'C4', Ka: 30, Ks: 0.20, n: 2 },
+      regulation: { kind: 'coactivated', activator: 'RhlR', inducer: 'C4', Ka: 30, Ks: 0.20, n: 2, leak: 0.010 },
       unlockedIn: 33, shown: true,
     },
 
@@ -756,14 +829,82 @@
       desc: 'Marks the protein for destruction, and hardly any of it survives the minute it is made.',
       halfLife: 1, unlockedIn: null, shown: true, secret: true, rarity: 'secret',
     },
+
+    /*
+     * The wild parts. None of these was designed: each one was already doing its job
+     * in something living on the campus, and it reaches the drawer because you swabbed
+     * the place it lives and cultured what grew (js/prospect.js). `wild` hides them
+     * until the strain that carries one is on your shelf, the way `collectable` hides
+     * an album part, and `found` names that strain. `source` is where the part really
+     * comes from: the organism, and the paper or Registry part that describes it.
+     */
+    {
+      id: 'luxCDABE', type: 'cds', plain: 'Light, no lamp', lab: 'luxCDABE',
+      desc: 'Five genes together: the light-making enzyme, and the recipe for the stuff it burns. It needs no lamp and no filter. Dimmer than a reporter, and the cell feels the work.',
+      protein: 'LuxAB', colour: 'lumen', reporter: false,
+      effect: { kind: 'lumen', full: 400 },
+      source: 'The lux operon of Aliivibrio fischeri, the squid light-organ bacterium (Engebrecht & Silverman 1984; Registry BBa_K325909).',
+      found: 'fischeri', unlockedIn: null, shown: true, wild: true, rarity: 'wild',
+    },
+    {
+      id: 'ROSE', type: 'rbs', plain: 'Volume, only when warm', lab: 'ROSE element',
+      desc: 'A landing pad folded shut on itself. Warmth melts the fold open, so the gene behind it is only read when the dish is warm. No protein involved: the RNA is the thermometer.',
+      strength: 0.85,
+      sense: { sense: 'temperature', direction: 'up', at: 37, width: 1.4, leak: 0.04 },
+      source: 'A ROSE RNA thermometer from Bradyrhizobium japonicum (Nocker et al., Nucleic Acids Research 2001).',
+      found: 'bradyrhizobium', unlockedIn: null, shown: true, wild: true, rarity: 'wild',
+    },
+    {
+      id: 'ArsR', type: 'cds', plain: 'Blocker: arsenic switch', lab: 'ArsR',
+      desc: 'The recipe for the blocker that sits on an arsenic switch and lets go the moment it touches arsenic.',
+      protein: 'ArsR', colour: 'blocker', reporter: false, blocks: 'ArsR',
+      source: 'The arsenic resistance operon repressor of Escherichia coli plasmid R773 (Wu & Rosen 1993).',
+      found: 'pseudomonas', unlockedIn: null, shown: true, wild: true, rarity: 'wild',
+    },
+    {
+      id: 'pArs', type: 'promoter', plain: 'Switch, feels arsenic', lab: 'pArs',
+      desc: 'Shut while ArsR sits on it. Arsenic in the water pulls the blocker off, so the cell lights up exactly where the ground is poisoned.',
+      pmax: 0.75, regulation: { kind: 'repressed', blocker: 'ArsR', K: 0.18, n: 2 },
+      source: 'The arsR promoter, as used in the Edinburgh 2006 iGEM arsenic biosensor (Registry BBa_J33201; Aleksic et al., IET Synthetic Biology 2007).',
+      found: 'pseudomonas', unlockedIn: null, shown: true, wild: true, rarity: 'wild',
+    },
+    {
+      id: 'pRecA', type: 'promoter', plain: 'Switch, feels damage', lab: 'pRecA',
+      desc: 'Held shut by the LexA your cell already makes. Break the DNA and LexA lets go of every repair promoter at once, this one included.',
+      pmax: 0.95, regulation: { kind: 'repressed', blocker: 'LexA', K: 0.20, n: 2 },
+      source: 'The recA promoter of the SOS response (Little & Mount, Cell 1982); the strain is a Deinococcus-like isolate.',
+      found: 'deinococcus', unlockedIn: null, shown: true, wild: true, rarity: 'wild',
+    },
+    {
+      id: 'proU', type: 'promoter', plain: 'Switch, feels salt', lab: 'proU',
+      desc: 'Quiet in fresh water. As the salt rises the cell works harder to hold its water, and this one opens with it.',
+      pmax: 0.80, regulation: { kind: 'activated', inducer: 'salt', Ks: 1.60, n: 2 },
+      source: 'The osmotically induced proU promoter of Escherichia coli (Gowrishankar, Journal of Bacteriology 1989).',
+      found: 'halomonas', unlockedIn: null, shown: true, wild: true, rarity: 'wild',
+    },
+    {
+      id: 'crtEBI', type: 'cds', plain: 'Orange stain', lab: 'crtEBI',
+      desc: 'Three enzymes that build an orange carotenoid out of what the cell already has. Like the other stains it needs no lamp: the colony simply goes orange.',
+      protein: 'CrtEBI', colour: 'pigment', reporter: false,
+      effect: { kind: 'pigment', colour: 'orange', full: 500 },
+      source: 'The lycopene genes crtE, crtB and crtI of Pantoea ananatis, a plant-surface bacterium (Misawa et al. 1990; Registry BBa_K274210).',
+      found: 'pantoea', unlockedIn: null, shown: true, wild: true, rarity: 'wild',
+    },
+    {
+      id: 'pVeg', type: 'promoter', plain: 'Always-on, wild', lab: 'pVeg',
+      desc: 'A starter out of a soil bacterium, not the measured family. It runs flat out and never stops, and it is the only always-on starter nobody tuned.',
+      pmax: 0.47, regulation: { kind: 'constitutive' },
+      source: 'The veg promoter of Bacillus subtilis, read by its housekeeping sigma factor (Moran et al. 1982; Registry BBa_K143012).',
+      found: 'subtilis', unlockedIn: null, shown: true, wild: true, rarity: 'wild',
+    },
   ]);
 
   /*
-   * A part the bench does not show until the player has it: an album collectable, or
-   * one of the secret parts. Everything that lists the ordinary stock asks this.
+   * A part the bench does not show until the player has it: an album collectable, one
+   * of the secret parts, or a wild one still out in the ground. Everything that lists the ordinary stock asks this.
    */
   function isHidden(part) {
-    return !!(part && (part.collectable || part.secret));
+    return !!(part && (part.collectable || part.secret || part.wild));
   }
 
   /* Type order, used for the palette and for the Fix order button. */
@@ -790,12 +931,29 @@
     }, Object.create(null))
   );
 
+  /*
+   * Parts the player made: registered finds (js/registry.js), added at run time. Kept
+   * apart from PARTS, so the stock lists (lab book, achievements, levels) never change;
+   * only getPart and the palette see them. An id the stock already uses is refused.
+   */
+  const own = Object.create(null);
+
+  function addOwn(part) {
+    if (!part || typeof part.id !== 'string' || byId[part.id] || own[part.id]) return false;
+    own[part.id] = Object.freeze(Object.assign({}, part, { own: true }));
+    return true;
+  }
+
+  function ownParts() {
+    return Object.keys(own).map(function (id) { return own[id]; });
+  }
+
   function getPart(id) {
-    return byId[id] || null;
+    return byId[id] || own[id] || null;
   }
 
   return {
     CONSTANTS, HOST, INDUCERS, ENVIRONMENT, DEFAULT_ENVIRONMENT,
-    PARTS, TYPE_ORDER, TYPE_LABELS, getPart, isHidden,
+    PARTS, TYPE_ORDER, TYPE_LABELS, getPart, isHidden, addOwn, ownParts,
   };
 });

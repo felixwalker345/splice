@@ -58,7 +58,8 @@ html.calm .title-sign { animation: none; }
 .warm-panel::backdrop { background: rgba(24, 20, 37, 0.62); }
 
 .creator {
-  width: min(880px, calc(100vw - 40px));
+  /* wide enough inside the pop-up kit's oak frame that every row of picks stays one line */
+  width: min(1000px, calc(100vw - 40px));
   padding: 18px 22px 20px;
 }
 .creator-head { text-align: center; margin-bottom: 10px; }

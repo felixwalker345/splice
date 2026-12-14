@@ -963,6 +963,22 @@
   function exploreSave(rec) {
     try { if (storage()) storage().setItem(S.explore.KEY, JSON.stringify(rec)); } catch (e) { /* private mode */ }
   }
+  /*
+   * The swab spots (js/prospect.js): a place on the campus worth culturing something
+   * off. Greybox boxes until they are drawn (docs/art-list.md), and a spot that wants
+   * the dark is simply not there in daylight, so nobody presses E at it for nothing.
+   */
+  function swabs(id) {
+    if (!S.prospect) return [];
+    const dark = !!S.worldLight && S.worldLight.nightAmount(hour()) >= 0.5;
+    return S.prospect.spotsIn(id).filter(function (spot) {
+      return !spot.night || dark;
+    }).map(function (spot) {
+      return { id: 'swab-' + spot.id, grey: '#733e39', spot: spot.id,
+        x: spot.x, y: spot.y, w: 1, h: 1, solid: null, use: 'swab', label: spot.verb };
+    });
+  }
+
   function notes(id) {
     if (!S.explore) return [];
     return S.explore.lyingIn(exploreRec(), id).map(function (n) {
@@ -1019,6 +1035,11 @@
   }
   function shed() {
     const X = S.explore, lab = S.lab;
+    /* Somebody who knows a spot you have not had the good out of yet (js/prospect.js). */
+    const pu = S.prospectUI;
+    if (pu && pu.tipFor && pu.tipFor(prop.npc)) {
+      actions = [{ label: 'Ask where to look', run: function () { pu.tell(prop.npc); } }].concat(actions);
+    }
     const mu = S.mysteryUi;
     if (mu && mu.knockDue()) { held.clear(); mu.knock(); return; }
     if (!X || !lab) return;
@@ -1185,9 +1206,9 @@
   /* A room with your decorations in it. */
   function dress(id) {
     const base = W.ROOMS[id];
-    if (!S.decor) return Object.assign({}, base, { props: built(base.props).concat(notes(id), finds(id), people(id)) });
+    if (!S.decor) return Object.assign({}, base, { props: built(base.props).concat(notes(id), finds(id), swabs(id), people(id)) });
     const own = S.decor.layout ? S.decor.layout(decorRec(), id, built(base.props), base) : built(base.props);
-    return Object.assign({}, base, { props: own.concat(notes(id), finds(id), people(id), S.decor.propsFor(decorRec(), id, base)) });
+    return Object.assign({}, base, { props: own.concat(notes(id), finds(id), swabs(id), people(id), S.decor.propsFor(decorRec(), id, base)) });
   }
   function canDecorate() {
     return !!S.decor && S.decor.ROOMS.indexOf(room.id) >= 0 && !shut.has(room.id);
@@ -1460,6 +1481,11 @@
     }
     if (prop.use === 'casebook') { held.clear(); if (S.mysteryUi) S.mysteryUi.casebook(); return; }
     if (prop.use === 'dish') { theDish(); return; }
+    if (prop.use === 'swab') {
+      if (S.prospectUI && S.prospectUI.swab) S.prospectUI.swab(prop.spot);
+      room = dress(room.id);
+      return;
+    }
     if (prop.use === 'event-open') { if (S.eventsUI) S.eventsUI.open(); return; }
     if (prop.use === 'events-info') { if (S.eventsUI) S.eventsUI.calendar(); return; }
     if (prop.use === 'shed') { shed(); return; }
@@ -1467,6 +1493,11 @@
     if (prop.use === 'grant-fund') { if (S.grantsUI && S.grantsUI.offer) S.grantsUI.offer(prop.grant); return; }
     if (prop.use === 'ranks') { ranksNote(); return; }
     if (prop.use === 'daily') { dailyFromTown(); return; }
+    if (prop.use === 'trips') {
+      if (S.tripsUI) S.tripsUI.open({ daily: dailyFromTown });
+      else dailyFromTown();
+      return;
+    }
     if (prop.use === 'punt') { punt(prop); return; }
     if (prop.use === 'gossip') { gossip(); return; }
     if (prop.use === 'story') {
@@ -1544,6 +1575,13 @@
     const h = doc.createElement('h2'); h.textContent = prop.label;
     const p = doc.createElement('p'); p.textContent = prop.text;
     cap.append(h, p);
+    const nudge = S.mysteryUi && S.mysteryUi.statueLine ? S.mysteryUi.statueLine() : null;
+    if (nudge) {
+      const n = doc.createElement('p');
+      n.className = 'world-statue-scratch';
+      n.textContent = nudge;
+      cap.appendChild(n);
+    }
     veil.append(c, cap);
     doc.body.appendChild(veil);
     if (S.audio && S.audio.play) S.audio.play('open');

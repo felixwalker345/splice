@@ -27,6 +27,10 @@ test('every part the player can see has a way of reaching their hand', () => {
     if (part.secret) {
       assert.equal(part.unlockedIn, null, part.id + ' is secret, so no lesson owns it');
       assert.ok(secrets.HIDDEN_PARTS.includes(part.id), part.id + ' should be a secret prize');
+    } else if (part.wild) {
+      assert.equal(part.unlockedIn, null, part.id + ' is wild, so no lesson owns it');
+      assert.ok(part.found, part.id + ' should name the strain that carries it');
+      assert.ok(part.source, part.id + ' should name where in the living world it comes from');
     } else if (part.collectable) {
       assert.equal(part.unlockedIn, null, part.id + ' is collectable, so no lesson owns it');
       assert.ok(challenges.COLLECTABLES.includes(part.id), part.id + ' should be in the album');
@@ -39,6 +43,10 @@ test('every part the player can see has a way of reaching their hand', () => {
 test('every chemical is granted by the lesson it names', () => {
   for (const id of Object.keys(parts.INDUCERS)) {
     const chem = parts.INDUCERS[id];
+    if (chem.wild) {
+      assert.equal(chem.unlockedIn, null, id + ' is wild, so no lesson grants it');
+      continue;
+    }
     const lesson = lessons.LESSONS.find((l) => (l.chemicals || []).includes(id));
     assert.ok(lesson, id + ' is granted by no lesson');
     assert.equal(lesson.id, chem.unlockedIn, id + ' names the lesson that grants it');
@@ -110,7 +118,9 @@ test('the quorum switch needs the helper and the signal together', () => {
   const circuit = ['J23119', 'B0031', 'LuxR', 'B0015', 'pLux', 'B0034', 'GFP', 'B0015'];
   const off = engine.CONSTANTS.offBelow;
   const on = engine.CONSTANTS.onAbove;
-  assert.equal(final(['pLux', 'B0034', 'GFP', 'B0015'], { AHL: 0.5 }).GFP, 0, 'no helper, no light');
+  /* Not nothing: a quorum promoter fires now and then on its own (its leak). Not light. */
+  const alone = final(['pLux', 'B0034', 'GFP', 'B0015'], { AHL: 0.5 }).GFP;
+  assert.ok(alone > 0 && alone < off / 5, 'no helper, no light: ' + alone);
   assert.ok(final(circuit).GFP < off, 'helper without signal stays dark');
   assert.ok(final(circuit, { AHL: 0.5 }).GFP > on, 'helper with signal lights up');
 });

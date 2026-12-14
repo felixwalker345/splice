@@ -152,10 +152,11 @@
               });
               if (!out.entry) return;
               saveList(out.list);
+              refresh();
               if (audio && !(audio.cue && audio.cue('unlock')) && audio.play) audio.play('success');
               doc.dispatchEvent(new CustomEvent('splice:fx', { detail: { kind: 'unlock', event: 'registered' } }));
               doc.dispatchEvent(new CustomEvent('splice:collection', { detail: { registered: out.entry.code } }));
-              lab.toast('Registered ' + out.entry.code, 'Under your name, in the Collection.');
+              lab.toast('Registered ' + out.entry.code, 'It is in your parts drawer now.');
             },
           },
           { label: 'Not now' },
@@ -202,11 +203,70 @@
     });
   }
 
+  /* ------------------------------------------------- the parts themselves */
+
+  /*
+   * Put every registered part on the bench: built from its parent and handed to
+   * parts.addOwn, and unlocked everywhere. Done as this script loads, before the game
+   * restores a saved bench, so a construct holding one is not filtered away.
+   */
+  function install() {
+    const reg = ns().registry;
+    const parts = ns().parts;
+    if (!reg || !parts || !parts.addOwn) return;
+    for (const e of readList()) {
+      if (!parts.getPart(reg.idOf(e))) parts.addOwn(reg.partFor(e, parts.getPart(e.parent)));
+    }
+  }
+
+  function ownIds() {
+    const reg = ns().registry;
+    const parts = ns().parts;
+    return readList().map(reg.idOf).filter(function (id) { return !!parts.getPart(id); });
+  }
+
+  function refresh() {
+    install();
+    const app = ns().app;
+    if (app && app.refreshUnlocked) app.refreshUnlocked();
+  }
+
+  /* For js/share-ui.js: what a made part is, so a share code can carry it. */
+  function ownOf(id) {
+    const parts = ns().parts;
+    const part = parts && parts.getPart(id);
+    return part && part.own ? { parent: part.parent, gain: part.gain } : null;
+  }
+
+  /* For js/share-ui.js: keep a friend's made parts. Returns { theirId: ourId }, or null. */
+  function adopt(defs) {
+    const reg = ns().registry;
+    const parts = ns().parts;
+    const map = {};
+    let list = readList();
+    for (const def of defs || []) {
+      if (!parts.getPart(def.parent)) return null;
+      const out = reg.adopt(list, def);
+      if (!out.id) return null;
+      list = out.list;
+      map[def.id] = out.id;
+    }
+    saveList(list);
+    refresh();
+    return map;
+  }
+
   function boot() {
     const app = ns().app;
     if (!ns().registry || !app || !app.on) return;
     app.on('run', onRun);
     wireAlbum();
+  }
+
+  if (ns().registry && ns().app && ns().app.setExtraUnlocked) {
+    install();
+    ns().app.setExtraUnlocked(ownIds);
+    ns().registryUI = { ownOf: ownOf, adopt: adopt };
   }
 
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot);

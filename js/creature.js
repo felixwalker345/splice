@@ -241,6 +241,10 @@
     if (outcome.stain && outcome.stain.strength > 0.1) {
       lines.push('Stained ' + outcome.stain.colour + ' by its own pigment, which shows with no lamp on it.');
     }
+    if (outcome.lumen && outcome.lumen.strength > 0.1) {
+      lines.push('Makes its own light, at ' + Math.round(outcome.lumen.level) +
+        ' AU, so it shines in a dark room with no lamp on it at all.');
+    }
     const calls = Object.keys(outcome.signals).filter(function (name) {
       return outcome.signals[name] > 0.005;
     });

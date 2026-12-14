@@ -177,3 +177,23 @@ test('a played score starts every note from silence, and stays quiet when muted'
     delete require.cache[path];
   }
 });
+
+test('tune requests: each answer plays its own tune, and a plain glow does not', () => {
+  const problems = require('../js/problems.js');
+  const tunes = problems.PROBLEMS.filter((p) => p.tune);
+  assert.ok(tunes.length >= 3);
+  for (const p of tunes) {
+    assert.ok(problems.judge(p, p.answer).solved, p.id + ' answer should match');
+    assert.ok(!problems.judge(p, ['J23119', 'B0034', 'GFP', 'B0015']).solved, p.id + ' should not take a plain glow');
+    assert.ok(p.goals.every((g) => g.kind === 'tune'));
+  }
+});
+
+test('a tune matches itself, and closeness falls as it strays', () => {
+  const s = sonify.score(engine.simulate(BOTH, {}));
+  assert.deepEqual(sonify.compare(s, s), { closeness: 1, same: true });
+  const alone = sonify.score(engine.simulate(DIM, {}));
+  const c = sonify.compare(alone, s);
+  assert.equal(c.same, false);
+  assert.ok(c.closeness < 0.8);
+});

@@ -34,20 +34,18 @@
   /* ------------------------------------------------------------ the preview */
 
   const TURN = ['down', 'right', 'up', 'left'];
+  /* Where in assets/world/ground-main.png the preview's floor is cut from (bare boards). */
+  const FLOOR = { x: 24, y: 150 };
   function drawPreview(t) {
     if (!pctx || !S.lookView || !S.worldArt) return;
-    const tiles = S.lookView.tilesImg;
+    /* The lab's own floorboards, at the world pixel: the scientist stands where they will walk. */
+    const floor = S.lookView.floorImg;
     pctx.imageSmoothingEnabled = false;
     pctx.fillStyle = '#3e2731';
     pctx.fillRect(0, 0, preview.width, preview.height);
-    if (tiles) {
-      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) pctx.drawImage(tiles, ((x + y) % 3) * 24, 0, 24, 24, x * 24, y * 24 - 12, 24, 24);
-    }
-    // a soft pool of lamp light, in two steps like the room's
-    pctx.fillStyle = 'rgba(24,20,37,0.35)';
-    pctx.fillRect(0, 0, preview.width, preview.height);
-    pctx.fillStyle = 'rgba(254,174,52,0.10)';
-    pctx.beginPath(); pctx.ellipse(48, 62, 40, 18, 0, 0, Math.PI * 2); pctx.fill();
+    if (floor) pctx.drawImage(floor, FLOOR.x, FLOOR.y, preview.width, preview.height, 0, 0, preview.width, preview.height);
+    pctx.save();
+    pctx.translate(24, 21);   // the old 96 by 84 stage, centred
     const dir = TURN[Math.floor(t / 1.6) % 4];
     const frame = Math.floor(t / 0.14) % 4;
     pctx.fillStyle = 'rgba(24,20,37,0.4)';
@@ -61,9 +59,13 @@
       S.lookView.pets(function (img) {
         pctx.fillStyle = 'rgba(24,20,37,0.4)';
         pctx.fillRect(56, 70, 16, 3);
+        pctx.save();
+        pctx.translate(24, 21);
         pctx.drawImage(img, (frame % 2) * 24, (pr + ['down', 'left', 'right', 'up'].indexOf(dir)) * 24, 24, 24, 52, 48, 24, 24);
+        pctx.restore();
       });
     }
+    pctx.restore();
   }
 
   function loop(ms) {
@@ -154,7 +156,8 @@
     const body = make('div', 'creator-body');
     const stage = make('div', 'creator-stage');
     preview = make('canvas', 'creator-preview');
-    preview.width = 96; preview.height = 84;
+    /* 144 by 126 art px shown at 288 by 252: two CSS px an art pixel, the world pixel. */
+    preview.width = 144; preview.height = 126;
     preview.setAttribute('role', 'img');
     preview.setAttribute('aria-label', 'Your scientist, turning on the spot');
     pctx = preview.getContext('2d');
@@ -256,11 +259,11 @@
     if (!raf) raf = root.requestAnimationFrame(loop);
   }
 
-  // the floor under the preview
-  if (S.worldArt) {
+  // the floor under the preview: a patch of the lab's own floorboards
+  if (S.worldArt && S.worldArt.sheets['ground-main']) {
     const t = new root.Image();
-    t.onload = function () { if (S.lookView) S.lookView.tilesImg = t; };
-    t.src = S.worldArt.sheets.tiles;
+    t.onload = function () { if (S.lookView) S.lookView.floorImg = t; };
+    t.src = S.worldArt.sheets['ground-main'];
   }
 
   S.creator = { open: open, needed: needed, current: function () { return L.load(store) || L.normalise(L.DEFAULT); } };

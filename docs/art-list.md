@@ -112,12 +112,30 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 - [x] Close-ups for js/benchwork-ui.js, painted HD: agar plate, ice bucket, 42 °C water bath, tube (assets/bench/benchwork/). Colonies, glow, dilution tubes and the figure stay code/CSS.
 - [x] A water bath prop for the cold room (`waterbath`). The own-bench plates use the lab `incubator` sprite, which fits.
 
+### Field trips (js/trips-ui.js, greybox)
+
+- [ ] The bus-window ride on the trip scene (`.trip-ride`): CSS bands stand in for hills, trees and road.
+- [ ] A postcard face per place (`.trip-card`): Cairn Geyser, the county hospital, the Rockall station, the Ferry Road brewery, the city water works, Kilbarra salt marsh.
+- [ ] A souvenir sprite per place, for the shelf: sinter pebble, slide, deep shell, bottle cap, tap washer, driftwood.
+
 ## The Glenbrae mystery (js/mystery.js)
 
 - **The dish on the windowsill** (corner office, wall prop `dish`): a small petri dish with a dried
   ring in it, and a lit version for once it is rebuilt. Standing in with the mug sprite.
 - **A find on the ground**: the folded-note sprite is standing in for all eleven finds. A brass in a
   chapel floor, a card, a rubbing and a photograph would each read better as their own 8x6 piece.
+
+### Bioprospecting (js/prospect.js, greybox)
+
+- [ ] A swab-spot marker, 1 tile: a glass tube and a cotton swab pushed into the ground, so a place
+  worth culturing reads as one at a glance. Eleven spots share it today as a flat brown box.
+- [ ] Four spots want a prop of their own, since nothing on the campus stands for them yet:
+  the compost heap (steaming on a cold morning), the old cast-iron pump by the fellows' garden,
+  the grit bin by the gate, and a stack of buttery crates.
+- [ ] The field notes board in the corridor (`fieldnotes`) borrows the chalkboard sprite. A pinned
+  sheaf of collecting cards in Glenbrae's hand would be better.
+- [ ] A plate sprite per strain for the field-note cards, painted HD like the bench close-ups:
+  the glowing one, the orange one, the red one, the yellow one, the green jelly, and clear agar.
 
 ### Bio-art (the gallery wall)
 

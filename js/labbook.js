@@ -931,6 +931,38 @@
   });
 
   page({
+    id: 'growth', section: 'cell', plain: 'Where the protein goes',
+    lab: 'Growth-rate dilution', unlockedIn: 3,
+    summary: 'An untagged protein is never destroyed. It is shared out between daughter cells.',
+    body: [
+      'A cell does not tidy up. Most proteins are stable for far longer than the cell ' +
+      'itself lasts, so the level of one settles not because it is being destroyed but ' +
+      'because the cell keeps dividing and each daughter inherits half of it. That is ' +
+      'dilution by growth, and for an untagged protein it is the whole of the loss.',
+      'So the rate a protein is lost at is a fact about the culture, not about the ' +
+      'protein. Anything that changes how fast the cells divide changes every level in ' +
+      'the cell. Cold is the usual one. Bacterial growth rate follows a square-root law ' +
+      'in temperature (Ratkowsky and colleagues, Journal of Bacteriology 149:1, 1982): a ' +
+      'long slow climb up from about 5°C, a peak near 40, and a short sharp fall to a ' +
+      'stop around 47.',
+      'A spoiling tag changes the sums. A protease chews a tagged protein up whether the ' +
+      'cell is dividing or not, and far faster than dividing would, so a tagged protein ' +
+      'barely notices the temperature while an untagged one on the same construct piles ' +
+      'up two or three times higher in the cold room.',
+    ],
+    inSplice: [
+      'Every run reports the growth rate as a share of the rate at 37°C: about 0.39 at ' +
+      '25°C, 0.61 at 30, 1.00 at 37, 1.20 at 41. The untagged half of a protein\u2019s ' +
+      'loss is multiplied by it.',
+      'Two things follow, and both are worth using. In the cold a circuit lands higher ' +
+      'than the brief\u2019s numbers, and it takes two or three times as long to get ' +
+      'there, so a four-hour run in the cold room stops well short of settled.',
+      'The run line says what the temperature did whenever the dish is not at 37°C.',
+    ],
+    related: ['degradation', 'chassis', 'sensing', 'burden'],
+  });
+
+  page({
     id: 'reporter', section: 'cell', plain: 'Glowing proteins', lab: 'Reporters', unlockedIn: 1,
     summary: 'A protein you can see, standing in for the one you care about.',
     body: [
@@ -947,6 +979,33 @@
       'see their effect rather than the protein itself.',
     ],
     related: ['gene', 'au', 'expression'],
+  });
+
+  page({
+    id: 'bioprospecting', section: 'cell', plain: 'Finding parts outdoors',
+    lab: 'Bioprospecting', unlockedIn: 1,
+    summary: 'Nobody designed the first of anything. Somebody went and found it.',
+    body: [
+      'Every part in the drawer was taken out of something living. The green glow came out of a ' +
+      'jellyfish, the first switch out of the gut bacterium that eats milk sugar, the scissors out ' +
+      'of a defence that bacteria use against viruses. None of it was invented. It was found, ' +
+      'measured, and written down so the next person could use it.',
+      'Which means the way to get a part nobody has is to go where nobody has looked. Swab a ' +
+      'place, put what you lifted on a plate with something it might eat, and wait. Most plates ' +
+      'come up with the same few hardy things, or with nothing at all. Now and then one comes up ' +
+      'with an organism that solved a problem you have.',
+      'The hard part is not the swab, it is the question: what would have to be true of a place ' +
+      'for something there to carry the trick you want? Cold water for a cold-loving promoter. ' +
+      'Poisoned ground for a sensor that feels the poison. A heap that warms itself for a ' +
+      'thermometer. You are not looking for an organism, you are looking for a pressure.',
+    ],
+    inSplice: [
+      'The swab spots round the campus each hold their own mixture, and the plates grow overnight ' +
+      'while you sleep. What you find goes in the field notes in the corridor, and anything a ' +
+      'strain carries goes straight into your drawer. Some people on the campus know a spot ' +
+      'better than you do, and will say so if you ask.',
+    ],
+    related: ['chassis', 'reporter', 'promoter'],
   });
 
   page({
@@ -1216,7 +1275,10 @@
       }).map(function (p) {
         return Object.freeze(partPage(p));
       }))
-      .concat(Object.keys(INDUCERS).map(function (id) {
+      .concat(Object.keys(INDUCERS).filter(function (id) {
+        /* A wild chemical comes with a strain, not a lesson: the field notes are its page. */
+        return !INDUCERS[id].wild;
+      }).map(function (id) {
         return Object.freeze(chemicalPage(INDUCERS[id]));
       }))
   );

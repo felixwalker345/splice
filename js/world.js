@@ -163,6 +163,9 @@
       { id: 'poster', art: 'lab-wall-poster', x: 5, y: 1, w: 1, h: 2, wall: true, use: null, label: null },
       { id: 'frames', art: 'lab-wall-frames', x: 10, y: 1, w: 1, h: 2, wall: true, use: null, label: null },
       { id: 'clock', art: 'lab-wall-clock', x: 21, y: 1, w: 1, h: 1, wall: true, use: null, label: null },
+      /* The field notes hang in the corridor, where the collecting cards always hung. */
+      { id: 'fieldnotes', art: 'chalkboard', x: 14, y: 1, w: 2, h: 2, wall: true, use: 'field-open',
+        label: 'The field notes: what you have cultured off the campus' },
       { id: 'hall-poster', art: 'lab-wall-poster', x: 26, y: 1, w: 1, h: 2, wall: true, use: 'events-info', label: 'The calendar: what is on this year' },
       { id: 'plant', art: 'lab-plant-small', x: 4, y: 4, w: 1, h: 1, solid: [4, 4, 1, 1], use: null, label: null },
       { id: 'hall-plant', art: 'lab-plant-tall', x: 10, y: 3, w: 1, h: 2, solid: [10, 4, 1, 1], use: null, label: null },
@@ -398,7 +401,7 @@
       { id: 'wall', x: 13, y: 23, w: 5, h: 5, solid: [13, 26, 5, 2], use: null, label: null },
       // the gate street, and the river beyond it
       { id: 'signpost', x: 27, y: 30, w: 2, h: 1, solid: [27, 30, 2, 1], use: null, label: null },
-      { id: 'busstop', x: 33, y: 29, w: 3, h: 3, solid: [33, 31, 3, 1], use: 'daily', label: "The bus stop: today's puzzle from town" },
+      { id: 'busstop', x: 33, y: 29, w: 3, h: 3, solid: [33, 31, 3, 1], use: 'trips', label: 'The bus stop: field trips, and the puzzle from town' },
       { id: 'booth', x: 3, y: 25, w: 4, h: 3, solid: [3, 27, 4, 1], event: true, use: 'event-open', label: 'The stand' },
       { id: 'noticeboard', x: 20, y: 29, w: 3, h: 2, solid: [20, 30, 3, 1], use: 'board-open', label: 'The noticeboard: the post' },
       { id: 'punt', x: 40, y: 33, w: 11, h: 2, use: null, label: null },

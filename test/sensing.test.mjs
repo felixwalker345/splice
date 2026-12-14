@@ -70,11 +70,22 @@ test('the cold switch runs the other way round', () => {
 test('the light switch answers the lamp and nothing else', () => {
   assert.ok(at(lamp('pDawn'), { light: 0 }) < CONSTANTS.offBelow);
   assert.ok(at(lamp('pDawn'), { light: 1 }) > CONSTANTS.onAbove);
-  assert.equal(at(lamp('pDawn'), { temperature: 42 }), at(lamp('pDawn'), {}));
+  /*
+   * Warming the dish does not open a light switch. It does make the cells divide
+   * faster, which thins out whatever they have made, so the light stays the only
+   * thing the promoter answers and the growth is the only thing that moved.
+   */
+  const warm = at(lamp('pDawn'), { temperature: 42 });
+  const usual = at(lamp('pDawn'), {});
+  assert.equal(
+    engine.regulation(parts.getPart('pDawn'), { temperature: 42 }, {}),
+    engine.regulation(parts.getPart('pDawn'), {}, {})
+  );
+  assert.ok(Math.abs(warm / usual - 1 / engine.growth(42)) < 0.02, warm + ' against ' + usual);
 });
 
 test('a sensed promoter settles where the analytic solution says it does', () => {
-  for (const t of [25, 37, 42]) {
+  for (const t of [37, 42]) {
     const run = engine.simulate(lamp('pHeat'), { environment: { temperature: t } });
     const sum = engine.analyticSteadyState(lamp('pHeat'), { environment: { temperature: t } });
     /* Within half a per cent: the run stops at four hours, a hair short of settled. */
@@ -85,13 +96,30 @@ test('a sensed promoter settles where the analytic solution says it does', () =>
   }
 });
 
+test('in the cold room four hours is not long enough to settle', () => {
+  /*
+   * Protein is thinned out by the cells dividing, and in the cold they divide slowly,
+   * so the circuit climbs for far longer. Where the run lands is what the equations
+   * say it should after four hours of it, not where it is heading.
+   */
+  const run = engine.simulate(lamp('pHeat'), { environment: { temperature: 25 } });
+  const sum = engine.analyticSteadyState(lamp('pHeat'), { environment: { temperature: 25 } });
+  const loss = engine.CONSTANTS.kdp * engine.growth(25);
+  const reached = 1 - Math.exp(-loss * run.tEnd);
+  assert.ok(reached < 0.92, 'nowhere near settled: ' + reached);
+  assert.ok(
+    Math.abs(run.final.GFP - sum.final.GFP * reached) <= 0.02 * sum.final.GFP,
+    'at 25: ' + run.final.GFP + ' against ' + sum.final.GFP * reached
+  );
+});
+
 /* -------------------------------------------------------------- the smell */
 
 test('the banana enzyme is read as a smell, not a light', () => {
   const build = ['pBAD', 'B0034', 'BSMT1', 'B0015'];
   const dry = engine.outcomes(engine.simulate(build, { chemicals: {} }), build);
-  assert.equal(dry.scent.level, 0);
-  assert.equal(dry.scent.strength, 0);
+  /* The sugar switch leaks, so there is a trace of enzyme. Nowhere near a smell. */
+  assert.ok(dry.scent.level > 0 && dry.scent.strength < 0.05, JSON.stringify(dry.scent));
   const wet = engine.outcomes(
     engine.simulate(build, { chemicals: { arabinose: 0.5 } }),
     build

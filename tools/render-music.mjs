@@ -53,6 +53,10 @@ const PLAN = [
   { name: 'library', scene: 'map', chapter: 1, place: { room: 'library', hour: 11 }, events: [] },
   { name: 'greenhouse', scene: 'map', chapter: 1, place: { room: 'greenhouse', hour: 11 }, events: [] },
   { name: 'dining-hall', scene: 'map', chapter: 1, place: { room: 'dininghall', hour: 19 }, events: [] },
+  { name: 'voices', scene: 'map', chapter: 1, place: { room: 'campus', outdoor: true, hour: 10 },
+    events: [[4, 'voice', 'priya'], [9, 'voice', 'ode'], [14, 'voice', 'pellet'], [19, 'voice', 'vance'], [24, 'voice', 'iain'],
+      [29, 'voice', 'eilidh'], [34, 'cue', 'discover'], [39, 'cue', 'secret']] },
+  { name: 'campus-open-day', scene: 'map', chapter: 1, place: { room: 'campus', outdoor: true, hour: 11, season: 'autumn', festival: 'open-day' }, events: [] },
   { name: 'cold-room', scene: 'map', chapter: 1, place: { room: 'cold-room', hour: 11 }, events: [] },
 ];
 /* The place rulebook rides along with the player when it exists (older sources ignore it). */

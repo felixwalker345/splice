@@ -93,3 +93,38 @@ test('setPlace is safe before the music starts and reports the place', () => {
   audio.setPlace(null);
   assert.equal(audio.getPlace(), null);
 });
+
+test('every character has a motif of their own, in one bar, on a gentle sound', () => {
+  const key = { root: 50, scale: C.MODES.ionian, mode: 'ionian' };
+  const seen = new Set();
+  for (const who of Object.keys(places.CHARACTERS)) {
+    const c = places.characterOf(who);
+    for (const n of c.bar) assert.ok(n[0] + n[1] <= 16, who);
+    const spec = C.composeVoice(who, key);
+    assert.ok(spec.notes.length > 3 && spec.steps <= 16, who);
+    for (const n of spec.notes) assert.ok(n.midi >= 48 && n.midi <= 88, who + ' ' + n.midi);
+    seen.add(JSON.stringify(c.bar));
+  }
+  assert.equal(seen.size, Object.keys(places.CHARACTERS).length, 'no two characters share a motif');
+  assert.deepEqual(places.characterOf('stranger'), places.characterOf('stranger'));
+  assert.equal(C.composeVoice('', key), null);
+});
+
+test('discovery and secret stings exist and stay short', () => {
+  const key = { root: 50, scale: C.MODES.ionian, mode: 'ionian' };
+  for (const name of ['discover', 'secret']) {
+    assert.ok(audio.cues.includes(name));
+    const spec = C.composeCue(name, key);
+    assert.ok(spec && spec.steps <= 16, name);
+  }
+  assert.equal(audio.voice('ode'), false, 'silent while the music is off');
+});
+
+test('a fair day strikes up the game theme; an ordinary day opens on the campus motif', () => {
+  const fair = places.moodFor({ room: 'campus', outdoor: true, hour: 11, festival: 'open-day' });
+  const song = C.compose(C.makeRng(4), 'map', 1, fair);
+  const lead = song.bars[0].notes.filter((n) => n.voice === 'lead').map((n) => n.t);
+  assert.deepEqual(lead, C.THEME[0].map((n) => n[0]));
+  const plain = places.moodFor({ room: 'campus', outdoor: true, hour: 11 });
+  assert.notEqual(plain.profile.quote, true);
+});
