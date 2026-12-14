@@ -266,7 +266,7 @@
                         result, validation, outcome, ctx }); fn may return a list of
                         { kind, mark, text } lines to show with the run's messages
      setSimOptions(fn)  fn({ level, construct, chemicals }) returns extra options for
-                        engine.simulate, such as chaos events or mutations, or null.
+                        engine.simulate: chaos events, mutations, or tube, or null.
                         Several add-ons can each set one: their events are joined and
                         their mutations multiplied together
      setChapterGate(fn)  say that a chapter marked secret is open, so the map shows
@@ -375,11 +375,11 @@
       if (!got) continue;
       merged = merged || {};
       if (Array.isArray(got.events)) merged.events = (merged.events || []).concat(got.events);
+      if (got.tube) merged.tube = true; /* a cell-free run, from js/tube-ui.js */
       if (got.mutations) {
         merged.mutations = merged.mutations || {};
-        for (const k of Object.keys(got.mutations)) {
-          merged.mutations[k] = (merged.mutations[k] === undefined ? 1 : merged.mutations[k]) * got.mutations[k];
-        }
+        const mul = function (was, now) { return (was === undefined ? 1 : was) * now; };
+        for (const k of Object.keys(got.mutations)) merged.mutations[k] = mul(merged.mutations[k], got.mutations[k]);
       }
     }
     return merged;
@@ -2453,7 +2453,7 @@
       if (extraOptions && Array.isArray(extraOptions.events)) {
         options.events = (options.events || []).concat(extraOptions.events);
       }
-      if (extraOptions && extraOptions.mutations) options.mutations = extraOptions.mutations;
+      for (const key of ['mutations', 'tube']) if (extraOptions && extraOptions[key]) options[key] = extraOptions[key];
       /* The cell on the page is traced, so the replay can show each starter's pace. */
       result = engine.simulate(state.construct, Object.assign({ trace: true, headroom: globalThis.Splice.bench.value() }, options));
       /*

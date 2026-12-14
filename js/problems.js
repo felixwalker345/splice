@@ -17,6 +17,9 @@
  *   tune     the run, heard as music (js/sonify.js), sounds like the answer's tune
  *   shape    the curve of the light over the run follows a wanted shape (js/trace.js)
  *   tape     what the cell wrote down while nobody watched (js/recorder.js)
+ *
+ * A goal is judged on a run in a living cell unless it says `in: 'tube'`, which asks
+ * for the same build run cell-free (engine options.tube).
  */
 (function (factory) {
   'use strict';
@@ -203,6 +206,44 @@
     },
 
     /*
+     * Tube work: the same build run cell-free, with no cells in it at all. Nothing
+     * divides, so nothing is watered down and protein piles up; nothing feeds itself
+     * either, so the reaction runs down and stops. Both of these ask for one build
+     * that answers in a tube and in a cell, which is how the real thing is used:
+     * prototype in the tube, prove it alive (Noireaux and Libchaber, PNAS 2004).
+     */
+    {
+      id: 'tube-fast',
+      after: 12,
+      tube: true,
+      title: 'Before the fuel goes',
+      brief: 'Read it in the tube by minute 120, past 600 AU. The same build must sit between 300 and 600 in a cell.',
+      bench: COMMON.concat(['sfGFP', 'J23110', 'J23111', 'J23114', 'J23116', 'LVA', 'AAV', 'ASV', 'B0033']),
+      chemicals: [],
+      goals: [
+        { kind: 'hold', id: 'quick', text: 'Past 600 AU in the tube by minute 120', colour: 'green', want: 'band', lo: 600, at: 120, in: 'tube' },
+        { kind: 'reading', id: 'alive', text: 'Between 300 and 600 AU in a cell', colour: 'green', want: 'band', lo: 300, hi: 600 },
+      ],
+      answer: ['J23106', 'B0034', 'GFP', 'B0015'],
+    },
+    {
+      id: 'tube-not-a-cell',
+      after: 14,
+      tube: true,
+      title: 'The tube is not a cell',
+      brief: 'A build that is dark in a spent tube and still glowing in a cell. Past 300 AU alive, under 100 in the tube.',
+      bench: COMMON.concat(['sfGFP', 'J23110', 'J23111', 'LVA', 'AAV', 'ASV', 'B0033']),
+      chemicals: [],
+      goals: [
+        { kind: 'reading', id: 'alive', text: 'Past 300 AU in a cell', colour: 'green', want: 'band', lo: 300 },
+        { kind: 'reading', id: 'spent', text: 'Under 100 AU at the end in the tube', colour: 'green', want: 'off', in: 'tube' },
+      ],
+      /* A tagged protein is replaced as fast as it is lost in a cell, and not
+         replaced at all once the tube has stopped making anything. */
+      answer: ['J23119', 'B0034', 'GFP', 'ASV', 'B0015'],
+    },
+
+    /*
      * Recordings: nobody is watching the dish, so the cell has to write it down
      * itself. The writer is Cas1-Cas2, the pair a cell files attackers with; drive it
      * from a sensor and it files your story instead (Sheth et al., Science 2017).
@@ -335,6 +376,9 @@
 
   /* The dish a run was made in, against what a goal asks for. */
   function inConditions(run, goal) {
+    /* Where it was run: in a cell unless the goal says a tube. A goal that says
+       nothing means a cell, so nothing older can be answered in a tube. */
+    if (!!(run && run.tube) !== (goal.in === 'tube')) return false;
     const chemicals = (run && run.chemicals) || {};
     const wanted = goal.chemicals || {};
     for (const id of Object.keys(INDUCERS)) {
@@ -431,7 +475,8 @@
     if (goal.kind === 'tape') {
       /* Read off the run on the bench: a tape is a time course, not a reading. */
       const tapeOf = function (ctx) {
-        return ctx.result ? recorder.read(ctx.result, ctx.construct) : null;
+        if (!ctx.result || !inConditions(ctx.result, goal)) return null;
+        return recorder.read(ctx.result, ctx.construct);
       };
       const counted = function (tape) {
         return goal.full === undefined ? recorder.countIn(tape, goal.from, goal.to) : null;
@@ -515,6 +560,7 @@
         id: goal.id,
         text: goal.text,
         check: function (ctx) {
+          if (!inConditions(ctx.result, goal)) return false;
           const lights = lightsAt(ctx.result, goal.at);
           return !!lights && held(lights[goal.colour], goal.want, goal);
         },
@@ -593,6 +639,8 @@
         chemicals: Object.assign({}, goal.chemicals || {}),
         environment: Object.assign({}, goal.environment || {}),
       };
+      /* A goal that asks for the tube is judged on a cell-free run of the same build. */
+      if (goal.in === 'tube') options.tube = true;
       if (problem.events) options.events = problem.events.slice();
       const result = engine.simulate(ids, options);
       result.construct = ids.slice();
