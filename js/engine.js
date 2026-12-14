@@ -15,14 +15,19 @@
     typeof module === 'object' && module.exports
       ? require('./parts.js')
       : globalThis.Splice.parts;
-  const api = factory(parts);
+  /* The pathway solver, which is pure in the same way and depends on parts alone. */
+  const metabolism =
+    typeof module === 'object' && module.exports
+      ? require('./metabolism.js')
+      : globalThis.Splice.metabolism;
+  const api = factory(parts, metabolism);
   if (typeof module === 'object' && module.exports) {
     module.exports = api;
   } else {
     const ns = (globalThis.Splice = globalThis.Splice || {});
     ns.engine = api;
   }
-})(function (parts) {
+})(function (parts, metabolism) {
   'use strict';
 
   const { CONSTANTS, HOST, INDUCERS, ENVIRONMENT, DEFAULT_ENVIRONMENT, TYPE_ORDER, getPart } = parts;
@@ -1990,6 +1995,21 @@
     const found = (result && result.signals) || {};
     for (const name of Object.keys(found)) signals[name] = found[name];
 
+    /*
+     * The factory. Enzymes are the one effect whose answer is not a level: what they
+     * did has to be worked out from the chain they make between them, so the pathway
+     * is solved here against the cell this run ended as. A cell with no enzyme in it
+     * reports null and nothing else changes.
+     */
+    const workers = byKind('enzyme');
+    const factory = workers.length
+      ? metabolism.batch({
+          enzymes: workers,
+          chemicals: (result && result.chemicals) || {},
+          minutes: (result && result.tEnd) || CONSTANTS.tEnd,
+        })
+      : null;
+
     const toxins = byKind('toxin');
     const antidotes = byKind('antidote');
     let poison = null;
@@ -2019,6 +2039,7 @@
       scent: scent,
       signals: signals,
       poison: poison,
+      factory: factory,
       alive: !(poison && poison.dead),
     };
   }

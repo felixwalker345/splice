@@ -71,7 +71,128 @@
      * extra multiple of the usual copy number.
      */
     ringCost: 0.35,
+    /*
+     * The factory. An enzyme does not glow and does not block: it turns one molecule
+     * into another, and a chain of them turns something the cell already has into
+     * something it has never made. These are the numbers the chain runs on.
+     *
+     * A reaction goes at kcat times the share of the enzyme a cell holds, times how
+     * full the enzyme's hands are (Michaelis and Menten, 1913): S / (Km + S). So the
+     * enzyme sets the ceiling and the pool in front of it sets how close to the
+     * ceiling the reaction runs.
+     */
+    enzymeAt: 500, //   AU of enzyme at which a reaction runs at its full kcat
+    batchStep: 0.5, //  minutes, the step the pathway is integrated at
+    yieldFull: 300, //  AU of product made over a run that counts as a full batch
   });
+
+  /* ------------------------------------------------------- the factory floor
+
+   Every molecule a pathway passes through, in the order the chain meets it.
+
+     supply      AU a minute the cell's own metabolism hands over, for free
+     fedBy       a chemical on the dish dials that tops that supply up
+     perUnit     AU a minute more, for each unit of that chemical poured in
+     drain       AU a minute, per AU held, the cell's own uses take back again
+     toxicAbove  AU at which the molecule starts poisoning the cell it is in
+     product     the chain ends here: this is a thing worth having (or a waste)
+     colour      what a dish of it looks like, for the pathway panel
+     worth       coins a full batch of it fetches, which is why purity matters
+
+   Nothing here names an enzyme. The chain is not written down anywhere: it is
+   whatever the enzymes in the cell happen to join up, which is what makes a
+   missing step show as a pile-up rather than as a refusal.
+  */
+  const METABOLITES = Object.freeze({
+    trp: Object.freeze({
+      id: 'trp', plain: 'Tryptophan', lab: 'L-tryptophan',
+      supply: 0.9, fedBy: 'tryptophan', perUnit: 3.0, drain: 0.015,
+      desc: 'An amino acid the cell makes anyway, and the thing both dye chains start from.',
+    }),
+    ipa: Object.freeze({
+      id: 'ipa', plain: 'Imine', lab: 'IPA imine', toxicAbove: 150,
+      desc: 'The first thing VioA makes, and a reactive one. Left to pile up it does the cell harm.',
+    }),
+    dimer: Object.freeze({
+      id: 'dimer', plain: 'Joined pair', lab: 'IPA imine dimer',
+      desc: 'Two imines coupled together. Unstable, and going nowhere without VioE.',
+    }),
+    pdv: Object.freeze({
+      id: 'pdv', plain: 'Green core', lab: 'protodeoxyviolacein',
+      desc: 'The fork in the road. VioD sends it towards violacein, VioC towards the deoxy dye, and left alone it turns green by itself.',
+    }),
+    pv: Object.freeze({
+      id: 'pv', plain: 'Purple core', lab: 'protoviolacein',
+      desc: 'One step short of violacein, and only VioC finishes it.',
+    }),
+    violacein: Object.freeze({
+      id: 'violacein', plain: 'Violacein', lab: 'violacein', product: true,
+      colour: 'purple', worth: 14,
+      desc: 'The deep purple one, five enzymes deep. The dye the order asks for.',
+    }),
+    deoxyviolacein: Object.freeze({
+      id: 'deoxyviolacein', plain: 'Deoxyviolacein', lab: 'deoxyviolacein', product: true,
+      colour: 'violet', worth: 9,
+      desc: 'Violacein without the hydroxyl: a blue-violet dye in its own right, and what you get when VioD is left out.',
+    }),
+    prodeoxy: Object.freeze({
+      id: 'prodeoxy', plain: 'Green waste', lab: 'prodeoxyviolacein', product: true,
+      colour: 'green', worth: 1,
+      desc: 'What the green core turns into on its own if no enzyme gets to it first. Nobody buys it.',
+    }),
+    indole: Object.freeze({
+      id: 'indole', plain: 'Indole', lab: 'indole', toxicAbove: 260,
+      desc: 'Tryptophan with the tail taken off. The cell signals with a little of it and suffers under a lot.',
+    }),
+    indoxyl: Object.freeze({
+      id: 'indoxyl', plain: 'Indoxyl', lab: 'indoxyl',
+      desc: 'One oxygen from indigo, and it takes that step by itself in air.',
+    }),
+    indigo: Object.freeze({
+      id: 'indigo', plain: 'Indigo', lab: 'indigo', product: true,
+      colour: 'blue', worth: 10,
+      desc: 'The blue of every pair of jeans, out of two enzymes and the air in the flask.',
+    }),
+    fpp: Object.freeze({
+      id: 'fpp', plain: 'Farnesyl', lab: 'farnesyl diphosphate', supply: 1.4, drain: 0.03,
+      desc: 'A building block the cell already makes for its own membrane. The colour chain borrows it.',
+    }),
+    ggpp: Object.freeze({
+      id: 'ggpp', plain: 'Geranylgeranyl', lab: 'geranylgeranyl diphosphate',
+      desc: 'One unit longer than farnesyl, and the first step nobody but CrtE takes.',
+    }),
+    phytoene: Object.freeze({
+      id: 'phytoene', plain: 'Phytoene', lab: 'phytoene',
+      desc: 'Colourless, and four desaturations away from being red.',
+    }),
+    lycopene: Object.freeze({
+      id: 'lycopene', plain: 'Lycopene', lab: 'lycopene', product: true,
+      colour: 'red', worth: 8,
+      desc: 'The red of a tomato. A product to sell, and the thing CrtY works on.',
+    }),
+    carotene: Object.freeze({
+      id: 'carotene', plain: 'Beta-carotene', lab: 'beta-carotene', product: true,
+      colour: 'orange', worth: 13,
+      desc: 'The orange of a carrot: lycopene with both ends closed into rings.',
+    }),
+  });
+
+  /*
+   * Steps that need no enzyme at all. Two of the three chains have one, and both are
+   * real: the green core oxidises on its own if nothing takes it on, and indoxyl pairs
+   * up into indigo in air. A spontaneous step is why a chain with a hole in it still
+   * makes something, and why the something is usually the wrong colour.
+   */
+  const SPONTANEOUS = Object.freeze([
+    Object.freeze({
+      from: 'pdv', to: 'prodeoxy', rate: 0.0006,
+      note: 'The green core turns to green waste by itself.',
+    }),
+    Object.freeze({
+      from: 'indoxyl', to: 'indigo', rate: 0.30,
+      note: 'Indoxyl pairs up into indigo in air.',
+    }),
+  ]);
 
   /*
    * The world outside the cell.
@@ -264,6 +385,20 @@
      * ground it was swabbed out of. `wild` marks them, the way `collectable` marks an
      * album part: the bench shows them, locked, until the strain is on your shelf.
      */
+    /*
+     * Not a switch at all: food. Every dye chain in the drawer starts from tryptophan,
+     * and the cell makes only a trickle of its own. Pouring it in raises the supply the
+     * whole pathway runs on, which is the one dial that lifts a yield without touching
+     * a single part. It costs the cell nothing: the kind marks it as a feedstock so the
+     * bench knows not to look for a blocker.
+     */
+    tryptophan: Object.freeze({
+      id: 'tryptophan', plain: 'Tryptophan', lab: 'L-tryptophan', unit: 'mM', kind: 'feed',
+      feeds: 'trp', onValue: 1.0, max: 2.0, step: 0.05,
+      desc: 'Food for the dye chains, not a switch. More of it in the dish, more to turn into dye.',
+      unlockedIn: 40, shown: true,
+    }),
+
     arsenite: Object.freeze({
       id: 'arsenite', plain: 'Arsenic trace', lab: 'sodium arsenite', unit: 'uM', kind: 'derepressor',
       blocker: 'ArsR', Ki: 0.60, onValue: 5, max: 20, step: 0.5,
@@ -1133,6 +1268,107 @@
     },
 
     /*
+     * The enzymes. None of these glows, blocks or signals: each one takes one molecule
+     * and hands back another, and a row of them is a production line. What the line
+     * makes is not written down anywhere in the game: it is whatever the enzymes in the
+     * cell happen to join up (see js/metabolism.js), which is why a missing step shows
+     * up as a pile-up and a wrong-coloured dye rather than as a refusal.
+     *
+     * `effect.kind` is 'enzyme'; from and to name molecules in parts.METABOLITES, kcat
+     * is how fast a full 500 AU of it works, and km is the pool at which it works at
+     * half that.
+     */
+    {
+      id: 'vioA', type: 'cds', plain: 'Dye step 1', lab: 'vioA',
+      desc: 'Takes the first piece off tryptophan. What it makes is reactive, so the step after it had better keep up.',
+      protein: 'VioA', colour: 'enzyme', reporter: false,
+      effect: { kind: 'enzyme', from: 'trp', to: 'ipa', kcat: 3.6, km: 40 },
+      source: 'vioA of Chromobacterium violaceum, the violacein pathway (Balibar & Walsh, Biochemistry 2006; Registry BBa_K274002).',
+      unlockedIn: 40, shown: true,
+    },
+    {
+      id: 'vioB', type: 'cds', plain: 'Dye step 2', lab: 'vioB',
+      desc: 'Couples two of the reactive pieces into one. The slowest enzyme in the chain, and the one that decides how much dye you get.',
+      protein: 'VioB', colour: 'enzyme', reporter: false,
+      effect: { kind: 'enzyme', from: 'ipa', to: 'dimer', kcat: 3.2, km: 55, takes: 2 },
+      source: 'vioB of Chromobacterium violaceum (Balibar & Walsh, Biochemistry 2006; Registry BBa_K274003).',
+      unlockedIn: 40, shown: true,
+    },
+    {
+      id: 'vioE', type: 'cds', plain: 'Dye step 3', lab: 'vioE',
+      desc: 'Folds the coupled pair into the core every violacein dye is built on. Fast, and cheap to make.',
+      protein: 'VioE', colour: 'enzyme', reporter: false,
+      effect: { kind: 'enzyme', from: 'dimer', to: 'pdv', kcat: 3.0, km: 35 },
+      source: 'vioE of Chromobacterium violaceum (Balibar & Walsh, Biochemistry 2006; Registry BBa_K274004).',
+      unlockedIn: 40, shown: true,
+    },
+    {
+      id: 'vioD', type: 'cds', plain: 'Dye step 4', lab: 'vioD',
+      desc: 'Hangs one oxygen on the core. Leave it out and the chain still finishes, in a different colour.',
+      protein: 'VioD', colour: 'enzyme', reporter: false,
+      effect: { kind: 'enzyme', from: 'pdv', to: 'pv', kcat: 2.8, km: 22 },
+      source: 'vioD of Chromobacterium violaceum (Balibar & Walsh, Biochemistry 2006; Registry BBa_K274005).',
+      unlockedIn: 40, shown: true,
+    },
+    {
+      id: 'vioC', type: 'cds', plain: 'Dye step 5', lab: 'vioC',
+      desc: 'The last step. It finishes the purple core into violacein, and it will finish the green core into the deoxy dye instead if that is what it is handed.',
+      protein: 'VioC', colour: 'enzyme', reporter: false,
+      effect: { kind: 'enzyme', from: 'pv', to: 'violacein', kcat: 2.0, km: 28,
+        also: { from: 'pdv', to: 'deoxyviolacein', kcat: 1.3, km: 200 } },
+      source: 'vioC of Chromobacterium violaceum, which acts on both cores (Balibar & Walsh, Biochemistry 2006; Registry BBa_K274006).',
+      unlockedIn: 40, shown: true,
+    },
+    {
+      id: 'tnaA', type: 'cds', plain: 'Indole maker', lab: 'tnaA',
+      desc: 'Strips tryptophan down to indole. Your cell already has a little of this; this is a lot of it.',
+      protein: 'TnaA', colour: 'enzyme', reporter: false,
+      effect: { kind: 'enzyme', from: 'trp', to: 'indole', kcat: 2.6, km: 45 },
+      source: 'The tryptophanase of Escherichia coli (Snell 1975; Registry BBa_K1493000).',
+      unlockedIn: 43, shown: true,
+    },
+    {
+      id: 'FMO', type: 'cds', plain: 'Indigo maker', lab: 'FMO',
+      desc: 'Puts one oxygen on indole, and the air in the flask does the rest. Two molecules of what it makes pair up into indigo by themselves.',
+      protein: 'FMO', colour: 'enzyme', reporter: false,
+      effect: { kind: 'enzyme', from: 'indole', to: 'indoxyl', kcat: 2.2, km: 70 },
+      source: 'The flavin-containing monooxygenase of Methylophaga, as used for indigo by iGEM Cambridge 2009 (Choi et al. 2003; Registry BBa_K274100).',
+      unlockedIn: 43, shown: true,
+    },
+    {
+      id: 'crtE', type: 'cds', plain: 'Colour step 1', lab: 'crtE',
+      desc: 'Adds one unit to a building block the cell makes for its own membrane. Nothing else in the cell takes this step.',
+      protein: 'CrtE', colour: 'enzyme', reporter: false,
+      effect: { kind: 'enzyme', from: 'fpp', to: 'ggpp', kcat: 2.2, km: 50 },
+      source: 'crtE of Pantoea ananatis (Misawa et al., J. Bacteriology 1990; Registry BBa_K274210).',
+      unlockedIn: 44, shown: true,
+    },
+    {
+      id: 'crtB', type: 'cds', plain: 'Colour step 2', lab: 'crtB',
+      desc: 'Joins two of them head to head. What comes out is colourless, and it is the backbone of every carotenoid.',
+      protein: 'CrtB', colour: 'enzyme', reporter: false,
+      effect: { kind: 'enzyme', from: 'ggpp', to: 'phytoene', kcat: 1.9, km: 45 },
+      source: 'crtB of Pantoea ananatis (Misawa et al., J. Bacteriology 1990).',
+      unlockedIn: 44, shown: true,
+    },
+    {
+      id: 'crtI', type: 'cds', plain: 'Colour step 3', lab: 'crtI',
+      desc: 'Takes four hydrogens off in a row, and the colourless backbone comes out tomato red.',
+      protein: 'CrtI', colour: 'enzyme', reporter: false,
+      effect: { kind: 'enzyme', from: 'phytoene', to: 'lycopene', kcat: 1.6, km: 40 },
+      source: 'crtI of Pantoea ananatis (Misawa et al., J. Bacteriology 1990).',
+      unlockedIn: 44, shown: true,
+    },
+    {
+      id: 'crtY', type: 'cds', plain: 'Colour step 4', lab: 'crtY',
+      desc: 'Closes both ends of the red one into rings, which turns it orange. Half of it and you have a dish of both.',
+      protein: 'CrtY', colour: 'enzyme', reporter: false,
+      effect: { kind: 'enzyme', from: 'lycopene', to: 'carotene', kcat: 1.7, km: 38 },
+      source: 'crtY of Pantoea ananatis (Misawa et al., J. Bacteriology 1990; Registry BBa_K274200).',
+      unlockedIn: 44, shown: true,
+    },
+
+    /*
      * The clinical parts. These are the ones used in living medicine: strains people
      * have really built to work inside a patient. No lesson grants them and the stores
      * do not stock them, because none of them is a toy — they reach the bench only on
@@ -1273,5 +1509,6 @@
   return {
     CONSTANTS, HOST, INDUCERS, ENVIRONMENT, DEFAULT_ENVIRONMENT,
     PARTS, TYPE_ORDER, TYPE_LABELS, getPart, isHidden, addOwn, ownParts,
+    METABOLITES, SPONTANEOUS,
   };
 });

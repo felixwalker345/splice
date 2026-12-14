@@ -152,6 +152,14 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 - [ ] A frame for the glass itself inside the pop-up (lid, brass clips, water line). The cells, glow, mist and sugar inside stay code: they are abstract (rule 3).
 - [ ] `flowdish` — a shallow glass flow dish on the lab bench, lid off, a drop of something at one end. Opens the swimming dish (js/swim-ui.js). Borrowing the water bath's sprite until it is drawn.
 
+### The factory (chapter eight)
+
+- [ ] A dye press for the shop (`dye-press`): cast iron, a wheel, a tray of pressed dye cakes.
+  It borrows the water bath sprite today.
+- [ ] A shelf of stoppered pigment jars (`pigment-shelf`, 2x1 wall): purple through to orange.
+  It borrows the buttery shelf today.
+- [ ] The pathway panel's jars, molecules and arrows are code, as rule 3 allows (an abstract
+  subject). If the bench ever gets painted glassware, the jars could take it.
 ### The history wing (js/museum-ui.js)
 
 - [ ] A glass display case for the library, straight-on, 2x3 tiles: brass frame, a shelf of

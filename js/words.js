@@ -108,6 +108,11 @@
 
   /* Each idea a briefing teaches, by its id in story.js, in one line. The full text sits behind "Why?". */
   const IDEAS = Object.freeze({
+    'pathway': 'Enzymes in a row make something the cell never made.',
+    'purity': 'A batch is judged on how much, and how pure.',
+    'pileup': 'A step that cannot keep up poisons its own cell.',
+    'feedstock': 'A chain is only as big as its feedstock.',
+    'stopping': 'Quieten the last enzyme and the batch comes out mixed.',
     'unit': 'Start, Volume, gene, Stop: the cell reads them in that order.',
     'reporter': 'A glow lets you see the circuit working.',
     'burden': 'Everything you make costs the cell. Too much and it slows.',

@@ -187,8 +187,27 @@
         }),
       ]),
     }),
+    /*
+     * The last of them, and the only one the building does not hand over: it arrives
+     * by post, after the dye house's invoice has been paid and somebody outside has
+     * noticed the work. `after` holds it to chapter eight's finale.
+     */
+    Object.freeze({
+      id: 'vice-chancellor',
+      name: 'Vice-Chancellor',
+      at: 7900,
+      after: 107,
+      blurb: 'The whole university, and the chain to prove it, which is heavier than it looks.',
+      unlocks: Object.freeze([
+        Object.freeze({
+          kind: 'hat',
+          id: 'chain',
+          name: 'A chain of office',
+          desc: 'Gilt links and a seal, worn twice a year and polished rather more often.',
+        }),
+      ]),
+    }),
   ]);
-
   /* Every cosmetic, by id, whichever rank hands it over. */
   const COSMETICS = Object.freeze(RANKS.reduce(function (out, rank) {
     for (const item of rank.unlocks) {

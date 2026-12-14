@@ -226,6 +226,30 @@
       rank: 'dean',
       desc: 'Black and gold, on a coat stand by the door, for the days you hand out degrees.',
     }),
+    /*
+     * Chapter eight's stock, for the lab that has started earning rather than
+     * applying. Held behind the last rank, as the two above are.
+     */
+    Object.freeze({
+      id: 'dye-press',
+      kind: 'decoration',
+      slot: 'floor',
+      name: 'A dye press',
+      price: 320,
+      rank: 'vice-chancellor',
+      desc: 'Cast iron, with a wheel, for pressing a batch into cakes the way the dye ' +
+        'house does it. It came with the first invoice.',
+    }),
+    Object.freeze({
+      id: 'pigment-shelf',
+      kind: 'decoration',
+      slot: 'wall',
+      name: 'A shelf of pigments',
+      price: 300,
+      rank: 'vice-chancellor',
+      desc: 'Stoppered jars in a row, purple through to orange, every one of them made ' +
+        'in this room by something alive.',
+    }),
     /* ------------------------------------------------------------- hats */
     Object.freeze({
       id: 'hat-sou-wester',

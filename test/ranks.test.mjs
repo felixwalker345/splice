@@ -14,10 +14,10 @@ import achievements from '../js/achievements.js';
 
 /* ------------------------------------------------------------ the ladder */
 
-test('the ladder runs from Undergrad to Professor, rising all the way', () => {
+test('the ladder runs from Undergrad to Vice-Chancellor, rising all the way', () => {
   assert.equal(ranks.RANKS[0].name, 'Undergrad');
   assert.equal(ranks.RANKS[0].at, 0, 'the first rank is free');
-  assert.equal(ranks.RANKS[ranks.RANKS.length - 1].name, 'Dean');
+  assert.equal(ranks.RANKS[ranks.RANKS.length - 1].name, 'Vice-Chancellor');
   for (let i = 1; i < ranks.RANKS.length; i++) {
     assert.ok(
       ranks.RANKS[i].at > ranks.RANKS[i - 1].at,
@@ -92,7 +92,7 @@ test('the bar fills across the band and the top rank is full', () => {
   assert.equal(mid.toNext, third.at - half);
 
   const top = ranks.rankFor(1e6);
-  assert.equal(top.name, 'Dean');
+  assert.equal(top.name, 'Vice-Chancellor');
   assert.equal(top.next, null);
   assert.equal(top.fraction, 1);
   assert.equal(top.toNext, 0);
@@ -233,5 +233,5 @@ test('a rank held for a finale waits for it, and says so', () => {
   } finally {
     ranks.setPassed(null);
   }
-  assert.equal(ranks.rankFor(99999).id, 'dean', 'with no check set, the XP decides as before');
+  assert.equal(ranks.rankFor(99999).id, 'vice-chancellor', 'with no check set, the XP decides as before');
 });

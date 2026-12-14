@@ -37,6 +37,18 @@ with a play-test, not as a side effect.
 - Swabbing the trip places, if the bioprospecting thread's wild microbes land: each place has its own strains.
 - A second job at a place you have already solved, so a trip can be a repeat visit with new people.
 
+## The factory (2026-12-14)
+
+- A fermenter in the culture room: run a batch of the dye your best construct makes, overnight,
+  for coins. The model is already there (`Splice.metabolism.batch`); what is missing is a reason
+  to run a chain twice.
+- Dyeing something with what you made: a scarf, a coat, the lab's own door. A use for a jar.
+- Feeding the chain by engineering the cell's own supply of tryptophan, rather than pouring it in:
+  the real answer to a precursor limit, and a second kind of puzzle on the same pathway.
+- More chains: mevalonate feeding the carotenoids, artemisinic acid, the shikimate route. Each
+  one is a few parts in js/parts.js now that the solver is general.
+- Intermediates that leak out of the cell and feed the strain next door, which would let a
+  pathway be split across two cells in a co-culture (chapter seven's machinery, chapter eight's).
 ## The history wing (2026-12-14)
 
 - A walkable room off the library instead of one case: cases down both walls, a bench in the

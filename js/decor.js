@@ -56,6 +56,9 @@
     'orrery':          { kind: 'floor', w: 1, h: 1, art: 'deco-orrery' },
     'portrait-oils':   { kind: 'wall',  w: 1, h: 2, art: 'deco-portrait-oils' },
     'gown-stand':      { kind: 'floor', w: 1, h: 1, art: 'deco-gown-stand' },
+    /* Chapter eight's two. Both borrow art until their own is drawn (docs/art-list.md). */
+    'dye-press':       { kind: 'floor', w: 1, h: 1, art: 'waterbath' },
+    'pigment-shelf':   { kind: 'wall',  w: 2, h: 1, art: 'buttery-shelf' },
   };
   const ORDER = Object.keys(ITEMS);
 

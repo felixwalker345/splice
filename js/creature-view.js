@@ -386,6 +386,16 @@
     },
   });
 
+  registerHat('chain', {
+    name: 'Chain of office',
+    draw: function (ctx, a, pal) {
+      /* Links over the shoulders and a seal hanging at the front. */
+      rows(ctx, a, pal.gold, [[-6, -1, 2], [4, -1, 2], [-5, 0, 2], [3, 0, 2], [-3, 1, 2], [1, 1, 2]]);
+      rows(ctx, a, mix(pal.gold, pal.ink, 0.35), [[-1, 2, 2], [-1, 3, 2]]);
+      rows(ctx, a, pal.lemon, [[-5, 0, 1], [0, 2, 1]]);
+    },
+  });
+
   function storage() {
     try {
       return globalThis.localStorage || null;
