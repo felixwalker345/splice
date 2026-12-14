@@ -207,3 +207,11 @@ test('the open day gains its tail only when the dish was relit, and names her', 
   /* the tail reads on from the finale rather than repeating it */
   for (const line of mystery.OPEN_DAY_TAIL) assert.equal(finale.lines.includes(line), false);
 });
+
+test('the bright plate off the Glow Stones has a question and an answer', () => {
+  const prospect = require('../js/prospect.js');
+  assert.ok(prospect.spotById('glow-stones'), 'the bioprospecting spot is still called that');
+  assert.match(mystery.STONE_PLATE.asking, /brighter/);
+  assert.match(mystery.STONE_PLATE.answered, /2003/);
+  assert.notEqual(mystery.STONE_PLATE.asking, mystery.STONE_PLATE.answered);
+});

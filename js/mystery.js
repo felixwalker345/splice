@@ -291,6 +291,17 @@
     'Nobody writes that down. Everybody hears it.',
   ]);
 
+  /*
+   * The plate the bioprospecting kit grows off the Glow Stones (js/prospect.js) comes up
+   * "brighter than it has any right to be" and is never explained there. These are the
+   * two things the casebook says about it: a question before the rubbing is found, and
+   * the answer after. Nothing is gated on it; it is a second way in.
+   */
+  const STONE_PLATE = Object.freeze({
+    asking: 'Your plate off the Glow Stones came up brighter than it has any right to be.',
+    answered: 'The plate off the stones is rebuild five. It has been growing out there since 2003.',
+  });
+
   /* ------------------------------------------------------------- the record */
 
   function empty() { return { v: 1, read: {}, heard: {}, put: false, knocked: false, relit: false }; }
@@ -444,7 +455,7 @@
   }
 
   return {
-    KEY, PAY, FESTIVAL, STRANDS, FINDS, FRAGMENTS, THEORY, SHED, RELIT, OPEN_DAY_TAIL,
+    KEY, PAY, FESTIVAL, STRANDS, FINDS, FRAGMENTS, THEORY, SHED, RELIT, OPEN_DAY_TAIL, STONE_PLATE,
     rebuilt, sanitise, findById, fragmentOf, hasRead, hasHeard, readCount, heardCount,
     open, lyingIn, read, hear, willSpeak, solved, put, knock, relight, progress, strands, hint,
   };
