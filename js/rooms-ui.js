@@ -232,10 +232,11 @@
     const audio = mod('audio');
     if (audio && typeof audio.cue === 'function' && !audio.cue('unlock')) audio.play('success');
 
+    /* The whole scene on one page: it is a few short lines, not a book. */
     function beat(i) {
-      const line = scene.beats[i];
       const lines = el('div', 'scene-lines');
-      lines.appendChild(el('p', 'scene-line', line));
+      for (const line of scene.beats) lines.appendChild(el('p', 'scene-line', line));
+      i = scene.beats.length - 1;
       const actions = [];
       if (i + 1 < scene.beats.length) {
         actions.push({ label: 'Go on', primary: true, run: function () { beat(i + 1); } });

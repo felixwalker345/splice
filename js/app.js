@@ -157,9 +157,7 @@
    * sits outside the campaign: state.lessonId keeps the campaign level, nothing is
    * scored or saved into the campaign, and leaving it loses nothing.
    */
-  function inCustom() {
-    return !!(LESSON && LESSON.custom);
-  }
+  function inCustom() { return !!(LESSON && LESSON.custom); }
 
   function enterCustom(level) {
     if (!level || !level.custom) return;
@@ -279,8 +277,7 @@
                         collected or bought parts; call refreshUnlocked() when it
                         changes. Several add-ons can each set one, and the palette gets
                         them all
-     setBuild(ids)      replace what is on the bench with this build, through the
-                        history, keeping only parts the player owns
+     setBuild(ids)      replace the bench build (through the history, owned parts only)
      naming()           'plain' or 'lab', the names the player has asked for
      xp()               the experience earned so far
      addXp(n, why)      pay experience for something an add-on judged, such as a
@@ -472,13 +469,8 @@
     restartLevel: resetBench,
     /* A build handed over by js/share-ui.js: held for Paste, or laid down now. */
     setClipboard: function (ids, now) { state.clipboard = ids.slice(); if (now) pasteClipboard(); else renderSelection(); },
-    /* A build that replaces what is on the bench, such as the winner off a library
-     * plate (js/library-ui.js). It goes through the history, so Undo puts the old one
-     * back. Only the parts the player owns are laid down. */
-    setBuild: function (ids) {
-      const kept = ids.filter(function (id) { return UNLOCKED.has(id); });
-      setConstruct(kept, { focusIndex: kept.length ? kept.length - 1 : undefined });
-    },
+    /* A library plate's winner replaces the bench build; Undo puts the old one back. */
+    setBuild: function (ids) { const k = ids.filter(function (id) { return UNLOCKED.has(id); }); setConstruct(k, { focusIndex: k.length ? k.length - 1 : undefined }); },
     /* Chaos switched on or off, so the music can turn to a fight or back. */
     setChaos: function (on) {
       chaosOn = !!on;
@@ -518,9 +510,7 @@
    * The step-back and step-forward stacks. js/editor.js owns what an edit means to
    * them; this view hands it the two lists and the limit they hold at.
    */
-  function historyView() {
-    return { past: state.history, future: state.future, limit: HISTORY_LIMIT };
-  }
+  function historyView() { return { past: state.history, future: state.future, limit: HISTORY_LIMIT }; }
 
   function resetHistory() {
     state.history.length = 0;
@@ -807,13 +797,9 @@
 
   /* ================================================================ naming */
 
-  function nameOf(part) {
-    return state.naming === 'lab' ? part.lab : part.plain;
-  }
+  function nameOf(part) { return state.naming === 'lab' ? part.lab : part.plain; }
 
-  function otherNameOf(part) {
-    return state.naming === 'lab' ? part.plain : part.lab;
-  }
+  function otherNameOf(part) { return state.naming === 'lab' ? part.plain : part.lab; }
 
   /* Both names always render, so switching changes no layout. */
   function nameBlock(part) {
@@ -1941,15 +1927,11 @@
     red: 'var(--reporter-red)', yellow: 'var(--reporter-yellow)', cyan: 'var(--reporter-cyan)',
     blue: 'var(--reporter-blue)',
   };
-  function geneColour(part) {
-    return GENE_COLOURS[part.colour] || 'var(--reporter-green)';
-  }
+  function geneColour(part) { return GENE_COLOURS[part.colour] || 'var(--reporter-green)'; }
 
   /* The light ramp a gene's colour token glows with in the pixel cell view. */
   const GENE_KINDS = { red: 'red', yellow: 'warm', cyan: 'cyan' };
-  function geneKind(part) {
-    return GENE_KINDS[part.colour] || 'green';
-  }
+  function geneKind(part) { return GENE_KINDS[part.colour] || 'green'; }
 
   function colourFor(part) {
     if (part.type === 'promoter') return 'var(--promoter)';
