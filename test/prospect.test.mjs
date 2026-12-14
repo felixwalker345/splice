@@ -9,6 +9,8 @@ import prospect from '../js/prospect.js';
 import parts from '../js/parts.js';
 import world from '../js/world.js';
 import days from '../js/days.js';
+import friends from '../js/friends.js';
+import labbook from '../js/labbook.js';
 
 const fresh = () => prospect.sanitise(null);
 const roll = (v) => () => v;
@@ -145,6 +147,39 @@ test('a tip-off can name the best place for anything still missing', () => {
     assert.ok(spot, strain.id + ' has nowhere worth being sent');
     assert.ok(spot.pool.some((e) => e[0] === strain.id));
   }
+});
+
+test('every tip-off comes from somebody real and names somewhere real', () => {
+  const cast = new Set(friends.characters().map((c) => c.id));
+  for (const id of Object.keys(prospect.TIPS)) {
+    assert.ok(cast.has(id), id + ' is nobody on this campus');
+    const tip = prospect.TIPS[id];
+    assert.ok(prospect.spotById(tip.spot), id + ' points at no spot');
+    for (const strain of prospect.STRAINS) {
+      const latin = (strain.latin || '').split(' ')[0];
+      if (latin) assert.equal(tip.line.includes(latin), false, id + ' names an organism; a tip names a place');
+    }
+  }
+});
+
+test('a tip-off goes quiet once you have had the good out of that place', () => {
+  const tip = prospect.tipFrom(fresh(), 'agnes');
+  assert.ok(tip && tip.spot.id === 'glow-stones');
+  /* Culture everything that place can give you, and she has nothing left to say. */
+  let rec = fresh();
+  for (const entry of tip.spot.pool) {
+    const strain = prospect.strainById(entry[0]);
+    if (strain.parts.length) rec.found[strain.id] = 1;
+  }
+  assert.equal(prospect.tipFrom(rec, 'agnes'), null);
+  assert.equal(prospect.tipFrom(fresh(), 'ode'), null, 'not everybody knows a spot');
+});
+
+test('the lab book explains why anybody goes outside', () => {
+  const page = labbook.getPage('bioprospecting');
+  assert.ok(page, 'there is a page on it');
+  assert.equal(page.section, 'cell');
+  assert.ok(page.body.join(' ').length > 400);
 });
 
 test('a rubbish save cannot invent a plate, a find or a part', () => {

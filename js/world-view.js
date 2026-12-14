@@ -1020,6 +1020,11 @@
   }
   function shed() {
     const X = S.explore, lab = S.lab;
+    /* Somebody who knows a spot you have not had the good out of yet (js/prospect.js). */
+    const pu = S.prospectUI;
+    if (pu && pu.tipFor && pu.tipFor(prop.npc)) {
+      actions = [{ label: 'Ask where to look', run: function () { pu.tell(prop.npc); } }].concat(actions);
+    }
     const mu = S.mysteryUi;
     if (mu && mu.knockDue()) { held.clear(); mu.knock(); return; }
     if (!X || !lab) return;

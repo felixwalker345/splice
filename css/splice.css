@@ -2568,3 +2568,4 @@ html:has(#settings:not([hidden])) .app { z-index: auto; }
 .field-carries { color: var(--green); }
 .field-times { color: var(--steel); }
 .field-left { color: var(--steel); }
+.field-head { color: var(--mist); font-size: 16px; }

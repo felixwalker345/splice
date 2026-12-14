@@ -137,6 +137,10 @@
       if (find.isNew) head.className = 'notice-line world-gift';
       body.push(head);
       if (find.isNew) body.push(node('p', 'hint-line', strain.note));
+      if (find.spot === 'glow-stones' && strain.id !== 'nothing') {
+        body.push(node('p', 'hint-line',
+          'The plate is brighter than it has any right to be. Nothing in your notes explains that.'));
+      }
       for (const id of find.parts) {
         const part = S.parts && S.parts.getPart ? S.parts.getPart(id) : null;
         body.push(node('p', 'notice-line world-gift',
@@ -181,6 +185,29 @@
     showMorning(step.grown, coins);
   }
 
+  /* --------------------------------------------------------- tip-offs */
+
+  /* Does this person know somewhere you have not had the good out of yet? */
+  function tipFor(npcId) {
+    load();
+    return prospect.tipFrom(record, npcId);
+  }
+
+  /* Show it: their line, and the place, which is as far as a tip-off ever goes. */
+  function tell(npcId) {
+    const tip = tipFor(npcId);
+    if (!tip || !S.lab || !S.lab.show) return;
+    const who = S.friendship && S.friendship.characterById ? S.friendship.characterById(npcId) : null;
+    const name = who ? who.name : '';
+    S.lab.show({
+      kicker: 'A tip-off',
+      title: name || 'Where to look',
+      body: [node('p', 'notice-line world-said', tip.line),
+        node('p', 'hint-line', tip.spot.name + '. ' + tip.spot.line)],
+      kind: 'info',
+    });
+  }
+
   /* ----------------------------------------------------------- field notes */
 
   function card(strain) {
@@ -210,6 +237,8 @@
     if (!body) return;
     body.textContent = '';
     const waiting = prospect.sanitise(record).plates.length;
+    body.appendChild(node('p', 'field-head',
+      'Collected off the campus, the way Glenbrae started the place.'));
     body.appendChild(node('p', 'hint-line', waiting
       ? waiting + (waiting === 1 ? ' plate is' : ' plates are') + ' still growing. Sleep to read them.'
       : 'Nothing in the incubator. Swab something.'));
@@ -222,6 +251,12 @@
       body.appendChild(node('p', 'hint-line field-left',
         left + (left === 1 ? ' kind is' : ' kinds are') + ' still out there somewhere.'));
     }
+    const more = node('button', 'btn btn-quiet', 'Why go outside at all?');
+    more.type = 'button';
+    more.addEventListener('click', function () {
+      if (S.openLabBook) S.openLabBook('bioprospecting');
+    });
+    body.appendChild(more);
     const count = dialog.querySelector('.field-count');
     if (count) count.textContent = prospect.count(record) + ' of ' + prospect.STRAINS.length;
   }
@@ -264,6 +299,8 @@
   S.prospectUI = {
     swab: swab,
     open: open,
+    tipFor: tipFor,
+    tell: tell,
     morning: morning,
     state: function () { return prospect.sanitise(record); },
   };

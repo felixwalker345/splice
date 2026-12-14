@@ -357,6 +357,56 @@
     return out;
   }
 
+  /*
+   * Tip-offs. Each of these people knows one place on the campus better than you do,
+   * because of what they do all day: the brewer knows what lives in a crate, the
+   * borehole inspector knows what lives in old pipes, the night sister is the only one
+   * who is ever out by the Glow Stones. They name the place and never the organism, so
+   * the find is still yours. Keyed by the ids in js/friends.js.
+   */
+  const TIPS = Object.freeze({
+    sandy: Object.freeze({ spot: 'compost-heap',
+      line: 'If you want something that works for a living, try the heap at the allotments. ' +
+        'Put your hand in it in February and tell me nothing is happening in there.' }),
+    morag: Object.freeze({ spot: 'buttery-crate',
+      line: 'Whatever is in the bottom crate at the buttery has been winning for years. ' +
+        'I would not drink it. I would absolutely culture it.' }),
+    iain: Object.freeze({ spot: 'old-pump',
+      line: 'That pump in the fellows’ garden was condemned in ’54 and the lead is still in it. ' +
+        'Things live in there that have made their peace with the lead.' }),
+    eilidh: Object.freeze({ spot: 'boathouse-timbers',
+      line: 'Go down to the boathouse and feel below the waterline. Anything that came up the river ' +
+        'from the sea is holding on there, and some of what comes out of the sea is worth seeing in the dark.' }),
+    agnes: Object.freeze({ spot: 'glow-stones',
+      line: 'I walk past the Glow Stones at two in the morning and the moss is not as dark as moss should be. ' +
+        'Take a swab out there some night, and take it seriously.' }),
+    lorna: Object.freeze({ spot: 'statue-lichen',
+      line: 'Nobody has cleaned the founder’s plinth since the founder. The north face is a hundred ' +
+        'years of lichen, and whatever lives dry and bright on stone lives in it.' }),
+    priya: Object.freeze({ spot: 'allotment-soil',
+      line: 'I pulled a carrot up at the allotments and the colonies on it were orange. ' +
+        'Same colour as the carrot. I have been thinking about that all week.' }),
+    rab: Object.freeze({ spot: 'river-mud',
+      line: 'Bread taught me this: the dull place is where the interesting things are. ' +
+        'The river mud at low water is the dullest place on this campus.' }),
+  });
+
+  /*
+   * What this person would tell you today, or null when they have nothing you need:
+   * the tip is only offered while their spot can still give you a part you lack.
+   */
+  function tipFrom(record, personId) {
+    const tip = TIPS[personId];
+    if (!tip) return null;
+    const r = sanitise(record);
+    const spot = spotsById[tip.spot];
+    const worth = spot.pool.some(function (entry) {
+      const strain = byId[entry[0]];
+      return strain.parts.length && !r.found[strain.id];
+    });
+    return worth ? { spot: spot, line: tip.line } : null;
+  }
+
   /* The strains that carry a part, for the field notes and for a tip-off. */
   function carriers() { return STRAINS.filter(function (s) { return s.parts.length > 0; }); }
 
@@ -388,9 +438,9 @@
   }
 
   return {
-    KEY, ACTION, PLATES, STRAINS, SPOTS,
+    KEY, ACTION, PLATES, STRAINS, SPOTS, TIPS,
     sanitise, strainById, spotById, spotsIn, found, count,
     draw, refusal, canSwab, swab, grow,
-    partsFound, chemicalsFound, carriers, bestSpotFor, missing,
+    partsFound, chemicalsFound, carriers, bestSpotFor, missing, tipFrom,
   };
 });
