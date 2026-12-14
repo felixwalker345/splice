@@ -57,11 +57,13 @@
     'splice.reverse.v1',
     'splice.problems.v1',
     'splice.trips.v1',
+    'splice.museum.v1',
     'splice.contest.v1',
     'splice.microscope.v1',
     'splice.gel.v1',
     'splice.lab.v1',
     'splice.friends.v1',
+    'splice.arcs.v1',
     'splice.quests.v1',
     'splice.arc.v1',
     'splice.hat.v1',
@@ -85,6 +87,7 @@
     'splice.phage.v1', /* the outbreak: the phage, what it has learned, the nights */
     'splice.festivals.v1', /* festivals joined each year, season remarks heard */
     'splice.prospect.v1',
+    'splice.scrapbook.v1',
     'splice.tutorial.v1',
     'splice.lab.seen.v1', /* which level briefings this player has read */
     migrate.VERSION_KEY, /* the whole save's version, see js/migrate.js */

@@ -122,6 +122,7 @@
     if (!due) return false;
     record = arc.tell(record, due.id);
     save();
+    document.dispatchEvent(new CustomEvent('splice:arc', { detail: { beat: due.id, kind: kind } }));
     show(due);
     return true;
   }

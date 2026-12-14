@@ -50,7 +50,7 @@ citation nobody checked.
 ### The marks that are not SBOL
 
 Degradation tags have no glyph in the set used here, so the tag block is marked with a
-stem and a pennant drawn as two straight path commands in `js/app.js`, beside the SBOL
+stem and a pennant drawn as two straight path commands in `js/glyphs.js`, beside the SBOL
 glyph data. Guide RNA blocks are marked the same way, with a hairpin and a tail, and
 recombinase landing sites with a bracket pointing along the DNA; a promoter dial is a
 small knob with a pointer. It is plain geometry written by hand in the source, not an image file, not
