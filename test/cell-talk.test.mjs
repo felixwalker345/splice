@@ -36,3 +36,15 @@ test('the first break points at the gene missing its start', () => {
   assert.equal(broken.index, 1);
   assert.ok(words.count(broken.line) <= words.LIMIT);
 });
+
+test('a shut starter is the break only when every starter is shut', () => {
+  /* At 37 degrees both sensor stretches are shut: point at the first starter. */
+  const both = runOf(['pHeat', 'B0034', 'RFP', 'B0015', 'pCold', 'B0034', 'GFP', 'B0015']);
+  const broken = talk.firstBreak(both);
+  assert.equal(broken.index, 0);
+  assert.match(broken.line, /^Start/);
+  assert.ok(words.count(broken.line) <= words.LIMIT);
+  /* One stretch reading and one shut is a sensor doing its job, not a break. */
+  const one = runOf(['J23119', 'B0034', 'RFP', 'B0015', 'pCold', 'B0034', 'GFP', 'B0015']);
+  assert.equal(talk.firstBreak(one), null);
+});
