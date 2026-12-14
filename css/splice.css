@@ -2555,3 +2555,16 @@ html.calm .wordmark.is-crooked { animation: none; }
    too: otherwise the tutorial bubble and Back to the room sit on top of the box. */
 html:has(#settings:not([hidden])) .app { z-index: auto; }
 .settings-btn { font-size: 22px; line-height: 1; padding: 4px 9px; }
+
+/* The field notes: the wild strains cultured off the campus (js/prospect-ui.js). */
+.field-dialog { width: min(920px, calc(100vw - 40px)); }
+.field-count { color: var(--gold); font-size: 18px; }
+.field-body { display: grid; gap: 10px; max-height: 60vh; overflow-y: auto; }
+.field-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); list-style: none; margin: 0; padding: 0; }
+.field-card { background: var(--panel); border: 2px solid var(--ink); padding: 10px 12px; }
+.field-name { color: var(--sand); font-size: 18px; }
+.field-latin { color: var(--mist); font-style: italic; }
+.field-niche { color: var(--muted); }
+.field-carries { color: var(--green); }
+.field-times { color: var(--steel); }
+.field-left { color: var(--steel); }
