@@ -592,7 +592,7 @@
     art('bed', 'room-bed', 1, 4, 2, 3, [1, 5, 2, 2], { use: 'bed-sleep', label: 'Your bed: sleep till morning' }),
     art('desk', 'desk', 10, 4, 2, 2, [10, 5, 2, 1], { use: 'casebook', label: 'Your desk: the casebook' }),
     art('wardrobe', 'room-wardrobe', 13, 2, 2, 3, [13, 4, 2, 1]),
-    art('room-books', 'books', 4, 2, 2, 2, [4, 3, 2, 1]),
+    art('room-books', 'books', 4, 2, 2, 2, [4, 3, 2, 1], { use: 'scrapbook-open', label: 'Your shelf: the scrapbook' }),
     art('room-plant', 'lab-plant-small', 12, 4, 1, 1, [12, 4, 1, 1]),
     { id: 'rug', x: 5, y: 6, w: 4, h: 2, decal: true, solid: null, use: null, label: null },
     { id: 'floorlamp', x: 14, y: 8, w: 1, h: 1, solid: [14, 8, 1, 1], use: 'lamp', label: 'The lamp' },
