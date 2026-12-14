@@ -1183,18 +1183,22 @@ html.calm .corkboard .node.is-here { animation: none; }
 .columns.lab {
   position: relative;
   grid-template-columns: 220px minmax(0, 1fr) minmax(300px, 34%);
-  grid-template-rows: var(--brief-h, auto) auto minmax(0, 1fr) auto;
+  grid-template-rows: var(--brief-h, auto) auto minmax(0, 1fr) auto auto;
   grid-template-areas:
     "drawer brief brief"
     "drawer bench result"
     "drawer rack result"
-    "drawer rack path";
+    "drawer rack path"
+    "drawer rack cost";
 }
 /* The pathway panel (chapter eight) takes a row of its own under the rack, and the
    row collapses to nothing on every level that has no enzyme in it. Capped, so the
    rack above it keeps its own height whatever the chain is doing. */
 .columns.lab .pathway { grid-area: path; max-height: 210px; overflow-y: auto; scrollbar-width: thin; }
 .columns.lab .pathway[hidden] { display: none; }
+/* And chapter nine's budget panel the row under that, collapsing the same way. */
+.columns.lab .budget { grid-area: cost; max-height: 230px; overflow-y: auto; scrollbar-width: thin; }
+.columns.lab .budget[hidden] { display: none; }
 .col-mission.col-mission, .col-scope.col-scope.col-scope { display: contents; }
 
 /* -- the brief strip -- */

@@ -20,14 +20,19 @@
     typeof module === 'object' && module.exports
       ? require('./metabolism.js')
       : globalThis.Splice.metabolism;
-  const api = factory(parts, metabolism);
+  /* What the cell can afford, which is pure in the same way again. */
+  const physiology =
+    typeof module === 'object' && module.exports
+      ? require('./physiology.js')
+      : globalThis.Splice.physiology;
+  const api = factory(parts, metabolism, physiology);
   if (typeof module === 'object' && module.exports) {
     module.exports = api;
   } else {
     const ns = (globalThis.Splice = globalThis.Splice || {});
     ns.engine = api;
   }
-})(function (parts, metabolism) {
+})(function (parts, metabolism, physiology) {
   'use strict';
 
   const { CONSTANTS, HOST, INDUCERS, ENVIRONMENT, DEFAULT_ENVIRONMENT, TYPE_ORDER, getPart } = parts;
@@ -1292,6 +1297,24 @@
    * value an untouched dish sits at, so a run that says nothing about the world is
    * still a run in a warm, dark, neutral, airy dish.
    */
+  /*
+   * Which of the dials a run was standing at, whether they were set as conditions or
+   * poured in with the chemicals: a condition rides in the same map as a chemical, so
+   * a run that was handed `{ food: 0.1 }` among its chemicals really was on salts and
+   * the report has to say so, or an objective about the dish cannot be checked.
+   */
+  function conditionsIn(chemicals) {
+    if (!chemicals) return null;
+    const out = Object.create(null);
+    for (const key of Object.keys(chemicals)) {
+      if (Object.prototype.hasOwnProperty.call(DEFAULT_ENVIRONMENT, key) &&
+          typeof chemicals[key] === 'number') {
+        out[key] = chemicals[key];
+      }
+    }
+    return out;
+  }
+
   function withEnvironment(chemicals, environment) {
     const out = Object.assign(Object.create(null), DEFAULT_ENVIRONMENT, chemicals || {});
     if (environment) {
@@ -1496,7 +1519,25 @@
     load *= CONSTANTS.kdm;
     /* And the ring itself, which costs to copy whether anything on it speaks or not. */
     load += CONSTANTS.ringCost * Math.max(0, copyNumber - 1);
-    const squeeze = load > loadLimit ? loadLimit / load : 1;
+    /*
+     * What the cell can afford. See js/physiology.js: the ribosomes and your circuit
+     * share one fixed pot of protein, so how much food there is sets how many
+     * ribosomes there are to read your message with, and how much of the cell your
+     * circuit has taken sets how fast the cells still divide - which is the only way
+     * an untagged protein ever leaves one.
+     *
+     * Both factors are exactly 1 in rich broth with an empty cell, the cell every
+     * constant in parts.js was measured in, so this changes no run made in one. The
+     * circuit's own share counts only when the level asked for it (options.budget);
+     * otherwise the old ribosome ceiling stands, with its hard line at loadLimit.
+     */
+    const food = typeof chem.food === 'number' ? chem.food : undefined;
+    const share = plan.budget ? physiology.shareOf(load) : 0;
+    const ribosomes = physiology.translation(share, food);
+    rate *= physiology.dilution(share, food);
+    const squeeze = plan.budget
+      ? ribosomes
+      : ribosomes * (load > loadLimit ? loadLimit / load : 1);
 
     const poolMade = new Array(pools.length).fill(0);
     for (let s = 0; s < pools.length; s++) {
@@ -1672,7 +1713,7 @@
     const opts = options || {};
     const chemicals = opts.chemicals || {};
     const conditions = withEnvironment(chemicals, opts.environment);
-    const environment = withEnvironment(null, opts.environment);
+    const environment = withEnvironment(conditionsIn(opts.chemicals), opts.environment);
     const dt = opts.dt || CONSTANTS.dt;
     const tEnd = opts.tEnd === undefined ? CONSTANTS.tEnd : opts.tEnd;
     const events = Array.isArray(opts.events) ? opts.events : [];
@@ -1689,6 +1730,7 @@
       const tree = parse(ids);
       const plan = layout(tree);
       plan.headroom = headroomOf(opts);
+      plan.budget = opts.budget === true;
       plan.units = tree.units;
       applyMutations(plan, c === 0 ? opts.mutations : opts.partnerMutations);
       const n = plan.genes.length;
@@ -1822,7 +1864,7 @@
     /* Conditions and chemicals in one map, so a sensing promoter reads the world the
        same way an inducible one reads the dish. See regulation. The run reports the
        two apart, because one is what you poured in and the other is where the dish was. */
-    const environment = withEnvironment(null, opts.environment);
+    const environment = withEnvironment(conditionsIn(opts.chemicals), opts.environment);
     const conditions = withEnvironment(chemicals, opts.environment);
     const dt = opts.dt || CONSTANTS.dt;
     const tEnd = opts.tEnd === undefined ? CONSTANTS.tEnd : opts.tEnd;
@@ -1845,6 +1887,7 @@
     copies *= copiesOf(tree);
     const plan = layout(tree);
     plan.headroom = headroomOf(opts);
+    plan.budget = opts.budget === true;
     plan.units = tree.units;
     applyMutations(plan, opts.mutations);
 
@@ -2046,6 +2089,17 @@
       flipSeries: flipSeries,
       load: endLoad,
       squeeze: squeeze,
+      /*
+       * What that load costs the cell, as a share of its protein, and what it leaves
+       * to grow on. Report only: nothing in the run above has been changed by it. A
+       * level that wants the budget to bite says so with a flask (js/budget.js), which
+       * works through the events the engine already understands.
+       */
+      budget: physiology.allocate({
+        load: endLoad,
+        food: typeof lastChem.food === 'number' ? lastChem.food : undefined,
+        heat: tube ? 1 : growth(conditions.temperature),
+      }),
       /* How fast the cells were dividing, as a multiple of their speed at 37. In a
          tube there are no cells, so nothing is dividing at all. */
       growth: tube ? 0 : growth(conditions.temperature),
@@ -2157,6 +2211,7 @@
     const tree = parse(ids);
     const plan = layout(tree);
     plan.headroom = headroomOf(opts);
+    plan.budget = opts.budget === true;
     const levels = blockerLevels(opts.proteins || {});
 
     const unitActivity = tree.units.map(function (unit) {

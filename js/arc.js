@@ -311,6 +311,42 @@
         'Professor Ode puts the invoice in the drawer with the review papers, face up.',
       ]),
     }),
+    /*
+     * Chapter nine. The lab has proved it can build anything; this is the chapter
+     * where somebody finally asks what the building costs the thing being built in.
+     */
+    Object.freeze({
+      id: 'what-it-costs',
+      at: Object.freeze({ kind: 'chapter', key: 9 }),
+      title: 'What it costs',
+      who: 'Professor Ode',
+      lines: Object.freeze([
+        'She has the dye house invoice in one hand and a culture flask in the other, and ' +
+          'she puts the flask down first.',
+        '"Four jars. And a culture that took nine hours to make them when it should have ' +
+          'taken five. Nobody at the dye house will ever see that, and it is the whole ' +
+          'of the difference between a trick and a process."',
+        '"Everything you have built has been made out of the cell. Not in it. Out of it. ' +
+          'The same protein it would have spent on the ribosomes that build your gene."',
+        '"So from today you weigh the culture as well as reading the meter. A circuit ' +
+          'that works in a cell too slow to use is not a working circuit."',
+      ]),
+    }),
+    Object.freeze({
+      id: 'weighed-and-paid',
+      at: Object.freeze({ kind: 'boss', key: 108 }),
+      title: 'Weighed and paid',
+      who: 'The lab',
+      lines: Object.freeze([
+        'Three colours, a culture doubling as fast as an empty one has any right to, and a ' +
+          'flask that filled on soup nobody would drink.',
+        'Imogen weighs it twice and gets the same answer, which annoys her.',
+        'Priya pins the growth curve on the board next to the purity figure, and the two ' +
+          'of them look like a lab that knows what it is doing.',
+        'Professor Ode says nothing about it at all, and leaves the flask on the bench ' +
+          'where the open day visitors will walk past it.',
+      ]),
+    }),
     Object.freeze({
       id: 'the-open-day',
       at: Object.freeze({ kind: 'finale' }),

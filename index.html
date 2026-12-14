@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/entry.css">
 <link rel="stylesheet" href="css/bench-kit.css">
 <link rel="stylesheet" href="css/factory.css">
+<link rel="stylesheet" href="css/budget.css">
 <link rel="stylesheet" href="css/popup-kit.css">
 <link rel="stylesheet" href="css/corkboard-kit.css">
 <link rel="stylesheet" href="css/noticeboard.css">
@@ -218,6 +219,11 @@
       <!-- Filled in by js/factory-ui.js after a run with enzymes in it: the pathway
            they joined up, and what came out of it. Hidden until there is one. -->
       <div class="panel pathway" id="pathway" aria-label="The pathway in the cell" hidden></div>
+
+      <!-- Filled in by js/budget-ui.js on a level the budget is part of the brief for:
+           the cell cut into housekeeping, ribosomes and your circuit, and the flask
+           grown out over the shift. Hidden everywhere else. -->
+      <div class="panel budget" id="budget" aria-label="What the circuit cost the cell" hidden></div>
 
     </section>
 
@@ -804,6 +810,7 @@
 <script src="js/pixel-scale.js"></script>
 <script src="js/parts.js"></script>
 <script src="js/metabolism.js"></script>
+<script src="js/physiology.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/editor.js"></script>
@@ -857,6 +864,8 @@
 <script src="js/creature.js"></script>
 <script src="js/creature-view.js"></script>
 <script src="js/factory-ui.js"></script>
+<script src="js/budget-ui.js"></script>
+<script src="js/budget.js"></script>
 <script src="js/days.js"></script>
 <script src="js/seasons.js"></script>
 <script src="js/cultures.js"></script>

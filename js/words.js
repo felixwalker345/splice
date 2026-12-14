@@ -164,6 +164,10 @@
     42: 'Mend a poisoned chain.',
     43: 'Purple and indigo, one cell, both jars.',
     44: 'Stop halfway: half red, half orange.',
+    45: 'Three colours on, cells still dividing briskly.',
+    46: 'Minimal salts: green over 1000, flask filling.',
+    47: 'Dark while it grows, green once starved.',
+    108: 'Two colours, brisk cells, flask fills.',
     107: 'Dye house: pure violacein, unpoisoned, in budget.',
   };
 
@@ -174,6 +178,9 @@
     'pileup': 'A step that cannot keep up poisons its own cell.',
     'feedstock': 'A chain is only as big as its feedstock.',
     'stopping': 'Quieten the last enzyme and the batch comes out mixed.',
+    'allocation': 'Your circuit and the ribosomes share one cell.',
+    'food': 'Poor food means fewer ribosomes for your gene.',
+    'stationary': 'A flask that has eaten everything stops growing.',
     'unit': 'Start, Volume, gene, Stop: the cell reads them in that order.',
     'reporter': 'A glow lets you see the circuit working.',
     'burden': 'Everything you make costs the cell. Too much and it slows.',

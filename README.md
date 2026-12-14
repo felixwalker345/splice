@@ -63,6 +63,7 @@ css/splice.css      the base styling; lab.css (the bench room), world.css, entry
                     onboarding.css and tutorial.css add to it
 js/parts.js         the parts library, as plain data
 js/engine.js        parse, validate, simulate. Pure functions
+js/physiology.js    what the cell can afford: the growth laws and the flask. Pure
 js/editor.js        selections, stretch edits, undo and redo, cassettes. Pure
 js/lessons.js       lesson definitions and the gamification config
 js/labbook.js       the lab book: reference pages, as data
@@ -471,6 +472,38 @@ the cell can make is capped and more of one thing is less of everything else. Th
 is counted as it stands rather than as the drawer adds it up, so a gene being held shut
 costs nothing while it is shut. The warning on the bench still comes earlier, at
 `burdenLimit`, because a heavy cell is worth mentioning before it is in trouble.
+
+### What the cell can afford
+
+That hard line is a stand-in. What a cell really does is share one fixed amount of
+protein between the ribosomes that make protein and whatever else it has been asked to
+make, so taking more of it is taking ribosomes, and taking ribosomes is growing more
+slowly. `js/physiology.js` is that, in the form Scott and Hwa measured it:
+
+```
+growth = gamma * (R - R0)              what the ribosomes you have can build
+growth = nu    * (max - R - X)         what the food you have can supply
+      => growth = gamma*nu/(gamma+nu) * (max - R0 - X)
+```
+
+`X` is your circuit's share of the cell, converted from the load at `loadShare` per
+unit. So growth falls in a straight line as the circuit takes more of the cell and
+reaches zero at about 48 per cent of it, which is what forcing useless protein into
+E. coli actually does (Science 330:1099, 2010; Mol Syst Biol 10:747, 2014).
+
+Two factors come out of it, both exactly 1 in rich broth with an empty cell, which is
+the cell every other constant here was measured in: how many ribosomes there are to
+translate with, and how fast the cells divide, which is the only way an untagged
+protein ever leaves one. So nothing that was here before moves, and from chapter nine
+on, `options.budget` makes the circuit's own share count too, in place of the hard
+line at `loadLimit`.
+
+`physiology.batch` grows a flask rather than a cell, and its lag, log, slowing and
+stationary phases are not scripted: the lag is the ribosomes being rebuilt in cells
+that came out of an overnight flask, and stationary phase is the food running out on
+Monod's curve (Annual Review of Microbiology 3:371, 1949). `physiology.events` hands
+that flask to the engine as the timed changes it already understands, so a level can
+be run in a growing culture without a line of new machinery in the model.
 
 ### Per gene
 
