@@ -2716,23 +2716,6 @@
       });
     }
 
-    /* A level that washes the dish part way through says so, every run. */
-    if (result && Array.isArray(LESSON.events)) {
-      for (const ev of LESSON.events) {
-        if (!ev.set) continue;
-        for (const id of Object.keys(ev.set)) {
-          const chem = INDUCERS[id];
-          /* Only a chemical is washed out. A condition held to is somebody's timer. */
-          if (!chem) continue;
-          extra.push({
-            kind: 'warning',
-            mark: '~',
-            text: nameOf(chem) + ' was washed out of the dish at minute ' +
-              Math.round(ev.from) + '. Whatever happened after that, the cell did on its own.',
-          });
-        }
-      }
-    }
     /* The rest of the flask, on a level that is scored across cells rather than one. */
     if (result && result.spread && scene.reporter) {
       const name = scene.reporter.name;
