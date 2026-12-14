@@ -68,7 +68,7 @@ test('the pixel scale loads before the world', () => {
   assert.ok(at > 0 && at < html.indexOf('src="js/world-ambience.js"'));
 });
 
-test('the corkboard and the creator wear the room's wood and parchment', () => {
+test("the corkboard and the creator wear the room's wood and parchment", () => {
   assert.match(read('index.html'), /href="css\/corkboard-kit\.css"/);
   assert.match(read('css', 'popup-kit.css'), /\.profile-dialog, \.creator,/);
   assert.match(read('css', 'bench-kit.css'), /:has\(#map:not\(\[hidden\]\)\)\) \.app/);
