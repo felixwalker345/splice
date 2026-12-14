@@ -118,6 +118,9 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 - [ ] A postcard face per place (`.trip-card`): Cairn Geyser, the county hospital, the Rockall station, the Ferry Road brewery, the city water works, Kilbarra salt marsh.
 - [ ] A souvenir sprite per place, for the shelf: sinter pebble, slide, deep shell, bottle cap, tap washer, driftwood.
 
+### Bio-art (the gallery wall)
+
+- [ ] The gallery frames on the lab wall. For now the easel and the wall reuse the lab poster sprite and a CSS frame; the dish, the colonies and the glow are code, as rule 3 allows.
 ### The terrarium (js/terrarium-ui.js)
 
 - [ ] A terrarium prop for the culture room: a wide glass tank on a stand, straight-on, in the room sprite style. It stands in for `culturetank` art today.

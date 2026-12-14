@@ -386,6 +386,15 @@
       pet.dist += mv; pet.still = 0;
     } else pet.still += dt;
   }
+  /* Your companion cell, in its drop of broth at your shoulder: js/companion-view.js. */
+  let buddy = null;
+  function companion() {
+    if (!buddy && S.companionView && S.companion) buddy = S.companionView.create({ scale: AS, tile: TILE, doc: doc, storage: storage });
+    return buddy;
+  }
+  function companionAhead() { return buddy ? buddy.ahead(W.lookPoint(player)) : null; }
+  function greet() { const said = buddy.poke(); if (said && S.lab && S.lab.toast) S.lab.toast(said.title, said.text); }
+
   /* Face your pet and press E: it turns to you, hops, and a heart floats up. */
   let petLove = -1;
   function petRow() { const L = S.look; return L && sheets.pets ? L.petRow(look) : -1; }
@@ -580,6 +589,7 @@
     }
     floor.push({ y: player.y, draw: function () { drawPlayer(t); } });
     if (pet) floor.push({ y: pet.y, draw: drawPet });
+    if (buddy && buddy.hatched()) floor.push({ y: buddy.sortY(), draw: function () { buddy.draw(ctx, t); } });
     floor.sort(function (a, b) { return a.y - b.y; });
     for (const f of floor) f.draw();
     for (const p of room.props) if (p.gap && p.opening) throughArch(p, t);
@@ -749,6 +759,7 @@
     const t = ms / 1000;
     const dt = Math.min(0.1, lastT ? t - lastT : 0);
     lastT = t;
+    companion();
     if (on() && !away && sheets.ready) {
       if (covered()) held.clear();
       tickClock(dt, t);
@@ -759,6 +770,7 @@
       if (title && !title.hidden && !walkIn) {
         player = Object.assign(player, { x: 192, y: 180, facing: 'down', moving: false });
         if (pet) { pet.x = 212; pet.y = 182; pet.facing = 'down'; pet.still = 1; trail.length = 0; }
+        if (buddy) buddy.reset(176, 178);
       }
       if (t > shutAt) {
         shutAt = t + 1; refreshShut();
@@ -774,12 +786,13 @@
           up: held.has('up'), down: held.has('down'), left: held.has('left'), right: held.has('right'),
         }, dt, shut);
         petStep(dt);
+        if (buddy) buddy.step(dt, t, player, room, { night: S.worldLight ? S.worldLight.nightAmount(hour()) : 0, raining: raining, hour: hour() });
         if (!walkIn) { footsteps(); offTheGrass(); }
         const out = W.exitAt(room, player);
         if (out && out.to && !(out.lock && shut.has(out.lock))) go(out.to);
       }
       if (!player.moving && t > nextBlink) { blinkUntil = t + 0.15; nextBlink = t + 2.5 + Math.random() * 3; }
-      const thing = fade || deco || ride ? null : (W.usable(room, player) || petAhead() || fidgetAhead());
+      const thing = fade || deco || ride ? null : (W.usable(room, player) || petAhead() || companionAhead() || fidgetAhead());
       const exit = W.exitAt(room, player);
       target = thing;
       if (deco) hint(decoHint(), true, 'F');
@@ -1386,6 +1399,7 @@
       return;
     }
     if (prop.use === 'pet') { cuddle(); return; }
+    if (prop.use === 'companion') { greet(); return; }
     if (prop.use === 'fidget') { poke(prop); return; }
     if (prop.use === 'talk') { talk(prop); return; }
     if (prop.use === 'note') { readNote(prop); return; }
@@ -1638,7 +1652,7 @@
 
   S.worldView = { use: use, back: back, leave: leave, arrive: arrive, wear: wear, go: go,
     room: function () { return room.id; }, enter: function (id) { enter(id, null, true); },
-    player: function () { return player; }, cam: function () { return { x: cam.x, y: cam.y, w: view.w, h: view.h }; }, pet: function () { return pet; }, hour: function () { return hour(); } };
+    player: function () { return player; }, cam: function () { return { x: cam.x, y: cam.y, w: view.w, h: view.h }; }, pet: function () { return pet; }, companion: function () { return buddy; }, hour: function () { return hour(); } };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount);
   else mount();
 })();

@@ -1673,6 +1673,55 @@
     for (const d of bar.drums) {
       if (d.t === songStep) musicDrum(audio, d.kind, when, d.vel * level * mix.drums * (0.88 + Math.random() * 0.24));
     }
+    cellLayerStep(audio, bar, when, stepLen, mix);
+  }
+
+  /*
+   * The level music follows the player's cell: after a run, setCellLayer({ glow 0-1,
+   * colour, beat, calm }) opens the music's tone as the cell brightens (a dark cell
+   * sounds muffled), lays an arpeggio over the song in the glow's colour (green climbs,
+   * red falls, blue holds, yellow and cyan flicker), and, when the circuit oscillates,
+   * adds a hat on the off-beats: the cell's own clock. Null takes it all away.
+   */
+  let cellLayer = null;
+  const CELL_FIGURES = {
+    green: { every: 2, order: [0, 1, 2, 3, 2, 1, 0, 1] },
+    red: { every: 2, order: [3, 2, 1, 0, 1, 2, 3, 2] },
+    blue: { every: 8, order: [0, 2] },
+    yellow: { every: 1, order: [0, 2, 1, 3] },
+    cyan: { every: 1, order: [3, 1, 2, 0] },
+  };
+
+  function setCellLayer(layer) {
+    cellLayer = layer && layer.glow >= 0 ? {
+      glow: clamp(Number(layer.glow) || 0, 0, 1), colour: CELL_FIGURES[layer.colour] ? layer.colour : 'green',
+      beat: !!layer.beat, calm: !!layer.calm,
+    } : null;
+    if (musicTonal && ctx) {
+      const open = cellLayer ? 1800 + 2400 * cellLayer.glow : 4200;
+      musicTonal.frequency.setTargetAtTime(open, ctx.currentTime, 0.6);
+    }
+    return cellLayer;
+  }
+
+  function cellLayerStep(audio, bar, when, stepLen, mix) {
+    if (!cellLayer || song.scene !== 'level') return;
+    const figure = CELL_FIGURES[cellLayer.colour];
+    const every = cellLayer.calm ? Math.max(4, figure.every * 2) : figure.every;
+    if (cellLayer.glow >= 0.15 && songStep % every === 0) {
+      const key = { root: bar.root, scale: MODES[bar.mode] || song.key.scale };
+      const chord = chordMidis(key, bar.deg || 0);
+      chord.push(chord[0] + 12);
+      const i = figure.order[Math.floor(songStep / every) % figure.order.length];
+      let midi = chord[i] + 12;
+      while (midi < 72) midi += 12;
+      while (midi > 91) midi -= 12;
+      const vel = (0.25 + 0.45 * cellLayer.glow) * mix.level;
+      musicNote(audio, 'arp', 'pulse12', midi, when, every * stepLen * (figure.every >= 8 ? 0.9 : 0.6), vel);
+    }
+    if (cellLayer.beat && !cellLayer.calm && mix.drums > 0 && songStep % 4 === 2) {
+      musicDrum(audio, 'hat', when, 0.6 * mix.level * mix.drums);
+    }
   }
 
   /* Same key and tempo as one of the last two songs? Write another (a few tries). */
@@ -1998,6 +2047,8 @@
     nowPlaying: nowPlaying,
     cue: cue,
     playScore: playScore,
+    setCellLayer: setCellLayer,
+    getCellLayer: function () { return cellLayer && Object.assign({}, cellLayer); },
     stopScore: stopScore,
     scorePlaying: scorePlaying,
     setMusicVolume: setMusicVolume,
