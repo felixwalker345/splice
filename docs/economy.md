@@ -115,7 +115,8 @@ the campaign, never more.
 The lab keeps its own calendar (`js/days.js`): energy limits the experiments you run at the
 culture tanks, sleeping starts the next day, and nothing else in the game costs energy or
 waits for a day. Tanks (`js/cultures.js`) pay coins only the first time each variant is found
-(hearty 10, giant/swift/radiant 15, sport 25, prismatic 40: 120 in all), and no XP, so
+(hearty 10, giant/swift/radiant 15, sport 25, prismatic 40: 120 in all; the four seasonal
+strains from the open window pay nothing, they are for the album and the science fair), and no XP, so
 sleeping through a hundred days cannot move a rank or empty the shop. Repeat harvests pay in
 glow-off progress instead: three runs of the kind towards its stage, and the best variant's
 small vigour bonus (1-5%, never more than the comforts set).
