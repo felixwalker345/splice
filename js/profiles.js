@@ -88,6 +88,7 @@
     'splice.muted.v1',
     'splice.music.v1',
     'splice.volume.v1',
+    'splice.listen.v1',
   ]);
 
   const INDEX_KEY = 'splice.profiles.v1';
