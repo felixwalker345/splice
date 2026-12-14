@@ -797,6 +797,21 @@
     },
 
     {
+      id: 'Cas1Cas2', type: 'cds', plain: 'Writes it down', lab: 'Cas1\u2013Cas2',
+      desc: 'The recipe for the pair that files a scrap of DNA in the cell\u2019s own tape, one mark at a time, in order.',
+      protein: 'Cas1Cas2', colour: 'blocker', reporter: false,
+      /*
+       * A real molecular recorder. Cas1\u2013Cas2 is the pair a cell uses to file a
+       * piece of an attacker in its CRISPR array; made to order instead, it files
+       * marks while it is about, so how full the tape is says how loud the signal was
+       * and the order of the marks says when. The tape holds twelve: past that the
+       * cell has written over the beginning of the story and the end is all you have.
+       */
+      effect: { kind: 'record', slots: 12, rate: 0.22, K: 260 },
+      source: 'Shipman et al. 2016, Science 353:aaf1175; Sheth et al. 2017, Science 358:1457',
+      unlockedIn: null, shown: true, recorder: true,
+    },
+    {
       id: 'luxI', type: 'cds', plain: 'Call out', lab: 'luxI',
       desc: 'The recipe for a protein that makes the crowd signal, which the cell leaks out to its neighbours.',
       protein: 'LuxI', colour: 'signal', reporter: false,
@@ -1130,7 +1145,8 @@
    * of the secret parts, or a wild one still out in the ground. Everything that lists the ordinary stock asks this.
    */
   function isHidden(part) {
-    return !!(part && (part.collectable || part.secret || part.wild || part.clinical || part.phage));
+    return !!(part && (part.collectable || part.secret || part.wild || part.clinical ||
+      part.phage || part.recorder));
   }
 
   /* Type order, used for the palette and for the Fix order button. */

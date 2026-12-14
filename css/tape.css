@@ -1,0 +1,17 @@
+/* The tape read back under the cell (js/recorder-ui.js): what the cell wrote down. */
+.tape-block { margin: 6px 0 0; }
+.tape-block[hidden] { display: none; }
+.tape-head { margin: 0; font-size: 15px; color: var(--gold); }
+.tape-row { display: flex; gap: 3px; margin: 3px 0 0; }
+.tape-slot {
+  flex: 1; height: 22px; background: var(--ink); border: 2px solid var(--muted);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-read); font-size: 13px; color: var(--ink);
+}
+.tape-slot.is-filled { border-color: var(--sand); }
+.tape-slot.hour-1 { background: var(--reporter-green); }
+.tape-slot.hour-2 { background: var(--lemon); }
+.tape-slot.hour-3 { background: var(--gold); }
+.tape-slot.hour-4 { background: var(--reporter-red); }
+.tape-slot.hour-5, .tape-slot.hour-6 { background: var(--sand); }
+.tape-line { margin: 4px 0 0; font-size: 13px; color: var(--sand); min-height: 1.2em; }

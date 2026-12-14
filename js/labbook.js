@@ -274,6 +274,35 @@
   });
 
   page({
+    id: 'recording', section: 'cell', plain: 'A cell that writes it down',
+    lab: 'Molecular recording', unlockedIn: 13,
+    summary: 'A cell can keep its own record of what happened while nobody watched.',
+    body: [
+      'A CRISPR array is a cell\u2019s diary. When a virus attacks, a pair of proteins ' +
+      'called Cas1 and Cas2 clip a scrap of the attacker\u2019s DNA and file it at the ' +
+      'front of the array, so the newest entry is first and the order of the entries is ' +
+      'the order of the attacks. The cell keeps that diary for its descendants.',
+      'Point that pair at a signal of your own and the cell writes your story down ' +
+      'instead. How much Cas1\u2013Cas2 is about sets how fast entries are filed, so a ' +
+      'loud signal leaves many marks and a brief one leaves few. Sequencing the array ' +
+      'afterwards gives back roughly when things happened, without anyone having watched.',
+      'The limit is the tape. An array holds so many entries and no more, and a writer ' +
+      'left always on fills it in the first hour, after which nothing that happens can ' +
+      'be recorded at all.',
+    ],
+    inSplice: [
+      'The writer is a gene like any other, so what drives it decides what gets ' +
+      'written: a cold sensor records the cold. A tag on the writer makes the record ' +
+      'sharper, because the writer is gone again soon after the signal is. The tape ' +
+      'under the cell shows the twelve marks in the order they were filed, and which ' +
+      'hour each one landed in.',
+      'Shipman et al., Science 2016, wrote a picture into a population of cells this ' +
+      'way. Sheth et al., Science 2017, read a signal\u2019s timing back out of one.',
+    ],
+    related: ['sensing', 'burden'],
+  });
+
+  page({
     id: 'noise', section: 'cell', plain: 'No two cells are the same',
     lab: 'Cell-to-cell variation', unlockedIn: 10,
     summary: 'One construct lands on a spread of levels, so a design needs a margin.',

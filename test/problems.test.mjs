@@ -11,6 +11,7 @@ const problems = require('../js/problems.js');
 const parts = require('../js/parts.js');
 const lessons = require('../js/lessons.js');
 const engine = require('../js/engine.js');
+const recorder = require('../js/recorder.js');
 
 test('every problem is solved by an answer built from its own bench', () => {
   for (const problem of problems.PROBLEMS) {
@@ -31,6 +32,8 @@ test('a problem asks for nothing the player has not been given by then', () => {
   }
   for (const problem of problems.PROBLEMS) {
     for (const id of problem.bench) {
+      /* A recorder part comes with the case that needs it, not with a lesson. */
+      if (recorder.RECORDER_PARTS.includes(id)) continue;
       const at = grantedBy.get(id);
       assert.ok(at !== undefined, problem.id + ': no lesson grants ' + id);
       assert.ok(at <= problem.after, problem.id + ' is posted after ' + problem.after + ' levels but needs ' + id + ' from level ' + at);
