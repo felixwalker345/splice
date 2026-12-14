@@ -279,6 +279,18 @@
     return REPORTERS.some(function (name) { return (final[name] || 0) >= LIT; });
   }
 
+  /*
+   * What the open day gains if the dish was relit before it (js/arc-ui.js adds these to
+   * the finale, and only then). The storyline always had Professor Ode carry the dish to
+   * the bench; this is the version where the room knows whose it was.
+   */
+  const OPEN_DAY_TAIL = Object.freeze([
+    'At the back, by the door, in a waxed jacket she has not taken off, is the groundskeeper.',
+    'Professor Ode says the name out loud, to a corridor full of people who sign things: ' +
+      'rebuilt by Nell Carrick, 2003, and finished in this room this week.',
+    'Nobody writes that down. Everybody hears it.',
+  ]);
+
   /* ------------------------------------------------------------- the record */
 
   function empty() { return { v: 1, read: {}, heard: {}, put: false, knocked: false, relit: false }; }
@@ -432,7 +444,7 @@
   }
 
   return {
-    KEY, PAY, FESTIVAL, STRANDS, FINDS, FRAGMENTS, THEORY, SHED, RELIT,
+    KEY, PAY, FESTIVAL, STRANDS, FINDS, FRAGMENTS, THEORY, SHED, RELIT, OPEN_DAY_TAIL,
     rebuilt, sanitise, findById, fragmentOf, hasRead, hasHeard, readCount, heardCount,
     open, lyingIn, read, hear, willSpeak, solved, put, knock, relight, progress, strands, hint,
   };
