@@ -194,6 +194,7 @@
       case 'start': return t.promoter + ': where polymerase lands and starts reading.';
       case 'landing': return t.rbs + ': where ribosomes land on the message.';
       case 'gene': return t.name + ': the recipe the ribosomes follow.';
+      case 'silencer': return t.name + ': a small RNA that sticks over a landing pad.';
       case 'stop': return t.terminator + ': the polymerase lets go here.';
       case 'wall': return 'The cell wall. Inducers slip through it.';
       default: return 'Cytoplasm: crowded, wet, always moving.';

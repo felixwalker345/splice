@@ -46,7 +46,7 @@
 
   const NAMES = ['abyss', 'pine', 'ink', 'mist', 'steel', 'slate', 'paper', 'sand', 'orchid', 'grape', 'gold',
     'clay', 'moss', 'green', 'coral', 'cyan', 'lemon', 'sky', 'orange', 'white', 'navy', 'tan', 'promoter', 'rbs',
-    'terminator', 'tag', 'guide', 'site', 'tune', 'reporter-green', 'reporter-red', 'reporter-yellow', 'reporter-cyan', 'reporter-blue'];
+    'terminator', 'tag', 'guide', 'srna', 'site', 'tune', 'reporter-green', 'reporter-red', 'reporter-yellow', 'reporter-cyan', 'reporter-blue'];
   function palette() {
     if (pal) return pal;
     const cs = getComputedStyle(document.documentElement);
@@ -397,7 +397,7 @@
     const Y = 54;
     if (!su || !cu) { helix(8, 92, Y, () => pal.slate); return; }
     const parts = (scene.parts || []).slice(su.from, su.to + 1);
-    const W = { promoter: 20, rbs: 6, cds: 18, terminator: 7, tag: 5 };
+    const W = { promoter: 20, rbs: 6, cds: 18, terminator: 7, tag: 5, srna: 10 };
     let total = 0;
     for (const p of parts) total += W[p.type] || 5;
     const f = Math.min(1, 78 / total);
@@ -411,7 +411,8 @@
       const p = b.part;
       hit(b.x + b.w / 2, Y + 4, b.w / 2, p.type === 'promoter' ? { kind: 'start', promoter: cu.promoter }
         : p.type === 'rbs' ? { kind: 'landing', rbs: p.lab || p.plain } : p.type === 'cds' ? { kind: 'gene', name: p.lab || p.plain }
-        : p.type === 'terminator' ? { kind: 'stop', terminator: p.lab || p.plain } : { kind: 'gene', name: p.lab || p.plain });
+        : p.type === 'terminator' ? { kind: 'stop', terminator: p.lab || p.plain }
+        : p.type === 'srna' ? { kind: 'silencer', name: p.lab || p.plain } : { kind: 'gene', name: p.lab || p.plain });
     }
     const prom = lay[0];
     const opX = prom.x + Math.round(prom.w * 0.6);
