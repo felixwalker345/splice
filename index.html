@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="css/juice.css">
 <link rel="stylesheet" href="css/terrarium.css">
 <link rel="stylesheet" href="css/listen.css">
+<link rel="stylesheet" href="css/library.css">
 </head>
 <body>
 
@@ -457,6 +458,15 @@
     <div class="battle-body" id="battle-body"></div>
   </dialog>
 
+  <!-- The library plate: filled in by js/library-ui.js. -->
+  <dialog class="prop-dialog panel library-dialog" id="library-dialog" aria-labelledby="library-h">
+    <header class="prop-dialog-head">
+      <h2 id="library-h">Library plate</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="library-body" id="library-body"></div>
+  </dialog>
+
   <!-- The gallery wall and the easel: filled in by js/bioart-ui.js. -->
   <dialog class="prop-dialog panel bioart-dialog" id="bioart-dialog" aria-labelledby="bioart-h">
     <header class="prop-dialog-head">
@@ -837,6 +847,8 @@
 <script src="js/onboarding.js"></script>
 <script src="js/measures.js"></script>
 <script src="js/measures-ui.js"></script>
+<script src="js/library.js"></script>
+<script src="js/library-ui.js"></script>
 <script src="js/sharecode.js"></script>
 <script src="js/share-ui.js"></script>
 <script src="js/registry.js"></script>
