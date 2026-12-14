@@ -24,6 +24,8 @@
  *   after    what they say now when there is nothing new (remarks)
  *   farewell the line they say on graduation day
  *
+ * The clients' shorter stories live in js/arcs-clients.js and join these.
+ *
  * Lines are one per tap and no line is over twelve words (rule 10; a test counts).
  *
  * Store: splice.arcs.v1 = { v: 1, seen: { beatId: true }, chose: { who: optionId },
@@ -31,14 +33,15 @@
  */
 (function (factory) {
   'use strict';
-  const api = factory();
+  const inNode = typeof module === 'object' && module.exports;
+  const api = factory(inNode ? require('./arcs-clients.js') : globalThis.Splice.arcsClients);
   if (typeof module === 'object' && module.exports) {
     module.exports = api;
   } else {
     const ns = (globalThis.Splice = globalThis.Splice || {});
     ns.arcs = api;
   }
-})(function () {
+})(function (clients) {
   'use strict';
 
   const KEY = 'splice.arcs.v1';
@@ -48,7 +51,7 @@
   const CHAT = 1;
   const HEART = 2;
 
-  const ARCS = Object.freeze({
+  const ARCS = Object.freeze(Object.assign({
     priya: {
       title: 'The jar marked SEA',
       beats: [
@@ -364,7 +367,7 @@
       ],
       open: '"Next year I will be better at this. Probably."',
     },
-  });
+  }, clients || {}));
 
   /* ------------------------------------------------------------ the store */
 
@@ -457,7 +460,8 @@
       return undefined;
     }
     const b = nextBeat(r, who, w);
-    if (b && b.where && within(b.where, w.hour)) return b.where;
+    /* a `where` with no spot only says when to find them at home */
+    if (b && b.where && b.where.x != null && within(b.where, w.hour)) return b.where;
     return undefined;
   }
 
