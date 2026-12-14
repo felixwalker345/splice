@@ -1,0 +1,200 @@
+/*
+ * The assay plate. Greybox: the plate is wells and the reading is a plot, drawn with
+ * the palette already in :root, so nothing here waits on art.
+ */
+
+.assay-dialog {
+  width: min(860px, 94vw);
+}
+
+.assay-top {
+  display: grid;
+  gap: 8px;
+}
+
+.assay-question {
+  margin: 0;
+  font-family: 'Pixelify Sans', monospace;
+  font-size: 1.05rem;
+  color: var(--paper);
+}
+
+.assay-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.assay-pick {
+  display: grid;
+  gap: 2px;
+}
+
+.assay-pick-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mist);
+}
+
+.assay-pick select {
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 4px 6px;
+  color: var(--paper);
+  background: var(--ink);
+  border: 2px solid var(--steel);
+}
+
+.assay-held,
+.assay-empty,
+.assay-note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--mist);
+}
+
+/* ------------------------------------------------------------ the plate */
+
+.assay-plate {
+  margin: 12px 0 6px;
+}
+
+.assay-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 6), 1fr);
+  gap: 5px;
+  max-width: 340px;
+}
+
+.assay-well {
+  aspect-ratio: 1;
+  border: 2px solid var(--steel);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 80%, black);
+}
+
+.assay-well.is-read {
+  background:
+    radial-gradient(circle at 50% 45%,
+      color-mix(in srgb, var(--green) calc(var(--fill, 0) * 100%), transparent) 0%,
+      color-mix(in srgb, var(--green) calc(var(--fill, 0) * 40%), transparent) 60%,
+      transparent 72%),
+    color-mix(in srgb, var(--ink) 80%, black);
+  border-color: color-mix(in srgb, var(--green) 50%, var(--steel));
+}
+
+.assay-well.is-blank {
+  border-style: dashed;
+}
+
+.assay-doses {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 6), 1fr);
+  gap: 5px;
+  max-width: 340px;
+  margin-top: 4px;
+}
+
+.assay-dose {
+  font-size: 0.66rem;
+  color: var(--mist);
+  text-align: center;
+}
+
+/* ------------------------------------------------------------- the plot */
+
+.assay-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.assay-tabs .is-on {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.assay-chart svg {
+  height: 190px;
+  width: auto;
+  max-width: 100%;
+}
+
+.assay-chart .axis {
+  stroke: var(--steel);
+  stroke-width: 1.5;
+}
+
+.assay-chart .bar {
+  stroke: var(--paper);
+  stroke-width: 1.5;
+}
+
+.assay-chart .dot {
+  fill: var(--green);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.assay-chart .dot.is-blank {
+  fill: var(--mist);
+}
+
+.assay-chart .fit {
+  fill: none;
+  stroke: var(--sky);
+  stroke-width: 2;
+}
+
+.assay-chart .ec50 {
+  stroke: var(--sky);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.assay-chart .course {
+  fill: none;
+  stroke: color-mix(in srgb, var(--green) calc(25% + var(--shade, 0) * 75%), var(--steel));
+  stroke-width: 1.8;
+}
+
+.assay-chart .tick {
+  fill: var(--mist);
+  font-size: 9px;
+  font-family: 'Silkscreen', monospace;
+  text-anchor: middle;
+}
+
+/* ---------------------------------------------------------- the reading */
+
+.assay-headline {
+  margin: 8px 0 4px;
+  font-family: 'Pixelify Sans', monospace;
+  color: var(--green);
+}
+
+.assay-rows {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.assay-rows dt {
+  color: var(--mist);
+}
+
+.assay-rows dd {
+  margin: 0;
+  color: var(--paper);
+}
+
+.assay-warn {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.76rem;
+  color: var(--gold);
+}
