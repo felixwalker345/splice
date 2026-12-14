@@ -171,6 +171,12 @@
     readout.appendChild(node('span', 'genome-target', 'syn3.0: ' + d.against.kb + ' kb'));
     if (d.blind) readout.appendChild(node('span', 'genome-warn', d.blind + ' cut unscreened'));
     if (d.best) readout.appendChild(node('span', 'genome-best', 'Smallest that lived: ' + d.best.kb + ' kb'));
+    /* What the trimmed strain is already doing for the bench (js/headroom.js). */
+    const room = S.bench && typeof S.bench.value === 'function' ? S.bench.value() : 1;
+    if (room > 1) {
+      readout.appendChild(node('span', 'genome-room',
+        'Your bench runs in it: ' + Math.round((room - 1) * 100) + '% more room'));
+    }
     bar.appendChild(readout);
     body.appendChild(bar);
 

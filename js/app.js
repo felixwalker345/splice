@@ -1395,7 +1395,7 @@
     if (reveal) return; /* the verdict is still waiting on the cell */
     const host = el.objectives;
     host.textContent = '';
-    const ctx = objectiveContext(state.lastRun, state.lastValidation || engine.validate(state.construct, { naming: state.naming }));
+    const ctx = objectiveContext(state.lastRun, state.lastValidation || engine.validate(state.construct, globalThis.Splice.bench.options(state.naming)));
 
     const stages = lessons.isBoss(LESSON) ? LESSON.stages : null;
     const met = Object.create(null);
@@ -1457,7 +1457,7 @@
     const host = el.stars;
     host.textContent = '';
     const validation =
-      state.lastValidation || engine.validate(state.construct, { naming: state.naming });
+      state.lastValidation || engine.validate(state.construct, globalThis.Splice.bench.options(state.naming));
     const ctx = objectiveContext(state.lastRun, validation);
     ctx.lessonPassed = true; /* ask what this construct would be graded if it passed */
     const would = lessons.starsFor(LESSON, ctx);
@@ -1495,7 +1495,7 @@
 
   /* The load the construct puts on the cell, against the limit and against par. */
   function renderLoad(validation) {
-    const limit = CONSTANTS.burdenLimit;
+    const limit = validation && validation.limit ? validation.limit : CONSTANTS.burdenLimit;
     const burden = validation ? validation.burden : 0;
     const fraction = Math.max(0, Math.min(1, burden / limit));
     el['load-fill'].style.width = Math.round(fraction * 100) + '%';
@@ -1863,7 +1863,7 @@
   /* ================================================================ render */
 
   function render() {
-    const validation = engine.validate(state.construct, { naming: state.naming });
+    const validation = engine.validate(state.construct, globalThis.Splice.bench.options(state.naming));
     state.lastValidation = validation;
 
     /* No scolding mid-build: problems are reported when Run is pressed. */
@@ -2451,7 +2451,7 @@
     pendingNotes = [];
     const xpBefore = state.xp;
 
-    const validation = engine.validate(state.construct, { naming: state.naming });
+    const validation = engine.validate(state.construct, globalThis.Splice.bench.options(state.naming));
     state.lastValidation = validation;
 
     let result = null;
@@ -2477,7 +2477,7 @@
       }
       if (extraOptions && extraOptions.mutations) options.mutations = extraOptions.mutations;
       /* The cell on the page is traced, so the replay can show each starter's pace. */
-      result = engine.simulate(state.construct, Object.assign({ trace: true }, options));
+      result = engine.simulate(state.construct, Object.assign({ trace: true, headroom: globalThis.Splice.bench.value() }, options));
       /*
        * A level that is scored on a flask rather than on one cell runs the same
        * construct in several, each with its own small wobble. The first of them is
@@ -3331,7 +3331,7 @@
       return null;
     }
     const validation = state.lastValidation ||
-      engine.validate(state.construct, { naming: state.naming });
+      engine.validate(state.construct, globalThis.Splice.bench.options(state.naming));
     const entry = shelf.createEntry({
       name: opts.name || defaultName(),
       construct: state.construct,

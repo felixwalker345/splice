@@ -458,6 +458,17 @@
    * Check a construct. Errors block the run, warnings do not.
    * Every message says what to do rather than what is wrong.
    */
+  /*
+   * Room the cell has for your circuit, as a multiplier on its limits. One is the cell
+   * you are given. A strain whose genome has been trimmed (js/genome.js) is no longer
+   * copying and reading genes it does not need, and those ribosomes and that energy are
+   * yours: 1.25 at the size of JCVI-syn3.0. Clamped, so nothing can hand over a cheat.
+   */
+  function headroomOf(options) {
+    const h = Number(options && options.headroom);
+    return Number.isFinite(h) ? Math.max(1, Math.min(1.5, h)) : 1;
+  }
+
   function validate(ids, options) {
     const naming = (options && options.naming) === 'lab' ? 'lab' : 'plain';
     const tree = parse(ids);
@@ -683,7 +694,8 @@
     }
 
     const burden = burdenOf(tree.units);
-    if (burden > CONSTANTS.burdenLimit) {
+    const burdenLimit = Math.round(CONSTANTS.burdenLimit * headroomOf(options) * 100) / 100;
+    if (burden > burdenLimit) {
       warnings.push({
         code: 'burden',
         message: 'This is a heavy load on the cell. A real one would grow slowly.',
@@ -696,6 +708,8 @@
       errors: errors,
       warnings: warnings,
       burden: burden,
+      /* What the burden was judged against, so the bench meter draws the same line. */
+      limit: burdenLimit,
       tree: tree,
     };
   }
@@ -984,6 +998,8 @@
    * equations as written.
    */
   function derivatives(state, plan, chemicals, cond, crowd, copies, shared, probe) {
+    /* The ribosome ceiling this cell is working to; a trimmed genome raises it. */
+    const loadLimit = CONSTANTS.loadLimit * (plan.headroom || 1);
     const copyNumber = typeof copies === 'number' && copies > 0 ? copies : 1;
     const c = cond || NO_CHANGE;
     const kdm = CONSTANTS.kdm * c.kdm;
@@ -1116,7 +1132,7 @@
     load *= CONSTANTS.kdm;
     /* And the ring itself, which costs to copy whether anything on it speaks or not. */
     load += CONSTANTS.ringCost * Math.max(0, copyNumber - 1);
-    const squeeze = load > CONSTANTS.loadLimit ? CONSTANTS.loadLimit / load : 1;
+    const squeeze = load > loadLimit ? loadLimit / load : 1;
 
     for (let s = 0; s < pools.length; s++) {
       const pool = pools[s];
@@ -1267,6 +1283,7 @@
     const cells = [idsA, idsB].map(function (ids, c) {
       const tree = parse(ids);
       const plan = layout(tree);
+      plan.headroom = headroomOf(opts);
       plan.units = tree.units;
       applyMutations(plan, c === 0 ? opts.mutations : opts.partnerMutations);
       const n = plan.genes.length;
@@ -1421,6 +1438,7 @@
     /* The ring the construct rides in multiplies that: no ring means the usual number. */
     copies *= copiesOf(tree);
     const plan = layout(tree);
+    plan.headroom = headroomOf(opts);
     plan.units = tree.units;
     applyMutations(plan, opts.mutations);
 
@@ -1541,7 +1559,8 @@
     }
     endLoad *= CONSTANTS.kdm;
     endLoad += CONSTANTS.ringCost * Math.max(0, copies - 1);
-    const squeeze = endLoad > CONSTANTS.loadLimit ? CONSTANTS.loadLimit / endLoad : 1;
+    const endLimit = CONSTANTS.loadLimit * (plan.headroom || 1);
+    const squeeze = endLoad > endLimit ? endLimit / endLoad : 1;
 
     const signals = Object.create(null);
     for (const signal of plan.signals) {
@@ -1668,6 +1687,7 @@
     const chemicals = withEnvironment(opts.chemicals, opts.environment);
     const tree = parse(ids);
     const plan = layout(tree);
+    plan.headroom = headroomOf(opts);
     const levels = blockerLevels(opts.proteins || {});
 
     const unitActivity = tree.units.map(function (unit) {
