@@ -370,6 +370,7 @@
     if (!M.rebuilt(view)) return;
     record = M.relight(record);
     save();
+    doc.dispatchEvent(new globalThis.CustomEvent('splice:relit', { detail: {} }));
     scene(M.RELIT);
   }
 

@@ -179,7 +179,7 @@ const UNIT = (promoter, rbs, gene) => [promoter, rbs, gene, 'B0015'];
 
 /* The answers the hints point at. */
 const ANSWERS = {
-  35: {
+  40: {
     ids: [].concat(
       UNIT('J23119', 'B0034', 'vioA'),
       UNIT('J23119', 'B0034', 'vioB'),
@@ -189,7 +189,7 @@ const ANSWERS = {
     ),
     chemicals: { tryptophan: 1 },
   },
-  36: {
+  41: {
     ids: [].concat(
       UNIT('J23119', 'B0034', 'vioA'),
       UNIT('J23119', 'B0034', 'vioB'),
@@ -198,7 +198,7 @@ const ANSWERS = {
     ),
     chemicals: { tryptophan: 1 },
   },
-  37: {
+  42: {
     ids: [].concat(
       UNIT('J23119', 'B0034', 'vioA'),
       UNIT('J23119', 'B0034', 'vioB'),
@@ -208,7 +208,7 @@ const ANSWERS = {
     ),
     chemicals: { tryptophan: 1 },
   },
-  38: {
+  43: {
     ids: [].concat(
       UNIT('J23119', 'B0034', 'tnaA'),
       UNIT('J23119', 'B0034', 'FMO'),
@@ -220,7 +220,7 @@ const ANSWERS = {
     ),
     chemicals: { tryptophan: 2 },
   },
-  39: {
+  44: {
     ids: [].concat(
       UNIT('J23119', 'B0034', 'crtE'),
       UNIT('J23119', 'B0034', 'crtB'),
@@ -270,7 +270,7 @@ for (const id of Object.keys(ANSWERS).map(Number)) {
 test('the chapter sits behind chapter seven and every enzyme it grants is granted once', () => {
   const eight = lessons.CHAPTERS.find((c) => c.id === 8);
   assert.equal(eight.after, 106);
-  assert.deepEqual(eight.levels.slice(), [35, 36, 37, 38, 39]);
+  assert.deepEqual(eight.levels.slice(), [40, 41, 42, 43, 44]);
   const granted = [];
   for (const id of eight.levels.concat([eight.boss])) {
     granted.push(...lessons.lessonById(id).unlocks);
@@ -280,8 +280,8 @@ test('the chapter sits behind chapter seven and every enzyme it grants is grante
   assert.equal(new Set(granted).size, granted.length, 'and no part is handed out twice');
 });
 
-test('the seeded pile-up in level 37 really is poisoned before it is mended', () => {
-  const lesson = lessons.lessonById(37);
+test('the seeded pile-up in level 42 really is poisoned before it is mended', () => {
+  const lesson = lessons.lessonById(42);
   const ctx = ctxFor(lesson.seed.slice(), {});
   const what = engine.outcomes(ctx.result, lesson.seed.slice());
   assert.ok(what.factory.toxic.length > 0, 'the level starts broken');

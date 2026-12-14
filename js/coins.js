@@ -202,7 +202,7 @@
       kind: 'decoration',
       slot: 'floor',
       name: 'Brass orrery',
-      price: 320,
+      price: 400,
       rank: 'head-of-department',
       desc: 'The planets on wires, wound by a key. Every head of department has one; ' +
         'none of them has ever said why.',
@@ -212,7 +212,7 @@
       kind: 'decoration',
       slot: 'wall',
       name: 'The last head, in oils',
-      price: 300,
+      price: 380,
       rank: 'head-of-department',
       desc: 'Your predecessor, gilt-framed and faintly disapproving. It comes with the job ' +
         'if you pay for the frame.',

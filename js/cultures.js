@@ -238,6 +238,26 @@
     return { record: next, grew: grew, ready: ready };
   }
 
+  /*
+   * A night of the outbreak (js/phage.js) in one tank. A phage does not slow a culture
+   * down politely: it eats the cells, so the tank loses the nights it had put in, and a
+   * tank taken all the way goes clear and has to be planted again.
+   */
+  function blight(record, slot, loss) {
+    const next = sanitise(record);
+    const tank = next.tanks[slot];
+    const hit = typeof loss === 'number' && loss > 0 ? Math.min(1, loss) : 0;
+    if (!tank || !hit) return { record: next, wiped: false, nights: 0 };
+    if (hit >= 0.95) {
+      next.tanks[slot] = null;
+      return { record: next, wiped: true, nights: tank.growth };
+    }
+    const nights = Math.max(1, Math.round(hit * GROW_NIGHTS * 0.5));
+    const was = tank.growth;
+    tank.growth = Math.max(0, tank.growth - nights);
+    return { record: next, wiped: false, nights: was - tank.growth };
+  }
+
   /* What a culture will come out as, from the care it has had. Deterministic. */
   function variantOf(tank) {
     const t = cleanTank(tank);
@@ -366,6 +386,7 @@
     stateOf: stateOf,
     isReady: isReady,
     plant: plant,
+    blight: blight,
     tend: tend,
     canTend: canTend,
     night: night,

@@ -81,9 +81,9 @@ const SEALED = ['J23119', 'B0034', 'GFP', 'B0015', 'J23117', 'B0034', 'RFP', 'B0
 
 /* ------------------------------------------------------------ the shape */
 
-test('chapter three holds five levels, all of them built', () => {
+test('chapter three holds six levels, all of them built', () => {
   const three = lessons.CHAPTERS.find((c) => c.id === 3);
-  assert.equal(three.levels.length, 5);
+  assert.equal(three.levels.length, 6);
   assert.ok(three.starsNeeded > lessons.CHAPTERS.find((c) => c.id === 2).starsNeeded);
   for (const id of three.levels) {
     const lesson = lessons.lessonById(id);

@@ -59,6 +59,7 @@
     const after = friends.levelOf(record, id).id;
     if (after !== before) {
       if (typeof app.note === 'function') app.note('friends-made', friends.friendCount(record));
+      document.dispatchEvent(new CustomEvent('splice:friend', { detail: { id: id, level: after, before: before } }));
     }
     return after !== before;
   }

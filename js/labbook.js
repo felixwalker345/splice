@@ -44,6 +44,7 @@
     Object.freeze({ id: 'rbs', title: 'Volume blocks' }),
     Object.freeze({ id: 'cds', title: 'Recipes' }),
     Object.freeze({ id: 'guide', title: 'Guides' }),
+    Object.freeze({ id: 'srna', title: 'Silencers' }),
     Object.freeze({ id: 'tune', title: 'Dials' }),
     Object.freeze({ id: 'site', title: 'Landing sites' }),
     Object.freeze({ id: 'tag', title: 'Spoil quickly blocks' }),
@@ -274,6 +275,35 @@
   });
 
   page({
+    id: 'recording', section: 'cell', plain: 'A cell that writes it down',
+    lab: 'Molecular recording', unlockedIn: 13,
+    summary: 'A cell can keep its own record of what happened while nobody watched.',
+    body: [
+      'A CRISPR array is a cell\u2019s diary. When a virus attacks, a pair of proteins ' +
+      'called Cas1 and Cas2 clip a scrap of the attacker\u2019s DNA and file it at the ' +
+      'front of the array, so the newest entry is first and the order of the entries is ' +
+      'the order of the attacks. The cell keeps that diary for its descendants.',
+      'Point that pair at a signal of your own and the cell writes your story down ' +
+      'instead. How much Cas1\u2013Cas2 is about sets how fast entries are filed, so a ' +
+      'loud signal leaves many marks and a brief one leaves few. Sequencing the array ' +
+      'afterwards gives back roughly when things happened, without anyone having watched.',
+      'The limit is the tape. An array holds so many entries and no more, and a writer ' +
+      'left always on fills it in the first hour, after which nothing that happens can ' +
+      'be recorded at all.',
+    ],
+    inSplice: [
+      'The writer is a gene like any other, so what drives it decides what gets ' +
+      'written: a cold sensor records the cold. A tag on the writer makes the record ' +
+      'sharper, because the writer is gone again soon after the signal is. The tape ' +
+      'under the cell shows the twelve marks in the order they were filed, and which ' +
+      'hour each one landed in.',
+      'Shipman et al., Science 2016, wrote a picture into a population of cells this ' +
+      'way. Sheth et al., Science 2017, read a signal\u2019s timing back out of one.',
+    ],
+    related: ['sensing', 'burden'],
+  });
+
+  page({
     id: 'noise', section: 'cell', plain: 'No two cells are the same',
     lab: 'Cell-to-cell variation', unlockedIn: 10,
     summary: 'One construct lands on a spread of levels, so a design needs a margin.',
@@ -297,6 +327,68 @@
       'the same way.',
     ],
     related: ['burden', 'dose', 'strength'],
+  });
+
+  page({
+    id: 'library', section: 'cell', plain: 'Build them all and pick one',
+    lab: 'Combinatorial libraries', unlockedIn: 6,
+    summary: 'Nobody calculates the right landing pad. They build the lot and screen it.',
+    body: [
+      'A circuit has knobs on it: how hard the starter reads, how well the landing pad ' +
+      'pulls ribosomes in, how long the protein lasts. The honest answer to "which ' +
+      'setting?" is that nobody knows in advance, because the numbers measured for a ' +
+      'part on its own move once the part is in your circuit, in your cell, in your ' +
+      'conditions.',
+      'So a lab builds a library: the same circuit over and over with a different one ' +
+      'of those knobs in it, often dozens at once, grown as separate colonies on one ' +
+      'plate. Then it screens them, which only means measuring the thing it actually ' +
+      'wants: the brightest, the cleanest switch, the one that costs the cell least. ' +
+      'The winner is kept and the rest are thrown away. It is not a shortcut around ' +
+      'understanding the circuit; it is how the understanding is got.',
+      'The genes themselves are not varied, because swapping a gene asks a different ' +
+      'question. A library tunes an answer rather than looking for one.',
+    ],
+    inSplice: [
+      'Plate on the bench opens a library plate. Mark two or three choices for a ' +
+      'starter, a landing pad, a stopper or a tag, and it builds every combination and ' +
+      'runs them all, up to eight dishes. Pick what wins: brightest, biggest switch, ' +
+      'quickest, or the leanest of the ones still bright enough. Click a dish and that ' +
+      'build is on the bench, with Undo still holding the old one.',
+    ],
+    related: ['strength', 'rbs', 'noise'],
+  });
+
+  page({
+    id: 'srna', section: 'control', plain: 'Switching without a protein',
+    lab: 'Small RNA regulation', unlockedIn: 37,
+    summary: 'RNA that covers the landing pad of a message: fast, and almost free.',
+    body: [
+      'Everything a repressor does, it does the slow way. The cell has to transcribe ' +
+      'the gene for it, translate the message into protein, and let enough of that ' +
+      'protein pile up to cover the promoter. That is most of an hour, and it is ' +
+      'paid for in ribosomes, which are the thing the cell has least of.',
+      'A small RNA does not wait for any of that. It is finished the moment it is ' +
+      'transcribed. It pairs with the landing pad of the message it was written ' +
+      'against, and the ribosomes cannot get on, so the gene goes quiet in minutes. ' +
+      'The whole of its cost is transcription. Bacteria have run their own circuits ' +
+      'this way for as long as there have been bacteria; the famous ones, MicC and ' +
+      'MicF, are how E. coli changes what it lets through its outer membrane.',
+      'The catch is what it aims at. A repressor is written against one promoter. A ' +
+      'small RNA is written against a landing pad, and every gene using that pad goes ' +
+      'quiet together. Giving the gene you want silenced a pad of its own is the fix.',
+      'The same trick runs backwards. Fold a landing pad over onto itself and the ' +
+      'ribosomes cannot find it at all, so the gene makes nothing; then a second RNA, ' +
+      'the key, pairs with the fold and opens it out. That is a gene that is off ' +
+      'until another stretch of DNA says otherwise, and it is all done in RNA.',
+    ],
+    inSplice: [
+      'A silencer needs no Volume block in front of it, because it is never ' +
+      'translated. It half covers its pad at ' + CONSTANTS.srnaK + ' AU and is sharp ' +
+      'about it. A locked Volume block makes nothing at all until its key RNA is ' +
+      'made. A gene held shut this way is still being transcribed, so it still costs ' +
+      'the cell that; what it stops costing is ribosomes, which is most of the bill.',
+    ],
+    related: ['rbs', 'repressor', 'burden', 'crispr'],
   });
 
   page({
@@ -324,6 +416,40 @@
       'supply of dCas9 included if that is what is driving it.',
     ],
     related: ['repressor', 'promoter', 'gene'],
+  });
+
+  page({
+    id: 'phage', section: 'cell', plain: 'Something that eats cells',
+    lab: 'Bacteriophage, and the defences against them', unlockedIn: 1,
+    summary: 'A virus of bacteria. Every defence in the drawer is one a real cell uses.',
+    body: [
+      'A phage lands on a protein sticking out of the cell, pushes its DNA in, makes a ' +
+      'hundred of itself and bursts the cell open. There are more of them than anything ' +
+      'else alive, and every lab that grows bacteria lives with them.',
+      'Bacteria have been answering this for billions of years, and the answers are the ' +
+      'tools in your drawer. Lose the protein it lands on and it has nowhere to land, ' +
+      'though the cell was eating through that protein and now cannot. Keep a page of ' +
+      'the phage\u2019s own DNA and cut anything that matches it: that is CRISPR, which ' +
+      'is a filing system for old enemies before it is anything else. Trip a poison the ' +
+      'moment something drills into you, so you die before the burst finishes and your ' +
+      'neighbours live. Or mark your own DNA and shred everything unmarked.',
+      'And the phage answers back. One letter changes and your page reads nothing. A ' +
+      'few cells in a flask learn to land on a different protein. Some carry a small ' +
+      'protein that holds the scissors shut. This never ends; it only pauses.',
+    ],
+    inSplice: [
+      'An outbreak is solved the same way everything else here is. Your defence is ' +
+      'read off the real construct, at the phage level in the water, by the engine. A ' +
+      'suicide toxin on a leaky starter kills the colony in the model, because it would ' +
+      'in a flask.',
+      'The phage answers whatever held it last night, and each answer costs it: there ' +
+      'are only three escape mutations in it. Keep up and you will see it off.',
+      'Receptor loss: Lenski & Levin 1985. CRISPR: Barrangou et al. 2007. Escape ' +
+      'mutants: Deveau et al. 2008. Host-range mutants: Meyer et al. 2012. ' +
+      'Anti-CRISPR: Bondy-Denomy et al. 2013. Abortive infection: Lopatina, Tal & ' +
+      'Sorek 2020. Restriction and modification: Arber & Linn 1969.',
+    ],
+    related: ['crispr', 'chassis', 'burden'],
   });
 
   page({
@@ -455,7 +581,10 @@
       'times, usual 1.00, few 0.40. Those are not the real copy counts, and on purpose. ' +
       'A hundred times the DNA is nowhere near a hundred times the protein, because the ' +
       'cell runs out of ribosomes long before that; the load rises with the copies, so ' +
-      'a high-copy ring is heavier to carry as well as brighter.',
+      'a high-copy ring is heavier to carry as well as brighter. Some of that weight is ' +
+      'the ring itself: copying all of that DNA every division, and keeping up the ' +
+      'marker that stops the cell throwing it away, costs the cell with nothing on the ' +
+      'ring switched on at all.',
       'With no ring in the construct the cell carries the usual number, which is what ' +
       'every level before this one assumed. Two rings is an error: a construct rides ' +
       'in one plasmid.',
@@ -903,6 +1032,36 @@
   });
 
   page({
+    id: 'minimal', section: 'cell', plain: 'The smallest cell', lab: 'Minimal genomes',
+    unlockedIn: 1,
+    summary: 'How few genes can a living cell get away with? Someone went and measured it.',
+    body: [
+      'Every cell you work in carries hundreds of genes nobody chose. Some it cannot live ' +
+      'without, some it only needs in order to grow at a decent speed, and some are the ' +
+      'remains of old infections and jumping genes it has simply never thrown out.',
+      'J. Craig Venter\u2019s institute built a Mycoplasma genome from chemicals in 2010 and then ' +
+      'spent six years taking genes out of it. The answer, JCVI-syn3.0, is 531 kilobases and ' +
+      '473 genes: the smallest genome of anything that grows on its own. It doubles in about ' +
+      'three hours where the cell it came from took one, and 149 of its genes have no known ' +
+      'function at all.',
+      'Their first design, drawn up from what the literature said was essential, did not live. ' +
+      'Essentiality had to be measured gene by gene with transposons, which is also how they ' +
+      'found the middle class: quasi-essential genes, which a cell can lose and survive, but ' +
+      'not thrive. And when syn3.0 turned out to grow into filaments and sacs instead of ' +
+      'dividing neatly, seven genes had to go back in. Two of those seven were genes nobody ' +
+      'had a name for.',
+    ],
+    inSplice: [
+      'The design board in the corner office is that work, in clusters rather than single ' +
+      'genes. Cut what the cell can spare, screen the unknowns before you gamble on them, and ' +
+      'transplant the design to see whether anything grows.',
+      'Gibson et al. 2010 Science 329:52; Hutchison et al. 2016 Science 351:aad6253; ' +
+      'Pelletier et al. 2021 Cell 184:2430; P\u00f3sfai et al. 2006 Science 312:1044.',
+    ],
+    related: ['chassis', 'burden'],
+  });
+
+  page({
     id: 'burden', section: 'cell', plain: 'Load on the cell', lab: 'Metabolic burden',
     unlockedIn: 1,
     summary: 'Making protein costs the cell. Ask for too much and it grows badly.',
@@ -923,9 +1082,14 @@
       'reporter included. The total the cell can make is capped, so more of one thing is ' +
       'less of everything else. The run line says so whenever it is happening.',
       'The load is counted as it stands rather than as the drawer adds it up: a gene ' +
-      'that is being held shut costs nothing while it is shut.',
+      'that is being held shut costs nothing while it is shut. The ring is the ' +
+      'exception: a high-copy one is work to carry whether anything on it speaks or not.',
       'If you are over, ask whether every gene truly needs the strong parts. A blocker ' +
       'rarely does.',
+      'Both limits move with the cell you are working in. Trim its genome on the design ' +
+      'board and it is no longer reading hundreds of genes it does not need, so the ' +
+      'ribosomes and the energy that were going there are yours: a quarter more room at ' +
+      'the size of JCVI-syn3.0.',
     ],
     related: ['rbs', 'strength', 'chassis'],
   });
@@ -1034,7 +1198,7 @@
 
   page({
     id: 'pathway', section: 'cell', plain: 'A chain of enzymes', lab: 'Metabolic pathways',
-    unlockedIn: 35,
+    unlockedIn: 40,
     summary: 'Genes that make nothing you can read, and together make something worth having.',
     body: [
       'An enzyme does not glow, block or signal. It takes one molecule and hands back ' +
@@ -1063,7 +1227,7 @@
 
   page({
     id: 'purity', section: 'cell', plain: 'Yield and purity', lab: 'Yield, titre and purity',
-    unlockedIn: 35,
+    unlockedIn: 40,
     summary: 'How much the batch made, and how much of it is the thing you wanted.',
     body: [
       'A factory is judged on two numbers that pull against each other. Yield is how ' +
@@ -1086,7 +1250,7 @@
 
   page({
     id: 'pileup', section: 'cell', plain: 'When something piles up', lab: 'Intermediate toxicity',
-    unlockedIn: 37,
+    unlockedIn: 42,
     summary: 'A step that cannot keep up leaves the cell holding something that harms it.',
     body: [
       'Build the front of a pathway too strongly and the molecule in the middle has ' +
@@ -1108,7 +1272,7 @@
 
   page({
     id: 'feedstock', section: 'cell', plain: 'Feeding the chain', lab: 'Precursor supply',
-    unlockedIn: 38,
+    unlockedIn: 43,
     summary: 'A pathway can only be as big as what it is built out of.',
     body: [
       'Every chain starts from something the cell already makes for its own purposes, ' +
@@ -1235,6 +1399,19 @@
         ' AU of the pair, and a starter with nothing aimed at it is left exactly as it was. ' +
         'Both halves are needed: a guide with no dCas9 silences nothing.');
       related.push('crispr', 'promoter', 'repressor');
+    } else if (part.type === 'srna') {
+      const names = [].concat(part.target || []);
+      body.push('A short piece of RNA. It is never translated, so it needs no landing ' +
+        'pad in front of it: being made is the whole of what it does.');
+      body.push(part.opens
+        ? 'It opens ' + names.join(', ') + ', which is folded shut and makes nothing ' +
+          'until this is about.'
+        : 'It pairs with ' + names.join(', ') + ', so no ribosome can land there. ' +
+          'Every gene using that pad goes quiet together.');
+      inSplice.push('Half of the pad is covered at ' + CONSTANTS.srnaK + ' AU of it, ' +
+        'and it is sharp either side of that. Nothing is translated to do it, so the ' +
+        'gene it holds shut stops costing the cell its ribosomes.');
+      related.push('srna', 'rbs', 'repressor');
     } else if (part.type === 'tune') {
       body.push('A spacer written into the starter in front of it, so that the ' +
         'polymerase sets off less often: that one starter runs at ' +
@@ -1374,8 +1551,11 @@
         return Object.freeze(partPage(p));
       }))
       .concat(Object.keys(INDUCERS).filter(function (id) {
-        /* A wild chemical comes with a strain, not a lesson: the field notes are its page. */
-        return !INDUCERS[id].wild;
+        /*
+         * A wild chemical comes with a strain, not a lesson: the field notes are its
+         * page. A clinical one is something a body makes, met on the ward.
+         */
+        return !INDUCERS[id].wild && !INDUCERS[id].clinical;
       }).map(function (id) {
         return Object.freeze(chemicalPage(INDUCERS[id]));
       }))

@@ -100,6 +100,16 @@
     15: 'A construct comes back from another bench with a complaint attached. The ' +
       'second colour is far brighter than the parts on the page say it should be, and ' +
       'nobody there can see why.',
+    35: 'The incubator on the end bay has been drifting all term, and nobody notices ' +
+      'until a week of work is ruined. The technician would like the cells themselves ' +
+      'to say when the room is right, and say nothing at all when it is not.',
+    37: 'A bench that works on cells kept at the edge of what they can carry has a ' +
+      'switch that works and cannot afford it: the blocker alone eats half of what the ' +
+      'cell can make. They have heard it can be done with RNA, and would like to see it.',
+    36: 'Somebody two floors up studies cells that have to tell a passing shadow from ' +
+      'nightfall, and has spent a term proving that theirs cannot. The lamp here is on ' +
+      'a timer nobody can argue with. They would like a cell that waits before it ' +
+      'believes anything.',
     16: 'A group upstairs is tired of watching cells sit still. They would like one ' +
       'that goes somewhere, and they are not interested in how brightly it glows on ' +
       'the way.',
@@ -152,15 +162,15 @@
       + 'building uses, and it has been answering nobody for two years.',
     34: 'Five things on one order form, and the person who wrote it has never had to '
       + 'build any of it. There is a second strain in the flask, which helps.',
-    35: 'The dye house wants a jar of purple and has sent a sample of what it buys ' +
+    40: 'The dye house wants a jar of purple and has sent a sample of what it buys ' +
       'now, which came off a plant and cost more than the bench it is standing on.',
-    36: 'The same buyer, a week later, with a swatch card: the one they actually sell ' +
+    41: 'The same buyer, a week later, with a swatch card: the one they actually sell ' +
       'is a shade over, and nobody in the building can tell the two apart by eye.',
-    37: 'Somebody built the chain at full volume on every step and left it running ' +
+    42: 'Somebody built the chain at full volume on every step and left it running ' +
       'overnight. The culture smells wrong and the jar is nearly empty.',
-    38: 'The denim mill upriver has heard there is a lab that makes dye, and would ' +
+    43: 'The denim mill upriver has heard there is a lab that makes dye, and would ' +
       'like blue as well, out of the same flask, by Friday.',
-    39: 'The grocer\u2019s co-operative wants a colour for a drink, and cannot decide ' +
+    44: 'The grocer\u2019s co-operative wants a colour for a drink, and cannot decide ' +
       'between tomato and carrot, so has ordered both in one dish.',
     107: 'Four jars, a purity figure on the invoice, and a note about how much DNA ' +
       'they are willing to pay to have copied.',
@@ -386,6 +396,33 @@
       lab: 'band',
     }),
     Object.freeze({
+      id: 'window',
+      title: 'Saying no to both ends',
+      line:
+        'A cell that answers one world says yes. A cell that answers a window between ' +
+        'two worlds has to say no twice: both sensors shut the same lamp, and what is ' +
+        'left is the gap they both leave open.',
+      lab: 'band',
+    }),
+    Object.freeze({
+      id: 'persistence',
+      title: 'Telling a flicker from a morning',
+      line:
+        'A switch that needs two things at once is slow by design, and that is what ' +
+        'makes it able to time something: a short signal makes a little of each half, ' +
+        'and a little of each multiplied together is nothing at all.',
+      lab: 'quorum',
+    }),
+    Object.freeze({
+      id: 'srna',
+      title: 'Switching without a protein',
+      line:
+        'A blocker has to be transcribed, translated and piled up before it shuts ' +
+        'anything. A small RNA is finished the moment it is made, and it covers the ' +
+        'landing pad of the message instead: minutes, and almost nothing off the cell.',
+      lab: 'srna',
+    }),
+    Object.freeze({
       id: 'tuning',
       title: 'Two dials, not one',
       line:
@@ -585,6 +622,7 @@
     13: Object.freeze(['latching']),
     14: Object.freeze(['ring']),
     15: Object.freeze(['leaking']),
+    35: Object.freeze(['window']),
     16: Object.freeze(['output']),
     17: Object.freeze(['pigment']),
     18: Object.freeze(['calling']),
@@ -593,6 +631,8 @@
     24: Object.freeze(['crispr']),
     25: Object.freeze(['recombinase']),
     26: Object.freeze(['counting']),
+    36: Object.freeze(['persistence']),
+    37: Object.freeze(['srna']),
     27: Object.freeze(['sharing']),
     28: Object.freeze(['dials']),
     29: Object.freeze(['coculture']),
@@ -601,11 +641,11 @@
     32: Object.freeze(['company']),
     33: Object.freeze(['roundtrip']),
     34: Object.freeze(['division']),
-    35: Object.freeze(['pathway']),
-    36: Object.freeze(['purity']),
-    37: Object.freeze(['pileup']),
-    38: Object.freeze(['feedstock']),
-    39: Object.freeze(['stopping']),
+    40: Object.freeze(['pathway']),
+    41: Object.freeze(['purity']),
+    42: Object.freeze(['pileup']),
+    43: Object.freeze(['feedstock']),
+    44: Object.freeze(['stopping']),
     21: Object.freeze(['headroom']),
     22: Object.freeze(['labelling']),
     23: Object.freeze(['turnover']),

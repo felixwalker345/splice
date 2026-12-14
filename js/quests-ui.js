@@ -155,6 +155,7 @@
     for (const finished of out.finished) {
       document.dispatchEvent(new CustomEvent('splice:fx', { detail: { kind: 'burst' } }));
       if (typeof app.note === 'function') app.note('quests-done', quests.doneCount(record));
+      document.dispatchEvent(new CustomEvent('splice:quest', { detail: { id: finished.id, title: finished.title } }));
     }
     if (out.moved.length) render();
   }

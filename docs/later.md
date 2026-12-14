@@ -49,3 +49,13 @@ with a play-test, not as a side effect.
   one is a few parts in js/parts.js now that the solver is general.
 - Intermediates that leak out of the cell and feed the strain next door, which would let a
   pathway be split across two cells in a co-culture (chapter seven's machinery, chapter eight's).
+## The history wing (2026-12-14)
+
+- A walkable room off the library instead of one case: cases down both walls, a bench in the
+  middle, and the relic you earned standing in the glass rather than listed in a dialog.
+- More experiments, when the model can carry them: Levskaya's bacterial photography (2005),
+  Elowitz's noise measurement (2002), Ro's artemisinic acid pathway (2006), Cello (2016).
+- A reading room: the letter for an exhibit you have rebuilt could be a page in the lab book,
+  so the papers collect somewhere instead of only being read once.
+- Bistability. The toggle exhibit admits that this model has no memory; giving the engine
+  cooperative repression and a slower dilution would let the real toggle be rebuilt honestly.

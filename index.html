@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/tutorial.css">
 <link rel="stylesheet" href="css/world.css">
 <link rel="stylesheet" href="css/mystery.css">
+<link rel="stylesheet" href="css/scrapbook.css">
 <link rel="stylesheet" href="css/world-backdrop.css">
 <link rel="stylesheet" href="css/world-hud.css">
 <link rel="stylesheet" href="css/entry.css">
@@ -22,10 +23,18 @@
 <link rel="stylesheet" href="css/shop-shelves.css">
 <link rel="stylesheet" href="css/benchwork.css">
 <link rel="stylesheet" href="css/trips.css">
+<link rel="stylesheet" href="css/clinic.css">
+<link rel="stylesheet" href="css/museum.css">
 <link rel="stylesheet" href="css/bioart.css">
 <link rel="stylesheet" href="css/juice.css">
 <link rel="stylesheet" href="css/terrarium.css">
+<link rel="stylesheet" href="css/phage.css">
+<link rel="stylesheet" href="css/genome.css">
 <link rel="stylesheet" href="css/listen.css">
+<link rel="stylesheet" href="css/pad.css">
+<link rel="stylesheet" href="css/tape.css">
+<link rel="stylesheet" href="css/library.css">
+<link rel="stylesheet" href="css/graduation.css">
 </head>
 <body>
 
@@ -462,6 +471,15 @@
     <div class="battle-body" id="battle-body"></div>
   </dialog>
 
+  <!-- The library plate: filled in by js/library-ui.js. -->
+  <dialog class="prop-dialog panel library-dialog" id="library-dialog" aria-labelledby="library-h">
+    <header class="prop-dialog-head">
+      <h2 id="library-h">Library plate</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="library-body" id="library-body"></div>
+  </dialog>
+
   <!-- The gallery wall and the easel: filled in by js/bioart-ui.js. -->
   <dialog class="prop-dialog panel bioart-dialog" id="bioart-dialog" aria-labelledby="bioart-h">
     <header class="prop-dialog-head">
@@ -497,6 +515,24 @@
       <button type="button" class="btn btn-quiet" data-close>Close</button>
     </header>
     <div class="terrarium-body" id="terrarium-body"></div>
+  </dialog>
+
+  <!-- The outbreak: a phage in the lab, and what you do about it. Filled in by js/phage-ui.js. -->
+  <dialog class="prop-dialog panel phage-dialog" id="phage-dialog" aria-labelledby="phage-h">
+    <header class="prop-dialog-head">
+      <h2 id="phage-h">The outbreak</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="phage-body" id="phage-body"></div>
+  </dialog>
+
+  <!-- The genome design board: what the cell can live without. Filled in by js/genome-ui.js. -->
+  <dialog class="prop-dialog panel genome-dialog" id="genome-dialog" aria-labelledby="genome-h">
+    <header class="prop-dialog-head">
+      <h2 id="genome-h">The genome</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="genome-body" id="genome-body"></div>
   </dialog>
 
   <!-- The bottom drawer: rumours, and what you have found. Filled in by js/secrets-ui.js. -->
@@ -767,6 +803,8 @@
 <script src="js/daily.js"></script>
 <script src="js/reverse.js"></script>
 <script src="js/sonify.js"></script>
+<script src="js/trace.js"></script>
+<script src="js/recorder.js"></script>
 <script src="js/problems.js"></script>
 <script src="js/contest.js"></script>
 <script src="js/music-places.js"></script>
@@ -778,8 +816,12 @@
 <script src="js/map-ui.js"></script>
 <script src="js/labbook-ui.js"></script>
 <script src="js/cell-paint.js"></script>
+<script src="js/scope-micro.js"></script>
 <script src="js/scope.js"></script>
+<script src="js/scope-zoom.js"></script>
 <script src="js/strand-joins.js"></script>
+<script src="js/glyphs.js"></script>
+<script src="js/headroom.js"></script>
 <script src="js/app.js"></script>
 <script src="js/creature.js"></script>
 <script src="js/creature-view.js"></script>
@@ -804,8 +846,12 @@
 <script src="js/farm-ui.js"></script>
 <script src="js/bioart.js"></script>
 <script src="js/bioart-ui.js"></script>
+<script src="js/phage.js"></script>
 <script src="js/terrarium.js"></script>
 <script src="js/terrarium-ui.js"></script>
+<script src="js/phage-ui.js"></script>
+<script src="js/genome.js"></script>
+<script src="js/genome-ui.js"></script>
 <script src="js/prospect.js"></script>
 <script src="js/prospect-ui.js"></script>
 <script src="js/secrets-ui.js"></script>
@@ -814,6 +860,8 @@
 <script src="js/profile-ui.js"></script>
 <script src="js/lab-ui.js"></script>
 <script src="js/friends-ui.js"></script>
+<script src="js/arcs.js"></script>
+<script src="js/arcs-ui.js"></script>
 <script src="js/quests-ui.js"></script>
 <script src="js/arc-ui.js"></script>
 <script src="js/lab.js"></script>
@@ -848,6 +896,8 @@
 <script src="js/onboarding.js"></script>
 <script src="js/measures.js"></script>
 <script src="js/measures-ui.js"></script>
+<script src="js/library.js"></script>
+<script src="js/library-ui.js"></script>
 <script src="js/sharecode.js"></script>
 <script src="js/share-ui.js"></script>
 <script src="js/registry.js"></script>
@@ -855,15 +905,26 @@
 <script src="js/goals-ui.js"></script>
 <script src="js/flask-ui.js"></script>
 <script src="js/growth-note.js"></script>
+<script src="js/timer-note.js"></script>
 <script src="js/reverse-ui.js"></script>
 <script src="js/problems-ui.js"></script>
 <script src="js/trips.js"></script>
 <script src="js/trips-ui.js"></script>
+<script src="js/clinic.js"></script>
+<script src="js/clinic-ui.js"></script>
+<script src="js/museum.js"></script>
+<script src="js/museum-ui.js"></script>
 <script src="js/contest-ui.js"></script>
 <script src="js/benchwork.js"></script>
 <script src="js/benchwork-ui.js"></script>
 <script src="js/tutorial.js"></script>
 <script src="js/juice.js"></script>
 <script src="js/listen-ui.js"></script>
+<script src="js/trace-ui.js"></script>
+<script src="js/recorder-ui.js"></script>
+<script src="js/scrapbook.js"></script>
+<script src="js/scrapbook-ui.js"></script>
+<script src="js/graduation.js"></script>
+<script src="js/graduation-ui.js"></script>
 </body>
 </html>

@@ -131,6 +131,9 @@
     const kicker = 'Grant season';
     const beats = [
       function () {
+        /* When the storyline has its own scene for this term, the panel has already walked in. */
+        const arc = mod('arc');
+        if (arc && arc.BEATS.some(function (b) { return b.at.kind === 'term' && b.at.key === term + 1; })) { next(); return; }
         lab.show({
           kind: 'scene',
           kicker: kicker,
@@ -142,27 +145,19 @@
           actions: [{ label: 'Go on', primary: true, run: next }],
         });
       },
-      function () {
-        lab.show({
-          kind: 'scene',
-          kicker: kicker,
-          title: 'The panel’s marks',
-          body: [marksTable(review), lines(review.lines.map(function (l) { return l.remark; }))],
-          actions: [{ label: 'Go on', primary: true, run: next }],
-        });
-      },
+      /* Marks and award on one page: the score is the news, the remarks are colour. */
       function () {
         const audio = mod('audio');
         if (audio && typeof audio.cue === 'function' && !audio.cue('chapter')) audio.play('success');
         const stamp = el('p', 'grants-stamp grants-' + review.grade.id, review.grade.stamp);
+        const remark = review.lines.length ? [review.lines[0].remark] : [];
         lab.show({
           kind: 'scene',
           kicker: kicker,
           title: review.grade.name + ', ' + review.score + ' out of 100',
-          body: [stamp, lines([
-            'The council awards the lab ' + grants.pretty(review.funding) + '.',
-            'There is ' + grants.pretty(record.funds) + ' in the grant account. Roped-off plots on campus show what it could build.',
-          ])],
+          body: [stamp, marksTable(review), lines(remark.concat([
+            'The council awards the lab ' + grants.pretty(review.funding) + '. Roped-off plots on campus show what it could build.',
+          ]))],
           actions: [
             { label: 'To the grants office', primary: true, run: function () { officer(); } },
             { label: 'Later' },

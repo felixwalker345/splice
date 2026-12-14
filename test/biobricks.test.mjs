@@ -14,6 +14,8 @@ import labbook from '../js/labbook.js';
 import creature from '../js/creature.js';
 import challenges from '../js/challenges.js';
 import secrets from '../js/secrets.js';
+import phage from '../js/phage.js';
+import recorder from '../js/recorder.js';
 
 const final = (ids, chemicals) => engine.simulate(ids, { chemicals: chemicals || {} }).final;
 const codes = (ids) => engine.validate(ids).warnings.map((w) => w.code);
@@ -31,6 +33,20 @@ test('every part the player can see has a way of reaching their hand', () => {
       assert.equal(part.unlockedIn, null, part.id + ' is wild, so no lesson owns it');
       assert.ok(part.found, part.id + ' should name the strain that carries it');
       assert.ok(part.source, part.id + ' should name where in the living world it comes from');
+    } else if (part.clinical) {
+      assert.equal(part.unlockedIn, null, part.id + ' is clinical, so no lesson owns it');
+      assert.ok(part.source, part.id + ' should name the work it comes out of');
+    } else if (part.phage) {
+      assert.equal(part.unlockedIn, null, part.id + ' comes with the outbreak, so no lesson owns it');
+      assert.ok(
+        phage.KIT_PARTS.includes(part.id) || phage.SPACER_PARTS.includes(part.id),
+        part.id + ' should be in the outbreak kit or cut from the phage plate'
+      );
+      assert.ok(part.source, part.id + ' should name where in the living world it comes from');
+    } else if (part.recorder) {
+      assert.equal(part.unlockedIn, null, part.id + ' is a recorder part, so no lesson owns it');
+      assert.ok(recorder.RECORDER_PARTS.includes(part.id), part.id + ' should be a recorder part');
+      assert.ok(part.source, part.id + ' should name the work it comes from');
     } else if (part.collectable) {
       assert.equal(part.unlockedIn, null, part.id + ' is collectable, so no lesson owns it');
       assert.ok(challenges.COLLECTABLES.includes(part.id), part.id + ' should be in the album');
@@ -43,8 +59,8 @@ test('every part the player can see has a way of reaching their hand', () => {
 test('every chemical is granted by the lesson it names', () => {
   for (const id of Object.keys(parts.INDUCERS)) {
     const chem = parts.INDUCERS[id];
-    if (chem.wild) {
-      assert.equal(chem.unlockedIn, null, id + ' is wild, so no lesson grants it');
+    if (chem.wild || chem.clinical) {
+      assert.equal(chem.unlockedIn, null, id + ' comes with a strain or a case, not a lesson');
       continue;
     }
     const lesson = lessons.LESSONS.find((l) => (l.chemicals || []).includes(id));

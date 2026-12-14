@@ -94,7 +94,8 @@
       // standing against the back wall, clear of the things you use there: the shelf under the
       // window, the incubator on the bare wall just behind the bench, the sink under the poster
       { id: 'shelf',      x: 3,  y: 2, w: 2, h: 3, solid: [3, 4, 2, 1],  use: 'to-shelf',  label: 'The shelf' },
-      { id: 'bin', art: 'lab-bin', x: 8,  y: 4, w: 1, h: 1, solid: [8, 4, 1, 1],  use: null,        label: null },
+      // the bin is where a contaminated plate goes, so it is where an outbreak is watched from
+      { id: 'bin', art: 'lab-bin', x: 8,  y: 4, w: 1, h: 1, solid: [8, 4, 1, 1],  use: 'phage-open', label: 'The quarantine bin' },
       { id: 'incubator',  x: 9,  y: 3, w: 2, h: 2, solid: [9, 4, 2, 1],  use: 'incubator', label: 'Check your cultures' },
       { id: 'sink', art: 'lab-sink', x: 14, y: 3, w: 2, h: 2, solid: [14, 4, 2, 1], use: 'drawer-open', label: 'The drawer under the sink' },
       { id: 'bigplant', art: 'lab-plant-tall', x: 16, y: 3, w: 1, h: 2, solid: [16, 4, 1, 1], use: null,        label: null },
@@ -254,6 +255,9 @@
     { id: 'frames', x: 8, y: 1, w: 1, h: 2, wall: true, use: null, label: null },
     { id: 'books', x: 5, y: 2, w: 3, h: 3, solid: [5, 4, 3, 1], use: INFO, label: 'Your archive: every rank so far' },
     { id: 'globe', x: 14, y: 3, w: 1, h: 2, solid: [14, 4, 1, 1], use: null, label: null },
+    /* The design board: nine hundred genes on the wall, and which of them the cell needs. */
+    { id: 'genomeboard', art: 'lab-wall-whiteboard', x: 11, y: 1, w: 2, h: 2, wall: true, solid: null,
+      use: 'genome-open', label: 'The design board: what the cell can live without' },
     /* The dish that has not glowed since 2003 (js/mystery.js). Greybox until it is drawn. */
     { id: 'dish', art: 'deco-mug', x: 2, y: 3, w: 1, h: 1, wall: true, solid: null, use: 'dish', label: 'The dish on the windowsill' },
     { id: 'rug', x: 4, y: 6, w: 7, h: 3, decal: true, use: null, label: null },
@@ -533,6 +537,7 @@
     art('reading-west', 'library-readingtable', 2, 6, 4, 2, [2, 7, 4, 1]),
     art('reading-east', 'library-readingtable', 10, 6, 4, 2, [10, 7, 4, 1]),
     art('catalogue', 'library-catalogue', 1, 8, 2, 2, [1, 9, 2, 1], { use: 'cases-open', label: 'The case files: circuits nobody wrote down' }),
+    art('history-cases', 'shelf', 11, 8, 2, 3, [11, 9, 2, 1], { use: 'museum', label: 'The history wing: experiments that were really done' }),
     art('library-globe', 'globe', 13, 8, 1, 2, [13, 9, 1, 1]),
     art('library-orrery', 'deco-orrery', 4, 8, 1, 2, [4, 9, 1, 1]),
     onWall('library-clock', 'lab-wall-clock', 7, 2, { y: 0 }),
@@ -592,7 +597,7 @@
     art('bed', 'room-bed', 1, 4, 2, 3, [1, 5, 2, 2], { use: 'bed-sleep', label: 'Your bed: sleep till morning' }),
     art('desk', 'desk', 10, 4, 2, 2, [10, 5, 2, 1], { use: 'casebook', label: 'Your desk: the casebook' }),
     art('wardrobe', 'room-wardrobe', 13, 2, 2, 3, [13, 4, 2, 1]),
-    art('room-books', 'books', 4, 2, 2, 2, [4, 3, 2, 1]),
+    art('room-books', 'books', 4, 2, 2, 2, [4, 3, 2, 1], { use: 'scrapbook-open', label: 'Your shelf: the scrapbook' }),
     art('room-plant', 'lab-plant-small', 12, 4, 1, 1, [12, 4, 1, 1]),
     { id: 'rug', x: 5, y: 6, w: 4, h: 2, decal: true, solid: null, use: null, label: null },
     { id: 'floorlamp', x: 14, y: 8, w: 1, h: 1, solid: [14, 8, 1, 1], use: 'lamp', label: 'The lamp' },
