@@ -108,6 +108,8 @@ async function settle(page) {
   for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(120); }
   await page.evaluate(() => {
     for (const d of document.querySelectorAll('dialog[open]')) d.close();
+    /* Escape on the bench opens the settings, which are not a <dialog>. */
+    if (Splice.settings && Splice.settings.isOpen && Splice.settings.isOpen()) Splice.settings.close();
     const w = document.querySelector('#world');
     if (w && w.hidden && Splice.worldView.arrive) Splice.worldView.arrive();
   });
