@@ -35,9 +35,9 @@ test('hidden parts (album, secret and wild) have no lab book page', () => {
 
 test('every chemical has a page, unlocked with the chemical', () => {
   for (const id of Object.keys(INDUCERS)) {
-    /* A wild chemical arrives with a strain, so the field notes are its page. */
-    if (INDUCERS[id].wild) {
-      assert.equal(labbook.getPage(id), null, id + ' is wild, so it has no page');
+    /* A wild chemical arrives with a strain, a clinical one with a case on the ward. */
+    if (INDUCERS[id].wild || INDUCERS[id].clinical) {
+      assert.equal(labbook.getPage(id), null, id + ' comes with a strain or a case, so it has no page');
       continue;
     }
     const page = labbook.getPage(id);
