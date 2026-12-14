@@ -14,21 +14,22 @@
  *   budget   blocks used, with no errors
  *   load     what the circuit costs the cell
  *   hold     a reading that is still there late in the run, after a wash
+ *   tune     the run, heard as music (js/sonify.js), sounds like the answer's tune
  */
 (function (factory) {
   'use strict';
   const isNode = typeof module === 'object' && module.exports;
   const deps = isNode
-    ? { parts: require('./parts.js'), engine: require('./engine.js') }
-    : { parts: globalThis.Splice.parts, engine: globalThis.Splice.engine };
-  const api = factory(deps.parts, deps.engine);
+    ? { parts: require('./parts.js'), engine: require('./engine.js'), sonify: require('./sonify.js') }
+    : { parts: globalThis.Splice.parts, engine: globalThis.Splice.engine, sonify: globalThis.Splice.sonify };
+  const api = factory(deps.parts, deps.engine, deps.sonify);
   if (isNode) {
     module.exports = api;
   } else {
     const ns = (globalThis.Splice = globalThis.Splice || {});
     ns.problems = api;
   }
-})(function (parts, engine) {
+})(function (parts, engine, sonify) {
   'use strict';
 
   const { CONSTANTS, INDUCERS, PARTS } = parts;
@@ -139,7 +140,49 @@
       ],
       answer: ['pTet', 'B0032', 'cI', 'AAV', 'B0034', 'RFP', 'B0015', 'pLam', 'B0034', 'TetR', 'LVA', 'B0034', 'GFP', 'B0015'],
     },
-  ].map(Object.freeze));
+
+    /*
+     * Tune requests: the target is a sound. The player hears the answer's run as
+     * music and builds anything that plays the same tune (see js/sonify.js).
+     */
+    {
+      id: 'tune-duet',
+      after: 5,
+      tune: true,
+      title: 'A duet',
+      brief: 'Hear the tune: green sings high, red hums low under it. Build a cell that plays it.',
+      bench: COMMON,
+      chemicals: [],
+      goals: [{ kind: 'tune', id: 'duet', text: 'Sounds like the tune' }],
+      answer: ['J23119', 'B0034', 'GFP', 'B0015', 'J23117', 'B0034', 'RFP', 'B0015'],
+    },
+    {
+      id: 'tune-lullaby',
+      after: 12,
+      tune: true,
+      title: 'A lullaby',
+      brief: 'Hear the tune: blue hums alone, then sugar arrives at minute 120 and green sings.',
+      bench: COMMON.concat(['BFP', 'pBAD', 'pLac', 'pTet']),
+      chemicals: [],
+      events: [{ from: 120, to: 100000, add: { arabinose: 1 } }],
+      goals: [{ kind: 'tune', id: 'lullaby', text: 'Sounds like the tune' }],
+      answer: ['J23117', 'B0034', 'BFP', 'B0015', 'pBAD', 'B0034', 'GFP', 'B0015'],
+    },
+    {
+      id: 'tune-beat',
+      after: 14,
+      tune: true,
+      title: 'Keep time',
+      brief: 'Hear the tune: a green melody over a steady beat. Only a clock in the cell keeps time.',
+      bench: LOGIC.concat(['cI', 'pLam']),
+      chemicals: [],
+      goals: [{ kind: 'tune', id: 'beat', text: 'Sounds like the tune' }],
+      answer: [
+        'pLac', 'B0034', 'TetR', 'AAV', 'B0015', 'pTet', 'B0034', 'cI', 'AAV', 'B0015',
+        'pLam', 'B0034', 'LacI', 'AAV', 'B0015', 'pTet', 'B0034', 'GFP', 'B0015',
+      ],
+    },
+  ].map(Object.freeze).sort(function (a, b) { return a.after - b.after; }));
 
   function problemById(id) {
     return PROBLEMS.find(function (p) { return p.id === id; }) || null;
@@ -237,7 +280,32 @@
 
   /* -------------------------------------------------------------- the goals */
 
-  function objectiveFor(goal) {
+  /* The tune a tune request asks for: its answer's run, heard as music. Cached. */
+  const tunes = Object.create(null);
+  function tuneOf(problem) {
+    if (!sonify || !problem || !problem.answer) return null;
+    if (!tunes[problem.id]) {
+      const run = engine.simulate(problem.answer, { events: (problem.events || []).slice() });
+      tunes[problem.id] = { run: run, score: sonify.score(run) };
+    }
+    return tunes[problem.id];
+  }
+
+  function objectiveFor(goal, problem) {
+    if (goal.kind === 'tune') {
+      const heard = function (ctx) {
+        const target = tuneOf(problem);
+        return ctx.result && target ? sonify.compare(sonify.score(ctx.result), target.score) : null;
+      };
+      return {
+        id: goal.id,
+        text: goal.text,
+        check: function (ctx) { const c = heard(ctx); return !!c && c.same; },
+        progress: function (ctx) { const c = heard(ctx); return c ? Math.round(c.closeness * 100) + '% alike' : null; },
+        setup: null,
+      };
+    }
+
     if (goal.kind === 'budget') {
       return {
         id: goal.id,
@@ -356,7 +424,7 @@
       hintAfter: Infinity,
       hints: Object.freeze([]),
       events: problem.events ? Object.freeze(problem.events.map(Object.freeze)) : null,
-      objectives: Object.freeze(problem.goals.map(objectiveFor).map(Object.freeze)),
+      objectives: Object.freeze(problem.goals.map(function (g) { return objectiveFor(g, problem); }).map(Object.freeze)),
     });
   }
 
@@ -410,7 +478,7 @@
 
   return {
     PROBLEMS, REPORTERS,
-    problemById, openProblems, levelFor, judge, objectiveFor, lightsOf, lightsAt,
+    problemById, openProblems, levelFor, judge, objectiveFor, lightsOf, lightsAt, tuneOf,
     inConditions, setupFor, sanitise, solvedCount,
   };
 });
