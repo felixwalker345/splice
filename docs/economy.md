@@ -58,7 +58,7 @@ A typical level is worth roughly 230 XP and 110 coins, all told.
 | Postdoc | 1,200 | chapter one's finale | late chapter one |
 | Lecturer | 2,500 | chapter two's finale | late chapter two |
 | Reader | 3,900 | chapter three's finale | mid chapter three |
-| Professor | 5,200 | chapter four's finale | end of chapter three |
+| Professor | 5,500 | chapter four's finale | end of chapter three |
 | Head of Department | 6,400 and pass The hand-over (105) | chapter six's finale | chapter six's finale |
 | Dean | 7,200 and pass Nobody works alone (106) | chapter seven's finale | chapter seven's finale |
 
@@ -93,8 +93,10 @@ one; a typical player who buys everything finishes the set in chapter four.
 
 Three decorations are sold only to the ranks past Professor (`rank` on the item in
 js/coins.js), hidden from the shop and the stall until you hold the rank: the brass
-orrery (320) and the last head in oils (300) for a Head of Department, the gown and tam
-(380) for a Dean, 1,000 in all. A typical player has about 400 coins left over when
+orrery (400) and the last head in oils (380) for a Head of Department, the gown and tam
+(380) for a Dean, 1,160 in all. (They were 320 and 300 until December 2026, when chapters
+three and six each gained a level: the extra stars paid a typical player enough to clear
+the whole shop, and the last piece is meant to be still wanted at the end.) A typical player has about 400 coins left over when
 promoted at chapter six's finale and earns about 500 more in chapter seven, so they buy
 one piece at each finale and still want the last; a completionist has the lot. Each costs
 at most three quarters of a late chapter's coins. Grant funding still runs ahead of the
@@ -147,8 +149,11 @@ held where it was:
 - Dr Vance's acts pay 70, 90, 110, 130 and 170, and the glow-off pays 300. They do not
   repeat, so the old 30%-of-arrivals faucet is gone; a typical player wins about half of
   them, which is close to what the old repeatable wagers paid over a campaign.
-- A typical player is still a Professor inside chapter four (3.67), and a completionist
-  no earlier than chapter three.
+- A typical player is still a Professor inside chapter four (3.83), and a completionist
+  no earlier than chapter three. Professor moved from 5,200 to 5,500 XP in December 2026,
+  when chapter three gained a sixth level (Only in the middle): the extra stars brought the
+  promotion forward into chapter three, and the rule is one promotion per chapter, landing
+  with the finale.
 - Friendships (js/friends.js) pay nothing at all: a collectable part nobody sells, a
   keepsake for the shelf, and being told something true. They are deliberately outside
   the curve.
