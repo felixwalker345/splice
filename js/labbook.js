@@ -270,7 +270,32 @@
       ' AU, drives the cell flat out, and it makes up for a heavy load: a circuit that would ' +
       'otherwise drift darts about once it builds its own motor.',
     ],
-    related: ['output', 'burden'],
+    related: ['output', 'burden', 'steering'],
+  });
+
+  page({
+    id: 'steering', section: 'cell', plain: 'Steering a cell', lab: 'Chemotaxis', unlockedIn: 16,
+    summary: 'A cell cannot aim. It only chooses how often to stop and re-aim, and that is enough.',
+    body: [
+      'A swimming bacterium has two gears and no steering wheel. Its tail turns one way and ' +
+      'the cell runs in a straight line; the tail flicks the other way and the cell stops dead, ' +
+      'spins on the spot, and sets off facing somewhere new. That is a tumble.',
+      'Everything a bacterium does about the world it does by setting how often it tumbles. ' +
+      'Swimming up a gradient of food is not aiming at the food: it is running a long way ' +
+      'while things are getting better and tumbling as soon as they are not. Over a few ' +
+      'minutes a dish full of cells piles up where the food is, and no cell ever knew where ' +
+      'it was going.',
+      'Escherichia coli does this with a relay of proteins. CheY, with a phosphate on it, ' +
+      'binds the motor and reverses it: a tumble. CheZ takes that phosphate off again, so ' +
+      'the run goes on. Sensing something good tips the balance towards CheZ.',
+    ],
+    inSplice: [
+      'Stop and re-aim is CheY and Swim straight is CheZ. Neither moves the cell on its own: ' +
+      'Swim harder gives it speed, and these two decide how straight that speed goes.',
+      'Put a sensing starter in front of Swim straight and the dish does the rest. Nothing in ' +
+      'the glass is told to go anywhere; the cells simply run further where the circuit is on.',
+    ],
+    related: ['motility', 'sensing', 'output'],
   });
 
   page({
