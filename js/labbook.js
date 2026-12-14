@@ -1216,7 +1216,10 @@
       }).map(function (p) {
         return Object.freeze(partPage(p));
       }))
-      .concat(Object.keys(INDUCERS).map(function (id) {
+      .concat(Object.keys(INDUCERS).filter(function (id) {
+        /* A wild chemical comes with a strain, not a lesson: the field notes are its page. */
+        return !INDUCERS[id].wild;
+      }).map(function (id) {
         return Object.freeze(chemicalPage(INDUCERS[id]));
       }))
   );

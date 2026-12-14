@@ -63,6 +63,12 @@
     LVA: 36, AAV: 36, ASV: 36, DAS: 36,
     /* Stoppers. */
     B0015: 129, B0010: 80, B0011: 46, B0012: 41,
+    /*
+     * The wild parts, at the lengths they really are in the things they came out of.
+     * The lux operon is five genes in a row, so on a gel it is a monster.
+     */
+    luxCDABE: 5880, ROSE: 110, ArsR: 354, pArs: 290, pRecA: 155, proU: 320,
+    crtEBI: 3540, pVeg: 110,
     /* Whole backbones, Registry lengths: these are rings, not inserts, so they dwarf a part. */
     pSB1C3: 2070, pSB3K3: 2752, pSB4K5: 3389,
   });

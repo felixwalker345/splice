@@ -129,6 +129,12 @@
             rbs: pendingRbs.part,
             rbsIndex: pendingRbs.index,
             strength: pendingRbs.part.strength,
+            /*
+             * A wild landing pad may be folded shut until the dish is in the right
+             * state: an RNA thermometer only unfolds when it is warm enough. The gate
+             * is read fresh every step, so an event that warms the dish opens it.
+             */
+            gate: pendingRbs.part.sense || null,
             protein: part.protein,
             /* Light per unit of mRNA. Only reporters differ; everything else is 1. */
             brightness: typeof part.brightness === 'number' ? part.brightness : 1,
@@ -278,6 +284,25 @@
    * blockers holds the current level of each blocker protein, which is the host
    * background plus anything the circuit itself is making.
    */
+  /*
+   * How far open something that reads a condition is, from its leak to all the way.
+   * A logistic in the reading's own units, because degrees are differences rather
+   * than multiples, with the sign flipped for a falling sense. Shared by a sensing
+   * promoter and by an RNA thermometer in front of a gene.
+   */
+  function sensedFraction(spec, chemicals) {
+    const chem = chemicals || {};
+    const known = ENVIRONMENT[spec.sense];
+    const fallback = known ? known.default : 0;
+    const V = typeof chem[spec.sense] === 'number' ? chem[spec.sense] : fallback;
+    const leak = typeof spec.leak === 'number' ? spec.leak : 0;
+    const width = spec.width || 1;
+    const x = (spec.direction === 'down' ? spec.at - V : V - spec.at) / width;
+    /* Written so a large magnitude cannot overflow the exponential. */
+    const open = x >= 0 ? 1 / (1 + Math.exp(-x)) : Math.exp(x) / (1 + Math.exp(x));
+    return leak + (1 - leak) * open;
+  }
+
   function regulation(promoter, chemicals, blockers) {
     const reg = promoter.regulation;
     const chem = chemicals || {};
@@ -300,17 +325,7 @@
       return x / (1 + x);
     }
 
-    if (reg.kind === 'sensed') {
-      const spec = ENVIRONMENT[reg.sense];
-      const fallback = spec ? spec.default : 0;
-      const V = typeof chem[reg.sense] === 'number' ? chem[reg.sense] : fallback;
-      const leak = typeof reg.leak === 'number' ? reg.leak : 0;
-      const width = reg.width || 1;
-      const x = (reg.direction === 'down' ? reg.at - V : V - reg.at) / width;
-      /* The logistic, written so a large magnitude cannot overflow the exponential. */
-      const open = x >= 0 ? 1 / (1 + Math.exp(-x)) : Math.exp(x) / (1 + Math.exp(x));
-      return leak + (1 - leak) * open;
-    }
+    if (reg.kind === 'sensed') return sensedFraction(reg, chem);
 
     /*
      * Two things at once: the helper protein the circuit makes, and the signal you add.
@@ -1022,8 +1037,16 @@
      * saying something about before it is actually in trouble. Past loadLimit it is in
      * trouble, and pays for it everywhere at once, its own reporter included.
      */
+    /*
+     * A gene behind an RNA thermometer is only read while the fold is open, so the
+     * gate multiplies both what it costs the ribosomes and what comes out.
+     */
+    const gates = new Array(n);
+    for (let i = 0; i < n; i++) {
+      gates[i] = genes[i].gate ? sensedFraction(genes[i].gate, chem) : 1;
+    }
     let load = 0;
-    for (let i = 0; i < n; i++) load += plan.geneStrength[i] * state[i];
+    for (let i = 0; i < n; i++) load += plan.geneStrength[i] * gates[i] * state[i];
     load *= CONSTANTS.kdm;
     const squeeze = load > CONSTANTS.loadLimit ? CONSTANTS.loadLimit / load : 1;
 
@@ -1031,7 +1054,7 @@
       const pool = pools[s];
       let made = 0;
       for (const i of pool.genes) {
-        made += squeeze * ktl * plan.geneStrength[i] * genes[i].brightness * state[i];
+        made += squeeze * ktl * plan.geneStrength[i] * gates[i] * genes[i].brightness * state[i];
       }
       /* kdp scaling from an event applies to whatever the pool's own loss rate is. */
       d[n + s] = made - pool.loss * (kdp / CONSTANTS.kdp) * state[n + s];
@@ -1436,7 +1459,10 @@
      * everything more slowly. See derivatives.
      */
     let endLoad = 0;
-    for (let i = 0; i < plan.genes.length; i++) endLoad += plan.geneStrength[i] * finalMrna[i];
+    for (let i = 0; i < plan.genes.length; i++) {
+      const gate = plan.genes[i].gate ? sensedFraction(plan.genes[i].gate, lastChem) : 1;
+      endLoad += plan.geneStrength[i] * gate * finalMrna[i];
+    }
     endLoad *= CONSTANTS.kdm;
     const squeeze = endLoad > CONSTANTS.loadLimit ? CONSTANTS.loadLimit / endLoad : 1;
 
@@ -1655,6 +1681,20 @@
         }
       : null;
 
+    /*
+     * Light the cell makes for itself. A reporter needs a lamp shone at it and gives
+     * the light back a different colour; this is the other thing entirely, a cell that
+     * burns something to shine in a dark room. One number: how plainly it shows.
+     */
+    const lamps = byKind('lumen');
+    const lumen = lamps.length
+      ? {
+          protein: lamps[0].protein,
+          level: lamps[0].level,
+          strength: clamp01(lamps[0].level / (lamps[0].effect.full || CONSTANTS.pigmentFull)),
+        }
+      : null;
+
     /* A smell is read with the lid off: one number, how plainly the flask smells. */
     const scents = byKind('scent');
     const scent = scents.length
@@ -1694,6 +1734,7 @@
       swim: swim,
       motor: motor,
       stain: stain,
+      lumen: lumen,
       scent: scent,
       signals: signals,
       poison: poison,

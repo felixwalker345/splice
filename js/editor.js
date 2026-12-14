@@ -406,6 +406,7 @@
     if (effect.kind === 'motility') return 'Drives the cell\u2019s motor, so it swims rather than drifts.';
     if (effect.kind === 'pigment') return 'Stains the colony ' + effect.colour + ', with no lamp needed.';
     if (effect.kind === 'scent') return 'Leaves the flask smelling of ' + effect.scent + ', with no lamp needed.';
+    if (effect.kind === 'lumen') return 'Makes its own light, so the colony shines in the dark with no lamp.';
     if (effect.kind === 'signal') return 'Makes ' + effect.signal + ', a call the cells around it can hear.';
     if (effect.kind === 'toxin') return 'Poisons the cell. Past ' + effect.lethal + ' AU it does not survive.';
     if (effect.kind === 'antidote') return 'Holds ' + effect.against + ' off, AU for AU.';
