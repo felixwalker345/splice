@@ -2914,7 +2914,7 @@
       if (outcome.passed || outcome.gained) {
         const ramp = (scene && scene.reporterKind) || 'green';
         juice('success', el.cutaway ? el.cutaway.getBoundingClientRect() : null, ramp,
-          { passed: !!outcome.passed });
+          { passed: !!outcome.passed, ramp: ramp });
         el['cell-panel'].classList.remove('is-cheering');
         void el['cell-panel'].offsetWidth;
         el['cell-panel'].classList.add('is-cheering');
