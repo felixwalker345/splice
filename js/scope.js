@@ -7,7 +7,9 @@
  * The polymerase itself is a sprite too (assets/bench/polymerase.png, SpriteCook): an
  * enzyme clamped round the strand, riding it from a Start piece to a Stop piece. Nothing in this file decides biology: app.js hands in
  * the validation tree and, each frame, how hard each starter fires and how much
- * reporter there is.
+ * reporter there is. A reporter that has to mature is drawn twice over: the colour in
+ * the body follows the protein (levels), the light it throws follows the share of it
+ * that is glowing yet, read from the run's own lit lines (run.lit).
  *
  *   Splice.scope.build({ svg, construct, getPart, tree, colourFor, geneColour, geneKind })
  *     -> scene { units, reporter, reporterKind }
@@ -403,6 +405,25 @@
     }
     if (lit) scene.svg.style.setProperty('--reporter', lit.colour);
 
+    /*
+     * A maturing light is made dark. The protein is in the cell minutes before it
+     * gives off any light, so the two are drawn apart: the colour in the body follows
+     * how much protein there is (frac), and the light it throws follows how much of
+     * that protein is glowing. The share comes from the run itself (run.lit, beside
+     * run.series), read at this moment exactly as the levels are, so nothing here
+     * works out any biology of its own. Where nothing matures the share is 1 and the
+     * cell is drawn as it always was.
+     */
+    let litShare = 1;
+    const litLines = (f.run && f.run.lit) || null;
+    if (lit && litLines && litLines[lit.name]) {
+      const line = litLines[lit.name];
+      const glowing = line[Math.min(line.length - 1, Math.round((f.progress || 0) * (line.length - 1)))] || 0;
+      const there = levels[lit.name] || 0;
+      litShare = there > 0.5 ? Math.max(0, Math.min(1, glowing / there)) : 0;
+    }
+    const glowFrac = frac * litShare;
+
     /* Blockers sit on a start piece while they hold it shut and lift off as it opens;
        a helper docks as a sugar switch opens; a sensor ring brightens as it reads. */
     scene.units.forEach(function (u, i) {
@@ -505,7 +526,7 @@
       /* Zoomed out to the dish, an ordinary level's neighbours are copies of this cell. */
       if (!cells.length && scene.dishShow) {
         node.setAttribute('visibility', 'visible');
-        node.style.filter = 'brightness(' + (0.55 + 0.35 * frac).toFixed(2) + ') drop-shadow(0 0 ' + (frac * 9).toFixed(1) + 'px var(--reporter))';
+        node.style.filter = 'brightness(' + (0.55 + 0.35 * glowFrac).toFixed(2) + ') drop-shadow(0 0 ' + (glowFrac * 9).toFixed(1) + 'px var(--reporter))';
         return;
       }
       const cell = cells[i];
@@ -542,24 +563,30 @@
     scene.tails.setAttribute('transform', 'translate(' + CELL.cx + ' ' + CELL.cy + ') scale(' + (1 + beat * 0.035).toFixed(4) + ' ' + (1 - beat * 0.035).toFixed(4) + ') skewY(' + (beat * 2).toFixed(2) + ') translate(' + -CELL.cx + ' ' + -CELL.cy + ')');
     /* A tagged light is chewed up and remade all the time, so its glow flickers. */
     const flicker = lit && lit.tagged ? 0.85 + 0.15 * Math.sin(t / 110) : 1;
-    const g = frac * flicker * (0.94 + 0.06 * Math.sin(t / 650));
+    const breath = flicker * (0.94 + 0.06 * Math.sin(t / 650));
+    /* g is the light given off; body is the protein in there, lit or not. */
+    const g = glowFrac * breath;
+    const body = frac * breath;
     scene.wash.setAttribute('opacity', (0.3 * g).toFixed(3));
-    if (ns.cellPaint && g > 0.01) {
+    if (ns.cellPaint && body > 0.01) {
       const colour = getComputedStyle(scene.svg).getPropertyValue('--reporter').trim();
       if (colour && colour !== scene.tintColour) {
         const url = ns.cellPaint.tintedUrl(colour);
         if (url) { scene.cellTint.setAttribute('href', url); scene.tintColour = colour; }
       }
     }
-    scene.cellTint.setAttribute('opacity', Math.min(1, 0.15 + 0.95 * g).toFixed(3));
-    if (g <= 0.01) scene.cellTint.setAttribute('opacity', '0');
+    scene.cellTint.setAttribute('opacity', Math.min(1, 0.15 + 0.95 * body).toFixed(3));
+    if (body <= 0.01) scene.cellTint.setAttribute('opacity', '0');
+    /* Protein that has not lit up yet is colour with no light in it, so the body's own
+       tint is dimmed until its share has matured, and brightens as the rest catches up. */
+    scene.cellTint.style.filter = litShare < 0.995 ? 'brightness(' + (0.4 + 0.6 * litShare).toFixed(3) + ')' : '';
     scene.halo.setAttribute('opacity', (0.8 * g).toFixed(3));
     scene.art.style.filter = g > 0.01
       ? 'brightness(' + (1 + 0.3 * g).toFixed(3) + ') drop-shadow(0 0 ' + (4 + 10 * g).toFixed(1) + 'px var(--reporter)) drop-shadow(0 0 ' + (18 * g).toFixed(1) + 'px var(--reporter))'
       : '';
-    scene.svg.style.setProperty('--glow', frac.toFixed(3));
+    scene.svg.style.setProperty('--glow', glowFrac.toFixed(3));
     if (ns.scopeZoom) ns.scopeZoom.update(scene, f);
-    return frac;
+    return glowFrac;
   }
 
   function clear() {

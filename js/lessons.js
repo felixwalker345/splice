@@ -70,6 +70,7 @@
     36: 'Wait and see',
     37: 'Quiet it without a protein',
     38: 'Half a glow each',
+    39: 'A reading at half past',
     16: 'Get it moving',
     17: 'Blue without a lamp',
     18: 'Call and answer',
@@ -163,7 +164,7 @@
       id: 6,
       title: 'Finer tools',
       blurb: 'Instruments that work on anything, not only on what they were built for.',
-      levels: Object.freeze([24, 25, 26, 36, 37, 38, 27, 28, 29]),
+      levels: Object.freeze([24, 25, 26, 36, 37, 38, 27, 28, 29, 39]),
       starsNeeded: 36,
       boss: 105,
     }),
@@ -1720,6 +1721,97 @@
         if (end <= 600) {
           return 'It holds its nerve through the flicker, but it is only at ' + Math.round(end) +
             ' AU by the end. Both halves of the gate are being made too faintly.';
+        }
+        return null;
+      },
+    }),
+
+    /*
+     * The instrument has a lag of its own. Every reading the player has taken so far
+     * has been taken at four hours, where everything has settled and the difference
+     * between the protein that is there and the protein that is glowing hardly shows.
+     * Ask for a reading at half past and it shows enormously: the chromophore has to
+     * form before the protein gives off any light at all, and that takes four minutes
+     * for the oldest green and the best part of an hour for some reds.
+     *
+     * So this level cannot be answered by building harder. The brightest reporter in
+     * the drawer is one of the slowest, and two stretches of it make plenty of protein
+     * and not much light. The answer is to pick the instrument to suit the clock, which
+     * is a thing a working lab does every week and a thing no circuit can make up for.
+     */
+    Object.freeze({
+      id: 39,
+      chapter: 6,
+      title: LESSON_TITLES[39],
+      goal:
+        'A reading at half past: over 550 AU of light, and nearly all of the protein ' +
+        'already glowing.',
+      intro:
+        'Someone is coming round at half past with a handheld reader, and whatever is ' +
+        'glowing then is the answer; there is no waiting for it to settle. A protein ' +
+        'is made dark and lights up afterwards, each one at its own speed, so what you ' +
+        'pick to glow with matters more here than anything you do to the starter.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      /* The handsome try: the brightest green in the drawer, twice over. It makes half
+         again as much protein as the plain one and is still dark at half past. */
+      seed: Object.freeze(['J23119', 'B0034', 'sfGFP', 'B0015', 'J23119', 'B0034', 'sfGFP', 'B0015']),
+      /* Eight blocks: two stretches of the fast green. A high-copy ring does it in four. */
+      par: Object.freeze({ parts: 8, burden: 2.6 }),
+      hintAfter: 2,
+      hints: Object.freeze([
+        'Run it and read the two numbers apart: how much protein there is, and how much of it is giving off light.',
+        'Nothing is wrong with the circuit. It is making plenty. The light is behind the protein.',
+        'Each glow in the drawer lights up at its own speed. The lab book has the times.',
+        'The plain green is the quickest of them, and the brightest green is nearly four times slower.',
+        'Then it is only a matter of making enough of it: a second stretch, or a ring with more copies on it.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'reading',
+          text: 'Light at half past: over 550 AU glowing',
+          check: function (ctx) {
+            const best = brightestAt(ctx.result, 30);
+            return !!best && best.lit > 550;
+          },
+          progress: function (ctx) {
+            const best = brightestAt(ctx.result, 30);
+            if (!best) return null;
+            return Math.round(best.lit) + ' AU glowing';
+          },
+        }),
+        Object.freeze({
+          id: 'settled',
+          text: 'And lit, not merely made: 65% of it glowing',
+          check: function (ctx) {
+            const best = brightestAt(ctx.result, 30);
+            if (!best) return false;
+            const there = levelAt(ctx.result, best.name, 30);
+            return there > 1 && best.lit / there >= 0.65;
+          },
+          progress: function (ctx) {
+            const best = brightestAt(ctx.result, 30);
+            if (!best) return null;
+            const there = levelAt(ctx.result, best.name, 30);
+            if (!(there > 1)) return 'nothing made';
+            return Math.round((best.lit / there) * 100) + '% of it lit';
+          },
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const best = brightestAt(ctx.result, 30);
+        if (!best) return 'Nothing here glows at all yet. One starter, one Volume block, one glow, one stopper.';
+        const there = levelAt(ctx.result, best.name, 30);
+        const share = there > 1 ? best.lit / there : 0;
+        if (share < 0.65) {
+          return 'At half past the cell holds ' + Math.round(there) + ' AU of ' + best.part.plain.toLowerCase() +
+            ' and only ' + Math.round(best.lit) + ' of it is giving off light. It takes about ' +
+            best.part.mature + ' minutes to half light up, and the reader will not wait.';
+        }
+        if (best.lit <= 550) {
+          return 'That one lights up quickly enough, and there is not enough of it: ' +
+            Math.round(best.lit) + ' AU of light at half past. Make more of it.';
         }
         return null;
       },
@@ -3754,6 +3846,40 @@
     let top = 0;
     for (let i = 0; i <= last; i++) if (line[i] > top) top = line[i];
     return top;
+  }
+
+  /*
+   * What was actually GLOWING at a given minute, rather than what was there. A
+   * fluorescent protein is made dark and lights up over the minutes that follow, so a
+   * reading taken early is a reading of the mature share alone. See the maturation
+   * block in js/engine.js. Falls back to the protein itself for anything the model
+   * has no maturation time for, so an objective can ask this of any reporter.
+   */
+  function litAt(run, name, minute) {
+    if (!run) return 0;
+    const lines = run.lit || null;
+    const line = lines && lines[name] ? lines[name] : null;
+    if (!line) return levelAt(run, name, minute);
+    const dt = run.dt || 1;
+    const i = Math.max(0, Math.min(line.length - 1, Math.round(minute / dt)));
+    return line[i];
+  }
+
+  /*
+   * The reporter a run is actually answering with: the one with most light in it at
+   * the given minute. A brief that cares about the reading rather than about which
+   * protein gives it leaves the choice open, and this is how it is read back.
+   */
+  function brightestAt(run, minute) {
+    if (!run || !run.series) return null;
+    let best = null;
+    for (const name of Object.keys(run.series)) {
+      const part = parts.PARTS.find(function (p) { return p.protein === name && p.reporter; });
+      if (!part) continue;
+      const value = litAt(run, name, minute);
+      if (!best || value > best.lit) best = { name: name, lit: value, part: part };
+    }
+    return best;
   }
 
   function levelAt(run, name, minute) {

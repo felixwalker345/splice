@@ -414,6 +414,32 @@
   });
 
   page({
+    id: 'maturing', section: 'cell', plain: 'A glow is made dark',
+    lab: 'Fluorophore maturation', unlockedIn: 39,
+    summary: 'Protein first, light afterwards. Each glow lights up at its own speed.',
+    body: [
+      'A ribosome finishing a glow protein has not made any light. The chain has to ' +
+      'fold, and then three of its own amino acids have to react with each other and ' +
+      'with oxygen to form the little ring that absorbs and gives back light. Until ' +
+      'that has happened the protein is in the cell, taking up room, doing nothing ' +
+      'you can see.',
+      'How long it takes is a property of the protein, and the differences are large. ' +
+      'The plain green of the first lessons is half lit about four minutes after it ' +
+      'is made. The bright green takes fourteen. The deep red takes twenty-three, and ' +
+      'the first red of all took the best part of an hour. These are measured numbers: ' +
+      'Balleza, Kim and Cluzel timed sixty of them in living E. coli in 2018 and ' +
+      'published the lot.',
+      'Two things follow. A reading taken early is a reading of whatever has had time ' +
+      'to light up, so a quick job wants a quick protein whatever the catalogue says ' +
+      'about brightness. And in cells that halve every half hour, a protein slower to ' +
+      'light up than the cells are to divide is being thinned out faster than it ' +
+      'matures: less than half of it is ever glowing. The brightest protein on paper ' +
+      'can be the dimmest in a growing flask.',
+    ],
+    related: ['reporter', 'gene', 'growth'],
+  });
+
+  page({
     id: 'srna', section: 'control', plain: 'Switching without a protein',
     lab: 'Small RNA regulation', unlockedIn: 37,
     summary: 'RNA that covers the landing pad of a message: fast, and almost free.',

@@ -103,7 +103,7 @@
     Object.freeze({
       id: 'observatory',
       name: 'The old observatory, reopened',
-      cost: 72,
+      cost: 86,
       blurb: 'A little domed observatory between the hall and the lab, with the telescope working again.',
       bonus: null,
     }),
