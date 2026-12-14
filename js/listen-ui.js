@@ -4,7 +4,10 @@
  * Switch it on and every run plays as a tune while it animates (js/sonify.js writes
  * the tune, js/audio.js plays it). Pressing Play on the replay plays the tune again
  * from the moment shown, so the picture and the music stay together. The choice is
- * remembered. It listens for 'splice:run' and reads Splice.app, so app.js is untouched.
+ * remembered.
+ *
+ * Whether Listen is on or not, the level music follows the cell after every run
+ * (Splice.audio.setCellLayer): brighter cell, brighter music, in the glow's colour. It listens for 'splice:run' and reads Splice.app, so app.js is untouched.
  */
 (function () {
   'use strict';
@@ -127,12 +130,42 @@
     if (scrub) scrub.addEventListener('input', function (e) { if (e.isTrusted) stop(); });
   }
 
+  /* What the level music should take from a run: how bright, which colour, a clock or not. */
+  function layerFor(result) {
+    const sonify = ns().sonify;
+    const parts = ns().parts;
+    if (!sonify || !parts || !result || !result.final) return null;
+    let best = null;
+    let level = 0;
+    for (const name of Object.keys(result.final)) {
+      const cds = parts.PARTS.find(function (p) { return p.type === 'cds' && p.protein === name; });
+      if (cds && cds.reporter && result.final[name] > level) { level = result.final[name]; best = cds.colour; }
+    }
+    const beat = (result.species || []).some(function (name) {
+      return sonify.swings((result.series || {})[name], sonify.STEPS).length > 0;
+    });
+    return { glow: sonify.loudness(level), colour: best || 'green', beat: beat, calm: calm() };
+  }
+
+  function follow(result) {
+    const audio = ns().audio;
+    if (audio && audio.setCellLayer) audio.setCellLayer(result ? layerFor(result) : null);
+  }
+
   document.addEventListener('splice:run', function (event) {
     last = event.detail && event.detail.result;
+    follow(last);
     if (!last) { stop(); return; }
     if (on) play(0);
   });
 
+  /* A new level starts with the plain level music again. */
+  function hookLevel() {
+    const app = ns().app;
+    if (app && app.on) app.on('level', function () { last = null; follow(null); stop(); });
+  }
+
+  hookLevel();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
 })();
