@@ -1,0 +1,37 @@
+/*
+ * The corkboard in the room's look (pixel-art check, 2026-12-14).
+ *
+ * The chapter board was the one screen left in the old slate-and-brick chrome. It now
+ * shares the bench's visual language: the desk wood behind it, the oak frame round the
+ * cork, wood buttons in the top bar, and the chapter tabs as small wood buttons with the
+ * chosen one pressed in. A reskin only: every class is the one js/map-ui.js already uses.
+ */
+
+/* The desk wood and the top bar's wood buttons and labels come from css/bench-kit.css,
+   whose top-bar rules cover this screen too. */
+
+/* The cork sits in an oak frame, like the drawer and the scope. */
+.map.corkboard {
+  border: 14px solid transparent;
+  border-image: url(../assets/bench/label-wood.png) 15 / 14px stretch;
+  box-shadow: 0 6px 10px color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
+/* Chapter tabs: small wood buttons; the chosen one is pressed in and lit. */
+.corkboard .chapter-tab {
+  background: none;
+  border: 8px solid transparent;
+  border-image: url(../assets/bench/button-wood-normal.png) 18 fill / 8px stretch;
+  box-shadow: none;
+  color: var(--sand);
+  text-shadow: 2px 2px 0 var(--ink);
+  padding: 0 6px;
+}
+.corkboard .chapter-tab:hover:not(.is-hidden-chapter) { border-image-source: url(../assets/bench/button-wood-hover.png); }
+.corkboard .chapter-tab.is-on {
+  border-image-source: url(../assets/bench/button-wood-pressed.png);
+  color: #fee761; /* lemon */
+  transform: none;
+}
+.corkboard .chapter-tab.is-locked { border-image-source: url(../assets/bench/button-wood-disabled.png); color: var(--fawn); }
+.corkboard .chapter-tab.is-hidden-chapter { border-style: solid; opacity: 0.75; }

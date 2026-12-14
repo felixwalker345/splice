@@ -67,3 +67,12 @@ test('the pixel scale loads before the world', () => {
   const at = html.indexOf('src="js/pixel-scale.js"');
   assert.ok(at > 0 && at < html.indexOf('src="js/world-ambience.js"'));
 });
+
+test('the corkboard and the creator wear the room's wood and parchment', () => {
+  assert.match(read('index.html'), /href="css\/corkboard-kit\.css"/);
+  assert.match(read('css', 'popup-kit.css'), /\.profile-dialog, \.creator,/);
+  assert.match(read('css', 'bench-kit.css'), /:has\(#map:not\(\[hidden\]\)\)\) \.app/);
+  /* The creator's preview is at the world pixel: 144 by 126 art px in a 288 by 252 box. */
+  assert.match(read('js', 'creator-ui.js'), /preview\.width = 144; preview\.height = 126;/);
+  assert.match(read('css', 'entry.css'), /\.creator-preview \{\s*width: 288px;\s*height: 252px;/);
+});
