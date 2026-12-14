@@ -151,6 +151,21 @@
     closes(v, after);
   }
 
+  /*
+   * Sound, where the music thread has given us some: a sting for a find, and a
+   * character's own motif under a scene. Falls back to the old effects.
+   */
+  function sting(name, fallback) {
+    const a = S.audio;
+    if (!a) return;
+    if (a.cue && a.cue(name)) return;
+    if (a.play) a.play(fallback);
+  }
+  function motif(who) {
+    const a = S.audio;
+    if (a && a.voice) a.voice(who);
+  }
+
   /* A scene (the answer, the relit dish): the same paper, in somebody's voice. */
   function scene(beat, after) {
     letter({ title: beat.title, from: beat.who, kind: 'scene', lines: beat.lines }, null, after);
@@ -249,7 +264,7 @@
       const p = M.progress(record);
       const tail = 'Find ' + p.read + ' of ' + p.finds +
         (got.coins ? '. ' + got.coins + ' coins for the find.' : '.');
-      if (S.audio && S.audio.play) S.audio.play('success');
+      sting('discover', 'success');
       letter(find, tail, after);
       return true;
     },
@@ -260,7 +275,8 @@
       if (!frag || !M.willSpeak(record, who)) return null;
       record = M.hear(record, who);
       save();
-      if (S.audio && S.audio.play) S.audio.play('star');
+      motif(who);
+      sting('discover', 'star');
       return frag.line;
     },
     /* Has the whole of it, and has not put it to her yet. */
@@ -269,6 +285,7 @@
       if (!api.ready()) return false;
       record = M.put(record);
       save();
+      motif('ode');
       scene(M.THEORY, after);
       return true;
     },
@@ -289,6 +306,7 @@
       if (!api.knockDue()) return false;
       record = M.knock(record);
       save();
+      motif('sandy');
       scene(M.SHED, after);
       return true;
     },
