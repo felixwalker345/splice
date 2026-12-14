@@ -152,3 +152,7 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 - [ ] Seven relic sprites for the glass, painted HD like the bench close-ups: a page of enzyme
   curves, a mating plate, a stoppered vial, the strength chart, a pulse trace, a strip of film
   with one blinking cell, and a plate with a heart printed in outline.
+### Promotions (js/rooms-ui.js, found in the stranger test, 2026-12-14)
+
+- [ ] A painted picture per rank room for the promotion scene (own bench, cold room, teaching room, culture room, corner office). Today it is a 48x30 code-drawn canvas in flat teal and blue, which clashes with the oak pop-up and the pixel rooms. Straight-on, same style as the room sprites, about 320x200.
+- [ ] Mote, the creature that "grows" in a toast on day two ("Mote grew! Now a rod. Keepsake: Long shadow.") shows as a green blob by the player with no name or introduction. A small sprite per stage, and a first-meeting line, would explain it.

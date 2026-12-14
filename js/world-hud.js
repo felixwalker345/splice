@@ -64,7 +64,16 @@
     pips.parentNode.hidden = v.energy === null;
 
     if (v.coins !== null) coins.textContent = String(v.coins);
-    if (v.day !== null) day.textContent = 'Day ' + v.day;
+    if (v.day !== null) {
+      // the season and its day (js/seasons.js), with the festival ahead in the tooltip
+      const Sn = ns.seasons, se = Sn && Sn.of ? Sn.of(v.day) : null;
+      day.textContent = se ? se.name + ' ' + se.dayOf : 'Day ' + v.day;
+      day.parentNode.dataset.season = se ? se.id : '';
+      day.parentNode.classList.toggle('is-festival', !!(se && se.festival));
+      const next = se && Sn.nextFestival ? Sn.nextFestival(v.day) : null;
+      day.parentNode.title = 'Day ' + v.day + (se ? '. ' + se.term : '') +
+        (next ? (next.in ? '. ' + next.name + ' in ' + next.in + (next.in === 1 ? ' day' : ' days') : '. ' + next.name + ' today') : '');
+    }
     if (v.energy !== null) {
       pips.textContent = '';
       for (let i = 0; i < v.cap; i += 1) {

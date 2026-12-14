@@ -208,6 +208,11 @@ test('every variant can be grown inside the usual three nights', () => {
     const r = grow(planted(), 0, plan, cultures.GROW_NIGHTS);
     seen.add(cultures.variantOf(r.tanks[0]).id);
   }
+  /* The open window lets in the season it was planted in. */
+  for (const day of [1, 8, 15, 22]) {
+    const r = grow(cultures.plant(null, 0, KIND, day).record, 0, [['window']], cultures.GROW_NIGHTS);
+    seen.add(cultures.variantOf(r.tanks[0]).id);
+  }
   assert.deepEqual([...seen].sort(), cultures.VARIANTS.map((v) => v.id).sort());
 });
 
@@ -270,4 +275,12 @@ test('days and cultures are pure, and their storage keys belong to the player', 
   }
   assert.ok(profiles.PLAYER_KEYS.includes(days.STORAGE_KEY));
   assert.ok(profiles.PLAYER_KEYS.includes(cultures.STORAGE_KEY));
+});
+
+test('the open window brings the season in, and is not one of the four for prismatic', () => {
+  const strain = (day) => cultures.variantOf(grow(cultures.plant(null, 0, KIND, day).record, 0, [['window']], 3).tanks[0]);
+  assert.deepEqual([1, 8, 15, 22, 29].map((d) => strain(d).id), ['leafmould', 'frost', 'petrichor', 'thermo', 'leafmould']);
+  for (const v of cultures.VARIANTS) if (v.season) assert.equal(v.coins, 0, v.id + ' pays nothing: the bound on tank coins holds');
+  const four = grow(planted(), 0, [['warm', 'feed'], ['light', 'uv'], []], 3);
+  assert.equal(cultures.variantOf(four.tanks[0]).id, 'prismatic');
 });
