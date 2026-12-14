@@ -111,3 +111,9 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 
 - [x] Close-ups for js/benchwork-ui.js, painted HD: agar plate, ice bucket, 42 °C water bath, tube (assets/bench/benchwork/). Colonies, glow, dilution tubes and the figure stay code/CSS.
 - [x] A water bath prop for the cold room (`waterbath`). The own-bench plates use the lab `incubator` sprite, which fits.
+
+### Field trips (js/trips-ui.js, greybox)
+
+- [ ] The bus-window ride on the trip scene (`.trip-ride`): CSS bands stand in for hills, trees and road.
+- [ ] A postcard face per place (`.trip-card`): Cairn Geyser, the county hospital, the Rockall station, the Ferry Road brewery, the city water works, Kilbarra salt marsh.
+- [ ] A souvenir sprite per place, for the shelf: sinter pebble, slide, deep shell, bottle cap, tap washer, driftwood.
