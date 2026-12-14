@@ -931,6 +931,38 @@
   });
 
   page({
+    id: 'growth', section: 'cell', plain: 'Where the protein goes',
+    lab: 'Growth-rate dilution', unlockedIn: 3,
+    summary: 'An untagged protein is never destroyed. It is shared out between daughter cells.',
+    body: [
+      'A cell does not tidy up. Most proteins are stable for far longer than the cell ' +
+      'itself lasts, so the level of one settles not because it is being destroyed but ' +
+      'because the cell keeps dividing and each daughter inherits half of it. That is ' +
+      'dilution by growth, and for an untagged protein it is the whole of the loss.',
+      'So the rate a protein is lost at is a fact about the culture, not about the ' +
+      'protein. Anything that changes how fast the cells divide changes every level in ' +
+      'the cell. Cold is the usual one. Bacterial growth rate follows a square-root law ' +
+      'in temperature (Ratkowsky and colleagues, Journal of Bacteriology 149:1, 1982): a ' +
+      'long slow climb up from about 5°C, a peak near 40, and a short sharp fall to a ' +
+      'stop around 47.',
+      'A spoiling tag changes the sums. A protease chews a tagged protein up whether the ' +
+      'cell is dividing or not, and far faster than dividing would, so a tagged protein ' +
+      'barely notices the temperature while an untagged one on the same construct piles ' +
+      'up two or three times higher in the cold room.',
+    ],
+    inSplice: [
+      'Every run reports the growth rate as a share of the rate at 37°C: about 0.39 at ' +
+      '25°C, 0.61 at 30, 1.00 at 37, 1.20 at 41. The untagged half of a protein\u2019s ' +
+      'loss is multiplied by it.',
+      'Two things follow, and both are worth using. In the cold a circuit lands higher ' +
+      'than the brief\u2019s numbers, and it takes two or three times as long to get ' +
+      'there, so a four-hour run in the cold room stops well short of settled.',
+      'The run line says what the temperature did whenever the dish is not at 37°C.',
+    ],
+    related: ['degradation', 'chassis', 'sensing', 'burden'],
+  });
+
+  page({
     id: 'reporter', section: 'cell', plain: 'Glowing proteins', lab: 'Reporters', unlockedIn: 1,
     summary: 'A protein you can see, standing in for the one you care about.',
     body: [

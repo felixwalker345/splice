@@ -47,6 +47,27 @@
     kdGuide: 0.05, //   per minute, guide RNA lost. Steadier than mRNA, short of a protein
     kFlip: 0.05, //     per minute, how fast a recombinase cuts its stretch out at full tilt
     flipK: 60, //       AU of recombinase at which it cuts at half speed
+    /*
+     * How fast the cells are growing, which is what dilutes a protein away. kdp above
+     * is the rate at 37 degrees. Growth follows the square-root law Ratkowsky and
+     * colleagues fitted to bacterial cultures (J. Bacteriol. 149:1, 1982):
+     *
+     *   sqrt(mu) proportional to (T - Tmin) * (1 - e ^ (c * (T - Tmax)))
+     *
+     * which is a long slow climb from the lowest temperature the cells grow at, and a
+     * short sharp fall to the highest. Scaled so 37 degrees is 1.
+     */
+    growthTmin: 5, //   degrees, below which the cells have stopped
+    growthTmax: 47, //  degrees, above which they have stopped again
+    growthFall: 0.6, // per degree, how sharply the top end falls away
+    /*
+     * What the ring itself costs. A high-copy plasmid is not free: the cell copies
+     * all of that DNA every time it divides and keeps making the marker that stops
+     * it being thrown away, and a culture carrying one grows measurably slower with
+     * nothing expressed off it at all. Counted in the same units as the load, per
+     * extra multiple of the usual copy number.
+     */
+    ringCost: 0.35,
   });
 
   /*
@@ -216,6 +237,24 @@
       pmax: 0.06, regulation: { kind: 'constitutive' },
       unlockedIn: 1, shown: true,
     },
+    /*
+     * The switches. A promoter that waits to be switched ON carries a `leak`: the
+     * fraction of its maximum that fires with nothing there to switch it, which is
+     * one divided by the fold induction a characterisation reports. No switch is
+     * ever all the way off.
+     *
+     *   pBAD   BBa_I0500/K206000, tight in one cell, looser across a culture  0.008
+     *   pLux   BBa_R0062, which fires with LuxR about and no signal at all    0.010
+     *   pRhl   the same, measured on the second channel with RhlR             0.010
+     *
+     * A promoter a BLOCKER holds shut carries no floor of its own, and does not need
+     * one: the host's own LacI only half does the job, so an untouched pLac already
+     * runs at a fortieth of maximum, which is the measured background of a lac
+     * switch. Putting a floor under circuit-driven repression as well is a bigger
+     * change than it looks, because these thresholds (K, a tenth of an AU) sit far
+     * below the hundreds of AU a gene makes: see docs/later.md, "Repressor
+     * thresholds".
+     */
     {
       id: 'pLac', type: 'promoter', plain: 'Switch, needs IPTG', lab: 'pLac',
       desc: 'Held shut by the LacI blocker until IPTG pulls the blocker away.',
@@ -231,7 +270,7 @@
     {
       id: 'pBAD', type: 'promoter', plain: 'Switch, needs sugar', lab: 'pBAD',
       desc: 'Stays shut until you add sugar, which switches it on.',
-      pmax: 0.90, regulation: { kind: 'activated', inducer: 'arabinose', Ks: 0.20, n: 2 },
+      pmax: 0.90, regulation: { kind: 'activated', inducer: 'arabinose', Ks: 0.20, n: 2, leak: 0.008 },
       unlockedIn: 4, shown: true,
     },
 
@@ -291,7 +330,7 @@
       id: 'pLux', type: 'promoter', plain: 'Switch, needs a crowd', lab: 'pLux',
       desc: 'Stays shut until both LuxR and the crowd signal are in the cell together.',
       pmax: 0.95,
-      regulation: { kind: 'coactivated', activator: 'LuxR', inducer: 'AHL', Ka: 30, Ks: 0.20, n: 2 },
+      regulation: { kind: 'coactivated', activator: 'LuxR', inducer: 'AHL', Ka: 30, Ks: 0.20, n: 2, leak: 0.010 },
       unlockedIn: 15, shown: true,
     },
 
@@ -303,7 +342,7 @@
       id: 'pRhl', type: 'promoter', plain: 'Switch, needs a reply', lab: 'pRhl',
       desc: 'Stays shut until both RhlR and the second signal are in the cell together.',
       pmax: 0.95,
-      regulation: { kind: 'coactivated', activator: 'RhlR', inducer: 'C4', Ka: 30, Ks: 0.20, n: 2 },
+      regulation: { kind: 'coactivated', activator: 'RhlR', inducer: 'C4', Ka: 30, Ks: 0.20, n: 2, leak: 0.010 },
       unlockedIn: 33, shown: true,
     },
 

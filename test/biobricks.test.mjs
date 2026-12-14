@@ -110,7 +110,9 @@ test('the quorum switch needs the helper and the signal together', () => {
   const circuit = ['J23119', 'B0031', 'LuxR', 'B0015', 'pLux', 'B0034', 'GFP', 'B0015'];
   const off = engine.CONSTANTS.offBelow;
   const on = engine.CONSTANTS.onAbove;
-  assert.equal(final(['pLux', 'B0034', 'GFP', 'B0015'], { AHL: 0.5 }).GFP, 0, 'no helper, no light');
+  /* Not nothing: a quorum promoter fires now and then on its own (its leak). Not light. */
+  const alone = final(['pLux', 'B0034', 'GFP', 'B0015'], { AHL: 0.5 }).GFP;
+  assert.ok(alone > 0 && alone < off / 5, 'no helper, no light: ' + alone);
   assert.ok(final(circuit).GFP < off, 'helper without signal stays dark');
   assert.ok(final(circuit, { AHL: 0.5 }).GFP > on, 'helper with signal lights up');
 });

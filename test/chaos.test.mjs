@@ -54,7 +54,7 @@ test('an event can pour a chemical in', () => {
   const calm = engine.simulate(SUGAR);
   const fed = engine.simulate(SUGAR, { events: [{ from: 0, to: 1e9, add: { arabinose: 0.5 } }] });
   const dosed = engine.simulate(SUGAR, { chemicals: { arabinose: 0.5 } });
-  assert.ok(calm.final.GFP < 1);
+  assert.ok(calm.final.GFP < engine.CONSTANTS.offBelow / 10, 'unfed: ' + calm.final.GFP);
   assert.ok(Math.abs(fed.final.GFP - dosed.final.GFP) < 1e-6);
 });
 
