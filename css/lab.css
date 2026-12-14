@@ -1526,3 +1526,7 @@ html.calm #run.is-nudged { animation: none; }
   text-align: center; z-index: 2; pointer-events: none;
 }
 .cutaway-stage .scope-say[hidden] { display: none; }
+
+/* On the brief strip a finale stage shows its name only; its set-up line waits in the
+   full brief (rule 10), so the name no longer runs into the line after it. */
+.clipboard:not(.brief-open) .stage-brief { display: none; }

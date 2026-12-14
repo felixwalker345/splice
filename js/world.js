@@ -623,7 +623,7 @@
    * (js/cultures.js slots 5 and 6), which grow two steps a night, among the tomatoes.
    * The campus door is locked ('greenhouse' in world-view's shut set) until it is funded.
    */
-  const WARM = 'A warm bed: cultures grow faster here';
+  const WARM = 'A warm tank: cultures grow a night faster here';
   const GREENHOUSE = inside('greenhouse', 'The greenhouse', 'culture', [2, 3, 5, 6, 9, 10, 12, 13], [
     { id: 'warmbed-1', art: 'culturetank', tank: 5, x: 5, y: 3, w: 2, h: 2, solid: [5, 4, 2, 1], use: 'cultures-open', label: WARM },
     { id: 'warmbed-2', art: 'culturetank', tank: 6, x: 9, y: 3, w: 2, h: 2, solid: [9, 4, 2, 1], use: 'cultures-open', label: WARM },
