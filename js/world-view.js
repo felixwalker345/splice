@@ -617,6 +617,16 @@
     rainAt = t + 20;
     raining = W.weather(dateKey(), Math.floor(hour())) === 'rain';
   }
+  /* Tell the music where we are (js/music-places.js picks the mood), once a second. */
+  let placeAt = 0;
+  function hearPlace(t) {
+    if (t < placeAt || !S.audio || !S.audio.setPlace) return;
+    placeAt = t + 1;
+    if (!on() || away) { S.audio.setPlace(null); return; }
+    const season = S.seasons && S.seasons.now ? S.seasons.now() : null;
+    S.audio.setPlace({ room: room.id, outdoor: !!room.outdoor, hour: hour(), raining: raining,
+      season: season ? season.id : null, festival: season ? season.festival : null });
+  }
   function hearRain() {
     const want = raining && on() && !away ? (room.outdoor ? 1 : 0.45) : 0;
     if (want === rainHeard || !S.audio || !S.audio.rain) return;
@@ -769,6 +779,7 @@
       }
       checkWeather(t);
       hearRain();
+      hearPlace(t);
       if (ride) rideStep(dt);
       else if (!fade) {
         player = W.step(room, player, walkIn > 0 ? { up: true } : {
@@ -1515,6 +1526,7 @@
     el.back.hidden = !show || !away;
     doc.documentElement.classList.toggle('in-room', show && !away);
     hearRain();
+    placeAt = 0; hearPlace(0);
     fit();
   }
 

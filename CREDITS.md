@@ -116,6 +116,7 @@ asset `6dd2e76f-1364-4b13-9fda-6ca02fa3e459` (all gpt-image-2.5-flare, scaled do
 `3f26c8a4-4a0b-497f-a2ac-efcd0a9357e9`), and `scope-pixel.png` (asset
 `69021526-b059-4bd7-bb97-18f248c7b560`). All were made for this game on 2026-12-13;
 Felix picked the pixel cell, and the rest were approved under the art calls he handed over.
+On 2026-12-14 the cell sprites were cut down by whole steps so every scope sprite shares one pixel size (each new pixel is one of the old ones in its block, nothing redrawn): `cell-body.png` and `cell-flagella.png` by 3, `cell-peri.png` by 12 for the crowd, and `cell-peri-partner.png` by 8 for a partner strain.
 
 ## Pop-up kit (SpriteCook)
 
@@ -132,6 +133,7 @@ the wax seal lifted off and the top edge patched from its own wood, and the wax 
 `backdrop-night.png` (an edit of it, `7e396f0e-c5ce-4d0a-beab-6e7f147f1555`), `clouds.png`
 (cropped from `0ef7e4b4-3985-49e3-acdb-d33755072f73`) and `swallow.png`, four flight frames
 (cropped from `fc6b52fe-b7a2-4c04-8618-c5392d4cac03`). Approved under the art calls Felix handed over.
+On 2026-12-14 `clouds.png` (by 2), `clouds-far.png` (by 3, from the same strip) and `swallow.png` (by 2) were cut down by whole steps so they share the sky's pixel.
 
 ## Palette
 

@@ -6,29 +6,36 @@
  */
 .world::before, .world::after {
   content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
-  background: center 70% / cover no-repeat;
+  /* Whole art pixels only (js/pixel-scale.js): js/world-ambience.js sets --sky to the
+     smallest whole scale that covers the window, so the painting is never stretched by a fraction. */
+  background: center 70% / calc(480px * var(--sky, 3)) calc(270px * var(--sky, 3)) no-repeat;
   image-rendering: pixelated;
 }
 .world::before { background-image: url('../assets/world/sky/backdrop-day.png'); }
 .world::after { background-image: url('../assets/world/sky/backdrop-night.png'); opacity: var(--night, 0); transition: opacity 2s linear; }
 
 .world-sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-/* two cloud bands at different heights and speeds; the strip repeats, so they never run out */
+/* Two cloud bands at the sky's own pixel: the near strip is 233 by 28 art px, the far one
+   156 by 19 (the same clouds, cut down by whole steps). The strips repeat, so they never run out. */
 .world-sky .clouds {
-  position: absolute; left: 0; right: 0; height: calc(56px * var(--px, 3) * 0.55);
+  position: absolute; left: 0; right: 0; height: calc(28px * var(--sky, 3));
   background: url('../assets/world/sky/clouds.png') 0 0 / auto 100% repeat-x;
   image-rendering: pixelated;
   filter: brightness(calc(1 - var(--night, 0) * 0.62)) saturate(calc(1 - var(--night, 0) * 0.5));
-  animation: sky-drift 300s linear infinite;
+  animation: sky-drift 300s steps(233) infinite;
 }
 .world-sky .clouds.near { top: 3%; opacity: calc(0.85 - var(--night, 0) * 0.4); }
-.world-sky .clouds.far { top: 13%; height: calc(56px * var(--px, 3) * 0.38); opacity: calc(0.5 - var(--night, 0) * 0.25); animation-name: sky-drift-far; animation-duration: 520s; animation-delay: -200s; }
-@keyframes sky-drift-far { from { background-position-x: 0; } to { background-position-x: calc(466px * var(--px, 3) * 0.38); } }
-@keyframes sky-drift { from { background-position-x: 0; } to { background-position-x: calc(466px * var(--px, 3) * 0.55); } }
+.world-sky .clouds.far {
+  top: 13%; height: calc(19px * var(--sky, 3)); background-image: url('../assets/world/sky/clouds-far.png');
+  opacity: calc(0.5 - var(--night, 0) * 0.25); animation: sky-drift-far 520s steps(156) -200s infinite;
+}
+/* steps() moves the clouds a whole art pixel at a time, so they never sit between pixels. */
+@keyframes sky-drift-far { from { background-position-x: 0; } to { background-position-x: calc(156px * var(--sky, 3)); } }
+@keyframes sky-drift { from { background-position-x: 0; } to { background-position-x: calc(233px * var(--sky, 3)); } }
 
-/* a swallow: four frames of 38x32 art px, flapping as it crosses */
+/* a swallow: four frames of 19 by 16 art px, flapping as it crosses, at the sky's pixel */
 .world-sky .bird {
-  position: absolute; left: -60px; width: calc(38px * var(--bird, 1)); height: calc(32px * var(--bird, 1));
+  position: absolute; left: -60px; width: calc(19px * var(--sky, 3)); height: calc(16px * var(--sky, 3));
   background: url('../assets/world/sky/swallow.png') 0 0 / 400% 100% no-repeat;
   image-rendering: pixelated;
   animation: bird-flap 0.36s steps(4) infinite, bird-cross var(--dur, 14s) linear forwards;

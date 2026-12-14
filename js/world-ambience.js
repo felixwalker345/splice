@@ -310,8 +310,11 @@
       const n = Math.round(sc.night * 50) / 50;
       if (n !== lastNight) { worldEl.style.setProperty('--night', String(n)); lastNight = n; }
       const vw = root.innerWidth || 1280, vh = root.innerHeight || 800;
-      const scale = Math.max(vw / 480, vh / 270);
-      if (Math.abs(scale - lastPx) > 0.01) { worldEl.style.setProperty('--px', scale.toFixed(3)); lastPx = scale; }
+      /* The painting at the smallest whole scale that covers the window (js/pixel-scale.js);
+         clouds and swallows share its pixel. */
+      const ps = S.pixelScale;
+      const scale = ps ? ps.cover(480, 270, vw, vh) : Math.ceil(Math.max(vw / 480, vh / 270));
+      if (scale !== lastPx) { worldEl.style.setProperty('--sky', String(scale)); lastPx = scale; }
       skyBirdAt -= sc.dt;
       if (skyBirdAt <= 0 && !sc.calm && n < 0.6 && !sc.raining) {
         skyBirdAt = 14 + Math.random() * 22;
@@ -320,7 +323,6 @@
           const b = doc.createElement('div');
           b.className = 'bird';
           b.style.top = (top + i * 3) + '%';
-          b.style.setProperty('--bird', (scale * (0.45 + Math.random() * 0.2)).toFixed(2));
           b.style.setProperty('--dur', (11 + Math.random() * 5).toFixed(1) + 's');
           b.style.setProperty('--dip', Math.round(10 + Math.random() * 40) + 'px');
           b.style.animationDelay = '0s, ' + (i * 0.5).toFixed(1) + 's';
