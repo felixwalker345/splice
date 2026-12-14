@@ -431,6 +431,16 @@
   ns.farm = {
     open: open,
     sleep: sleep,
+    /* Spend energy on something another panel owns, such as a dish set to develop. */
+    spend: function (action) {
+      const step = days.spend(today, action);
+      if (!step.ok) return step;
+      today = step.record;
+      save();
+      render();
+      return step;
+    },
+    day: function () { return today.day; },
     state: function () {
       return { day: today.day, energy: today.energy, cap: today.cap, ready: cultures.readyCount(tanks, openTanks()) };
     },

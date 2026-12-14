@@ -77,6 +77,7 @@
     'splice.grants.v1',
     'splice.days.v1',
     'splice.cultures.v1',
+    'splice.bioart.v1',
     'splice.companion.v1',
     'splice.terrarium.v1',
     'splice.tutorial.v1',
