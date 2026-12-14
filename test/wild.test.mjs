@@ -77,11 +77,21 @@ test('a ROSE landing pad only lets the gene be read when the dish is warm', () =
   const hot = run(build, { temperature: 42 }).final.GFP;
   assert.ok(cold < warm / 4, 'cold holds the fold shut: ' + cold + ' against ' + warm);
   assert.ok(hot > warm, 'hotter opens it further: ' + hot);
-  /* The same build on an ordinary pad does not care what the temperature is. */
+  /*
+   * The same build on an ordinary pad is not read any differently. What does change is
+   * the cells: they divide faster when warm, so they thin out what they have made. An
+   * ordinary pad is therefore cooler-is-brighter, which is the other way round from a
+   * thermometer, and by exactly the growth and nothing else.
+   */
   const plain = ['J23119', 'B0034', 'GFP', 'B0015'];
   const plainCold = run(plain, { temperature: 30 }).final.GFP;
   const plainHot = run(plain, { temperature: 42 }).final.GFP;
-  assert.ok(Math.abs(plainCold - plainHot) < plainHot * 0.01, 'an ordinary pad is not a thermometer');
+  assert.ok(plainCold > plainHot, 'slower growth means more of it, not less');
+  const byGrowth = engine.growth(30) / engine.growth(42);
+  assert.ok(
+    Math.abs(plainHot / plainCold - byGrowth) < 0.05,
+    'an ordinary pad is not a thermometer: ' + plainHot / plainCold + ' against ' + byGrowth
+  );
 });
 
 test('a gene held shut by its thermometer costs the cell nothing', () => {

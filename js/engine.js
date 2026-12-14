@@ -272,10 +272,23 @@
    * coactivated   A* = A * (S / Ks) ^ n / (1 + (S / Ks) ^ n)
    *               regulation = (A* / Ka) ^ n / (1 + (A* / Ka) ^ n)
    *               so it takes the helper protein and the signal together
+   *
    * sensed        regulation = leak + (1 - leak) / (1 + e ^ (-(V - at) / width))
    *               with the sign flipped for a falling sense, where V is the condition
    *               the dish is in. A logistic in the reading's own units, because
    *               degrees are differences rather than multiples.
+   *
+   * Then every one of those, the always-on promoters apart, is held off the floor:
+   *
+   *   regulation = leak + (1 - leak) * (the rule above)
+   *
+   * because a switch that is off is never all the way off. A blocker sits on its
+   * operator and falls off again, and while it is off the polymerase can start; an
+   * activated promoter fires now and then with no activator there at all. The
+   * measured number for a part is its on/off ratio, and a hundredfold ratio means a
+   * hundredth of maximum with nothing switching it on. That floor is what stops a
+   * cascade of inverters having infinite gain, and it is the reason a circuit needs
+   * spoiling tags to get a dark state back from the leak above it.
    *
    * Conditions and chemicals arrive in the same map: a sensing promoter looks its
    * condition up by name, and falls back to the value an untouched dish sits at, so a
@@ -310,19 +323,23 @@
 
     if (reg.kind === 'constitutive') return 1;
 
+    /* leak + (1 - leak) * open: the floor under every switched promoter. */
+    const floor = typeof reg.leak === 'number' ? reg.leak : 0;
+    const held = function (open) { return floor + (1 - floor) * open; };
+
     if (reg.kind === 'repressed') {
       const R = levels[reg.blocker] || 0;
       const inducer = inducerForBlocker(reg.blocker);
       const I = inducer ? chem[inducer.id] || 0 : 0;
       const Ki = inducer ? inducer.Ki : 1;
       const Reff = R / (1 + Math.pow(I / Ki, CONSTANTS.inducerHill));
-      return 1 / (1 + Math.pow(Reff / reg.K, reg.n));
+      return held(1 / (1 + Math.pow(Reff / reg.K, reg.n)));
     }
 
     if (reg.kind === 'activated') {
       const S = chem[reg.inducer] || 0;
       const x = Math.pow(S / reg.Ks, reg.n);
-      return x / (1 + x);
+      return held(x / (1 + x));
     }
 
     if (reg.kind === 'sensed') return sensedFraction(reg, chem);
@@ -338,7 +355,7 @@
       const s = Math.pow(S / reg.Ks, reg.n);
       const active = A * (s / (1 + s));
       const x = Math.pow(active / reg.Ka, reg.n);
-      return x / (1 + x);
+      return held(x / (1 + x));
     }
 
     return 1;
@@ -371,6 +388,41 @@
   /* Promoter output, A = Pmax * regulation * silencing. */
   function activity(promoter, chemicals, blockers) {
     return promoter.pmax * regulation(promoter, chemicals, blockers) * silencing(promoter, blockers);
+  }
+
+  /*
+   * ------------------------------------------------------------------ growth
+   *
+   * Nothing in the cell is thrown away. A protein with no spoiling tag on it goes
+   * only one way: the cell divides, and each daughter gets half. That is what kdp is,
+   * and it is therefore not a constant of the protein at all but a fact about how
+   * fast the culture is growing. Put the dish in the cold room and the cells divide
+   * perhaps two and a half times more slowly, so the same circuit piles its protein
+   * up two and a half times higher, and takes two and a half times as long to get
+   * there. Warm it past 43 and they stop growing altogether.
+   *
+   * growth(T) is that rate as a multiple of the rate at 37 degrees, following the
+   * square-root (Ratkowsky) law for bacterial cultures. See parts.CONSTANTS.
+   */
+  function growth(temperature) {
+    const T = typeof temperature === 'number' ? temperature : DEFAULT_ENVIRONMENT.temperature;
+    const low = CONSTANTS.growthTmin;
+    const high = CONSTANTS.growthTmax;
+    const root = function (t) {
+      if (t <= low) return 0;
+      const climb = t - low;
+      const fall = 1 - Math.exp(CONSTANTS.growthFall * (t - high));
+      return climb * (fall > 0 ? fall : 0);
+    };
+    const here = root(T);
+    const ref = root(DEFAULT_ENVIRONMENT.temperature);
+    if (!(ref > 0)) return 1;
+    const rate = Math.pow(here / ref, 2);
+    /*
+     * A floor, not a zero: cells that have stopped dividing still hold what they
+     * have, and a model that divided by nothing here would hand back infinities.
+     */
+    return rate < 0.02 ? 0.02 : rate;
   }
 
   /* The host background, plus any blocker the circuit is currently making. */
@@ -735,7 +787,17 @@
         return p.protein === gene.protein && p.loss === gene.loss;
       });
       if (!pool) {
-        pool = { protein: gene.protein, loss: gene.loss, genes: [] };
+        /*
+         * loss is the whole rate at 37 degrees. degrade is the part of it that is the
+         * tag's doing: proteases work on whether the cell is dividing or not, while
+         * the rest of the loss IS the dividing, and slows down with it. See growth.
+         */
+        pool = {
+          protein: gene.protein,
+          loss: gene.loss,
+          degrade: Math.max(0, gene.loss - CONSTANTS.kdp),
+          genes: [],
+        };
         pools.push(pool);
       }
       pool.genes.push(i);
@@ -926,6 +988,8 @@
     const kdp = CONSTANTS.kdp * c.kdp;
     const ktl = CONSTANTS.ktl * c.ktl;
     const chem = chemicalsWith(chemicals, c.add, c.set);
+    /* How fast the cells are dividing where this dish is standing. See growth. */
+    const rate = growth(typeof chem.temperature === 'number' ? chem.temperature : undefined);
     const { genes, species, pools } = plan;
     const signals = plan.signals || [];
     const guides = plan.guides || [];
@@ -1048,6 +1112,8 @@
     let load = 0;
     for (let i = 0; i < n; i++) load += plan.geneStrength[i] * gates[i] * state[i];
     load *= CONSTANTS.kdm;
+    /* And the ring itself, which costs to copy whether anything on it speaks or not. */
+    load += CONSTANTS.ringCost * Math.max(0, copyNumber - 1);
     const squeeze = load > CONSTANTS.loadLimit ? CONSTANTS.loadLimit / load : 1;
 
     for (let s = 0; s < pools.length; s++) {
@@ -1056,8 +1122,12 @@
       for (const i of pool.genes) {
         made += squeeze * ktl * plan.geneStrength[i] * gates[i] * genes[i].brightness * state[i];
       }
-      /* kdp scaling from an event applies to whatever the pool's own loss rate is. */
-      d[n + s] = made - pool.loss * (kdp / CONSTANTS.kdp) * state[n + s];
+      /*
+       * What it loses: the tag's own doing, which carries on whatever the cells are
+       * up to, plus dilution by growth, which is slower in the cold and stops in the
+       * heat. kdp scaling from an event applies to both.
+       */
+      d[n + s] = made - (pool.degrade * c.kdp + kdp * rate) * state[n + s];
     }
     /*
      * A signal is leaked by every cell in the dish, not only by the one being
@@ -1110,7 +1180,7 @@
         d[n + pools.length + g] = 0;
       } else {
         d[n + pools.length + g] =
-          density * made - CONSTANTS.kdSignal * (kdp / CONSTANTS.kdp) * state[n + pools.length + g];
+          density * made - CONSTANTS.kdSignal * (kdp / CONSTANTS.kdp) * rate * state[n + pools.length + g];
       }
     }
     return d;
@@ -1468,6 +1538,7 @@
       endLoad += plan.geneStrength[i] * gate * finalMrna[i];
     }
     endLoad *= CONSTANTS.kdm;
+    endLoad += CONSTANTS.ringCost * Math.max(0, copies - 1);
     const squeeze = endLoad > CONSTANTS.loadLimit ? CONSTANTS.loadLimit / endLoad : 1;
 
     const signals = Object.create(null);
@@ -1487,6 +1558,8 @@
       flipSeries: flipSeries,
       load: endLoad,
       squeeze: squeeze,
+      /* How fast the cells were dividing, as a multiple of their speed at 37. */
+      growth: growth(conditions.temperature),
       mrna: mrna,
       finalMrna: finalMrna,
       final: final,
@@ -1605,9 +1678,14 @@
 
     const final = Object.create(null);
     for (const name of plan.species) final[name] = 0;
+    /*
+     * Each gene's protein is lost at its own rate: its tag's doing, which stands, plus
+     * dilution by growth, which depends on how warm the dish is. See growth.
+     */
+    const rate = growth(chemicals.temperature);
     plan.genes.forEach(function (gene, i) {
-      /* Each gene's protein is lost at its own rate, set by its tag if it has one. */
-      final[gene.protein] += (CONSTANTS.ktl * gene.strength * gene.brightness * mrna[i]) / gene.loss;
+      const loss = Math.max(0, gene.loss - CONSTANTS.kdp) + CONSTANTS.kdp * rate;
+      final[gene.protein] += (CONSTANTS.ktl * gene.strength * gene.brightness * mrna[i]) / loss;
     });
 
     return { final: final, mrna: mrna, unitActivity: unitActivity, species: plan.species };
@@ -1787,6 +1865,7 @@
     regulation: regulation,
     activity: activity,
     blockerLevels: blockerLevels,
+    growth: growth,
     validate: validate,
     suggestFix: suggestFix,
     simulate: simulate,
