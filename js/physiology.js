@@ -129,7 +129,13 @@
     const phiR = (nu * (C.phiMax - share) + gamma * C.phiR0) / (gamma + nu);
     const pace = (gamma * nu) / (gamma + nu);
     const full = pace * ROOM;                  /* an empty cell on this food */
-    const lambda = Math.max(0, pace * (ROOM - share)) * heat;
+    let lambda = Math.max(0, pace * (ROOM - share)) * heat;
+    /*
+     * A floor with nothing under it. A cell doubling once a week is a cell that has
+     * stopped, and saying "doubling every nine thousand minutes" is a worse answer
+     * than saying it is not dividing, which is what a stationary flask is doing.
+     */
+    if (lambda < C.lambdaStopped) lambda = 0;
     const doubling = lambda > 0 ? (60 * Math.LN2) / lambda : Infinity;
     return {
       /* the three slices, as fractions of the whole cell */

@@ -107,6 +107,7 @@
      * Ellis, "Quantifying cellular capacity identifies gene expression designs with
      * reduced burden", Nat Methods 12:415, 2015).
      */
+    lambdaStopped: 0.05, // per hour, under which the cells count as not dividing at all
     loadShare: 0.08, // share of the cell per unit of load
     shareTight: 0.45, // of the room: past here the cells are visibly slower
     shareSpent: 0.75, // of the room: past here there is nothing left to grow on

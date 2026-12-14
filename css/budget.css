@@ -1,0 +1,84 @@
+/*
+ * What it cost the cell (js/budget-ui.js): the cell cut into three, and the flask
+ * grown out over the shift.
+ *
+ * Drawn in bars and rules rather than art, like the pathway panel: an allocation and
+ * a growth curve are abstract subjects (docs/rules.md rule 3).
+ */
+
+.budget {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.6rem 0.7rem 0.7rem;
+}
+
+.budget[hidden] { display: none; }
+
+.cost-head {
+  margin: 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+}
+
+.cost-strip { display: grid; gap: 0.3rem; }
+
+.cost-bar {
+  display: flex;
+  height: 14px;
+  border: 1px solid var(--ink-soft, #5b5347);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--paper, #efe7d7);
+}
+
+.cost-slice { display: block; height: 100%; }
+.cost-house { background: repeating-linear-gradient(135deg, #8d8577 0 4px, #837b6d 4px 8px); }
+.cost-ribo { background: var(--teal, #3f7f78); }
+.cost-mine { background: var(--orange, #c8761f); }
+.cost-spare { background: transparent; }
+
+.cost-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.7rem;
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+
+.cost-key { display: inline-flex; align-items: center; gap: 0.3rem; }
+.cost-key i {
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--ink-soft, #5b5347);
+  border-radius: 2px;
+}
+.cost-key-house i { background: #8d8577; }
+.cost-key-ribo i { background: var(--teal, #3f7f78); }
+.cost-key-mine i { background: var(--orange, #c8761f); }
+.cost-key-spare i { background: var(--paper, #efe7d7); }
+
+.cost-says { margin: 0; font-size: 0.84rem; }
+.cost-tight { color: var(--orange, #c8761f); }
+.cost-bad { color: var(--red, #a8372a); font-weight: 600; }
+
+.cost-flask {
+  width: 100%;
+  height: 74px;
+  border: 1px solid var(--ink-soft, #5b5347);
+  border-radius: 3px;
+  background: var(--paper, #efe7d7);
+}
+
+/* The phases, as washes behind the curves: a wait, a climb, a slowing, a stop. */
+.cost-phase { opacity: 0.3; }
+.cost-phase-lag { fill: #b9b0a0; }
+.cost-phase-log { fill: #cfe0c6; }
+.cost-phase-slowing { fill: #e6d9b4; }
+.cost-phase-stationary { fill: #ddc2b0; }
+
+.cost-cells { fill: none; stroke: var(--teal, #3f7f78); stroke-width: 2; }
+.cost-food { fill: none; stroke: var(--orange, #c8761f); stroke-width: 1.5; stroke-dasharray: 3 2; }
+
+.cost-flask-key { margin: 0; font-size: 0.76rem; opacity: 0.8; }
+.cost-key-cells { color: var(--teal, #3f7f78); font-weight: 600; }
+.cost-key-food { color: var(--orange, #c8761f); font-weight: 600; }
