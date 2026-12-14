@@ -100,3 +100,16 @@ test('what stops your feet stands under the drawing, not somewhere else in the r
     }
   }
 });
+
+test('every part, wild ones too, can travel in a share code', async () => {
+  const { createRequire } = await import('node:module');
+  const require = createRequire(import.meta.url);
+  const parts = require('../js/parts.js');
+  const sharecode = require('../js/sharecode.js');
+  const ids = (Array.isArray(parts.PARTS) ? parts.PARTS : Object.values(parts.PARTS)).map((p) => p.id);
+  for (let i = 0; i < ids.length; i += sharecode.MAX_PARTS) {
+    const chunk = ids.slice(i, i + sharecode.MAX_PARTS);
+    const back = sharecode.decode(sharecode.encode(chunk), (id) => !!parts.getPart(id));
+    assert.ok(back.ok, 'parts from ' + chunk[0] + ' do not round-trip: ' + back.error);
+  }
+});
