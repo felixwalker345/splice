@@ -49,3 +49,6 @@
   background: var(--sand); border: 0; box-shadow: 0 0 0 2px var(--umber);
 }
 .mystery-entry:hover, .mystery-entry:focus-visible { background: var(--lemon); outline: none; }
+
+/* The scratched line under the founder's plaque: the mystery's one tap on the shoulder. */
+.world-statue-scratch { margin: 8px 0 0; font-size: 18px; font-style: italic; color: var(--rust); }
