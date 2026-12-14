@@ -62,6 +62,7 @@
     'splice.gel.v1',
     'splice.lab.v1',
     'splice.friends.v1',
+    'splice.arcs.v1',
     'splice.quests.v1',
     'splice.arc.v1',
     'splice.hat.v1',
