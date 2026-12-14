@@ -34,6 +34,7 @@
     'burden': 'Heavy load: a real cell would grow slowly.',
     'growth': 'Off 37°C: the cells divide at another speed.',
     'timer': 'The level holds the dish to its own schedule.',
+    'wash': 'The dish was rinsed. What followed, the cell did alone.',
   });
 
   function count(text) {
