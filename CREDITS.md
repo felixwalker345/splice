@@ -413,6 +413,7 @@ from the build environment, so Felix to confirm they allow use in a published ga
 | `assets/world/spritecook/deco-orrery.png` | `d8adad7d-20ca-4297-95f5-3d74b1d79bf1` | the brass orrery, sold to a Head of Department (made 2026-12-13 under Felix's full-autonomy go-ahead) |
 | `assets/world/spritecook/deco-portrait-oils.png` | `65199e82-07be-4f30-8c59-d97ed868d350` | the last head, in oils, sold to a Head of Department |
 | `assets/world/spritecook/deco-gown-stand.png` | `c8f8cac5-268d-4496-b57b-79ff806cdde7` | the gown and tam, sold to a Dean |
+| `assets/world/spritecook/mortarboard.png` | cropped from `c8f8cac5-268d-4496-b57b-79ff806cdde7` | the mortarboard worn and thrown at graduation: the tam off the gown stand, cut out, stand hooks removed, nothing redrawn |
 | `assets/world/spritecook/deco-plant-spider.png` | `0a96d3b2-7dd7-4919-b7bc-59012b213ab7` | the spider plant (shop) |
 | `assets/world/spritecook/deco-plant-cactus.png` | `0a96d3b2-7dd7-4919-b7bc-59012b213ab7` | the cactus (shop), cut from the same sheet |
 | `assets/world/spritecook/deco-mug.png` | `0a96d3b2-7dd7-4919-b7bc-59012b213ab7` | the chipped mug (shop), cut from the same sheet |

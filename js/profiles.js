@@ -56,6 +56,7 @@
     'splice.daily.v1',
     'splice.reverse.v1',
     'splice.problems.v1',
+    'splice.sketch.v1',
     'splice.trips.v1',
     'splice.clinic.v1',
     'splice.museum.v1',
@@ -67,6 +68,7 @@
     'splice.arcs.v1',
     'splice.quests.v1',
     'splice.arc.v1',
+    'splice.graduation.v1',
     'splice.hat.v1',
     'splice.coins.v1',
     'splice.assistant.v1',
@@ -85,6 +87,7 @@
     'splice.bioart.v1',
     'splice.companion.v1',
     'splice.terrarium.v1',
+    'splice.phage.v1', /* the outbreak: the phage, what it has learned, the nights */
     'splice.festivals.v1', /* festivals joined each year, season remarks heard */
     'splice.prospect.v1',
     'splice.scrapbook.v1',

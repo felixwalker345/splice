@@ -27,9 +27,12 @@
 <link rel="stylesheet" href="css/bioart.css">
 <link rel="stylesheet" href="css/juice.css">
 <link rel="stylesheet" href="css/terrarium.css">
+<link rel="stylesheet" href="css/phage.css">
 <link rel="stylesheet" href="css/genome.css">
 <link rel="stylesheet" href="css/listen.css">
+<link rel="stylesheet" href="css/pad.css">
 <link rel="stylesheet" href="css/library.css">
+<link rel="stylesheet" href="css/graduation.css">
 </head>
 <body>
 
@@ -508,6 +511,15 @@
     <div class="terrarium-body" id="terrarium-body"></div>
   </dialog>
 
+  <!-- The outbreak: a phage in the lab, and what you do about it. Filled in by js/phage-ui.js. -->
+  <dialog class="prop-dialog panel phage-dialog" id="phage-dialog" aria-labelledby="phage-h">
+    <header class="prop-dialog-head">
+      <h2 id="phage-h">The outbreak</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="phage-body" id="phage-body"></div>
+  </dialog>
+
   <!-- The genome design board: what the cell can live without. Filled in by js/genome-ui.js. -->
   <dialog class="prop-dialog panel genome-dialog" id="genome-dialog" aria-labelledby="genome-h">
     <header class="prop-dialog-head">
@@ -784,6 +796,7 @@
 <script src="js/daily.js"></script>
 <script src="js/reverse.js"></script>
 <script src="js/sonify.js"></script>
+<script src="js/trace.js"></script>
 <script src="js/problems.js"></script>
 <script src="js/contest.js"></script>
 <script src="js/music-places.js"></script>
@@ -823,8 +836,10 @@
 <script src="js/farm-ui.js"></script>
 <script src="js/bioart.js"></script>
 <script src="js/bioart-ui.js"></script>
+<script src="js/phage.js"></script>
 <script src="js/terrarium.js"></script>
 <script src="js/terrarium-ui.js"></script>
+<script src="js/phage-ui.js"></script>
 <script src="js/genome.js"></script>
 <script src="js/genome-ui.js"></script>
 <script src="js/prospect.js"></script>
@@ -895,7 +910,10 @@
 <script src="js/tutorial.js"></script>
 <script src="js/juice.js"></script>
 <script src="js/listen-ui.js"></script>
+<script src="js/trace-ui.js"></script>
 <script src="js/scrapbook.js"></script>
 <script src="js/scrapbook-ui.js"></script>
+<script src="js/graduation.js"></script>
+<script src="js/graduation-ui.js"></script>
 </body>
 </html>

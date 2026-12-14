@@ -633,6 +633,22 @@
 
   ns.terrariumView = {
     open: open,
+    /* Who lives in the glass, for the outbreak to work out what the phage can eat. */
+    residents: function () {
+      load();
+      return glass.residents.map(function (r, i) {
+        return { index: i, name: r.name, ids: r.ids.slice(), pop: r.pop };
+      });
+    },
+    /* A night of the outbreak in the glass (js/phage.js). Returns the strains lost. */
+    blight: function (losses) {
+      load();
+      const step = model.blight(glass, losses);
+      glass = step.glass;
+      save();
+      if (el.dialog && el.dialog.open) render();
+      return step;
+    },
     state: function () { return model.describe(glass, last); },
     hours: hours,
   };

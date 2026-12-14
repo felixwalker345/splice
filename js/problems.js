@@ -15,21 +15,28 @@
  *   load     what the circuit costs the cell
  *   hold     a reading that is still there late in the run, after a wash
  *   tune     the run, heard as music (js/sonify.js), sounds like the answer's tune
+ *   shape    the curve of the light over the run follows a wanted shape (js/trace.js)
  */
 (function (factory) {
   'use strict';
   const isNode = typeof module === 'object' && module.exports;
   const deps = isNode
-    ? { parts: require('./parts.js'), engine: require('./engine.js'), sonify: require('./sonify.js') }
-    : { parts: globalThis.Splice.parts, engine: globalThis.Splice.engine, sonify: globalThis.Splice.sonify };
-  const api = factory(deps.parts, deps.engine, deps.sonify);
+    ? {
+      parts: require('./parts.js'), engine: require('./engine.js'),
+      sonify: require('./sonify.js'), trace: require('./trace.js'),
+    }
+    : {
+      parts: globalThis.Splice.parts, engine: globalThis.Splice.engine,
+      sonify: globalThis.Splice.sonify, trace: globalThis.Splice.trace,
+    };
+  const api = factory(deps.parts, deps.engine, deps.sonify, deps.trace);
   if (isNode) {
     module.exports = api;
   } else {
     const ns = (globalThis.Splice = globalThis.Splice || {});
     ns.problems = api;
   }
-})(function (parts, engine, sonify) {
+})(function (parts, engine, sonify, trace) {
   'use strict';
 
   const { CONSTANTS, INDUCERS, PARTS } = parts;
@@ -139,6 +146,57 @@
         { kind: 'hold', id: 'green-last', text: 'Green off at the end', colour: 'green', want: 'off', at: 230 },
       ],
       answer: ['pTet', 'B0032', 'cI', 'AAV', 'B0034', 'RFP', 'B0015', 'pLam', 'B0034', 'TetR', 'LVA', 'B0034', 'GFP', 'B0015'],
+    },
+
+    /*
+     * Shape requests: the target is a curve over time, drawn on the sketchpad beside
+     * the cell. What matters is WHEN the light does things, not how bright it gets, so
+     * the scoring scales both curves to their own peak first (see js/trace.js). Each
+     * one is a thing real circuits are built to do, and none of them can be reached by
+     * turning a promoter up.
+     */
+    {
+      id: 'shape-pulse',
+      after: 12,
+      shape: 'pulse',
+      title: 'One flash, then dark',
+      brief: 'Nothing outside the dish changes. Green must flash early and be gone by halfway.',
+      bench: COMMON.concat(['sfGFP', 'pTet', 'TetR', 'B0033', 'J23114', 'LVA', 'AAV']),
+      chemicals: [],
+      goals: [{ kind: 'shape', id: 'pulse', text: 'Green follows the curve', shape: 'pulse', colour: 'green', minPeak: 150 }],
+      /* An incoherent feed-forward loop: the reporter and its own repressor start
+         together, and the repressor arrives second (Basu et al., PNAS 2004). */
+      answer: ['J23117', 'B0033', 'TetR', 'B0015', 'pTet', 'B0034', 'sfGFP', 'B0015'],
+    },
+    {
+      id: 'shape-slow-burn',
+      after: 18,
+      shape: 'slow-burn',
+      title: 'Nothing, nothing, then everything',
+      brief: 'Dark for most of the run, then it takes off on its own and stays up.',
+      bench: COMMON.concat(['sfGFP', 'pLux', 'LuxR', 'luxI', 'pPhlF', 'PhlF']),
+      chemicals: [],
+      /* Autoinduction: the cell makes its own crowd signal, which opens the promoter
+         that makes more of it. Positive feedback, so the climb is slow then sudden. */
+      answer: ['J23119', 'B0034', 'LuxR', 'B0015', 'pLux', 'B0034', 'luxI', 'B0015', 'pLux', 'B0034', 'sfGFP', 'B0015'],
+      goals: [{ kind: 'shape', id: 'burn', text: 'Green follows the curve', shape: 'slow-burn', colour: 'green', minPeak: 300 }],
+    },
+    {
+      id: 'shape-quick-fade',
+      after: 12,
+      shape: 'quick-fade',
+      title: 'Gone in twenty minutes',
+      brief: 'Sugar from the start, washed out at minute 120. Green must be dark soon after.',
+      bench: LOGIC.concat(['sfGFP']),
+      chemicals: ['IPTG'],
+      events: [{ from: 120, to: 100000, set: { IPTG: 0 } }],
+      /* A short-lived protein: the ssrA tags (Andersen et al., 1998) hand it to the
+         cell's own shredder, so the light goes out when the making stops. */
+      answer: ['pLac', 'B0034', 'sfGFP', 'LVA', 'B0015'],
+      goals: [{
+        kind: 'shape', id: 'fade', text: 'Green follows the curve', shape: 'quick-fade',
+        colour: 'green', minPeak: 100, chemicals: { IPTG: INDUCERS.IPTG.onValue },
+      }],
     },
 
     /*
@@ -303,6 +361,25 @@
         check: function (ctx) { const c = heard(ctx); return !!c && c.same; },
         progress: function (ctx) { const c = heard(ctx); return c ? Math.round(c.closeness * 100) + '% alike' : null; },
         setup: null,
+      };
+    }
+
+    if (goal.kind === 'shape') {
+      /* Judged on the time course of the run on the bench: a shape is not a reading,
+         and a kept run of the same construct does not carry its own minutes. */
+      const seen = function (ctx) {
+        if (!ctx.result || !inConditions(ctx.result, goal)) return null;
+        return trace.compare(ctx.result, goal.shape, { colour: goal.colour, minPeak: goal.minPeak });
+      };
+      return {
+        id: goal.id,
+        text: goal.text,
+        check: function (ctx) { const c = seen(ctx); return !!c && c.same; },
+        progress: function (ctx) {
+          const c = seen(ctx);
+          return c ? Math.round(c.closeness * 100) + '% alike' : null;
+        },
+        setup: setupFor(goal),
       };
     }
 

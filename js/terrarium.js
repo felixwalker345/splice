@@ -155,6 +155,30 @@
     };
   }
 
+  /*
+   * A night of the outbreak (js/phage.js) in the glass. Each resident is hit by its
+   * own share: a strain carrying a defence keeps most of its people, one without it
+   * is eaten, and a strain taken all the way is gone from the glass for good.
+   */
+  function blight(saved, losses) {
+    const glass = sanitise(saved);
+    const by = {};
+    for (const l of losses || []) {
+      if (l && typeof l.index === 'number') by[l.index] = Math.max(0, Math.min(1, l.loss || 0));
+    }
+    const gone = [];
+    glass.residents = glass.residents.filter(function (r, i) {
+      const hit = by[i] || 0;
+      r.pop = Math.max(0, r.pop * (1 - hit));
+      if (r.pop <= 0.004) {
+        gone.push(r.name);
+        return false;
+      }
+      return true;
+    });
+    return { glass: glass, gone: gone };
+  }
+
   /* A glass read back from storage, or a fresh one. Never throws, never nulls. */
   function sanitise(saved) {
     const s = saved && typeof saved === 'object' ? saved : {};
@@ -506,6 +530,7 @@
     HOURS: HOURS,
     C: C,
     sanitise: sanitise,
+    blight: blight,
     weather: weather,
     profile: profile,
     settle: settle,

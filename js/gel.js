@@ -54,6 +54,10 @@
     motA: 888, amilCP: 681, luxI: 603, rhlI: 603, ccdB: 306, ccdA: 216, eforRed: 678,
     /* dCas9 is an enormous gene, and a guide is barely a smear. */
     dCas9: 4104, gAnderson: 102, gLac: 102, gTet: 102,
+    /* The outbreak kit: sharp scissors, the phage-shock starter, and the two halves
+       of a restriction system (hsdR and hsdM, both long genes). Guides are smears. */
+    Cas9: 4104, pPsp: 150, ecoKI: 3561, ecoKIM: 1590,
+    gLamB: 102, gOmpF: 102, gFhuA: 102, gCoat: 102, gTail: 102, gPol: 102,
     /* An integrase is a middling gene; a landing site is a scrap of punctuation. */
     /* A dial is a spacer written into the starter: a scrap of DNA, nothing more. */
     dialHalf: 32, dialQuarter: 40, dialTenth: 55,
