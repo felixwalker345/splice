@@ -146,6 +146,7 @@
     26: 'Ignore one sugar splash, go out on two.',
     36: 'Ignore brief light, answer two hours of it.',
     37: 'Green in the dark.',
+    38: 'Green only with IPTG and sugar both.',
     27: 'Four jobs from one cell, all done well.',
     28: 'Two colours, each on its given number.',
     29: 'Make the reporter strain glow cold, untouched.',
