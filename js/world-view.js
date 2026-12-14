@@ -1447,6 +1447,11 @@
     if (prop.use === 'grant-fund') { if (S.grantsUI && S.grantsUI.offer) S.grantsUI.offer(prop.grant); return; }
     if (prop.use === 'ranks') { ranksNote(); return; }
     if (prop.use === 'daily') { dailyFromTown(); return; }
+    if (prop.use === 'trips') {
+      if (S.tripsUI) S.tripsUI.open({ daily: dailyFromTown });
+      else dailyFromTown();
+      return;
+    }
     if (prop.use === 'punt') { punt(prop); return; }
     if (prop.use === 'gossip') { gossip(); return; }
     if (prop.use === 'story') {
