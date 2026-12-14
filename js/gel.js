@@ -60,6 +60,9 @@
     gLamB: 102, gOmpF: 102, gFhuA: 102, gCoat: 102, gTail: 102, gPol: 102,
     /* A small RNA is a scrap too, and a locked landing pad is a pad with a fold in it. */
     srMicC: 170, srMicF: 170, taR12: 76, B0034L: 72,
+    /* Split proteins: most of a barrel and its last strand, and a polymerase in two
+       (T7 is a long gene, and the cut leaves a short N half and a long C half). */
+    GFPn: 657, GFPc: 63, T7n: 537, T7c: 2112, pT7: 23,
     /* An integrase is a middling gene; a landing site is a scrap of punctuation. */
     /* A dial is a spacer written into the starter: a scrap of DNA, nothing more. */
     dialHalf: 32, dialQuarter: 40, dialTenth: 55,

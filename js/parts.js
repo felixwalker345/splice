@@ -48,6 +48,7 @@
     srnaGain: 20, //    small RNA made per unit of promoter output per minute
     kdSrna: 0.25, //    per minute, small RNA lost. Faster than a message: nothing protects it
     srnaK: 20, //       AU of small RNA at which a landing pad is half covered
+    splitYield: 0.8, // how much whole protein two halves of a split one make, meeting
     kFlip: 0.05, //     per minute, how fast a recombinase cuts its stretch out at full tilt
     flipK: 60, //       AU of recombinase at which it cuts at half speed
     /*
@@ -285,7 +286,10 @@
      * promoter can read.
      */
     regulators: Object.freeze({ LacI: 1.0, TetR: 0.0, cI: 0.0, PhlF: 0.0, LuxR: 0.0, RhlR: 0.0,
-      ArsR: 0.0, LexA: 1.0, TtrR: 0.0, LasR: 0.0 }),
+      ArsR: 0.0, LexA: 1.0, TtrR: 0.0, LasR: 0.0,
+      /* And the phage polymerase, which this cell has never heard of: a starter only
+         it can read is a wire of your own, and it starts with nothing on it. */
+      T7pol: 0.0 }),
     hasAraC: true,
     /* The lab notes are the precise ones; the plain notes say the same in plainer words. */
     notes: Object.freeze([
@@ -869,6 +873,61 @@
       effect: { kind: 'methylase' },
       source: 'Arber & Linn 1969, Annu Rev Biochem 38:467',
       unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+
+    /*
+     * Split proteins. A protein cut in two, with the halves handed to two different
+     * genes. Neither half does anything: they find each other in the cell and fold
+     * back into the working protein, so nothing happens until both genes have run.
+     *
+     * That is an AND gate made of protein, and it needs no clever starter at all: put
+     * each half behind a different switch and the cell answers only when both are
+     * thrown. It costs two genes rather than one, which is the honest trade.
+     */
+    {
+      id: 'GFPn', type: 'cds', plain: 'Green glow, first half', lab: 'GFP(1-10)',
+      desc: 'Most of the green barrel, and dark on its own. It waits for the other half.',
+      protein: 'GFP-N', colour: 'blocker', reporter: false,
+      half: Object.freeze({ of: 'GFP' }),
+      source: 'Split GFP, cut between the tenth and eleventh strands of the barrel ' +
+        '(Cabantous, Terwilliger & Waldo, Nature Biotechnology 2005).',
+      unlockedIn: 38, shown: true,
+    },
+    {
+      id: 'GFPc', type: 'cds', plain: 'Green glow, second half', lab: 'GFP(11)',
+      desc: 'The last strand of the green barrel. Dark alone; with the first half, green.',
+      protein: 'GFP-C', colour: 'blocker', reporter: false,
+      half: Object.freeze({ of: 'GFP' }),
+      source: 'Split GFP, the eleventh strand that completes the barrel ' +
+        '(Cabantous, Terwilliger & Waldo, Nature Biotechnology 2005).',
+      unlockedIn: 38, shown: true,
+    },
+    {
+      id: 'T7n', type: 'cds', plain: 'Own polymerase, first half', lab: 'T7 RNAP N',
+      desc: 'Half of a polymerase of your own. It reads nothing until the other half turns up.',
+      protein: 'T7-N', colour: 'blocker', reporter: false,
+      half: Object.freeze({ of: 'T7pol' }),
+      source: 'Split T7 RNA polymerase, cut at residue 179 ' +
+        '(Shis & Bennett, PNAS 2013; Segall-Shapiro et al., Mol Syst Biol 2014).',
+      unlockedIn: 38, shown: true,
+    },
+    {
+      id: 'T7c', type: 'cds', plain: 'Own polymerase, second half', lab: 'T7 RNAP C',
+      desc: 'The rest of a polymerase of your own, and the half that does the reading.',
+      protein: 'T7-C', colour: 'blocker', reporter: false,
+      half: Object.freeze({ of: 'T7pol' }),
+      source: 'Split T7 RNA polymerase, the C-terminal fragment ' +
+        '(Shis & Bennett, PNAS 2013).',
+      unlockedIn: 38, shown: true,
+    },
+    {
+      id: 'pT7', type: 'promoter', plain: 'Switch, your own polymerase', lab: 'I712074',
+      desc: 'Your own cell cannot read this one at all. Only the T7 polymerase can, and it reads it hard.',
+      pmax: 2.40, regulation: Object.freeze({ kind: 'driven', by: 'T7pol', K: 60, n: 2 }),
+      registry: 'BBa_I712074',
+      source: 'The phage T7 class III promoter, which only T7 RNA polymerase reads ' +
+        '(Dunn & Studier, J Mol Biol 1983).',
+      unlockedIn: 38, shown: true,
     },
 
     /*

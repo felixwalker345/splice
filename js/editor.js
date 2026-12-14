@@ -379,6 +379,11 @@
       lines.push('Needs no Volume block: it is RNA, and is never translated.');
     }
 
+    if (part.type === 'cds' && part.half) {
+      lines.push('Half of ' + part.half.of + '. On its own it does nothing at all.');
+      lines.push('Make the other half too, and the two fold together into the whole.');
+    }
+
     if (part.type === 'srna') {
       const names = [].concat(part.target || []);
       lines.push(part.opens

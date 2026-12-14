@@ -384,6 +384,36 @@
   });
 
   page({
+    id: 'split', section: 'control', plain: 'A protein cut in two',
+    lab: 'Split proteins', unlockedIn: 38,
+    summary: 'Neither half is anything. Together they fold back into the whole.',
+    body: [
+      'Some proteins survive being cut in half. Each piece on its own is useless, but ' +
+      'put both in the same cell and they find each other and fold back into the ' +
+      'working protein. Green fluorescent protein is the famous one: cut between the ' +
+      'tenth and eleventh strands of its barrel, the big piece is dark and the small ' +
+      'one is dark, and the two together are as green as the whole protein ever was.',
+      'That is an AND gate, and it is made of protein rather than of promoters. Put ' +
+      'each half behind a different switch and the cell can only answer when both ' +
+      'switches have been thrown, because only then has it made both halves. Building ' +
+      'the same thing out of starters takes a cascade: one switch making a blocker ' +
+      'that holds a second switch shut, which is slower, leakier, and no cheaper.',
+      'The same trick is how a cell is given a wire of its own. T7 RNA polymerase, ' +
+      'from a phage, reads one kind of promoter that nothing in E. coli can read at ' +
+      'all. Cut that polymerase in two and the wire is switched: the cell has a ' +
+      'private channel that opens only when both halves are made.',
+    ],
+    inSplice: [
+      'Whichever half there is less of sets how much whole protein there is, times ' +
+      'how often a meeting works (' + CONSTANTS.splitYield + '). The halves are ' +
+      'listed by the run in their own right, and the whole protein beside them. A ' +
+      'starter only your own polymerase can read sits dark until the polymerase is ' +
+      'assembled, and then reads harder than anything the cell owns.',
+    ],
+    related: ['gene', 'reporter', 'promoter', 'srna'],
+  });
+
+  page({
     id: 'srna', section: 'control', plain: 'Switching without a protein',
     lab: 'Small RNA regulation', unlockedIn: 37,
     summary: 'RNA that covers the landing pad of a message: fast, and almost free.',
@@ -1424,6 +1454,14 @@
         ' AU of the pair, and a starter with nothing aimed at it is left exactly as it was. ' +
         'Both halves are needed: a guide with no dCas9 silences nothing.');
       related.push('crispr', 'promoter', 'repressor');
+    } else if (part.type === 'cds' && part.half) {
+      body.push('Half of ' + part.half.of + ', and nothing on its own: it does not ' +
+        'fold into anything that works until the other half is made in the same cell.');
+      inSplice.push('Whichever half there is less of sets how much whole protein ' +
+        'there is, times ' + CONSTANTS.splitYield + ' for how often a meeting works. ' +
+        'Behind two different switches, the two halves are an AND gate with no clever ' +
+        'starter in it.');
+      related.push('split', 'gene', 'rbs');
     } else if (part.type === 'srna') {
       const names = [].concat(part.target || []);
       body.push('A short piece of RNA. It is never translated, so it needs no landing ' +
