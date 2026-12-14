@@ -95,6 +95,21 @@
       captions: ['Beat Vance at the glow-off. Ha!', 'The glow-off. Vance actually clapped.'],
       line: 'the glow-off against Dr Vance',
     },
+    bottled: {
+      title: '{name}',
+      captions: ['Bottled {name} out of the terrarium.', 'New in the record book: {name}.'],
+      line: 'the morning I bottled {name}',
+    },
+    genome: {
+      title: 'A genome that divides', keep: true,
+      captions: ['Built a genome from scratch, and it divided.', '{kb} kb, every gene chosen. It lives.'],
+      line: 'the day a genome I wrote divided',
+    },
+    graduation: {
+      title: 'Graduation', keep: true,
+      captions: ['Graduated. Gown, hat, the lot.', 'Graduation day. Ode was smiling.'],
+      line: 'the day I graduated',
+    },
     'open-day': {
       title: 'Open day', keep: true,
       captions: ['Open day. Everyone saw what we made.', 'Open day. The whole lab, glowing.'],
