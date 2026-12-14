@@ -1,0 +1,164 @@
+/*
+ * The pathway panel (js/factory-ui.js): the chain of enzymes a run joined up, what
+ * each molecule is sitting at, and the jars at the end of it.
+ *
+ * Drawn in boxes and rules rather than art: a flow diagram is an abstract subject
+ * (docs/rules.md rule 3), like the cell and the glow.
+ */
+
+.pathway {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.6rem 0.7rem 0.7rem;
+}
+
+.path-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+}
+
+.path-head {
+  margin: 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+}
+
+.path-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.35rem 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.path-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto;
+  justify-items: center;
+  gap: 0.12rem;
+  padding-right: 1.1rem;
+  font-size: 0.74rem;
+  line-height: 1.15;
+}
+
+/* The pool: a jar that fills as the cell holds more of this molecule. */
+.path-dot {
+  position: relative;
+  width: 1.4rem;
+  height: 1.9rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.2rem;
+  background: color-mix(in srgb, var(--paper) 18%, transparent);
+  overflow: hidden;
+}
+
+.path-fill {
+  position: absolute;
+  inset: auto 0 0 0;
+  transition: height 240ms ease-out;
+}
+
+.path-name {
+  max-width: 5.6rem;
+  text-align: center;
+  color: var(--text);
+}
+
+.path-held {
+  font-variant-numeric: tabular-nums;
+  color: var(--mist);
+}
+
+/* The arrow out of a molecule, as thick as the flow through that step. */
+.path-arrow {
+  position: absolute;
+  right: 0.15rem;
+  top: 0.9rem;
+  width: 0.8rem;
+  border-top: var(--thick, 2px) solid var(--gold);
+}
+
+.path-arrow::after {
+  content: "";
+  position: absolute;
+  right: -0.3rem;
+  top: 50%;
+  translate: 0 -50%;
+  border-left: 0.3rem solid var(--gold);
+  border-top: 0.26rem solid transparent;
+  border-bottom: 0.26rem solid transparent;
+}
+
+.path-arrow.is-spontaneous::after { border-left-color: var(--mist); }
+
+.path-arrow.is-spontaneous {
+  border-top-style: dotted;
+  border-top-color: var(--mist);
+}
+
+.path-step.is-fork .path-dot {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.path-step.is-toxic .path-dot {
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px var(--wine);
+}
+
+.path-step.is-toxic .path-held {
+  color: var(--red);
+}
+
+.path-step.is-blocked .path-dot {
+  border-style: dashed;
+  border-color: var(--gold);
+}
+
+.path-step.is-product .path-dot {
+  border-radius: 0.2rem 0.2rem 0.45rem 0.45rem;
+}
+
+.path-jars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.72rem;
+}
+
+.path-jar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.path-swatch {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.15rem;
+}
+
+.path-jar-share {
+  font-variant-numeric: tabular-nums;
+  color: var(--mist);
+}
+
+.path-line {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+.path-warn {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--red);
+}

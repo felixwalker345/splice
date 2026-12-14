@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/world-hud.css">
 <link rel="stylesheet" href="css/entry.css">
 <link rel="stylesheet" href="css/bench-kit.css">
+<link rel="stylesheet" href="css/factory.css">
 <link rel="stylesheet" href="css/popup-kit.css">
 <link rel="stylesheet" href="css/corkboard-kit.css">
 <link rel="stylesheet" href="css/noticeboard.css">
@@ -201,6 +202,10 @@
 
       <!-- Filled in by js/creature-view.js: the creature a run grows, and its petri dish. -->
       <div class="panel creature-panel incubator" id="creature-panel"></div>
+
+      <!-- Filled in by js/factory-ui.js after a run with enzymes in it: the pathway
+           they joined up, and what came out of it. Hidden until there is one. -->
+      <div class="panel pathway" id="pathway" aria-label="The pathway in the cell" hidden></div>
 
     </section>
 
@@ -732,6 +737,7 @@
 <script src="js/save-boot.js"></script>
 <script src="js/pixel-scale.js"></script>
 <script src="js/parts.js"></script>
+<script src="js/metabolism.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/editor.js"></script>
@@ -777,6 +783,7 @@
 <script src="js/app.js"></script>
 <script src="js/creature.js"></script>
 <script src="js/creature-view.js"></script>
+<script src="js/factory-ui.js"></script>
 <script src="js/days.js"></script>
 <script src="js/seasons.js"></script>
 <script src="js/cultures.js"></script>

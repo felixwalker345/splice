@@ -144,3 +144,12 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 
 - [ ] A terrarium prop for the culture room: a wide glass tank on a stand, straight-on, in the room sprite style. It stands in for `culturetank` art today.
 - [ ] A frame for the glass itself inside the pop-up (lid, brass clips, water line). The cells, glow, mist and sugar inside stay code: they are abstract (rule 3).
+
+### The factory (chapter eight)
+
+- [ ] A dye press for the shop (`dye-press`): cast iron, a wheel, a tray of pressed dye cakes.
+  It borrows the water bath sprite today.
+- [ ] A shelf of stoppered pigment jars (`pigment-shelf`, 2x1 wall): purple through to orange.
+  It borrows the buttery shelf today.
+- [ ] The pathway panel's jars, molecules and arrows are code, as rule 3 allows (an abstract
+  subject). If the bench ever gets painted glassware, the jars could take it.

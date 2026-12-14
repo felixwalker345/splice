@@ -341,10 +341,14 @@
       order.push(id);
       for (const step of steps) if (step.from === id && !seen[step.to]) queue.push(step.to);
     }
-    return order.filter(function (id) {
+    const reached = order.filter(function (id) {
       if (METABOLITES[id].supply) return steps.some(function (s) { return s.from === id; });
       return true;
     });
+    /* The jars at the end: a branch reaches two products at once, and a row that ends
+       in them reads as a chain rather than as a list with the ends buried in it. */
+    return reached.filter(function (id) { return !METABOLITES[id].product; })
+      .concat(reached.filter(function (id) { return METABOLITES[id].product; }));
   }
 
   /* Every feedstock on the dials, for the bench to draw a dial for. */
