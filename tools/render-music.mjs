@@ -13,7 +13,7 @@
  * page's OfflineAudioContext does the synthesis) and ffmpeg for the loudness readout.
  * Nothing here ships with the game.
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -42,7 +42,21 @@ const PLAN = [
   { name: 'level-ch4', scene: 'level', chapter: 4, events: [[6, 'play', 'place'], [10, 'play', 'press'], [20, 'cue', 'success'], [30, 'cue', 'levelup']] },
   { name: 'study', scene: 'study', chapter: 1, events: [[8, 'play', 'press'], [20, 'play', 'press']] },
   { name: 'battle-ch2', scene: 'battle', chapter: 2, events: [[10, 'cue', 'alarm'], [16, 'play', 'place'], [24, 'play', 'error'], [30, 'cue', 'victory']] },
+  /* The walk-around world: a place (js/music-places.js) laid over the map scene. */
+  { name: 'lab-morning', scene: 'map', chapter: 1, place: { room: 'main', hour: 10 }, events: [[12, 'play', 'press']] },
+  { name: 'campus-morning', scene: 'map', chapter: 1, place: { room: 'campus', outdoor: true, hour: 9, season: 'spring' }, events: [] },
+  { name: 'campus-afternoon', scene: 'map', chapter: 1, place: { room: 'campus', outdoor: true, hour: 14, season: 'summer' }, events: [] },
+  { name: 'campus-dusk', scene: 'map', chapter: 1, place: { room: 'campus', outdoor: true, hour: 18, season: 'autumn' }, events: [] },
+  { name: 'campus-night-winter', scene: 'map', chapter: 1, place: { room: 'campus', outdoor: true, hour: 23, season: 'winter' }, events: [] },
+  { name: 'campus-science-fair', scene: 'map', chapter: 1, place: { room: 'campus', outdoor: true, hour: 13, season: 'spring', festival: 'science-fair' }, events: [] },
+  { name: 'chapel', scene: 'map', chapter: 1, place: { room: 'chapel', hour: 16 }, events: [] },
+  { name: 'library', scene: 'map', chapter: 1, place: { room: 'library', hour: 11 }, events: [] },
+  { name: 'greenhouse', scene: 'map', chapter: 1, place: { room: 'greenhouse', hour: 11 }, events: [] },
+  { name: 'dining-hall', scene: 'map', chapter: 1, place: { room: 'dininghall', hour: 19 }, events: [] },
+  { name: 'cold-room', scene: 'map', chapter: 1, place: { room: 'cold-room', hour: 11 }, events: [] },
 ];
+/* The place rulebook rides along with the player when it exists (older sources ignore it). */
+const placesSrc = existsSync('js/music-places.js') ? readFileSync('js/music-places.js', 'utf8') : '';
 
 /* Silence parts of the mix by rewriting levels in the source, for stems. */
 function variant(kind) {
@@ -60,7 +74,7 @@ function variant(kind) {
 }
 
 async function renderOne(page, src, plan) {
-  return page.evaluate(async ({ src, plan, seconds, seed, SR }) => {
+  return page.evaluate(async ({ src, plan, seconds, seed, SR, placesSrc }) => {
     /* Fresh state each time: a seeded random, storage that says music is on. */
     let s = seed >>> 0;
     Math.random = () => {
@@ -81,10 +95,12 @@ async function renderOne(page, src, plan) {
     globalThis.setTimeout = (fn) => { pending = fn; return 1; };
     globalThis.clearTimeout = () => { pending = null; };
     delete globalThis.Splice;
+    if (placesSrc) (0, eval)(placesSrc);
     (0, eval)(src);
     const audio = globalThis.Splice.audio;
     audio.init();
     audio.setMuted(false);
+    if (plan.place && audio.setPlace) audio.setPlace(plan.place);
     audio.setScene(plan.scene, { chapter: plan.chapter });
     audio.startMusic();
     const events = plan.events.slice().sort((a, b) => a[0] - b[0]);
@@ -117,7 +133,7 @@ async function renderOne(page, src, plan) {
     const bytes = new Uint8Array(pcm.buffer);
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
     return btoa(bin);
-  }, { src, plan, seconds, seed, SR });
+  }, { src, plan, seconds, seed, SR, placesSrc });
 }
 
 function wav(pcm) {

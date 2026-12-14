@@ -206,6 +206,7 @@ Everything is on `Splice.audio`, safe to call at any time, music on or off:
 Splice.audio.setScene('title');                  // or 'map', 'study'
 Splice.audio.setScene('level', { chapter: 3 });  // chapters 1 to 8; later ones hold at 8
 Splice.audio.setScene('battle', { chapter: 3 }); // a boss, or chaos on
+Splice.audio.setPlace({ room: 'chapel', hour: 18, season: 'winter' }); // the walk-around world (js/world-view.js calls it)
 Splice.audio.cue('star');                        // true if it played, false if the music is off
 if (!Splice.audio.cue('unlock')) Splice.audio.play('success');
 Splice.audio.nowPlaying();                       // scene, chapter, key, section, or null
@@ -213,6 +214,13 @@ Splice.audio.setMusicVolume(0.5);                // 0 to 1; setEffectsVolume lik
 ```
 
 A scene change waits for the next beat, so the music never cuts off mid-note.
+
+In the walk-around world the map music follows the place (`js/music-places.js`): each room
+and the campus has its own two-bar motif that opens and closes its songs, its own sounds
+(soft leads, bells, plucks), reverb and echo, and on the campus the hour (dawn, morning,
+afternoon, dusk, night), the season, festivals and rain change the mood. After a song on
+the campus there is a quiet stretch before the next, so the world's own sounds come through.
+Previews: `node tools/render-music.mjs out --only campus-dusk` (see the plan list in the tool).
 Setting the scene that is already playing changes nothing. `test/music.test.mjs` holds the
 composer to all of this, from the chapter growth to the theme being played in full.
 
