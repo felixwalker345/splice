@@ -39,3 +39,12 @@ test('a step waits until it is done, and each step waits for the player to do it
   assert.equal(tutorial.nextStep(1, bench(whole, { ok: true }), seen), null);
   assert.equal(tutorial.nextStep(9, bench(whole), seen), null);
 });
+
+test('level 2 walks the player through swapping the starter, not adding a second one', () => {
+  const seen = new Set();
+  const seed = ['J23119', 'B0034', 'GFP', 'B0015'];
+  assert.equal(tutorial.nextStep(2, { construct: seed, selected: null }, seen).id, 'pick-old');
+  assert.equal(tutorial.nextStep(2, { construct: seed, selected: 0 }, seen).id, 'new-parts');
+  assert.equal(tutorial.nextStep(2, { construct: ['pLac'].concat(seed), selected: 0 }, seen).id, 'pick-old');
+  assert.equal(tutorial.nextStep(2, { construct: ['pLac', 'B0034', 'GFP', 'B0015'], selected: 0 }, seen).id, 'reagents');
+});

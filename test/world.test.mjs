@@ -218,7 +218,7 @@ test('the corridor has a door for each rank room, and shut ones are solid', () =
 
 test('what each prop does is something the room view knows', () => {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
-  const own = new Set(['bench', 'scope', 'incubator', 'door', 'soon', 'room-info', 'lamp', 'grant-info', 'grants-open', 'talk', 'note', 'shed', 'event-open', 'events-info', 'read', 'ranks', 'daily', 'punt', 'gossip', 'story']);
+  const own = new Set(['bench', 'scope', 'incubator', 'door', 'soon', 'room-info', 'lamp', 'grant-info', 'grants-open', 'talk', 'note', 'shed', 'event-open', 'events-info', 'read', 'ranks', 'daily', 'trips', 'punt', 'gossip', 'story', 'letter', 'casebook', 'dish']);
   for (const r of Object.values(world.ROOMS)) {
     for (const p of r.props) {
       if (!p.use) continue;

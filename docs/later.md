@@ -30,3 +30,9 @@ real circuit. It also changes the answer to nearly every level from chapter thre
 inverter would need its blocker made hard rather than made faintly, and the reference
 answers, hints and pars would all be rewritten. Worth doing as a deliberate rebalance
 with a play-test, not as a side effect.
+## Field trips (2026-12-14)
+
+- A walkable room at each trip destination, instead of the pop-up scene: a boardwalk over the hot spring, the pathology bench, the trench hut.
+- Souvenirs should stand on the shelf in js/shelf.js rather than only on the trip board.
+- Swabbing the trip places, if the bioprospecting thread's wild microbes land: each place has its own strains.
+- A second job at a place you have already solved, so a trip can be a repeat visit with new people.

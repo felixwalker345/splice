@@ -1,0 +1,43 @@
+/* Bio-art (js/bioart-ui.js): the easel and the gallery wall on the lab wall. */
+.bioart-dialog { width: min(820px, 94vw); }
+.bioart-body { display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow: auto; }
+.bioart-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bioart-h { margin: 6px 0 0; font-size: 16px; opacity: 0.8; }
+.bioart-note, .bioart-meta, .bioart-empty, .bioart-pending { margin: 0; font-size: 15px; opacity: 0.85; }
+.bioart-pending { margin-left: auto; }
+
+/* The easel: the dish, with the strains and the brush beside it. */
+.bioart-stage { display: flex; gap: 16px; align-items: flex-start; }
+.bioart-canvas { width: 300px; max-width: 54vw; height: auto; border-radius: 50%; cursor: crosshair;
+  touch-action: none; image-rendering: pixelated; box-shadow: 0 6px 14px #0007, inset 0 0 20px #000a; }
+.bioart-tools { display: flex; flex-direction: column; gap: 8px; min-width: 210px; }
+.bioart-strains { display: flex; gap: 6px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.bioart-chip { font: inherit; font-size: 14px; cursor: pointer; padding: 4px 10px; border-radius: 12px;
+  color: #181425; background: var(--chip, #63c74d); border: 2px solid #0000; transition: transform 140ms; }
+.bioart-chip:hover { transform: translateY(-2px); }
+.bioart-chip.is-on { border-color: #fff; box-shadow: 0 0 10px var(--chip, #63c74d); }
+.bioart-picker { display: flex; flex-direction: column; gap: 4px; }
+.bioart-pick-row { display: flex; align-items: center; gap: 6px; }
+.bioart-pick-name { font-size: 14px; min-width: 76px; opacity: 0.85; }
+.bioart-dot { width: 20px; height: 20px; border-radius: 50%; cursor: pointer; border: 2px solid #0006;
+  background: var(--chip, #63c74d); transition: transform 140ms; }
+.bioart-dot:hover { transform: scale(1.18); box-shadow: 0 0 8px var(--chip, #63c74d); }
+
+.bioart-ask { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 16px; }
+.bioart-meta.is-wanted { color: var(--lemon, #fee761); }
+
+/* The wall: what has developed, hung in frames. */
+.bioart-wall { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.bioart-frame { width: 136px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px; border-radius: 4px; background: #2a1d14; border: 3px solid #6b4a2c;
+  box-shadow: 0 4px 8px #0006, inset 0 0 0 2px #0004; }
+.bioart-thumb { width: 112px; height: 112px; border-radius: 50%; image-rendering: pixelated;
+  box-shadow: 0 0 12px #000a; }
+.bioart-name { margin: 0; font-size: 15px; text-align: center; }
+.bioart-gift { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.bioart-gift .btn { font-size: 13px; padding: 2px 8px; }
+.btn.is-on { outline: 2px solid var(--lemon, #fee761); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bioart-chip, .bioart-dot { transition: none; }
+}

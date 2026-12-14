@@ -89,6 +89,19 @@ try {
   }
   await shot('3-built');
 
+  step('a build shared by link lays down, and undoes');
+  const built = await page.evaluate(() => Splice.app.bench().construct);
+  const code = await page.evaluate((ids) => Splice.sharecode.encode(ids), built);
+  await page.evaluate((c) => { location.hash = 'build=' + c; }, code);
+  await page.waitForSelector('.notice-actions .btn-run', { state: 'visible', timeout: 5000 });
+  await shot('3b-shared');
+  await page.click('.notice-actions .btn-run');
+  await page.waitForTimeout(500);
+  const doubled = await page.evaluate(() => Splice.app.bench().construct.length);
+  if (doubled !== built.length * 2) throw new Error('shared build did not lay down: ' + doubled);
+  await page.evaluate(() => document.getElementById('undo').click());
+  await page.waitForTimeout(300);
+
   step('run and wait for the pass');
   await page.click('#run');
   await page.waitForSelector('#advance:not([hidden])', { timeout: 30000 });

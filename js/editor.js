@@ -95,6 +95,19 @@
   }
 
   /*
+   * Swap a part in for the block the player clicked, if both do the same job (two
+   * starters, two Volumes). Returns the new list, or null when a swap does not fit,
+   * so the caller falls back to adding the part at the marker.
+   */
+  function swapIn(ids, picked, id, typeOf) {
+    if (picked === null || picked === undefined || picked < 0 || picked >= ids.length) return null;
+    if (ids[picked] === id || typeOf(ids[picked]) !== typeOf(id)) return null;
+    const next = ids.slice();
+    next[picked] = id;
+    return next;
+  }
+
+  /*
    * Copy the stretch and lay the copy down right after it, so a player who wants a
    * second transcription unit gets one without rebuilding it block by block. The new
    * range is reported back, because the copy is what should now be selected.
@@ -406,6 +419,7 @@
     if (effect.kind === 'motility') return 'Drives the cell\u2019s motor, so it swims rather than drifts.';
     if (effect.kind === 'pigment') return 'Stains the colony ' + effect.colour + ', with no lamp needed.';
     if (effect.kind === 'scent') return 'Leaves the flask smelling of ' + effect.scent + ', with no lamp needed.';
+    if (effect.kind === 'lumen') return 'Makes its own light, so the colony shines in the dark with no lamp.';
     if (effect.kind === 'signal') return 'Makes ' + effect.signal + ', a call the cells around it can hear.';
     if (effect.kind === 'toxin') return 'Poisons the cell. Past ' + effect.lethal + ' AU it does not survive.';
     if (effect.kind === 'antidote') return 'Holds ' + effect.against + ' off, AU for AU.';
@@ -451,6 +465,7 @@
     PARTS_LIMIT: PARTS_LIMIT,
     HISTORY_LIMIT: HISTORY_LIMIT,
     range: range,
+    swapIn: swapIn,
     rangeSize: rangeSize,
     clampSelection: clampSelection,
     slice: slice,
