@@ -112,12 +112,20 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 - [x] Close-ups for js/benchwork-ui.js, painted HD: agar plate, ice bucket, 42 °C water bath, tube (assets/bench/benchwork/). Colonies, glow, dilution tubes and the figure stay code/CSS.
 - [x] A water bath prop for the cold room (`waterbath`). The own-bench plates use the lab `incubator` sprite, which fits.
 
+<<<<<<< HEAD
+### Field trips (js/trips-ui.js, greybox)
+
+- [ ] The bus-window ride on the trip scene (`.trip-ride`): CSS bands stand in for hills, trees and road.
+- [ ] A postcard face per place (`.trip-card`): Cairn Geyser, the county hospital, the Rockall station, the Ferry Road brewery, the city water works, Kilbarra salt marsh.
+- [ ] A souvenir sprite per place, for the shelf: sinter pebble, slide, deep shell, bottle cap, tap washer, driftwood.
+=======
 ## The Glenbrae mystery (js/mystery.js)
 
 - **The dish on the windowsill** (corner office, wall prop `dish`): a small petri dish with a dried
   ring in it, and a lit version for once it is rebuilt. Standing in with the mug sprite.
 - **A find on the ground**: the folded-note sprite is standing in for all eleven finds. A brass in a
   chapel floor, a card, a rubbing and a photograph would each read better as their own 8x6 piece.
+>>>>>>> origin/main
 
 ### Bio-art (the gallery wall)
 

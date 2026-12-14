@@ -17,6 +17,9 @@
  *     motif,     two bars of [step, length, scale degree], the place's own tune
  *   }
  *
+ * On a fair day (the open day, the science fair) the campus song opens with the game's
+ * own theme instead, like a band striking up.
+ *
  * Every motif and character is original to this game. No pipes, drones or grace
  * notes (Felix, 2026-12-11).
  */
@@ -119,9 +122,9 @@
   /* A festival day sounds like one: a fair has a brass-band bounce, lantern night has bells. */
   const FESTIVALS = {
     'open-day': { modes: ['ionian', 'mixolydian'], bpms: [112, 116, 120], verseGrooves: ['four', 'groove'], chorusGroovesA: ['four', 'march'],
-      chorusGroovesB: ['march', 'busy'], energy: 0.9, lift: 0.8 },
+      chorusGroovesB: ['march', 'busy'], energy: 0.9, lift: 0.8, quote: true },
     'science-fair': { modes: ['mixolydian', 'ionian'], bpms: [116, 120, 124], swings: [0.1], verseGrooves: ['shuffle', 'skip'],
-      chorusGroovesA: ['shuffle', 'groove'], chorusGroovesB: ['skip', 'busy'], energy: 0.9, lift: 0.7 },
+      chorusGroovesA: ['shuffle', 'groove'], chorusGroovesB: ['skip', 'busy'], energy: 0.9, lift: 0.7, quote: true },
     conference: { modes: ['dorian', 'ionian'], bpms: [104, 108], verseGrooves: ['four', 'half'], chorusGroovesA: ['four'], chorusGroovesB: ['groove'],
       energy: 0.7 },
     'living-light': { modes: ['lydian'], bpms: [72, 76, 80], leadWaves: ['bell'], arpWaves: ['bell'], verseGrooves: [null, 'light'],
@@ -191,7 +194,7 @@
 
   /* Profile fields copied straight through from a table row onto the composer's profile. */
   const FIELDS = ['modes', 'bpms', 'swings', 'leadWaves', 'arpWaves', 'padWaves', 'harmWaves', 'verseGrooves', 'chorusGroovesA',
-    'chorusGroovesB', 'bridgeGrooves', 'introGroove', 'energy', 'arp', 'harm', 'lift'];
+    'chorusGroovesB', 'bridgeGrooves', 'introGroove', 'energy', 'arp', 'harm', 'lift', 'quote'];
 
   function lay(out, row) {
     for (const f of FIELDS) if (row[f] !== undefined) out[f] = Array.isArray(row[f]) ? row[f].slice() : row[f];
@@ -260,5 +263,34 @@
     return { id: id, place: place, band: band, profile: profile, space: space, rest: rest, motif: profile.motif };
   }
 
-  return { bandOf: bandOf, moodFor: moodFor, motifOf: motifOf, placeIdOf: placeIdOf, BANDS: BANDS, ROOMS: ROOMS, SEASONS: SEASONS, FESTIVALS: FESTIVALS };
+  /*
+   * Each character's own few notes, heard when you talk to them, the way a cosy game
+   * lets you recognise a neighbour before they speak. One bar of [step, length, scale
+   * degree], a sound, and an octave. Written to fit the person:
+   */
+  const CHARACTERS = {
+    priya: { wave: 'pluck', octave: 1, bar: [[0, 1, 4], [1, 1, 5], [2, 1, 4], [3, 1, 2], [4, 1, 4], [5, 1, 5], [6, 4, 7]] }, // three things at once
+    ode: { wave: 'soft', octave: 0, bar: [[0, 4, 0], [4, 2, 2], [6, 2, 4], [8, 8, 7]] }, // unhurried, a little grand
+    pellet: { wave: 'bell', octave: 1, bar: [[0, 6, 7], [6, 2, 5], [8, 8, 4]] }, // a cat stretching and dozing off
+    vance: { wave: 'square', octave: 1, bar: [[0, 2, 4], [2, 1, 3], [3, 1, 2], [4, 2, 3], [6, 10, -1]] }, // a sly turn, ending off home
+    morag: { wave: 'pulse25', octave: 0, bar: [[0, 3, 0], [3, 1, 0], [4, 2, 4], [6, 2, 2], [8, 6, 4]] }, // boots on cobbles
+    agnes: { wave: 'soft', octave: 1, bar: [[0, 2, 2], [2, 2, 4], [4, 4, 5], [8, 6, 4]] }, // pinned and proper
+    iain: { wave: 'pulse25', octave: 0, bar: [[0, 1, 0], [1, 1, 0], [2, 1, 0], [3, 1, 0], [4, 4, 4], [8, 6, 0]] }, // the engine running somewhere
+    lorna: { wave: 'bell', octave: 1, bar: [[0, 4, 2], [4, 4, 3], [8, 8, 6]] }, // looks at everything first: a question
+    coll: { wave: 'square', octave: 1, bar: [[0, 2, 0], [2, 2, 1], [4, 2, 2], [6, 2, 3], [8, 6, 4]] }, // up the scale, like a lesson
+    bex: { wave: 'pulse25', octave: 1, bar: [[0, 3, 0], [3, 3, 0], [6, 2, 5], [8, 2, 4], [10, 6, 0]] }, // off the beat
+    sandy: { wave: 'soft', octave: 0, bar: [[0, 3, 4], [3, 1, 5], [4, 4, 4], [8, 3, 2], [11, 1, 1], [12, 4, 0]] }, // swaying with a feed bucket
+    eilidh: { wave: 'bell', octave: 1, bar: [[0, 2, 4], [2, 2, 6], [4, 4, 8], [8, 2, 6], [10, 6, 4]] }, // a wave rolling in
+    rab: { wave: 'pluck', octave: 0, bar: [[0, 2, 0], [2, 2, 2], [4, 2, 4], [6, 2, 2], [8, 6, 0]] }, // kneading, awake since three
+  };
+
+  /* Anybody without a written motif still gets one of their own, from their name. */
+  function characterOf(id) {
+    const key = String(id || '');
+    if (CHARACTERS[key]) return CHARACTERS[key];
+    const m = motifOf('who:' + key);
+    return { wave: 'pluck', octave: 1, bar: m[1] };
+  }
+
+  return { characterOf: characterOf, CHARACTERS: CHARACTERS, bandOf: bandOf, moodFor: moodFor, motifOf: motifOf, placeIdOf: placeIdOf, BANDS: BANDS, ROOMS: ROOMS, SEASONS: SEASONS, FESTIVALS: FESTIVALS };
 });

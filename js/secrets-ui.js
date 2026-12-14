@@ -118,7 +118,7 @@
       if (typeof app.refreshUnlocked === 'function') app.refreshUnlocked();
       if (typeof app.refreshMap === 'function') app.refreshMap();
     }
-    if (audio && typeof audio.cue === 'function' && !audio.cue('unlock')) audio.play('success');
+    if (audio && typeof audio.cue === 'function' && !audio.cue('secret')) audio.play('success');
     return lines;
   }
 

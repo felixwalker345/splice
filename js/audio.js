@@ -903,7 +903,7 @@
       if (k === 'padStyles') p.style = Object.assign({}, p.style, { padStyles: m.padStyles });
       else p[k] = m[k];
     });
-    p.quote = false;
+    p.quote = !!m.quote; /* a fair day strikes up the game's own theme */
     p.breathe = 0.35;
     p.rest = mood.rest || null;
     p.space = mood.space || null;
@@ -1198,7 +1198,7 @@
    while a cue sounds. Each note: { voice, midi, t, len, vel } in sixteenths.
   */
 
-  const CUES = ['success', 'star', 'unlock', 'chapter', 'levelup', 'victory', 'alarm'];
+  const CUES = ['success', 'star', 'unlock', 'chapter', 'levelup', 'victory', 'alarm', 'discover', 'secret'];
 
   /*
    * Fanfares in the handheld manner: a few bright notes in a pattern, the second
@@ -1268,6 +1268,19 @@
       notes = [4, 7, 9, 11, 14].map(function (d, i) {
         return { voice: 'arp', midi: high(degreeMidi(k, d, 1)), t: i, len: i === 4 ? 6 : 1, vel: 1 };
       });
+    } else if (name === 'discover') {
+      /* Something new found: a bell climbing the home chord past the octave to the
+         ninth, a little wonder, then settling on the octave over a held chord. */
+      notes = [[0, 1, 0], [1, 1, 2], [2, 1, 4], [3, 2, 8], [5, 7, 7]].map(function (n) {
+        return { voice: 'lead', wave: 'bell', midi: high(degreeMidi(k, n[2], 1)), t: n[0], len: n[1], vel: 1 };
+      });
+      notes = notes.concat(pad(0, 0, 8));
+    } else if (name === 'secret') {
+      /* A secret: two soft bells falling into the dark, then answering upward. */
+      notes = [[0, 2, 7], [2, 2, 5], [4, 2, 2], [6, 2, 4], [8, 8, 9]].map(function (n) {
+        return { voice: 'lead', wave: n[0] < 6 ? 'bell' : 'soft', midi: high(degreeMidi(k, n[2], 1)), t: n[0], len: n[1], vel: 0.95 };
+      });
+      notes.push(bass(5, 0, 6), bass(3, 6, 10));
     } else if (name === 'chapter') {
       /* The theme's last two bars, home, with the chords under them. */
       [6, 7].forEach(function (b, i) {
@@ -1280,6 +1293,34 @@
     }
     const steps = notes.reduce(function (m, n) { return Math.max(m, n.t + n.len); }, 0);
     return { name: name, notes: notes, steps: steps };
+  }
+
+  /*
+   * A character's motif as a cue: their bar in the key of whatever is playing, on
+   * their own sound, with a soft home chord under it. Null when nobody is named.
+   */
+  function composeVoice(who, key) {
+    if (!who) return null;
+    const P = placesApi();
+    if (!P) return null;
+    const c = P.characterOf(who);
+    const k = key || TITLE_KEY;
+    const notes = c.bar.map(function (n) {
+      let midi = degreeMidi(k, n[2], c.octave);
+      while (midi > 86) midi -= 12;
+      while (midi < 52) midi += 12;
+      /* Struck sounds fade fast, so they speak up a little to be heard. */
+      return { voice: 'lead', wave: c.wave, midi: midi, t: n[0], len: n[1], vel: c.wave === 'pluck' ? 1.25 : 1 };
+    });
+    const chord = chordMidis(k, 0, 'plain').map(function (m) { return { voice: 'pad', wave: 'soft', midi: m + 12, t: 0, len: 12, vel: 0.45 }; });
+    const all = notes.concat(chord);
+    return { name: 'voice:' + who, notes: all, steps: all.reduce(function (m, n) { return Math.max(m, n.t + n.len); }, 0) };
+  }
+
+  function placesApi() {
+    const g = (globalThis.Splice || {}).musicPlaces;
+    if (g) return g;
+    try { return (typeof module === 'object' && module.exports) ? require('./music-places.js') : null; } catch (e) { return null; }
   }
 
   /* ------------------------------------------------------------- player
@@ -1868,7 +1909,7 @@
    * waits for the song to finish rather than cutting in.
    */
   function setPlace(info) {
-    const P = (typeof module === 'object' && module.exports) ? require('./music-places.js') : (globalThis.Splice || {}).musicPlaces;
+    const P = placesApi();
     const next = info && P ? P.moodFor(info) : null;
     const was = mood;
     place = info ? Object.assign({}, info) : null;
@@ -1908,7 +1949,8 @@
 
   /*
    * Play a short musical cue in the key of the music: 'success', 'star', 'unlock',
-   * 'chapter', 'levelup', 'victory', or 'alarm'. The bed dips under it. Returns true when it played, and false when the
+   * 'chapter', 'levelup', 'victory', 'alarm', 'discover' (something new found) or
+   * 'secret'. The bed dips under it. Returns true when it played, and false when the
    * music is off or the cue is unknown, so a caller can fall back to a sound effect:
    *
    *   if (!Splice.audio.cue('star')) Splice.audio.play('success');
@@ -1918,7 +1960,7 @@
     if (!musicEnabled || musicTimer === null || !song) return false;
     const audio = context();
     if (!audio || !musicMaster) return false;
-    const spec = composeCue(name, currentKey());
+    const spec = String(name).indexOf('voice:') === 0 ? composeVoice(String(name).slice(6), currentKey()) : composeCue(name, currentKey());
     if (!spec) return false;
     const stepLen = 60 / song.bpm / 4;
     /* Start on the next eighth note of the music, so the cue falls in time with it. */
@@ -1928,7 +1970,7 @@
     musicDuck.gain.setTargetAtTime(DUCK, start - 0.05, 0.03);
     musicDuck.gain.setTargetAtTime(1, end, 0.2);
     for (const n of spec.notes) {
-      const wave = n.voice === 'bass' ? 'wave' : song.voices[n.voice] || 'pulse12';
+      const wave = n.wave || (n.voice === 'bass' ? 'wave' : song.voices[n.voice] || 'pulse12');
       musicNote(audio, n.voice, wave, n.midi, start + n.t * stepLen, n.len * stepLen * 0.95, n.vel * CUE_LEVEL, cueBus);
     }
     return true;
@@ -2003,6 +2045,12 @@
     return !!(scoreGain && ctx && ctx.currentTime < scoreEnds);
   }
 
+  /* A character's own motif, when you talk to them: Splice.audio.voice('priya'). Same
+     answer as cue(): false when the music is off. */
+  function voice(who) {
+    return cue('voice:' + who);
+  }
+
   /* Music and effects volume, each 0 to 1, remembered when storage works. */
   function setMusicVolume(v) {
     volume.music = clamp(Number(v) || 0, 0, 1);
@@ -2046,6 +2094,7 @@
     getPlace: getPlace,
     nowPlaying: nowPlaying,
     cue: cue,
+    voice: voice,
     playScore: playScore,
     setCellLayer: setCellLayer,
     getCellLayer: function () { return cellLayer && Object.assign({}, cellLayer); },
@@ -2059,7 +2108,7 @@
     cues: CUES.slice(),
     /* The composer, exposed for the tests. Pure: no audio, no DOM. */
     composer: {
-      composeSong: composeSong, composeTitle: composeTitle, composeCue: composeCue,
+      composeSong: composeSong, composeTitle: composeTitle, composeCue: composeCue, composeVoice: composeVoice,
       compose: compose, profileFor: profileFor, makeRng: makeRng,
       STEPS_PER_BAR: STEPS_PER_BAR, THEME: THEME, TITLE_KEY: TITLE_KEY, MODES: MODES,
     },
