@@ -370,7 +370,6 @@
       xp: 75,
       desc: 'A circuit that drives a cell to where it wants to be.',
       wants: 'Clear a dish at the swimming dish on the bench.',
-      needs: 'swim',
       check: function (v) { return noteValue(v.stats, 'swim-cleared') >= 1; },
     }),
     Object.freeze({
@@ -379,7 +378,6 @@
       xp: 150,
       desc: 'Every dish in the flow tray cleared.',
       wants: 'Clear all six dishes: sugar, lamp, licence, crowd, rival and race.',
-      needs: 'swim',
       check: function (v) { return noteValue(v.stats, 'swim-cleared') >= 6; },
     }),
     Object.freeze({

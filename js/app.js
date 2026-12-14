@@ -1564,7 +1564,6 @@
     if (name === 'lab') return !!ns.contracts;
     if (name === 'microscope') return !!ns.microscope;
     if (name === 'gel') return !!ns.gel;
-    if (name === 'swim') return !!ns.swim;
     return false;
   }
 
