@@ -19,14 +19,16 @@
   const metabolism = inNode ? require('./metabolism.js') : globalThis.Splice.metabolism;
   /* And, for chapter nine, what the cell can afford: a flask is read the same way. */
   const physiology = inNode ? require('./physiology.js') : globalThis.Splice.physiology;
-  const api = factory(engine, parts, metabolism, physiology);
+  /* And, for level 45, how a construct comes apart over a month of passaging. */
+  const lineage = inNode ? require('./lineage.js') : globalThis.Splice.lineage;
+  const api = factory(engine, parts, metabolism, physiology, lineage);
   if (inNode) {
     module.exports = api;
   } else {
     const ns = (globalThis.Splice = globalThis.Splice || {});
     ns.lessons = api;
   }
-})(function (engine, parts, metabolism, physiology) {
+})(function (engine, parts, metabolism, physiology, lineage) {
   'use strict';
 
   /* Every protein that glows, read from the library so a new reporter joins the
@@ -136,6 +138,7 @@
     32: 'It takes two',
     33: 'Back and forth',
     34: 'Two jobs, two cells',
+    48: 'Built to last',
     40: 'Make it purple',
     41: 'The wrong purple',
     42: 'The pile-up',
@@ -208,7 +211,7 @@
       id: 6,
       title: 'Finer tools',
       blurb: 'Instruments that work on anything, not only on what they were built for.',
-      levels: Object.freeze([24, 25, 26, 36, 37, 38, 27, 28, 29, 39]),
+      levels: Object.freeze([24, 25, 26, 36, 37, 38, 39, 27, 28, 29, 48]),
       starsNeeded: 36,
       boss: 105,
     }),
@@ -3399,6 +3402,82 @@
         const green = (final.GFP || 0) + (final.sfGFP || 0);
         if (green >= 50) return 'There is still ' + Math.round(green) + ' AU of it sitting about. It has to go faster than it is made.';
         if (loadOf(ctx) < 1.1) return 'The cell is not working hard enough yet: the load is ' + loadOf(ctx).toFixed(2) + ' and 1.1 is the floor.';
+        return null;
+      },
+    }),
+    /*
+     * The shaker's level. Everything up to here has asked whether a circuit works. This
+     * asks whether it will still be working in a month, which is a different question
+     * with a different answer, and the only level whose score is read off the lineage
+     * model (js/lineage.js) rather than off the run.
+     */
+    Object.freeze({
+      id: 48,
+      chapter: 6,
+      title: LESSON_TITLES[48],
+      goal: 'Two colours still there after a month, with no drug.',
+      intro:
+        'The pilot fermenter ran your two-colour strain for a month and it came back ' +
+        'grey. Nothing was contaminated and nothing was wrong with the recipe. What ' +
+        'happened is that a cell which broke the circuit grew faster than a cell which ' +
+        'kept it, and a month is a great many divisions. The build on the bench is the ' +
+        'one that went in. Make it last.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      /*
+       * What went in: loud, and made of one promoter, one landing pad and one stop,
+       * each used twice. Two identical stretches of DNA recombine, and everything
+       * between them goes with them.
+       */
+      seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015', 'J23119', 'B0034', 'RFP', 'B0015']),
+      par: Object.freeze({ parts: 8, burden: 1.0 }),
+      hintAfter: 2,
+      hints: Object.freeze([
+        'Run it as it stands and read the second line. It says what it loses and when.',
+        'Two copies of the same part are two copies of the same DNA. They recombine.',
+        'Build the second stretch out of a different starter, a different volume block and a different stop.',
+        'It is still too expensive to carry. Quieter is cheaper, and cheaper lasts longer.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'colours',
+          text: 'Both colours today: 150 AU each',
+          check: function (ctx) {
+            const final = (ctx.result && ctx.result.final) || {};
+            return (final.GFP || 0) >= 150 && (final.RFP || 0) >= 150;
+          },
+          progress: function (ctx) {
+            const final = (ctx.result && ctx.result.final) || {};
+            return Math.round(final.GFP || 0) + ' AU green, ' + Math.round(final.RFP || 0) + ' AU red';
+          },
+        }),
+        Object.freeze({
+          id: 'lasts',
+          text: 'And half the flask still doing it on day thirty',
+          check: function (ctx) {
+            if (!lineage || !ctx.construct) return false;
+            return lineage.holdsFor(ctx.construct, { antibiotic: false }, 30) >= 0.5;
+          },
+          progress: function (ctx) {
+            if (!lineage || !ctx.construct) return null;
+            const left = lineage.holdsFor(ctx.construct, { antibiotic: false }, 30);
+            return Math.round(left * 100) + '% left on day thirty';
+          },
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        if (!lineage || !ctx.construct) return null;
+        const repeats = lineage.repeatsIn(ctx.construct);
+        if (repeats.length) {
+          return 'Two copies of ' + repeats[0].name + '. They recombine, and the ' +
+            repeats[0].spacer + ' blocks between them are deleted with them.';
+        }
+        const left = lineage.holdsFor(ctx.construct, { antibiotic: false }, 30);
+        if (left < 0.5) {
+          return 'Nothing is repeated now, so what is left is the cost: a cell that drops ' +
+            'this circuit grows faster than one that carries it.';
+        }
         return null;
       },
     }),

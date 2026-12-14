@@ -16,6 +16,9 @@
   /* One per engine.validate code. */
   const SHORT = Object.freeze({
     'no-promoter': 'Nothing starts the reading. Put a Start first.',
+    /* js/lineage-note.js and js/lineage-ui.js: a construct that will not last. */
+    'lineage': 'It works. It will not keep working.',
+    'passage': 'Most of this flask has stopped doing the job.',
     'cds-without-rbs': 'This gene has no Volume block in front of it.',
     'tag-without-cds': 'A tag needs a gene just before it.',
     'dial-without-promoter': 'A dial needs a Start just before it.',
@@ -114,6 +117,7 @@
    * test/integration.test.mjs). The bench's goal strip keeps GOALS.
    */
   const CORK = {
+    48: 'Make it survive a month in the flask.',
     1: 'Build a cell that glows green.',
     2: 'A green glow IPTG switches on.',
     3: 'Red when hot, green when cold.',
@@ -204,6 +208,7 @@
     'routing': 'Give each chemical its own start and colour to tell them apart.',
     'dose': 'How much chemical you add decides how far a switch opens.',
     'noise': 'Every cell lands a bit differently, so leave a margin.',
+    'stability': 'A broken cell grows faster than one carrying your circuit.',
     'spoiling': 'A tag makes a protein break down fast, so it clears quickly.',
     'inverting': 'A signal that makes a blocker turns the output off.',
     'latching': 'Two blockers that shut each other pick a side and hold it.',

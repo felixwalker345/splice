@@ -1,0 +1,142 @@
+/*
+ * The shaker (js/lineage-ui.js): flasks carried forward, and how much of each is still
+ * doing the job. The pop-up kit remaps the palette to ink on parchment, so these take
+ * their colours from it rather than fighting it: broth amber for a flask that is
+ * holding, and a flat grey for one that has given up.
+ */
+
+.passage-dialog {
+  --broth: var(--rust);
+  --gone: var(--fawn);
+}
+
+.passage-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.passage-body h3 {
+  margin: 6px 0 0;
+  font-size: 15px;
+}
+
+.passage-read,
+.passage-lost,
+.passage-advice,
+.passage-message {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.passage-age { font-size: 13px; color: var(--muted); }
+.passage-lost { font-size: 13px; color: var(--muted); font-style: italic; }
+.passage-advice { color: var(--broth); font-weight: 700; }
+.passage-voice { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+
+.passage-message {
+  padding: 6px 8px;
+  border-left: 4px solid var(--broth);
+  background: color-mix(in srgb, var(--broth) 14%, transparent);
+}
+
+/* A flask on the shelf, and the build on the bench that could join it. */
+.passage-fresh,
+.passage-flask {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--tan) 22%, var(--white));
+  border: 2px solid color-mix(in srgb, var(--plum) 55%, var(--tan));
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--plum) 25%, transparent);
+}
+
+.passage-flask.is-chosen {
+  border-color: var(--broth);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--broth) 45%, transparent);
+}
+
+.passage-flask-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+/* How much of the flask is still doing the job. */
+.passage-bar {
+  height: 14px;
+  border: 2px solid color-mix(in srgb, var(--plum) 55%, var(--tan));
+  background: color-mix(in srgb, var(--plum) 12%, var(--white));
+  overflow: hidden;
+}
+
+.passage-bar-fill {
+  height: 100%;
+  background: var(--pine);
+  transition: width 240ms ease-out, background 240ms linear;
+}
+
+.passage-bar-fill.is-going { background: var(--broth); }
+.passage-bar-fill.is-gone { background: var(--gone); }
+
+.passage-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* The medium, the vessel and the mutagen: three things that are on or off. */
+.passage-toggle {
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 10px;
+  border: 2px solid color-mix(in srgb, var(--plum) 55%, var(--tan));
+  background: color-mix(in srgb, var(--tan) 30%, var(--white));
+  color: var(--text);
+  cursor: pointer;
+}
+
+.passage-toggle.is-on {
+  background: var(--broth);
+  color: var(--white);
+  border-color: var(--broth);
+}
+
+/* Twelve colonies on a plate: pick one that still works and start again from it. */
+.passage-plate {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  padding: 14px;
+  border-radius: 50% / 16%;
+  background: color-mix(in srgb, var(--tan) 55%, var(--white));
+  border: 3px solid color-mix(in srgb, var(--plum) 45%, var(--tan));
+}
+
+.passage-colony {
+  aspect-ratio: 1;
+  border: 2px solid var(--plum);
+  border-radius: 50%;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  background: var(--pine);
+  color: var(--white);
+}
+
+.passage-colony.is-broken {
+  background: color-mix(in srgb, var(--fawn) 70%, var(--white));
+  color: var(--plum);
+}
+
+.passage-colony:focus-visible {
+  outline: 3px solid var(--broth);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .passage-bar-fill { transition: none; }
+}

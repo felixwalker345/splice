@@ -109,6 +109,8 @@
     39: 'Somebody from the teaching lab is coming round at half past with a handheld ' +
       'reader, on the way to somewhere else, and whatever is glowing then is what goes ' +
       'in the notes. There is no leaving it overnight and no reading it twice.',
+    48: 'The pilot fermenter ran your two-colour strain for a month and sent back a ' +
+      'flask of grey cells and a short note asking what went wrong.',
     38: 'The teaching lab wants a demonstration that cannot be faked: a cell that ' +
       'answers two signals and only two signals together, where a student can see ' +
       'for themselves that neither one alone will do it.',
@@ -417,6 +419,14 @@
       lab: 'coculture',
     }),
     Object.freeze({
+      id: 'stability',
+      title: 'Circuits wear out',
+      line:
+        'A cell that breaks your circuit grows faster than one that keeps it, so a ' +
+        'month in a flask deletes what a day on the bench proved.',
+      lab: 'stability',
+    }),
+    Object.freeze({
       id: 'noise',
       title: 'No two cells are the same',
       line:
@@ -698,6 +708,7 @@
     37: Object.freeze(['srna']),
     38: Object.freeze(['split']),
     39: Object.freeze(['maturing']),
+    48: Object.freeze(['stability']),
     27: Object.freeze(['sharing']),
     28: Object.freeze(['dials']),
     29: Object.freeze(['coculture']),

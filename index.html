@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="css/swim.css">
 <link rel="stylesheet" href="css/trench.css">
 <link rel="stylesheet" href="css/phage.css">
+<link rel="stylesheet" href="css/passage.css">
 <link rel="stylesheet" href="css/genome.css">
 <link rel="stylesheet" href="css/listen.css">
 <link rel="stylesheet" href="css/pad.css">
@@ -562,6 +563,15 @@
     <div class="phage-body" id="phage-body"></div>
   </dialog>
 
+  <!-- The shaker: strains carried forward, and what they lose. Filled in by js/lineage-ui.js. -->
+  <dialog class="prop-dialog panel passage-dialog" id="passage-dialog" aria-labelledby="passage-h">
+    <header class="prop-dialog-head">
+      <h2 id="passage-h">The shaker</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="passage-body" id="passage-body"></div>
+  </dialog>
+
   <!-- The genome design board: what the cell can live without. Filled in by js/genome-ui.js. -->
   <dialog class="prop-dialog panel genome-dialog" id="genome-dialog" aria-labelledby="genome-h">
     <header class="prop-dialog-head">
@@ -819,6 +829,7 @@
 <script src="js/why.js"></script>
 <script src="js/cell-talk.js"></script>
 <script src="js/setup.js"></script>
+<script src="js/lineage.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/goals.js"></script>
 <script src="js/outcome-lines.js"></script>
@@ -895,6 +906,7 @@
 <script src="js/trench.js"></script>
 <script src="js/trench-ui.js"></script>
 <script src="js/phage-ui.js"></script>
+<script src="js/lineage-ui.js"></script>
 <script src="js/genome.js"></script>
 <script src="js/genome-ui.js"></script>
 <script src="js/prospect.js"></script>
@@ -952,6 +964,7 @@
 <script src="js/flask-ui.js"></script>
 <script src="js/growth-note.js"></script>
 <script src="js/glow-note.js"></script>
+<script src="js/lineage-note.js"></script>
 <script src="js/timer-note.js"></script>
 <script src="js/reverse-ui.js"></script>
 <script src="js/problems-ui.js"></script>
