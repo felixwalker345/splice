@@ -255,6 +255,9 @@
     { id: 'frames', x: 8, y: 1, w: 1, h: 2, wall: true, use: null, label: null },
     { id: 'books', x: 5, y: 2, w: 3, h: 3, solid: [5, 4, 3, 1], use: INFO, label: 'Your archive: every rank so far' },
     { id: 'globe', x: 14, y: 3, w: 1, h: 2, solid: [14, 4, 1, 1], use: null, label: null },
+    /* The design board: nine hundred genes on the wall, and which of them the cell needs. */
+    { id: 'genomeboard', art: 'lab-wall-whiteboard', x: 11, y: 1, w: 2, h: 2, wall: true, solid: null,
+      use: 'genome-open', label: 'The design board: what the cell can live without' },
     /* The dish that has not glowed since 2003 (js/mystery.js). Greybox until it is drawn. */
     { id: 'dish', art: 'deco-mug', x: 2, y: 3, w: 1, h: 1, wall: true, solid: null, use: 'dish', label: 'The dish on the windowsill' },
     { id: 'rug', x: 4, y: 6, w: 7, h: 3, decal: true, use: null, label: null },

@@ -126,8 +126,11 @@
     svg.appendChild(el('image', { href: 'assets/bench/scope-pixel.png', x: LENS.x, y: LENS.y, width: LENS.w, height: LENS.h, class: 'scope-lens' }));
     const halo = el('ellipse', { cx: CELL.cx + 40, cy: CELL.cy, rx: 260, ry: 130, fill: 'url(#scope-glow-grad)', opacity: 0, class: 'scope-halo' });
     svg.appendChild(halo);
-    const view = el('g', { 'clip-path': 'url(#scope-glass)' });
-    svg.appendChild(view);
+    const glass = el('g', { 'clip-path': 'url(#scope-glass)' });
+    svg.appendChild(glass);
+    /* Everything under the glass zooms together (js/scope-zoom.js), but for the dish's tint. */
+    const view = el('g', { class: 'scope-zoom' });
+    glass.appendChild(view);
     const wobble = el('g', { class: 'scope-cell' });
     const tails = el('image', { href: 'assets/bench/cell-flagella.png', x: SPRITE.x, y: SPRITE.y, width: SPRITE.w, height: SPRITE.h, class: 'scope-tails' });
     wobble.appendChild(tails);
@@ -186,7 +189,7 @@
     /* The dish around the cell: a tint for its temperature and light, inducer specks
        drifting through, banana smell rising, and (on a flask level) the other cells. */
     const tint = el('circle', { cx: GLASS.cx, cy: GLASS.cy, r: GLASS.r, class: 'scope-tint', opacity: 0 });
-    view.insertBefore(tint, view.firstChild);
+    glass.insertBefore(tint, view);
     const specks = [];
     const speckLayer = el('g', { class: 'scope-specks' });
     for (let i = 0; i < SPECKS * 3; i++) {
@@ -208,7 +211,7 @@
       crowdLayer.appendChild(g);
       crowd.push(g);
     }
-    view.insertBefore(crowdLayer, wobble);
+    glass.insertBefore(crowdLayer, view);
 
     /* On a co-culture level the other strain swims below, glowing with its own reporter,
        and the signal the two share drifts between them. */
@@ -284,12 +287,15 @@
     });
 
     svg.style.setProperty('--reporter', reporter ? reporter.colour : 'var(--reporter-green)');
-    return {
+    const scene = {
+      tree: tree, parts: o.construct.map(o.getPart), view: glass, zoom: view, crowdLayer: crowdLayer,
       proteins: proteins, partner: partner, regs: regs, clamps: clamps, loops: loops, inducers: o.inducers || {}, tint: tint, specks: specks, puffs: puffs, crowd: crowd,
       svg: svg, units: units, reporter: reporter, reporterKind: reporter ? reporter.kind : null,
       halo: halo, wash: wash, wobble: wobble, tails: tails, art: art, cellTint: cellTint, tintColour: null,
       polys: polys, strays: strays, run: null,
     };
+    if (ns.scopeZoom) ns.scopeZoom.attach(scene);
+    return scene;
   }
 
   /* ------------------------------------------------------------------ frame */
@@ -474,6 +480,12 @@
     const cells = f.spread && f.spread.cells ? f.spread.cells.slice(1) : [];
     const rep = scene.reporter && scene.reporter.name;
     scene.crowd.forEach(function (node, i) {
+      /* Zoomed out to the dish, an ordinary level's neighbours are copies of this cell. */
+      if (!cells.length && scene.dishShow) {
+        node.setAttribute('visibility', 'visible');
+        node.style.filter = 'brightness(' + (0.55 + 0.35 * frac).toFixed(2) + ') drop-shadow(0 0 ' + (frac * 9).toFixed(1) + 'px var(--reporter))';
+        return;
+      }
       const cell = cells[i];
       if (!cell || !rep) { node.setAttribute('visibility', 'hidden'); return; }
       const glow = Math.max(0, Math.min(1.6, ((cell.final[rep] || 0) / FULL) * (f.progress || 0)));
@@ -524,6 +536,7 @@
       ? 'brightness(' + (1 + 0.3 * g).toFixed(3) + ') drop-shadow(0 0 ' + (4 + 10 * g).toFixed(1) + 'px var(--reporter)) drop-shadow(0 0 ' + (18 * g).toFixed(1) + 'px var(--reporter))'
       : '';
     scene.svg.style.setProperty('--glow', frac.toFixed(3));
+    if (ns.scopeZoom) ns.scopeZoom.update(scene, f);
     return frac;
   }
 
