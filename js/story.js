@@ -32,7 +32,7 @@
   const OPENING = Object.freeze({
     title: 'Your bench',
     lines: Object.freeze([
-      'A bench, a drawer of parts, one cell. Make it do something.',
+      'A bench, some parts, one cell. Make it glow.',
     ]),
   });
 

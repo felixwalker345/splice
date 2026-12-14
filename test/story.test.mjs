@@ -139,6 +139,6 @@ test('an idea can be looked up on its own', () => {
 test('the opening is one short line (rule 10), and the title card has no second hook', async () => {
   const words = (await import('../js/words.js')).default;
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(words.count(story.OPENING.lines.join(' ')) <= words.LIMIT);
+  assert.ok(words.count(story.OPENING.title + ' ' + story.OPENING.lines.join(' ')) <= words.LIMIT, 'the opening and its title share one corkboard panel');
   assert.ok(html.indexOf('title-hook') === -1, 'the tagline says it; no hook beneath it');
 });

@@ -97,7 +97,7 @@
       node.appendChild(number);
       node.appendChild(title);
       node.appendChild(starRow(held));
-      pointable(node, isOpen ? goalOf(boss) : 'Pass every level here first.');
+      pointable(node, isOpen ? goalOf(boss) : 'Pass every level first.');
       node.setAttribute(
         'aria-label',
         'Chapter ' + chapter.id + ' finale, ' + boss.title + ', ' + held + ' of ' +
@@ -119,7 +119,7 @@
     let defaultCard = null;
     let fallback = '';
     function goalOf(lesson) {
-      return globalThis.Splice.words.goalLine(lesson).line;
+      return globalThis.Splice.words.corkLine(lesson);
     }
     function point(node) {
       if (!goalLine) return;
@@ -145,6 +145,8 @@
       el['opening'].hidden = total > 0;
       const most = lessons.LESSONS.length * lessons.STARS_PER_LESSON;
       el['map-total'].textContent = total + ' of ' + most + ' stars.';
+      /* At no stars the opening says it instead: the panel keeps to the word budget. */
+      el['map-total'].hidden = total === 0;
 
       const host = el.chapters;
       host.textContent = '';
@@ -209,8 +211,8 @@
         if (open && full) head.appendChild(globalThis.Splice.why.button(full));
         const afterBoss = chapter.after && !(state.stars[chapter.after] > 0) ? lessons.lessonById(chapter.after) : null;
         const shut = afterBoss
-          ? 'Opens after the chapter ' + afterBoss.chapter + ' finale.'
-          : 'Opens at ' + chapter.starsNeeded + ' stars. You have ' + lessons.totalStars(state.stars) + '.';
+          ? 'After the chapter ' + afterBoss.chapter + ' finale.'
+          : 'Needs ' + chapter.starsNeeded + ' stars. You have ' + lessons.totalStars(state.stars) + '.';
         goalLine = document.createElement('p');
         goalLine.className = 'chapter-goal';
         goalLine.setAttribute('aria-live', 'polite');
@@ -245,7 +247,7 @@
           node.appendChild(number);
           node.appendChild(title);
           node.appendChild(starRow(held));
-          pointable(node, isOpen ? goalOf(lesson) : open ? 'Pass the level before it first.' : shut);
+          pointable(node, isOpen ? goalOf(lesson) : open ? 'Pass the one before.' : shut);
           if (isOpen && !defaultCard && held < lessons.STARS_PER_LESSON) defaultCard = node;
           node.setAttribute(
             'aria-label',

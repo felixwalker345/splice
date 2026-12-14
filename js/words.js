@@ -107,6 +107,63 @@
     106: 'Keep to your own channel, be heard, and hear the answer.',
   };
 
+  /*
+   * Each level's line on the corkboard. Shorter than GOALS: the chapter heading sits
+   * above it in the same panel, and the two together keep to LIMIT (rule 10, held by
+   * test/integration.test.mjs). The bench's goal strip keeps GOALS.
+   */
+  const CORK = {
+    1: 'Build a cell that glows green.',
+    2: 'A green glow IPTG switches on.',
+    3: 'Red when hot, green when cold.',
+    4: 'Bananas with sugar, nothing without.',
+    5: 'Mend the lamp that ignores aTc.',
+    101: 'Three jobs, one night, a misbehaving lab.',
+    6: 'Green glow between 250 and 350 AU.',
+    7: 'Dark, but lit by cold and by lamp.',
+    8: 'Dark alone, lit by IPTG or sugar.',
+    9: 'Green for IPTG, red for sugar.',
+    10: 'Dose sugar: nearly every cell on, none wild.',
+    102: 'Three-part commission, the last cheap and bright.',
+    11: 'Strong parts, green 40 to 100 AU, quickly.',
+    12: 'Glow alone, go dark with IPTG.',
+    13: 'Flip red with aTc, stay red after washing.',
+    14: 'Green rises and falls three times, steadily.',
+    15: 'Fix the bench: green over 600, red 40-120.',
+    35: 'Glow at 37, dark when cold or hot.',
+    103: 'Inspection: a no gate, a picked side, a stop.',
+    16: 'A cell that drives itself along.',
+    17: 'Stain it blue, nothing glowing.',
+    18: 'Switch on with nothing added.',
+    19: 'Dark alone, lit in a crowd.',
+    20: 'Glow on IPTG, die without.',
+    104: 'Field trial: works, waits, goes outside.',
+    21: 'Green over 1500 AU, load 1.2 max.',
+    22: 'Red to the eye, green under lamp.',
+    23: 'Read flat out, under 50 AU green.',
+    24: 'Silence a locked stretch on demand, with IPTG.',
+    25: 'One splash of sugar puts it out forever.',
+    26: 'Ignore one sugar splash, go out on two.',
+    36: 'Ignore brief light, answer two hours of it.',
+    37: 'Green in the dark.',
+    27: 'Four jobs from one cell, all done well.',
+    28: 'Two colours, each on its given number.',
+    29: 'Make the reporter strain glow cold, untouched.',
+    105: 'Hand it over: quiet, every colour, retirable.',
+    30: 'Answer DAPG, nothing else.',
+    31: 'Send the neighbours a message.',
+    32: 'Light only with company.',
+    33: 'Call, hear back, then light.',
+    34: 'Four colours, a smell, shared.',
+    106: 'Own channel, heard, hearing back.',
+    40: 'Build the five-step violacein dye chain.',
+    41: 'Deoxyviolacein batch, nine parts in ten pure.',
+    42: 'Mend a poisoned chain.',
+    43: 'Purple and indigo, one cell, both jars.',
+    44: 'Stop halfway: half red, half orange.',
+    107: 'Dye house: pure violacein, unpoisoned, in budget.',
+  };
+
   /* Each idea a briefing teaches, by its id in story.js, in one line. The full text sits behind "Why?". */
   const IDEAS = Object.freeze({
     'pathway': 'Enzymes in a row make something the cell never made.',
@@ -169,6 +226,11 @@
     return shorten(full);
   }
 
+  /* The corkboard's line for a level: CORK, else the goal strip's line. */
+  function corkLine(lesson) {
+    return (lesson && CORK[lesson.id]) || goalLine(lesson).line;
+  }
+
   function goalLine(lesson) {
     const short = lesson && GOALS[lesson.id];
     if (short) return { line: short, detail: short === lesson.goal ? null : lesson.goal };
@@ -207,7 +269,7 @@
     return line;
   }
 
-  const api = { LIMIT: LIMIT, lead: lead, passLine: passLine, SHORT: SHORT, GOALS: GOALS, IDEAS: IDEAS, ideaLine: ideaLine, count: count, headline: headline, shorten: shorten, goalLine: goalLine };
+  const api = { LIMIT: LIMIT, lead: lead, passLine: passLine, SHORT: SHORT, GOALS: GOALS, IDEAS: IDEAS, ideaLine: ideaLine, count: count, headline: headline, shorten: shorten, goalLine: goalLine, CORK: CORK, corkLine: corkLine };
   globalThis.Splice = globalThis.Splice || {};
   globalThis.Splice.words = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

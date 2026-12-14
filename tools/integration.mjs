@@ -8,11 +8,12 @@
  *   fests  - the late save on each festival day, by day and after dark
  *
  * Fails on any console or page error, a prop whose use throws, a room under 30 frames
- * a second, or a save that loses its stars or its version. A corkboard over the word
- * budget is a warning. Prints frame rates and screenshots.
+ * a second, a save that loses its stars or its version, or a corkboard panel over the
+ * word budget with any card pointed at. Prints frame rates and screenshots.
  *
  *   npm i --no-save playwright && npx playwright install chromium
  *   node tools/integration.mjs [outDir]
+ *   RUNS=fresh,late node tools/integration.mjs   (just those runs)
  *
  * Not part of `node --test` (that suite needs no browser), nor of CI: it takes a few
  * minutes. tools/smoke.mjs is the quick one CI runs.
@@ -170,30 +171,35 @@ async function wordBudget(page, run) {
   await page.evaluate(() => { Splice.worldView.leave(); Splice.actions.run('to-map'); });
   await page.waitForSelector('#map .node', { state: 'visible' });
   await page.screenshot({ path: join(OUT, run + '-corkboard.png') });
-  const over = await page.evaluate(() => {
-    const W = Splice.words, out = [];
-    const shown = (e) => e.checkVisibility() && e.getClientRects().length > 0;
-    /* The same reading as tools/smoke.mjs: a panel's words, less the buttons inside it. */
-    function said(root, skipButtons) {
-      let text = '';
-      const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-      while (walk.nextNode()) {
-        const e = walk.currentNode.parentElement;
-        if (!shown(e) || (skipButtons && e.closest('button, summary') !== root && e.closest('button, summary'))) continue;
-        text += ' ' + walk.currentNode.textContent;
+  /* Read the board as it stands, then with each card pointed at in turn: the panel
+     shows that card's goal line under the chapter heading. */
+  const cards = await page.$$('#map .node');
+  const seen = new Set();
+  for (let i = -1; i < cards.length; i++) {
+    if (i >= 0) { await cards[i].hover().catch(() => {}); await page.waitForTimeout(60); }
+    const over = await page.evaluate(() => {
+      const W = Splice.words, out = [];
+      const shown = (e) => e.checkVisibility() && e.getClientRects().length > 0;
+      /* The same reading as tools/smoke.mjs: a panel's words, less the buttons inside it. */
+      function said(root, skipButtons) {
+        let text = '';
+        const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        while (walk.nextNode()) {
+          const e = walk.currentNode.parentElement;
+          if (!shown(e) || (skipButtons && e.closest('button, summary') !== root && e.closest('button, summary'))) continue;
+          text += ' ' + walk.currentNode.textContent;
+        }
+        return text.trim();
       }
-      return text.trim();
-    }
-    for (const box of document.querySelectorAll('#map .panel, #map button')) {
-      if (!shown(box)) continue;
-      const text = said(box, box.tagName !== 'BUTTON');
-      if (W.count(text) > W.LIMIT) out.push(W.count(text) + ': ' + text.replace(/\s+/g, ' ').slice(0, 90));
-    }
-    return out;
-  });
-  /* A warning, not a failure: most chapter headings plus a goal line pass 12 words
-     today (see docs/integration-log.md), so this would fail every run until rewritten. */
-  for (const o of over) warnings.push(run + ': corkboard over budget ' + o);
+      for (const box of document.querySelectorAll('#map .panel, #map button')) {
+        if (!shown(box)) continue;
+        const text = said(box, box.tagName !== 'BUTTON');
+        if (W.count(text) > W.LIMIT) out.push(W.count(text) + ': ' + text.replace(/\s+/g, ' ').slice(0, 90));
+      }
+      return out;
+    });
+    for (const o of over) if (!seen.has(o)) { seen.add(o); bad(run, 'corkboard over budget ' + o); }
+  }
 }
 
 async function fresh() {
@@ -205,6 +211,7 @@ async function fresh() {
   await tour(page, 'fresh');
   const v = await page.evaluate((k) => localStorage.getItem(k), migrate.VERSION_KEY);
   if (v !== String(migrate.SAVE_VERSION)) bad('fresh', 'save version is ' + v + ', want ' + migrate.SAVE_VERSION);
+  await wordBudget(page, 'fresh');
   await page.close();
 }
 
@@ -274,11 +281,13 @@ async function festivals() {
   }
 }
 
+/* RUNS=fresh,late picks some of the runs; all of them by default. */
+const RUNS = (process.env.RUNS || 'festivals,fresh,late,old').split(',');
 try {
-  await festivals();
-  await fresh();
-  await late();
-  await old();
+  if (RUNS.includes('festivals')) await festivals();
+  if (RUNS.includes('fresh')) await fresh();
+  if (RUNS.includes('late')) await late();
+  if (RUNS.includes('old')) await old();
 } catch (e) {
   bad('run', 'stopped: ' + e.message.split('\n')[0]);
 }
