@@ -118,3 +118,11 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
   ring in it, and a lit version for once it is rebuilt. Standing in with the mug sprite.
 - **A find on the ground**: the folded-note sprite is standing in for all eleven finds. A brass in a
   chapel floor, a card, a rubbing and a photograph would each read better as their own 8x6 piece.
+
+### Bio-art (the gallery wall)
+
+- [ ] The gallery frames on the lab wall. For now the easel and the wall reuse the lab poster sprite and a CSS frame; the dish, the colonies and the glow are code, as rule 3 allows.
+### The terrarium (js/terrarium-ui.js)
+
+- [ ] A terrarium prop for the culture room: a wide glass tank on a stand, straight-on, in the room sprite style. It stands in for `culturetank` art today.
+- [ ] A frame for the glass itself inside the pop-up (lid, brass clips, water line). The cells, glow, mist and sugar inside stay code: they are abstract (rule 3).

@@ -529,6 +529,8 @@
       host.appendChild(wrap);
       modal = { wrap: wrap, box: box };
       (primary || actions.firstChild).focus();
+      /* js/juice.js dresses the big ones: stars stamped in, a promotion's fanfare. */
+      doc.dispatchEvent(new root.CustomEvent('splice:box', { detail: { kind: spec.kind || 'info', kicker: spec.kicker || '', box: box, veil: wrap } }));
     }
 
     function closeBox() {

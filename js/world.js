@@ -89,7 +89,7 @@
       { id: 'map', art: 'lab-wall-map', x: 5,  y: 1, w: 3, h: 2, wall: true, use: 'to-map',        label: 'The map' },
       { id: 'clock', art: 'lab-wall-clock', x: 8,  y: 1, w: 1, h: 1, wall: true, use: 'chal-open',     label: 'Challenges' },
       { id: 'whiteboard', art: 'lab-wall-whiteboard', x: 11, y: 1, w: 3, h: 2, wall: true, use: 'labbook-open',  label: 'The lab book' },
-      { id: 'poster', art: 'lab-wall-poster', x: 14, y: 1, w: 1, h: 2, wall: true, use: null,            label: null },
+      { id: 'poster', art: 'lab-wall-poster', x: 14, y: 1, w: 1, h: 2, wall: true, use: 'bioart-open',  label: 'The gallery wall: paint a dish' },
       { id: 'noticeboard', art: 'lab-wall-noticeboard', x: 15, y: 1, w: 2, h: 2, wall: true, use: 'board-open',   label: 'Visitors and contracts' },
       // standing against the back wall, clear of the things you use there: the shelf under the
       // window, the incubator on the bare wall just behind the bench, the sink under the poster
@@ -241,7 +241,7 @@
     { id: 'culturetank', tank: 3, x: 1, y: 3, w: 2, h: 2, solid: [1, 4, 2, 1], use: 'cultures-open', label: 'The tanks: watch your cultures grow' },
     { id: 'culturetank2', art: 'culturetank', tank: 4, x: 4, y: 3, w: 2, h: 2, solid: [4, 4, 2, 1], use: 'cultures-open', label: 'The tanks: watch your cultures grow' },
     { id: 'culturetank3', art: 'culturetank', x: 10, y: 3, w: 2, h: 2, solid: [10, 4, 2, 1], use: 'benchwork-dilute', label: 'An overnight culture: dilute and plate it' },
-    { id: 'culturetank4', art: 'culturetank', x: 13, y: 3, w: 2, h: 2, solid: [13, 4, 2, 1], use: INFO, label: 'The tanks: watch your cultures grow' },
+    { id: 'terrarium', art: 'culturetank', x: 13, y: 3, w: 2, h: 2, solid: [13, 4, 2, 1], use: 'terrarium-open', label: 'The terrarium: a glass world of your own strains' },
     { id: 'armchair', x: 6, y: 8, w: 2, h: 1, solid: [6, 8, 2, 1], use: null, label: null },
     { id: 'floorlamp', x: 9, y: 8, w: 1, h: 1, solid: [9, 8, 1, 1], use: 'lamp', label: 'The lamp' },
     { id: 'bigplant', x: 14, y: 8, w: 1, h: 2, solid: [14, 9, 1, 1], use: null, label: null },
