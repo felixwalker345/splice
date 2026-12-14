@@ -22,15 +22,17 @@
   const ns = (globalThis.Splice = globalThis.Splice || {});
   const SVGNS = 'http://www.w3.org/2000/svg';
 
-  /* The frame: a square lens. The sprites are pixel art, scaled by whole numbers:
-     the lens (116 px) six times, the cell twice. E. coli is peritrichous, so its
+  /* The frame: a square lens. The sprites are pixel art, and every one is drawn six
+     units to an art pixel, so with the stage 350 CSS px wide (css/lab.css) an art pixel
+     is the UI pixel, 3 CSS px (js/pixel-scale.js): the lens (116 px), the cell (109 by 56),
+     the crowd (28 by 14) and a partner strain (41 by 21). E. coli is peritrichous, so its
      flagella leave from all round the body (a separate layer, on the body's canvas,
      so they can beat); they are clipped to the glass and run off the edge of view. */
   const VIEW = { w: 700, h: 700 };
   const LENS = { x: 2, y: 2, w: 696, h: 696 };
   const CELL = { x: 92, y: 249, w: 456, h: 202, cx: 320, cy: 350 };
-  /* The 326 by 168 canvas the body and flagella share, drawn twice size. */
-  const SPRITE = { x: 52, y: 181, w: 652, h: 336 };
+  /* The 109 by 56 canvas the body and flagella share, six units a pixel. */
+  const SPRITE = { x: 50, y: 182, w: 654, h: 336 };
   const GLASS = { cx: 350, cy: 350, r: 300 };
   /* Where the other cells of a flask sit, around the big one, at one screen unit a pixel. */
   const CROWD = [[150, 120], [294, 92], [438, 120], [190, 186], [400, 190],
@@ -202,7 +204,7 @@
     const crowd = [];
     const crowdLayer = el('g', { class: 'scope-crowd' });
     for (const spot of CROWD) {
-      const g = el('image', { href: 'assets/bench/cell-peri.png', x: spot[0] - 10, y: spot[1] - 17, width: 160, height: 82, visibility: 'hidden', class: 'scope-mini' });
+      const g = el('image', { href: 'assets/bench/cell-peri.png', x: spot[0] - 12, y: spot[1] - 18, width: 168, height: 84, visibility: 'hidden', class: 'scope-mini' });
       crowdLayer.appendChild(g);
       crowd.push(g);
     }
@@ -213,7 +215,7 @@
     let partner = null;
     if (o.partner && o.partner.length) {
       const lit = o.partner.map(o.getPart).find(function (part) { return part && part.reporter; });
-      const node = el('image', { href: 'assets/bench/cell-peri.png', x: 236, y: 478, width: 260, height: 134, class: 'scope-partner' });
+      const node = el('image', { href: 'assets/bench/cell-peri-partner.png', x: 240, y: 480, width: 246, height: 126, class: 'scope-partner' });
       view.insertBefore(node, wobble);
       const signals = [];
       for (let i = 0; i < 10; i++) {
