@@ -85,6 +85,7 @@
     'splice.bioart.v1',
     'splice.companion.v1',
     'splice.terrarium.v1',
+    'splice.phage.v1', /* the outbreak: the phage, what it has learned, the nights */
     'splice.festivals.v1', /* festivals joined each year, season remarks heard */
     'splice.prospect.v1',
     'splice.scrapbook.v1',

@@ -588,21 +588,23 @@
      */
     const guideBlocks = [];
     for (const unit of tree.units) for (const guide of unit.guides) guideBlocks.push(guide);
-    if (guideBlocks.length && !made.dCas9) {
+    /* Either set of scissors will carry a guide: the blunt ones park, the sharp ones cut. */
+    const scissors = made.dCas9 || made.Cas9;
+    if (guideBlocks.length && !scissors) {
       warnings.push({
         code: 'no-scissors',
         message:
-          'Nothing here makes dCas9, so the guide has nothing to carry and silences nothing. ' +
-          'Add a stretch that makes it.',
+          'Nothing here makes scissors, so the guide has nothing to carry and does nothing. ' +
+          'Add a stretch that makes dCas9, or Cas9 if you mean to cut.',
         indices: guideBlocks.map(function (g) { return g.index; }),
       });
     }
-    if (!guideBlocks.length && made.dCas9) {
+    if (!guideBlocks.length && scissors) {
       warnings.push({
         code: 'no-guide',
         message:
-          'dCas9 is being made with no guide to send it anywhere, so it sits there doing nothing. ' +
-          'Add a guide naming the starter you want shut.',
+          'Scissors are being made with no guide to send them anywhere, so they sit there doing ' +
+          'nothing. Add a guide naming what you want cut.',
         indices: [],
       });
     }

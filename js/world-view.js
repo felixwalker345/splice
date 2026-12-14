@@ -648,8 +648,10 @@
     placeAt = t + 1;
     if (!on() || away) { S.audio.setPlace(null); return; }
     const season = S.seasons && S.seasons.now ? S.seasons.now() : null;
+    const bad = S.phageView && S.phageView.active && S.phageView.active();
     S.audio.setPlace({ room: room.id, outdoor: !!room.outdoor, hour: hour(), raining: raining,
-      season: season ? season.id : null, festival: season ? season.festival : null });
+      season: season ? season.id : null, festival: season ? season.festival : null,
+      outbreak: !!bad });
   }
   function hearRain() {
     const want = raining && on() && !away ? (room.outdoor ? 1 : 0.45) : 0;
