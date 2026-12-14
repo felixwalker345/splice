@@ -250,6 +250,30 @@
       desc: 'Stoppered jars in a row, purple through to orange, every one of them made ' +
         'in this room by something alive.',
     }),
+    /*
+     * Chapter nine's stock. A lab that has started weighing its cultures wants the
+     * instruments for it, and both of them are plain brass-and-glass bench kit.
+     */
+    Object.freeze({
+      id: 'shaker',
+      kind: 'decoration',
+      slot: 'floor',
+      name: 'An orbital shaker',
+      price: 230,
+      rank: 'vice-chancellor',
+      desc: 'A flat brass table that swings flasks in small circles all day, so the cells ' +
+        'in them never want for air.',
+    }),
+    Object.freeze({
+      id: 'growth-chart',
+      kind: 'decoration',
+      slot: 'wall',
+      name: 'A growth curve, framed',
+      price: 190,
+      rank: 'vice-chancellor',
+      desc: 'Somebody\u2019s culture, plotted by hand on squared paper: the wait, the climb, ' +
+        'the long flat top. Initialled, and dated eighteen years ago.',
+    }),
     /* ------------------------------------------------------------- hats */
     Object.freeze({
       id: 'hat-sou-wester',

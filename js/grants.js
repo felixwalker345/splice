@@ -118,6 +118,14 @@
       blurb: 'The old boat shed by the river, re-roofed, with vats and a drying line for the dye the lab now sells.',
       bonus: null,
     }),
+    Object.freeze({
+      id: 'culture-store',
+      name: 'A culture store under the stairs',
+      cost: 38,
+      blurb: 'Shelves, a cold wall and a logbook, so a flask that has stopped growing is ' +
+        'put away rather than poured down the sink.',
+      bonus: null,
+    }),
   ]);
 
   const STORAGE_KEY = 'splice.grants.v1';

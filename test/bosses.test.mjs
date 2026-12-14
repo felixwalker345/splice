@@ -225,6 +225,26 @@ const ANSWERS = {
       chemicals: [{ tryptophan: 2 }],
     },
   ],
+  /*
+   * Chapter nine is judged on the cell as well as on the circuit, so its stages are
+   * the same two colours in two different dishes: broth at 37 for the colours and the
+   * doubling time, and then minimal salts, where there is far less room to carry
+   * anything. The food dial rides in the chemicals map, as every condition does.
+   */
+  108: [
+    {
+      construct: ['J23106', 'B0034', 'GFP', 'B0015', 'J23106', 'B0034', 'RFP', 'B0015'],
+      chemicals: [{}],
+    },
+    {
+      construct: ['J23106', 'B0034', 'GFP', 'B0015', 'J23106', 'B0034', 'RFP', 'B0015'],
+      chemicals: [{}],
+    },
+    {
+      construct: ['J23119', 'B0034', 'GFP', 'B0015'],
+      chemicals: [{ food: 0.1 }],
+    },
+  ],
 };
 
 /* ---------------------------------------------------------------- shape */

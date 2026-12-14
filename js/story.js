@@ -52,6 +52,9 @@
     7: 'Nothing on this bench works alone any more. The flask at the end of it has ' +
       'somebody else\u2019s strain in it, and the first job is to not answer their post ' +
       'by accident.',
+    9: 'The cell has been a free bench until now. It is not: it is a fixed amount of ' +
+      'protein, and everything you have ever asked for came out of it. From here the ' +
+      'flask on the bench grows, slows and stops, and it does so because of you.',
     8: 'A buyer on the far side of the river wants purple by the jar and does not ' +
       'care what glows. The cell stops being an instrument and starts being a works: ' +
       'enzymes in a row, and a yield to answer for.',
@@ -177,6 +180,14 @@
       'between tomato and carrot, so has ordered both in one dish.',
     107: 'Four jars, a purity figure on the invoice, and a note about how much DNA ' +
       'they are willing to pay to have copied.',
+    108: 'The open day list is being drawn up, and the lab wants one flask on it that ' +
+      'survives being weighed as well as looked at.',
+    45: 'A visiting examiner wants three colours in one cell, and will be weighing ' +
+      'the culture as well as looking at it.',
+    46: 'The stores are out of broth until Thursday. The work does not stop, so the ' +
+      'work happens on salts.',
+    47: 'The overnight flask is wanted for something else: whatever is going in has ' +
+      'to wait until the night shift has eaten everything and gone quiet.',
     106: 'The reference strain has been in that flask for years, glowing red at '
       + 'anything that knew how to ask, and most years nothing does.',
     105: 'The collection is taking the strain off your hands, and there is a form. ' +
@@ -220,6 +231,34 @@
         'Everything the circuit makes costs the cell something, and the meter under the ' +
         'construct is that cost: a real cell carrying too much grows slowly.',
       lab: 'burden',
+    }),
+    Object.freeze({
+      id: 'allocation',
+      title: 'What the cell can afford',
+      line:
+        'A cell is one fixed amount of protein, shared between the ribosomes that make ' +
+        'protein and whatever you have asked it to make. Take more of it and there are ' +
+        'fewer ribosomes, so the cell grows more slowly \u2014 in a straight line, and all ' +
+        'the way down to not growing at all.',
+      lab: 'allocation',
+    }),
+    Object.freeze({
+      id: 'food',
+      title: 'Food sets the ribosomes',
+      line:
+        'How much there is to eat decides how many ribosomes a cell bothers to keep. On ' +
+        'poor food there are fewer, so everything is made more slowly, your gene with ' +
+        'it \u2014 and the cells divide more slowly too, which hands some of it back.',
+      lab: 'food',
+    }),
+    Object.freeze({
+      id: 'stationary',
+      title: 'When the flask stops',
+      line:
+        'A flask is poured, sits a while building ribosomes, grows, eats everything it ' +
+        'was given and stops. A cell that has stopped growing throws nothing away and ' +
+        'reads a different set of genes, which is something a circuit can listen for.',
+      lab: 'stationary',
     }),
     Object.freeze({
       id: 'repressor',
@@ -659,6 +698,9 @@
     42: Object.freeze(['pileup']),
     43: Object.freeze(['feedstock']),
     44: Object.freeze(['stopping']),
+    45: Object.freeze(['allocation']),
+    46: Object.freeze(['food']),
+    47: Object.freeze(['stationary']),
     21: Object.freeze(['headroom']),
     22: Object.freeze(['labelling']),
     23: Object.freeze(['turnover']),

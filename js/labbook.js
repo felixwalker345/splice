@@ -1150,6 +1150,99 @@
   });
 
   page({
+    id: 'allocation', section: 'cell', plain: 'What the cell can afford',
+    lab: 'Proteome allocation and the growth laws', unlockedIn: 45,
+    summary: 'The ribosomes and your circuit are made of the same protein, and there is only so much.',
+    body: [
+      'A cell is not a bench with a supply cupboard. It is one fixed amount of protein, ' +
+      'remade every generation. Roughly half of it is housekeeping it cannot do without. ' +
+      'What is left is shared between the ribosomes \u2014 the protein that makes protein \u2014 ' +
+      'and anything else, your circuit included.',
+      'Two measurements tie that sharing-out to how fast the cells grow. Starve a culture ' +
+      'and the ribosome share falls in step with the growth rate; drug its ribosomes and it ' +
+      'rises. Put the two together and the cell sits where they cross, which is the most it ' +
+      'can grow on the food it has.',
+      'The consequence is the one that matters at the bench: force useless protein into a ' +
+      'cell and the growth rate falls in a straight line, hitting zero at about half the ' +
+      'cell. Nothing about your circuit changes that. It is arithmetic about one pot.',
+    ],
+    inSplice: [
+      'The strip under the meter is that pot: the housekeeping share, the ribosomes, and ' +
+      'your circuit. The load the drawer measures is turned into a share of the cell at ' +
+      CONSTANTS.loadShare + ' per unit, so the old hard limit of ' + CONSTANTS.loadLimit +
+      ' is about half the room there is.',
+      'From chapter nine on, that share is what slows the cell, in place of the old line ' +
+      'at ' + CONSTANTS.loadLimit + '. Growth sets how fast an untagged protein is diluted ' +
+      'away, so a heavy circuit makes MORE protein per cell and fewer cells to hold it. ' +
+      'The flask is where that trade is settled.',
+      'Measured by Scott, Gunderson, Mateescu, Zhang & Hwa (Science 330:1099, 2010) and ' +
+      'put in this two-law form by Scott, Klumpp, Mateescu & Hwa (Molecular Systems ' +
+      'Biology 10:747, 2014). What a circuit costs a real cell was measured by Ceroni, ' +
+      'Algar, Stan & Ellis (Nature Methods 12:415, 2015).',
+      'The numbers are measured ones: \u03b3 = ' + CONSTANTS.gammaFull + ' per hour for a ' +
+      'ribosome flat out, \u03bd between ' + CONSTANTS.nuPoor + ' and ' + CONSTANTS.nuRich +
+      ' per hour for food from salts to broth, an idle ribosome share of ' + CONSTANTS.phiR0 +
+      ', and ' + CONSTANTS.phiMax + ' of the cell to share out.',
+    ],
+    related: ['burden', 'growth', 'food'],
+  });
+
+  page({
+    id: 'food', section: 'cell', plain: 'What there is to eat',
+    lab: 'Nutrient quality and growth rate', unlockedIn: 45,
+    summary: 'Poor food means fewer ribosomes, so everything is made more slowly.',
+    body: [
+      'A cell in rich broth doubles in about half an hour. The same cell on minimal salts ' +
+      'with one poor sugar takes an hour or more, and it is not being lazy: it keeps fewer ' +
+      'ribosomes, because there is no point owning machinery it cannot supply.',
+      'So the medium is part of your design. A gene that was plenty bright in broth is ' +
+      'read more slowly on salts \u2014 and at the same time the cells divide more slowly, ' +
+      'which throws less of the protein away, so some of it comes back. Which way it goes ' +
+      'depends on the gene, and a real bench measures it rather than guessing.',
+    ],
+    inSplice: [
+      'The food dial is how much there is to eat, 1 being broth out of the bottle and ' +
+      'about 0.08 being salts with one poor sugar. It follows Monod\u2019s curve, so plenty ' +
+      'is plenty and it falls away sharply at the bottom.',
+      'A run in broth is exactly the run it always was: every constant in the game was ' +
+      'measured in one, so broth with an empty cell is where both factors are 1.',
+      'The curve is Monod\u2019s (Annual Review of Microbiology 3:371, 1949). Which way a ' +
+      'given gene moves when the cells slow down was worked out by Klumpp, Zhang & Hwa ' +
+      '(Cell 139:1366, 2009).',
+    ],
+    related: ['allocation', 'growth', 'stationary'],
+  });
+
+  page({
+    id: 'stationary', section: 'cell', plain: 'When the flask stops',
+    lab: 'Batch culture and the stringent response', unlockedIn: 47,
+    summary: 'Lag, growth, slowing, stopped: a flask does all four on its own.',
+    body: [
+      'Pour an overnight culture into fresh broth and nothing happens for a while. The ' +
+      'cells came out of a flask with nothing left to eat, so their ribosomes were taken ' +
+      'down, and they cannot grow until they have built them again. That wait is the lag ' +
+      'phase, and a heavier circuit makes it longer.',
+      'Then the culture grows, doubling steadily, until the food runs low. It slows, and ' +
+      'it stops. A stopped cell is not a dead one: it throws nothing away, so anything it ' +
+      'made piles up, and it reads a whole set of genes it ignores while it is growing.',
+      'The alarm molecule behind all of it is ppGpp, made the moment a ribosome stalls on ' +
+      'an empty codon. It holds ribosome synthesis down while there is nothing to eat, ' +
+      'which is why the lag is a wait and not a standing start.',
+    ],
+    inSplice: [
+      'The flask is grown from the same two laws as the strip, so the four phases are not ' +
+      'drawn in: the lag comes out of the ribosomes being rebuilt, and stationary phase ' +
+      'out of the food being eaten.',
+      'Switch, needs hunger is the promoter of osmY, which a real cell reads only once it ' +
+      'has stopped growing. On the flask level it is the only honest way to answer.',
+      'Phases after Monod (Annual Review of Microbiology 3:371, 1949); the alarm molecule ' +
+      'after Potrykus & Cashel (Annual Review of Microbiology 62:35, 2008); osmY after Yim ' +
+      '& Villarejo (Journal of Bacteriology 174:3637, 1992), Registry BBa_J45992.',
+    ],
+    related: ['allocation', 'food', 'growth'],
+  });
+
+  page({
     id: 'growth', section: 'cell', plain: 'Where the protein goes',
     lab: 'Growth-rate dilution', unlockedIn: 3,
     summary: 'An untagged protein is never destroyed. It is shared out between daughter cells.',

@@ -34,10 +34,11 @@ test('the model file touches no browser globals', () => {
   const source = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   assert.equal(/\bdocument\b/.test(source), false, 'engine.js must not use document');
   assert.equal(/\bwindow\b/.test(source), false, 'engine.js must not use window');
-  /* Its only dependencies are the parts library and the pathway solver, which is
-     pure in the same way and depends on parts alone. */
+  /* Its only dependencies are the parts library, the pathway solver and the cell's
+     own budget, each pure in the same way and each depending on parts alone. */
   const requires = source.match(/require\((['"])(.*?)\1\)/g) || [];
-  assert.deepEqual(requires, ["require('./parts.js')", "require('./metabolism.js')"]);
+  assert.deepEqual(requires,
+    ["require('./parts.js')", "require('./metabolism.js')", "require('./physiology.js')"]);
 });
 
 /* -------------------------------------------------------------- parsing */

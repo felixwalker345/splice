@@ -22,7 +22,7 @@
   if (!app || !arc) return;
 
   const STORAGE_KEY = 'splice.arc.v1';
-  const LAST_BOSS = 107;
+  const LAST_BOSS = 108;
 
   let record = arc.sanitise(null);
   /* Where the ending stands: nothing, the last boss passed, or the open day told. */
