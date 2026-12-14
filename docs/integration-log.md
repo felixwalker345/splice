@@ -85,3 +85,27 @@ How to check main:
   ('splice:graduated', kept like a promotion).
 - Still unheard, left as seams: 'splice:phage', 'splice:plate', 'splice:swim',
   'splice:season', 'splice:terrarium'.
+
+## 2026-12-14 14:55 - the biology swarm, guarded
+
+- Five engine threads merged in one afternoon: #247 (single cells, bursts, lineage),
+  #248 (growth laws, food, the flask), #249 (maturation: protein first, light later),
+  #250 (the plate reader, tubes, histograms), #251 (circuits evolve and break), plus
+  #252 (the family tree). Main was checked after each: 1,597 -> 1,632 -> 1,666 -> 1,700
+  tests, and the play-through run again on every new head. Nothing merged red.
+- One real clash, caught before it landed: #251 and chapter nine (#248) both took level
+  45. In LESSONS it was a duplicate id; in story.js the second `45:` briefings key
+  silently won, which failed 'an idea is introduced once' and 'briefings accumulate'.
+  The evolution thread renumbered its level to 48 (lessons, chapter six, story, CORK,
+  the passage check) and rebased. The lessons.js module signature also needed both
+  modules at once: factory(engine, parts, metabolism, physiology, lineage).
+- New: tools/benches.mjs. The play-through plays a level and walks the rooms, but never
+  opened the panels these features hang off the Splice.app seam, so five new benches
+  could all have been broken with every test green. It seeds a late save, runs a level,
+  then opens the assay plate, the mother machine and the shaker, and checks the
+  cost-of-the-cell strip drew, failing on an empty panel or a console error. Add a
+  check to it whenever a feature adds a panel with its own open().
+- Final state of main (e549f4e): 1,700 tests, play-through green at 60-61 fps in every
+  room and on every festival day and night, benches check green, app.js 3,638 on its
+  ceiling of 3,638, every level in a chapter and carrying a CORK line, every new file
+  under 800 lines.
