@@ -571,6 +571,8 @@
       render();
     },
     restartLevel: resetBench,
+    /* A build handed over by js/share-ui.js: held for Paste, or laid down now. */
+    setClipboard: function (ids, now) { state.clipboard = ids.slice(); if (now) pasteClipboard(); else renderSelection(); },
     /* Chaos switched on or off, so the music can turn to a fight or back. */
     setChaos: function (on) {
       chaosOn = !!on;
@@ -745,6 +747,8 @@
     const r = selectionRange();
     if (!r) return 0;
     state.clipboard = editor.slice(state.construct, r.from, r.to);
+    /* js/share-ui.js turns it into a share code on the system clipboard. */
+    document.dispatchEvent(new CustomEvent('splice:copied', { detail: { ids: state.clipboard.slice() } }));
     audio.play('press');
     renderSelection();
     return state.clipboard.length;
@@ -1305,13 +1309,10 @@
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       const key = event.key.toLowerCase();
 
-      if (key === 'z') {
+      if (key === 'z' || key === 'y') {
         event.preventDefault();
-        if (event.shiftKey) redo();
+        if (event.shiftKey || key === 'y') redo();
         else undo();
-      } else if (key === 'y') {
-        event.preventDefault();
-        redo();
       } else if (key === 'c') {
         event.preventDefault();
         copySelection();
@@ -1319,8 +1320,8 @@
         event.preventDefault();
         cutSelection();
       } else if (key === 'v') {
-        event.preventDefault();
-        pasteClipboard();
+        /* Not prevented: the paste event that follows lets js/share-ui.js hand over a share code first. */
+        setTimeout(pasteClipboard, 0);
       } else if (key === 'd') {
         event.preventDefault();
         duplicateSelection();
@@ -1355,9 +1356,7 @@
         : size + ' blocks in hand, ' + (range.from + 1) + ' to ' + (range.to + 1);
     }
     el['paste-stretch'].disabled = state.clipboard.length === 0;
-    el['paste-stretch'].textContent = state.clipboard.length
-      ? 'Paste ' + state.clipboard.length
-      : 'Paste';
+    el['paste-stretch'].textContent = state.clipboard.length ? 'Paste ' + state.clipboard.length : 'Paste';
     if (el['cassette-name'] && !el['cassette-name'].value && range) {
       el['cassette-name'].placeholder = editor.suggestName(
         editor.slice(state.construct, range.from, range.to), state.naming
