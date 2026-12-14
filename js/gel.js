@@ -43,7 +43,7 @@
     /* Promoters. The constitutive family is tiny; the regulated ones carry more. */
     J23119: 35, J23106: 35, J23117: 35, J23104: 35, J23105: 35,
     J23111: 35, J23110: 35, J23116: 35, J23114: 35, J23113: 35, J23100: 35,
-    pLac: 200, pTet: 54, pBAD: 1210, pLam: 55, pPhlF: 50, pLux: 55, pRhl: 56,
+    pLac: 200, pLacO1: 95, pTet: 54, pBAD: 1210, pLam: 55, pPhlF: 50, pLux: 55, pRhl: 56,
     /* The sensing promoters, which carry the regulatory region they read with. */
     pHeat: 130, pCold: 165, pDawn: 240,
     /* Entry sites, all of them a dozen bases or so. */

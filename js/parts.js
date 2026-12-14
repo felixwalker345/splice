@@ -30,6 +30,7 @@
     offBelow: 100, //  AU, a protein reads as OFF below this
     burdenLimit: 2.0, // sum over genes of pmax times RBS strength: a warning past here
     loadLimit: 3.0, //  and past here the ribosomes run out and everything slows down
+    txLimit: 8.0, //    total reading rate the spare polymerases can keep up with
     inducerHill: 2, // the exponent on I/Ki in the free repressor calculation
     leakyAbove: 0.05, // readthrough past which a stopper is worth warning about
     /*
@@ -497,6 +498,24 @@
       pmax: 1.00, regulation: { kind: 'repressed', blocker: 'LacI', K: 0.15, n: 2 },
       unlockedIn: 2, shown: true,
     },
+    /*
+     * The same switch with one operator instead of three. The lac promoter carries a
+     * main operator and two auxiliary ones, and the blocker holds two of them at once
+     * by looping the DNA between them: that cooperation is where the switch gets both
+     * its depth and its sharpness. Oehler, Eismann, Kraemer & Mueller-Hill (EMBO J
+     * 9:973, 1990) took the auxiliaries away one at a time and watched repression
+     * fall from about 1300-fold to about 20. So this part is the honest single-site
+     * promoter: a Hill coefficient of one rather than two, needing far more blocker
+     * for the same shut-off, and a switch that comes on gradually instead of snapping.
+     * There are jobs where gradual is what you want, and jobs where it is useless.
+     */
+    {
+      id: 'pLacO1', type: 'promoter', plain: 'Switch, needs IPTG, soft', lab: 'pLacO1',
+      source: 'Oehler, Eismann, Kraemer & Mueller-Hill, EMBO J 9:973, 1990: the three operators of the lac operon cooperate, and removing the auxiliary sites drops repression from roughly 1300-fold to roughly 20-fold',
+      desc: 'One blocker site instead of three. It answers IPTG gently, over a wide range, rather than flipping.',
+      pmax: 1.00, regulation: { kind: 'repressed', blocker: 'LacI', K: 1.20, n: 1 },
+      unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
+    },
     {
       id: 'pTet', type: 'promoter', plain: 'Switch, needs aTc', lab: 'pTet',
       desc: 'Held shut by the TetR blocker until aTc pulls the blocker away.',
@@ -642,12 +661,14 @@
       id: 'GFP', type: 'cds', plain: 'Green glow', lab: 'GFP',
       desc: 'The recipe for a protein that glows green.',
       protein: 'GFP', colour: 'green', reporter: true,
+      mature: 4.1, matureSource: 'GFPmut3 (the green of BBa_E0040). Balleza, Kim & Cluzel, Nature Methods 15:47, 2018, half-maturation at 37 degrees',
       unlockedIn: 1, shown: true,
     },
     {
       id: 'RFP', type: 'cds', plain: 'Red glow', lab: 'RFP',
       desc: 'The recipe for a protein that glows red.',
       protein: 'RFP', colour: 'red', reporter: true,
+      mature: 40, matureSource: 'mRFP1 was reported to mature in under an hour (Campbell et al., PNAS 99:7877, 2002); 40 minutes is that figure read across from the mCherry-L measurement in Balleza, Kim & Cluzel, Nature Methods 15:47, 2018, half-maturation at 37 degrees',
       unlockedIn: 3, shown: true,
     },
     /*
@@ -659,12 +680,14 @@
       id: 'sfGFP', type: 'cds', plain: 'Green glow, bright', lab: 'sfGFP',
       desc: 'The recipe for a green protein that folds well, so it glows half again as brightly.',
       protein: 'sfGFP', colour: 'green', reporter: true, brightness: 1.50,
+      mature: 13.6, matureSource: 'sfGFP. Balleza, Kim & Cluzel, Nature Methods 15:47, 2018, half-maturation at 37 degrees. It folds well but lights up slowly: brightness and maturation are separate things',
       unlockedIn: 12, shown: true,
     },
     {
       id: 'BFP', type: 'cds', plain: 'Blue glow', lab: 'mTagBFP2',
       desc: 'The recipe for a protein that glows blue, though not very strongly.',
       protein: 'BFP', colour: 'blue', reporter: true, brightness: 0.80,
+      mature: 13, matureSource: 'mTagBFP was reported to form its chromophore with a half-time near 13 minutes (Subach et al., Chemistry & Biology 15:1116, 2008); mTagBFP2 itself was not in the 2018 survey',
       unlockedIn: 12, shown: true,
     },
     {
@@ -1184,12 +1207,14 @@
       id: 'YFP', type: 'cds', plain: 'Yellow glow', lab: 'YFP',
       desc: 'The recipe for a protein that glows yellow.',
       protein: 'YFP', colour: 'yellow', reporter: true,
+      mature: 9.6, matureSource: 'mVenus. Balleza, Kim & Cluzel, Nature Methods 15:47, 2018, half-maturation at 37 degrees. The yellows vary widely between variants, from 4 to 19 minutes',
       unlockedIn: null, shown: true, collectable: true, rarity: 'rare',
     },
     {
       id: 'CFP', type: 'cds', plain: 'Cyan glow', lab: 'CFP',
       desc: 'The recipe for a protein that glows cyan.',
       protein: 'CFP', colour: 'cyan', reporter: true,
+      mature: 15, matureSource: 'The cyans were not in the 2018 survey; 15 minutes is taken from mCerulean\u2019s reported folding and chromophore formation, and should be read as an estimate',
       unlockedIn: null, shown: true, collectable: true, rarity: 'rare',
     },
     {
@@ -1222,6 +1247,7 @@
       id: 'mCherry', type: 'cds', plain: 'Red glow, bright', lab: 'mCherry',
       desc: 'The recipe for a deep red protein that glows far more brightly than the first one.',
       protein: 'mCherry', colour: 'red', reporter: true, brightness: 1.40,
+      mature: 22.8, matureSource: 'mCherry2-L. Balleza, Kim & Cluzel, Nature Methods 15:47, 2018, half-maturation at 37 degrees. The original mCherry-L was slower still, at 37 minutes',
       unlockedIn: null, shown: true, collectable: true, rarity: 'rare',
     },
     {
