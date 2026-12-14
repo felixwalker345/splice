@@ -180,6 +180,7 @@
       record.done[trip.id] = { blocks: payload.construct.length };
       save();
       app.note('trips-done', trips.doneCount(record));
+      doc.dispatchEvent(new globalThis.CustomEvent('splice:postcard', { detail: { trip: trip.id, place: trip.place } }));
     }
     const lines = [{
       kind: 'good', mark: '✓', lead: true,

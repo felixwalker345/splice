@@ -300,6 +300,35 @@
   });
 
   page({
+    id: 'library', section: 'cell', plain: 'Build them all and pick one',
+    lab: 'Combinatorial libraries', unlockedIn: 6,
+    summary: 'Nobody calculates the right landing pad. They build the lot and screen it.',
+    body: [
+      'A circuit has knobs on it: how hard the starter reads, how well the landing pad ' +
+      'pulls ribosomes in, how long the protein lasts. The honest answer to "which ' +
+      'setting?" is that nobody knows in advance, because the numbers measured for a ' +
+      'part on its own move once the part is in your circuit, in your cell, in your ' +
+      'conditions.',
+      'So a lab builds a library: the same circuit over and over with a different one ' +
+      'of those knobs in it, often dozens at once, grown as separate colonies on one ' +
+      'plate. Then it screens them, which only means measuring the thing it actually ' +
+      'wants: the brightest, the cleanest switch, the one that costs the cell least. ' +
+      'The winner is kept and the rest are thrown away. It is not a shortcut around ' +
+      'understanding the circuit; it is how the understanding is got.',
+      'The genes themselves are not varied, because swapping a gene asks a different ' +
+      'question. A library tunes an answer rather than looking for one.',
+    ],
+    inSplice: [
+      'Plate on the bench opens a library plate. Mark two or three choices for a ' +
+      'starter, a landing pad, a stopper or a tag, and it builds every combination and ' +
+      'runs them all, up to eight dishes. Pick what wins: brightest, biggest switch, ' +
+      'quickest, or the leanest of the ones still bright enough. Click a dish and that ' +
+      'build is on the bench, with Undo still holding the old one.',
+    ],
+    related: ['strength', 'rbs', 'noise'],
+  });
+
+  page({
     id: 'crispr', section: 'control', plain: 'Scissors that cannot cut',
     lab: 'CRISPR interference', unlockedIn: 24,
     summary: 'A guide points blunted scissors at any starter you name, and parks them there.',
@@ -900,6 +929,36 @@
       'the IPTG switch starts shut. Both are stated in the cell panel rather than hidden.',
     ],
     related: ['repressor', 'burden', 'inverter'],
+  });
+
+  page({
+    id: 'minimal', section: 'cell', plain: 'The smallest cell', lab: 'Minimal genomes',
+    unlockedIn: 1,
+    summary: 'How few genes can a living cell get away with? Someone went and measured it.',
+    body: [
+      'Every cell you work in carries hundreds of genes nobody chose. Some it cannot live ' +
+      'without, some it only needs in order to grow at a decent speed, and some are the ' +
+      'remains of old infections and jumping genes it has simply never thrown out.',
+      'J. Craig Venter\u2019s institute built a Mycoplasma genome from chemicals in 2010 and then ' +
+      'spent six years taking genes out of it. The answer, JCVI-syn3.0, is 531 kilobases and ' +
+      '473 genes: the smallest genome of anything that grows on its own. It doubles in about ' +
+      'three hours where the cell it came from took one, and 149 of its genes have no known ' +
+      'function at all.',
+      'Their first design, drawn up from what the literature said was essential, did not live. ' +
+      'Essentiality had to be measured gene by gene with transposons, which is also how they ' +
+      'found the middle class: quasi-essential genes, which a cell can lose and survive, but ' +
+      'not thrive. And when syn3.0 turned out to grow into filaments and sacs instead of ' +
+      'dividing neatly, seven genes had to go back in. Two of those seven were genes nobody ' +
+      'had a name for.',
+    ],
+    inSplice: [
+      'The design board in the corner office is that work, in clusters rather than single ' +
+      'genes. Cut what the cell can spare, screen the unknowns before you gamble on them, and ' +
+      'transplant the design to see whether anything grows.',
+      'Gibson et al. 2010 Science 329:52; Hutchison et al. 2016 Science 351:aad6253; ' +
+      'Pelletier et al. 2021 Cell 184:2430; P\u00f3sfai et al. 2006 Science 312:1044.',
+    ],
+    related: ['chassis', 'burden'],
   });
 
   page({
