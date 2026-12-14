@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="css/bioart.css">
 <link rel="stylesheet" href="css/juice.css">
 <link rel="stylesheet" href="css/terrarium.css">
+<link rel="stylesheet" href="css/genome.css">
 <link rel="stylesheet" href="css/listen.css">
 <link rel="stylesheet" href="css/library.css">
 </head>
@@ -506,6 +507,15 @@
     <div class="terrarium-body" id="terrarium-body"></div>
   </dialog>
 
+  <!-- The genome design board: what the cell can live without. Filled in by js/genome-ui.js. -->
+  <dialog class="prop-dialog panel genome-dialog" id="genome-dialog" aria-labelledby="genome-h">
+    <header class="prop-dialog-head">
+      <h2 id="genome-h">The genome</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="genome-body" id="genome-body"></div>
+  </dialog>
+
   <!-- The bottom drawer: rumours, and what you have found. Filled in by js/secrets-ui.js. -->
   <dialog class="prop-dialog panel drawer-dialog" id="drawer-dialog" aria-labelledby="drawer-h">
     <header class="prop-dialog-head">
@@ -812,6 +822,8 @@
 <script src="js/bioart-ui.js"></script>
 <script src="js/terrarium.js"></script>
 <script src="js/terrarium-ui.js"></script>
+<script src="js/genome.js"></script>
+<script src="js/genome-ui.js"></script>
 <script src="js/prospect.js"></script>
 <script src="js/prospect-ui.js"></script>
 <script src="js/secrets-ui.js"></script>

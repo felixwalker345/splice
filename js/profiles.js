@@ -87,6 +87,7 @@
     'splice.festivals.v1', /* festivals joined each year, season remarks heard */
     'splice.prospect.v1',
     'splice.scrapbook.v1',
+    'splice.genome.v1',
     'splice.tutorial.v1',
     'splice.lab.seen.v1', /* which level briefings this player has read */
     migrate.VERSION_KEY, /* the whole save's version, see js/migrate.js */
