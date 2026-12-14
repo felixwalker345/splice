@@ -42,9 +42,38 @@
 
   const { INDUCERS, getPart } = parts;
 
+  /*
+   * Where the reporter sits in a construct, and the same construct with it taken out.
+   * The second is the negative control a plate carries: the same cells, the same
+   * circuit, one gene different — the gene whose light is being measured. These live
+   * here rather than in js/assay.js because that file knows nothing of parts, and is
+   * kept that way on purpose.
+   */
+  function reporterOf(ids) {
+    for (let i = 0; i < (ids || []).length; i++) {
+      const part = getPart(ids[i]);
+      if (part && part.type === 'cds' && part.reporter && part.protein) {
+        return { index: i, protein: part.protein, colour: part.colour };
+      }
+    }
+    return null;
+  }
+
+  function negativeOf(ids) {
+    const found = reporterOf(ids);
+    if (!found) return null;
+    const out = (ids || []).slice();
+    out.splice(found.index, 1);
+    return out;
+  }
+
   /* The reference strain. Every strength is reported against this one, and it has to be
      read on the same plate as the tube it is being compared with. */
   const REFERENCE = Object.freeze(['J23119', 'B0034', 'GFP', 'B0015']);
+
+  /* Below this many AU with nothing added, a floor is lost in the cells' own glow and
+     the reader's scatter, so no fold change read off a plate means much. */
+  const MEASURABLE_FLOOR = 15;
 
   /*
    * The tubes. `hidden` is never shown to the player: it is what the plate reader runs
@@ -153,7 +182,7 @@
   function screen(tube, options) {
     const sim = runner(options);
     const opts = Object.assign({ tEnd: 240 }, (options && options.base) || {});
-    const name = assay.reporterOf(tube.hidden).protein;
+    const name = reporterOf(tube.hidden).protein;
     const off = sim(tube.hidden, opts).final[name] || 0;
     const rows = [];
     for (const id of Object.keys(INDUCERS)) {
@@ -173,7 +202,7 @@
   function truthOf(tube, options) {
     const sim = runner(options);
     const opts = Object.assign({ tEnd: 240 }, (options && options.base) || {});
-    const found = assay.reporterOf(tube.hidden);
+    const found = reporterOf(tube.hidden);
     const name = found.protein;
 
     if (tube.ask === 'dose') {
@@ -185,17 +214,26 @@
         return { kind: 'dose', inducer: null, ec50: null, fold: null, flat: true, screen: rows };
       }
       const inducer = INDUCERS[best.id];
-      const points = [];
+      /*
+       * A dense noiseless sweep of the model itself: what the player's noisy plate is
+       * trying to find. Spaced in logs like the plate's own sweep, so the two are
+       * fitted the same way and the comparison is fair.
+       */
       const top = inducer.max || inducer.onValue * 2;
-      for (let i = 0; i <= 18; i++) {
-        const dose = i === 0 ? 0 : (top * i) / 18;
+      const points = [{ dose: 0, mean: sim(tube.hidden, opts).final[name] || 0, n: 1, sd: 0, sem: 0 }];
+      for (let i = 0; i <= 16; i++) {
+        const dose = (top / 100) * Math.pow(100, i / 16);
         const run = sim(tube.hidden, Object.assign({}, opts, { chemicals: { [best.id]: dose } }));
-        points.push({ dose: dose, mean: run.final[name] || 0, n: 1 });
+        points.push({ dose: dose, mean: run.final[name] || 0, n: 1, sd: 0, sem: 0 });
       }
-      const curve = assay.fit(points);
+      const curve = assay.hill(points);
       return {
         kind: 'dose', inducer: best.id, inducerName: inducer.plain, unit: inducer.unit,
-        ec50: curve ? curve.ec50 : null, fold: curve ? curve.fold : best.fold,
+        ec50: curve && curve.ok ? curve.ec50 : null, fold: assay.foldOf(points),
+        /* How much it makes with nothing added. A floor below the scatter on the plate
+           cannot be measured, and a fold change is that floor on the bottom of a
+           fraction: no floor, no honest fold. See mark. */
+        floor: points[0].mean,
         flat: false, screen: rows, protein: name, colour: found.colour,
       };
     }
@@ -203,7 +241,7 @@
     /* Strength and brightness are both the same measurement: this tube beside the
        reference tube, as a percentage. */
     const mine = sim(tube.hidden, opts).final[name] || 0;
-    const refName = assay.reporterOf(REFERENCE).protein;
+    const refName = reporterOf(REFERENCE).protein;
     const ref = sim(REFERENCE, opts).final[refName] || 0;
     return {
       kind: tube.ask, strength: ref > 0 ? (100 * mine) / ref : null,
@@ -231,11 +269,11 @@
       faults.push({ code: 'thin', text: 'Three wells a point, at least, for a claim.' });
     }
     if (tube.ask === 'dose') {
-      if ((record.doses || 0) < assay.LEAST_DOSES) {
+      if ((record.doses || 0) < 4) {
         faults.push({ code: 'few-doses', text: 'A dose curve needs four doses or more.' });
       }
-      if (record.dial !== 'chemical') {
-        faults.push({ code: 'wrong-dial', text: 'That plate did not vary a chemical.' });
+      if (record.variable !== 'dose') {
+        faults.push({ code: 'wrong-dial', text: 'That plate did not vary a dose.' });
       }
     } else if (!record.withReference) {
       faults.push({ code: 'no-reference', text: 'The reference tube must be on the same plate.' });
@@ -273,7 +311,10 @@
           ok: right && dose.closeness >= 0.5, closeness: dose.closeness,
           note: dose.factor ? 'You were out by ' + round(dose.factor, 1) + ' times.' : 'No dose reported.',
         });
-        if (truth.fold) {
+        /* Only where the floor is high enough to be measured at all: a circuit that is
+           properly dark when it is off has a fold change nobody can pin down, and
+           asking for one would be asking the player to report noise. */
+        if (truth.fold && truth.floor >= MEASURABLE_FLOOR) {
           const fold = assay.closeTo(Number(rep.fold), truth.fold, { factor: 2.5 });
           marks.push({
             id: 'fold', text: 'Fold change: ' + round(truth.fold, 0) + ' times',
@@ -327,7 +368,8 @@
       else {
         lines.push('Opens with ' + truth.inducerName + '.');
         lines.push('Half-max at ' + round(truth.ec50, 3) + ' ' + (truth.unit || '') + '.');
-        if (truth.fold) lines.push(round(truth.fold, 0) + '-fold, off to on.');
+        if (truth.fold && truth.floor >= MEASURABLE_FLOOR) lines.push(round(truth.fold, 0) + '-fold, off to on.');
+        else lines.push('Properly dark with nothing added.');
       }
     } else {
       lines.push(round(truth.strength, 0) + '% of J23119.');
@@ -342,6 +384,8 @@
 
   return {
     REFERENCE: REFERENCE,
+    reporterOf: reporterOf,
+    negativeOf: negativeOf,
     TUBES: TUBES,
     tubeOf: tubeOf,
     openTubes: openTubes,

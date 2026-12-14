@@ -9,19 +9,18 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const unknowns = require('../js/unknowns.js');
-const assay = require('../js/assay.js');
 const parts = require('../js/parts.js');
 
 /* A plate that would answer the question, as the reader files it. */
 function plate(kind) {
   return kind === 'dose'
-    ? { dial: 'chemical', doses: 8, replicates: 3, blanks: 3, negatives: 3, wells: 30, withReference: false }
-    : { dial: 'chemical', doses: 1, replicates: 3, blanks: 3, negatives: 3, wells: 12, withReference: true };
+    ? { variable: 'dose', doses: 6, replicates: 3, blanks: 3, negatives: 3, wells: 24, withReference: false }
+    : { variable: 'dose', doses: 1, replicates: 3, blanks: 3, negatives: 3, wells: 12, withReference: true };
 }
 
 test('every tube holds a circuit the engine can run and read', () => {
   for (const tube of unknowns.TUBES) {
-    const found = assay.reporterOf(tube.hidden);
+    const found = unknowns.reporterOf(tube.hidden);
     assert.ok(found, tube.id + ' has nothing that glows');
     const truth = unknowns.truthOf(tube);
     if (tube.ask === 'dose') {
@@ -69,7 +68,7 @@ test('a right report off a good plate passes and earns the part', () => {
 test('the right number off a plate with no controls is refused, not passed', () => {
   const tube = unknowns.tubeOf('tube-31');
   const truth = unknowns.truthOf(tube);
-  const thin = { dial: 'chemical', doses: 8, replicates: 1, blanks: 0, negatives: 0, wells: 8 };
+  const thin = { variable: 'dose', doses: 6, replicates: 1, blanks: 0, negatives: 0, wells: 6 };
   const marked = unknowns.mark(tube, { inducer: 'IPTG', ec50: truth.ec50, fold: truth.fold }, truth, thin);
   assert.equal(marked.passed, false);
   assert.equal(marked.refused, true);

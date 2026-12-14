@@ -1,814 +1,672 @@
 /*
- * Splice: the plate reader on the bench. js/assay.js says what an experiment is and
- * works the numbers out; js/unknowns.js holds the sealed tubes and marks a report. This
- * file is the instrument: a plate to fill in, a button to read it, and the figure that
- * comes out.
+ * Splice: the assay bench on the bench.
  *
- * It builds its own dialog and its own button in the bench controls rather than adding
- * markup to the page, and it reaches app.js only through the hook seam, as the problem
- * board does. Greybox on purpose (docs/rules.md, rule 7): flat boxes, and only the
- * abstract things — wells, a curve, a histogram — drawn by code.
+ * "Assay" opens a plate with a question at the top of it. Pick the one thing you are
+ * going to vary — the dose of an inducer, the warmth of the incubator, how many copies
+ * the cell carries — say how many wells and how many repeats of each, and the bench
+ * runs the whole plate, well by well, in front of you. What comes back is not a star:
+ * it is a curve, with the spread of the repeats drawn on every point, and a fit laid
+ * over it that names the half-way dose and how sharp the switch is.
+ *
+ * Sealed tubes (js/unknowns.js) are read on the same plate: pick one as the sample and
+ * the reader runs it without ever showing you what is inside, which is the only honest
+ * way to ask a player to characterise something.
+ *
+ * The maths is in js/assay.js, which is pure. This file runs the model, draws the
+ * plate and the plot, and reads the bench and the dials off the page. app.js is
+ * untouched: the button goes into the bench's own controls, the construct comes from
+ * Splice.app.bench(), and nothing is handed back.
  */
 (function () {
   'use strict';
 
   const doc = globalThis.document;
-  const S = (globalThis.Splice = globalThis.Splice || {});
-  const assay = S.assay;
-  const unknowns = S.unknowns;
-  const app = S.app;
-  const parts = S.parts;
-  if (!doc || !assay || !unknowns || !app || !parts) return;
+  if (!doc) return;
 
-  const KEY = 'splice.assays.v1';
-  const INDUCERS = parts.INDUCERS;
+  const SVG = 'http://www.w3.org/2000/svg';
 
-  /* Dose ladders. Doubling steps, because a dose-response is read on a log scale and a
-     ladder of equal steps spends every well at the top of the curve. */
-  const LADDERS = Object.freeze([
-    { id: 'wide', label: 'Wide: 6 doses', of: function (max) { return [0, max / 32, max / 16, max / 8, max / 4, max / 2, max]; } },
-    { id: 'fine', label: 'Fine: 9 doses', of: function (max) { return [0, max / 64, max / 32, max / 16, max / 8, max / 4, max / 2, max * 0.75, max]; } },
-    { id: 'narrow', label: 'Narrow: 5 doses', of: function (max) { return [0, max / 8, max / 4, max / 2, max]; } },
-  ]);
+  let panel = null;
+  let spec = { variable: 'dose', chemical: null, points: 6, replicates: 3, blanks: 2, negatives: 2 };
+  let sample = 'bench';   /* 'bench', or the id of a sealed tube */
+  let reference = null;   /* the reference strain, read on the same plate */
+  let sheet = null;
+  let readings = [];      /* one number per well, in well order */
+  let courses = [];       /* the textbook repeat's time course, per dose */
+  let busy = false;
+  let tab = 'dose';
 
-  const TEMPS = Object.freeze([20, 25, 30, 33, 37, 40, 42]);
-  const COPIES = Object.freeze([1, 2, 4, 8, 16]);
-
-  let record = { plates: {}, done: {}, parts: [] };
-  let dialog = null;
-  const ui = {};
-  let state = {
-    sample: 'bench', ladder: 'wide', dial: null, replicates: 3, blanks: 2, negatives: 2,
-    reading: null, summary: null, curve: null, view: 'curve', screened: null, marked: null,
-    takeAuto: false,
-  };
-
-  /* ------------------------------------------------------------- the store */
-
-  function load() {
-    try {
-      const raw = globalThis.localStorage.getItem(KEY);
-      const got = raw ? JSON.parse(raw) : null;
-      record = {
-        plates: (got && got.plates) || {},
-        done: (got && got.done) || {},
-        parts: Array.isArray(got && got.parts) ? got.parts.slice() : [],
-      };
-    } catch (e) {
-      record = { plates: {}, done: {}, parts: [] };
-    }
+  function ns() { return globalThis.Splice || {}; }
+  function bench() {
+    const app = ns().app;
+    return app && typeof app.bench === 'function' ? app.bench() : null;
   }
+  function assay() { return ns().assay; }
+  function unknowns() { return ns().unknowns; }
+  function tubesUI() { return ns().unknownsUI; }
 
-  function save() {
-    try {
-      globalThis.localStorage.setItem(KEY, JSON.stringify(record));
-    } catch (e) { /* a blocked store is not worth a crash */ }
+  function openTubes() {
+    const ui = tubesUI();
+    return ui ? ui.openTubes() : [];
   }
-
-  function node(tag, cls, text) {
-    const out = doc.createElement(tag);
-    if (cls) out.className = cls;
-    if (text !== undefined && text !== null) out.textContent = text;
-    return out;
-  }
-
-  function button(label, cls, run) {
-    const b = node('button', cls || 'btn', label);
-    b.type = 'button';
-    b.addEventListener('click', run);
-    return b;
-  }
-
-  function sound(name) { if (S.audio && S.audio.play) S.audio.play(name); }
-
-  function passed() {
-    const stars = typeof app.stars === 'function' ? app.stars() : {};
-    return Object.keys(stars).filter(function (id) { return stars[id] > 0; }).length;
-  }
-
-  /* Which chemicals the player has been given. The plate can only pour what the bench
-     can pour. */
-  function chemicals() {
-    const n = passed() + 1;
-    return Object.keys(INDUCERS).filter(function (id) {
-      const inducer = INDUCERS[id];
-      /* A chemical with no level behind it is not on the shelf yet. */
-      return inducer.shown !== false && typeof inducer.unlockedIn === 'number' && inducer.unlockedIn <= n;
-    });
-  }
-
-  /* --------------------------------------------------------- what is in the wells */
 
   function tube() {
-    return state.sample === 'bench' ? null : unknowns.tubeOf(state.sample);
+    const ui = tubesUI();
+    const t = ui ? ui.tubeOf(sample) : null;
+    /* A tube that is not open — a save loaded further back, say — is not a sample. */
+    if (t && !openTubes().some(function (open) { return open.id === t.id; })) {
+      sample = 'bench';
+      return null;
+    }
+    return t;
   }
 
-  /* The construct the plate runs: the player's own, or a sealed tube's hidden one. */
-  function construct() {
+  /* What goes in the wells: your own build, or whatever is in the sealed tube. */
+  function sampleConstruct(view) {
     const t = tube();
     if (t) return t.hidden.slice();
-    const bench = typeof app.bench === 'function' ? app.bench() : null;
-    return ((bench && bench.construct) || []).slice();
+    return ((view && view.construct) || []).slice();
   }
 
-  function design() {
-    const ids = construct();
-    const dial = state.dial || firstDial();
-    const values = dosesFor(dial);
-    return assay.plan({
-      construct: ids,
-      vary: { kind: dial.kind, id: dial.id, values: values },
-      replicates: state.replicates,
-      blanks: state.blanks,
-      negatives: state.negatives,
-    });
-  }
+  /* ------------------------------------------------------------ the dish */
 
-  function dials() {
-    const out = chemicals().map(function (id) {
-      return { kind: 'chemical', id: id, label: INDUCERS[id].plain + ' (' + INDUCERS[id].unit + ')' };
-    });
-    out.push({ kind: 'environment', id: 'temperature', label: 'Temperature' });
-    out.push({ kind: 'copies', id: 'copies', label: 'Copies of the ring' });
+  /* Which inducers the player actually has: the dials drawn on the bench itself. */
+  function available() {
+    const out = [];
+    for (const btn of doc.querySelectorAll('#chemicals button.chem[data-chem]')) {
+      const id = btn.dataset.chem;
+      const chem = ns().parts && ns().parts.INDUCERS ? ns().parts.INDUCERS[id] : null;
+      if (chem) out.push(chem);
+    }
     return out;
   }
 
-  function firstDial() {
-    const all = dials();
-    return all[0];
+  function chemical() {
+    const list = available();
+    if (!list.length) return null;
+    const picked = list.find(function (c) { return c.id === spec.chemical; });
+    return picked || list[0];
   }
 
-  function dosesFor(dial) {
-    if (!dial) return [];
-    if (dial.kind === 'environment') return TEMPS.slice();
-    if (dial.kind === 'copies') return COPIES.slice();
-    const max = (INDUCERS[dial.id] && INDUCERS[dial.id].max) || 1;
-    const ladder = LADDERS.find(function (l) { return l.id === state.ladder; }) || LADDERS[0];
-    return ladder.of(max).map(function (v) { return Math.round(v * 1000) / 1000; });
+  /*
+   * The dish as it stands, minus the thing being swept. Everything else is held
+   * still — that is the whole point of a sweep — so the other dials are read off the
+   * bench once and used for every well, and the panel says what they were set to.
+   */
+  function baseOptions(view) {
+    const options = {
+      chemicals: Object.assign({}, view.chemicals),
+      environment: Object.assign({}, view.environment),
+    };
+    const crowd = doc.getElementById('crowd');
+    const crowdRow = doc.getElementById('crowd-row');
+    if (crowd && crowdRow && !crowdRow.hidden) options.crowd = Number(crowd.value);
+    const copies = doc.getElementById('copies');
+    const copiesRow = doc.getElementById('copies-row');
+    if (copies && copiesRow && !copiesRow.hidden) options.copies = Number(copies.value);
+    const app = ns().app;
+    const level = app && typeof app.level === 'function' ? app.level() : null;
+    if (level && typeof level.tEnd === 'number') options.tEnd = level.tEnd;
+    return options;
   }
 
-  /* ------------------------------------------------------------- the dialog */
+  /* The same options with this well's value put in, whichever dial it belongs to. */
+  function optionsFor(base, value) {
+    const out = Object.assign({}, base);
+    out.chemicals = Object.assign({}, base.chemicals);
+    out.environment = Object.assign({}, base.environment);
+    if (sheet.as === 'chemical') out.chemicals[sheet.chemical] = value;
+    else if (sheet.as === 'environment') out.environment[sheet.variable] = value;
+    else out.copies = value;
+    return out;
+  }
 
-  function build() {
-    const d = node('dialog', 'prop-dialog panel assay');
-    d.id = 'assay-dialog';
-    d.setAttribute('aria-labelledby', 'assay-h');
-
-    const head = node('header', 'prop-dialog-head');
-    const title = node('h2', null, 'Plate reader');
-    title.id = 'assay-h';
-    head.append(title, button('Close', 'btn btn-quiet', function () { d.close(); }));
-    d.appendChild(head);
-
-    ui.brief = node('p', 'assay-brief');
-    d.appendChild(ui.brief);
-
-    /* What is in the wells. */
-    const sampleRow = node('div', 'assay-row');
-    sampleRow.appendChild(node('label', 'assay-label', 'Sample'));
-    ui.sample = node('select', 'assay-select');
-    ui.sample.addEventListener('change', function () {
-      state.sample = ui.sample.value;
-      state.reading = null; state.summary = null; state.curve = null;
-      state.screened = null; state.marked = null;
-      render();
-    });
-    sampleRow.appendChild(ui.sample);
-    ui.screen = button('Screen it', 'btn btn-quiet', runScreen);
-    sampleRow.appendChild(ui.screen);
-    d.appendChild(sampleRow);
-
-    ui.screenOut = node('div', 'assay-screen');
-    d.appendChild(ui.screenOut);
-
-    /* The design. */
-    const designRow = node('div', 'assay-row assay-design');
-    designRow.appendChild(node('label', 'assay-label', 'Vary'));
-    ui.dial = node('select', 'assay-select');
-    ui.dial.addEventListener('change', function () {
-      const all = dials();
-      state.dial = all[ui.dial.selectedIndex] || all[0];
-      render();
-    });
-    designRow.appendChild(ui.dial);
-    ui.ladder = node('select', 'assay-select');
-    for (const l of LADDERS) {
-      const o = node('option', null, l.label);
-      o.value = l.id;
-      ui.ladder.appendChild(o);
+  /* The protein being watched: the first reporter the construct makes. */
+  function reporter(construct) {
+    const parts = ns().parts;
+    if (!parts) return null;
+    for (const id of construct) {
+      const part = parts.getPart(id);
+      if (part && part.reporter && part.protein) return part;
     }
-    ui.ladder.addEventListener('change', function () { state.ladder = ui.ladder.value; render(); });
-    designRow.appendChild(ui.ladder);
-    designRow.appendChild(counter('Wells a dose', 'replicates', 1, 8));
-    designRow.appendChild(counter('Blanks', 'blanks', 0, 4));
-    designRow.appendChild(counter('Negatives', 'negatives', 0, 4));
-    d.appendChild(designRow);
-
-    ui.fault = node('p', 'assay-fault');
-    ui.fault.setAttribute('aria-live', 'polite');
-    d.appendChild(ui.fault);
-
-    ui.plate = node('div', 'assay-plate');
-    d.appendChild(ui.plate);
-
-    const actions = node('div', 'assay-row');
-    ui.read = button('Read the plate', 'btn btn-run', runPlate);
-    actions.appendChild(ui.read);
-    ui.views = node('div', 'assay-views');
-    for (const v of [['curve', 'Curve'], ['cells', 'Cell by cell'], ['time', 'Over time']]) {
-      const b = button(v[1], 'seg', function () { state.view = v[0]; render(); });
-      b.dataset.view = v[0];
-      ui.views.appendChild(b);
-    }
-    actions.appendChild(ui.views);
-    d.appendChild(actions);
-
-    ui.figure = node('canvas', 'assay-figure');
-    ui.figure.width = 520;
-    ui.figure.height = 230;
-    d.appendChild(ui.figure);
-    ui.numbers = node('p', 'assay-numbers');
-    ui.numbers.setAttribute('aria-live', 'polite');
-    d.appendChild(ui.numbers);
-
-    ui.report = node('div', 'assay-report');
-    d.appendChild(ui.report);
-
-    doc.body.appendChild(d);
-    return d;
+    return null;
   }
 
-  function counter(label, key, lo, hi) {
-    const wrap = node('span', 'assay-count');
-    wrap.appendChild(node('label', 'assay-label', label));
-    const input = node('input', 'assay-number');
-    input.type = 'number';
-    input.min = String(lo);
-    input.max = String(hi);
-    input.value = String(state[key]);
-    input.addEventListener('change', function () {
-      const n = Math.max(lo, Math.min(hi, Math.round(Number(input.value) || lo)));
-      state[key] = n;
-      input.value = String(n);
-      render();
-    });
-    wrap.appendChild(input);
-    ui[key + 'Input'] = input;
+  function unitOf() {
+    if (!sheet) return '';
+    if (sheet.as === 'chemical') {
+      const chem = ns().parts && ns().parts.INDUCERS ? ns().parts.INDUCERS[sheet.chemical] : null;
+      return chem ? chem.unit : '';
+    }
+    const kind = assay().variable(sheet.variable);
+    return kind && kind.unit ? kind.unit : '';
+  }
+
+  /* ---------------------------------------------------------- the panel */
+
+  function dialog() { return doc.getElementById('assay-dialog'); }
+
+  function close() {
+    const box = dialog();
+    panel = null;
+    if (!box) return;
+    if (typeof box.close === 'function' && box.open) box.close();
+    else box.removeAttribute('open');
+  }
+
+  function el(tag, className, text) {
+    const node = doc.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function open() {
+    const view = bench();
+    const box = dialog();
+    if (!view || !box) return;
+    const body = doc.getElementById('assay-body');
+    if (!body) return;
+    panel = { view: view };
+    body.textContent = '';
+    body.appendChild(pickers(view));
+    /* What a screen found, if one was run: it belongs above the plate, because it is
+       what tells you which plate is worth running. */
+    const strip = tubesUI() ? tubesUI().screenStrip() : null;
+    if (strip) body.appendChild(strip);
+    body.appendChild(el('div', 'assay-plate', ''));
+    body.appendChild(el('div', 'assay-plot', ''));
+    body.appendChild(el('div', 'assay-read', ''));
+    renderPlate();
+    renderRead();
+    if (typeof box.showModal === 'function' && !box.open) box.showModal();
+    else box.setAttribute('open', '');
+  }
+
+  function pickRow(label, node) {
+    const row = el('label', 'assay-pick');
+    row.appendChild(el('span', 'assay-pick-label', label));
+    row.appendChild(node);
+    return row;
+  }
+
+  function select(options, value, onPick) {
+    const node = doc.createElement('select');
+    for (const opt of options) {
+      const o = doc.createElement('option');
+      o.value = String(opt.value);
+      o.textContent = opt.label;
+      if (String(opt.value) === String(value)) o.selected = true;
+      node.appendChild(o);
+    }
+    node.addEventListener('change', function () { onPick(node.value); });
+    return node;
+  }
+
+  function pickers(view) {
+    const wrap = el('div', 'assay-top');
+    const question = el('p', 'assay-question', questionLine());
+    wrap.appendChild(question);
+
+    const row = el('div', 'assay-picks');
+    const tubes = openTubes();
+    if (tubes.length) {
+      const options = [{ value: 'bench', label: 'This circuit' }];
+      for (const t of tubes) {
+        options.push({ value: t.id, label: t.label + (tubesUI().done(t.id) ? ' \u2713' : '') });
+      }
+      row.appendChild(pickRow('Sample', select(options, sample, function (v) {
+        sample = v;
+        reference = null;
+        if (tubesUI()) tubesUI().forget();
+        reopen();
+      })));
+    }
+    const chems = available();
+    const vars = [];
+    if (chems.length) vars.push({ value: 'dose', label: 'Dose of an inducer' });
+    vars.push({ value: 'temperature', label: 'Incubator warmth' });
+    vars.push({ value: 'copies', label: 'Copies of the circuit' });
+    if (!chems.length && spec.variable === 'dose') spec.variable = 'temperature';
+
+    row.appendChild(pickRow('Vary', select(vars, spec.variable, function (v) {
+      spec.variable = v;
+      reopen();
+    })));
+
+    if (spec.variable === 'dose' && chems.length) {
+      const picked = chemical();
+      row.appendChild(pickRow('Which', select(
+        chems.map(function (c) { return { value: c.id, label: c.plain + ' (' + c.unit + ')' }; }),
+        picked ? picked.id : '',
+        function (v) { spec.chemical = v; reopen(); }
+      )));
+    }
+
+    row.appendChild(pickRow('Wells', select(
+      [4, 5, 6, 7, 8].map(function (n) { return { value: n, label: String(n) }; }),
+      spec.points, function (v) { spec.points = Number(v); reopen(); }
+    )));
+    row.appendChild(pickRow('Repeats', select(
+      [1, 2, 3, 4].map(function (n) { return { value: n, label: String(n) }; }),
+      spec.replicates, function (v) { spec.replicates = Number(v); reopen(); }
+    )));
+    /* The two kinds of control well. They sit beside the sweep rather than inside it,
+       and a player is free to leave them off and see what that costs. */
+    for (const control of [['Blanks', 'blanks'], ['Negatives', 'negatives']]) {
+      row.appendChild(pickRow(control[0], select(
+        [0, 1, 2, 3, 4].map(function (n) { return { value: n, label: String(n) }; }),
+        spec[control[1]], function (v) { spec[control[1]] = Number(v); reopen(); }
+      )));
+    }
+
+    const go = el('button', 'btn btn-go', busy ? 'Running…' : 'Run the plate');
+    go.type = 'button';
+    go.id = 'assay-run';
+    go.disabled = busy;
+    go.addEventListener('click', runPlate);
+    row.appendChild(go);
+    if (tube()) {
+      const look = el('button', 'btn btn-small', 'Screen it');
+      look.type = 'button';
+      look.id = 'assay-screen';
+      look.title = 'One dose of every chemical you have, to see which one it answers';
+      look.addEventListener('click', function () { if (tubesUI()) tubesUI().runScreen(); });
+      row.appendChild(look);
+    }
+    wrap.appendChild(row);
+
+    const held = el('p', 'assay-held', heldLine(view));
+    wrap.appendChild(held);
     return wrap;
   }
 
-  /* --------------------------------------------------------------- running */
-
-  /* A screen: one dose of every chemical on the bench, which is how you find out what a
-     strain answers to before you spend a plate on it. */
-  function runScreen() {
+  /* The question this plate is asking, in the player's own terms. */
+  function questionLine() {
     const t = tube();
-    const ids = construct();
-    if (!ids.length) return;
-    const engine = S.engine;
-    const name = assay.reporterOf(ids);
-    if (!engine || !name) return;
-    sound('click');
-    const off = engine.simulate(ids, { tEnd: 240 }).final[name.protein] || 0;
-    const rows = chemicals().map(function (id) {
-      const on = engine.simulate(ids, {
-        tEnd: 240, chemicals: { [id]: INDUCERS[id].onValue },
-      }).final[name.protein] || 0;
-      return { id: id, name: INDUCERS[id].plain, off: off, on: on, fold: off > 1 ? on / off : null };
-    });
-    state.screened = rows;
-    if (t && rows.length) {
-      const best = rows.slice().sort(function (a, b) { return b.on - a.on; })[0];
-      const all = dials();
-      const found = all.find(function (dd) { return dd.kind === 'chemical' && dd.id === best.id; });
-      if (found) state.dial = found;
+    if (t) return t.brief;
+    if (spec.variable === 'dose') {
+      const chem = chemical();
+      return 'How much ' + (chem ? chem.plain : 'inducer') + ' does it take to switch this on?';
     }
-    render();
+    if (spec.variable === 'temperature') return 'Which warmth does this circuit like best?';
+    return 'What do more copies of the circuit buy you?';
   }
+
+  /* What is being held still, which is half of what makes a sweep a measurement. */
+  function heldLine(view) {
+    const bits = [];
+    if (spec.variable !== 'temperature') {
+      bits.push((view.environment.temperature || 37) + ' °C');
+    }
+    for (const chem of available()) {
+      if (spec.variable === 'dose' && chemical() && chem.id === chemical().id) continue;
+      const at = view.chemicals[chem.id] || 0;
+      if (at > 0) bits.push(chem.plain + ' ' + at + ' ' + chem.unit);
+    }
+    if (!bits.length) return 'Everything else as the bench has it.';
+    return 'Held still: ' + bits.join(', ') + '.';
+  }
+
+  function reopen() {
+    sheet = null;
+    readings = [];
+    courses = [];
+    open();
+  }
+
+  /* ----------------------------------------------------------- the plate */
+
+  function renderPlate() {
+    const host = panel && doc.querySelector('#assay-body .assay-plate');
+    if (!host) return;
+    host.textContent = '';
+    if (!sheet) {
+      host.appendChild(el('p', 'assay-empty', 'The plate is clean. Pick what to vary, then run it.'));
+      return;
+    }
+    const grid = el('div', 'assay-grid');
+    grid.style.setProperty('--cols', String(sheet.doses.length));
+    grid.classList.toggle('has-controls', !!(sheet.blanks || sheet.negatives));
+    for (const well of sheet.wells) {
+      const dot = el('div', 'assay-well');
+      const value = readings[well.index];
+      if (typeof value === 'number') {
+        dot.classList.add('is-read');
+        const top = Math.max.apply(null, readings.filter(function (v) { return typeof v === 'number'; }));
+        dot.style.setProperty('--fill', String(top > 0 ? Math.min(1, value / top) : 0));
+      }
+      if (well.control) dot.classList.add('is-' + well.control);
+      const said = {
+        blank: 'Blank: medium, no cells',
+        negative: 'Negative control: these cells, no reporter',
+        'nothing-added': 'Nothing added',
+      };
+      dot.title = (said[well.control] || sheet.variable + ' ' + well.dose) +
+        (typeof value === 'number' ? ' \u2014 ' + Math.round(value) + ' AU' : '');
+      grid.appendChild(dot);
+    }
+    host.appendChild(grid);
+    const strip = el('div', 'assay-doses');
+    for (const dose of sheet.doses) strip.appendChild(el('span', 'assay-dose', String(dose)));
+    host.appendChild(strip);
+  }
+
+  /* ------------------------------------------------------------ the run */
 
   function runPlate() {
-    const d = design();
-    if (!d.ok) {
-      sound('refuse');
-      render();
+    const view = bench();
+    const a = assay();
+    if (busy || !view || !a) return;
+    const ids = sampleConstruct(view);
+    const watched = reporter(ids);
+    if (!watched) {
+      renderRead('Nothing in this build glows, so there is nothing to measure.');
       return;
     }
-    sound('run');
-    const reading = assay.read(d, { seed: 11 + Math.floor(Math.random() * 1000) });
-    state.reading = reading;
-    state.summary = assay.summarise(reading);
-    state.curve = assay.fit(state.summary.points);
-    state.view = 'curve';
-    /* What was on the plate, kept so that a report later can be judged on the
-       experiment behind it rather than on the number alone. */
-    const t = tube();
-    record.plates[t ? t.id : 'bench'] = {
-      dial: d.dial.kind, dialId: d.dial.id, doses: d.doses.length, replicates: d.replicates,
-      blanks: d.blanks, negatives: d.negatives, wells: d.wells.length,
-      withReference: false, at: Date.now(),
-    };
-    save();
-    render();
-  }
-
-  /* The reference strain, read on the same plate: the only way a strength in percent
-     means anything. */
-  function runReference() {
-    const d = design();
-    if (!d.ok) { sound('refuse'); render(); return; }
-    sound('run');
-    const mine = assay.read(d, { seed: 23 });
-    const refDesign = assay.plan({
-      construct: unknowns.REFERENCE.slice(),
-      vary: { kind: d.dial.kind, id: d.dial.id, values: d.doses },
-      replicates: d.replicates, blanks: d.blanks, negatives: d.negatives,
+    const chem = chemical();
+    sheet = a.plan({
+      variable: spec.variable,
+      chemical: chem ? chem.id : null,
+      to: spec.variable === 'dose' && chem ? chem.max : undefined,
+      points: spec.points,
+      replicates: spec.replicates,
+      blanks: spec.blanks,
+      negatives: spec.negatives,
     });
-    const ref = assay.read(refDesign, { seed: 24 });
-    state.reading = mine;
-    state.summary = assay.summarise(mine);
-    state.reference = assay.summarise(ref);
-    state.curve = assay.fit(state.summary.points);
-    state.view = 'curve';
-    const t = tube();
-    record.plates[t ? t.id : 'bench'] = {
-      dial: d.dial.kind, dialId: d.dial.id, doses: d.doses.length, replicates: d.replicates,
-      blanks: d.blanks, negatives: d.negatives, wells: d.wells.length + ref.wells.length,
-      withReference: true, at: Date.now(),
-    };
-    save();
-    render();
-  }
-
-  /* --------------------------------------------------------------- drawing */
-
-  function colourOf(name) {
-    const map = {
-      green: '#6fe08a', yellow: '#ffe07a', red: '#ff8a7a', cyan: '#7adcff',
-      blue: '#8fb6ff', magenta: '#ff9ae0', white: '#e8f0ff',
-    };
-    return map[name] || '#6fe08a';
-  }
-
-  function drawPlate(d, reading) {
-    ui.plate.textContent = '';
-    const grid = node('div', 'plate-grid');
-    grid.style.setProperty('--cols', String(Math.max(1, d.doses.length + 1)));
-    const most = reading
-      ? Math.max.apply(null, reading.wells.map(function (w) { return w.value; }).concat([1]))
-      : 1;
-    const byPlace = new Map();
-    for (const w of (reading ? reading.wells : d.wells)) byPlace.set(w.row + ',' + w.col, w);
-    const rows = Math.max(d.replicates, d.blanks + d.negatives, 1);
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c <= d.doses.length; c++) {
-        const well = byPlace.get(r + ',' + c);
-        const cell = node('span', 'well' + (well ? ' is-' + well.kind : ' is-empty'));
-        if (well && well.value !== undefined) {
-          const strength = Math.min(1, Math.max(0, (well.value - 20) / Math.max(1, most - 20)));
-          cell.style.setProperty('--glow', String(strength.toFixed(3)));
-          cell.style.setProperty('--hue', colourOf(d.colour));
-          cell.title = well.id + ': ' + Math.round(well.value) + ' AU';
-        } else if (well) {
-          cell.title = well.id + ': ' + (well.kind === 'sample' ? String(well.dose) : well.kind);
-        }
-        grid.appendChild(cell);
-      }
-    }
-    ui.plate.appendChild(grid);
-    const key = node('p', 'plate-key');
-    key.append(
-      node('span', 'plate-key-bit', d.doses.length + ' doses'),
-      node('span', 'plate-key-bit', d.replicates + ' a dose'),
-      node('span', 'plate-key-bit', d.blanks + ' blank'),
-      node('span', 'plate-key-bit', d.negatives + ' negative')
-    );
-    ui.plate.appendChild(key);
-  }
-
-  /* The figure. A curve with error bars, a histogram, or a time course: all three are
-     the same axes with different marks on them. */
-  function drawFigure() {
-    const c = ui.figure;
-    const g = c.getContext ? c.getContext('2d') : null;
-    if (!g) return;
-    const w = c.width;
-    const h = c.height;
-    g.clearRect(0, 0, w, h);
-    g.fillStyle = '#0d1420';
-    g.fillRect(0, 0, w, h);
-    const pad = { l: 48, r: 14, t: 14, b: 30 };
-    g.strokeStyle = '#3a4a62';
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(pad.l, pad.t);
-    g.lineTo(pad.l, h - pad.b);
-    g.lineTo(w - pad.r, h - pad.b);
-    g.stroke();
-    if (!state.summary) {
-      g.fillStyle = '#7f90a8';
-      g.font = '13px system-ui, sans-serif';
-      g.fillText('Read a plate to see the figure.', pad.l + 12, h / 2);
-      return;
-    }
-    if (state.view === 'cells') return drawCells(g, w, h, pad);
-    if (state.view === 'time') return drawTime(g, w, h, pad);
-    return drawCurve(g, w, h, pad);
-  }
-
-  function axisText(g, text, x, y, align) {
-    g.fillStyle = '#8fa0b8';
-    g.font = '11px system-ui, sans-serif';
-    g.textAlign = align || 'center';
-    g.fillText(text, x, y);
-    g.textAlign = 'left';
-  }
-
-  function drawCurve(g, w, h, pad) {
-    const points = state.summary.points;
-    const colour = colourOf(state.reading.design.colour);
-    const doses = points.map(function (p) { return p.dose; });
-    const top = Math.max.apply(null, points.map(function (p) { return p.mean + (p.sd || 0); }).concat([10]));
-    const lo = Math.min.apply(null, doses.filter(function (d) { return d > 0; }).concat([1]));
-    const hi = Math.max.apply(null, doses.concat([1]));
-    /* Log doses, with "nothing added" put a decade below the lowest, where it belongs
-       on a log axis and where everyone draws it. */
-    const zero = lo / 10;
-    const xOf = function (dose) {
-      const v = Math.log10(Math.max(zero, dose || zero));
-      const span = Math.log10(hi) - Math.log10(zero) || 1;
-      return pad.l + ((v - Math.log10(zero)) / span) * (w - pad.l - pad.r);
-    };
-    const yOf = function (value) {
-      return h - pad.b - (Math.max(0, value) / top) * (h - pad.t - pad.b);
-    };
-
-    /* The fitted curve behind the points, so the points are what the eye lands on. */
-    if (state.curve && state.curve.turned) {
-      g.strokeStyle = 'rgba(255,255,255,0.35)';
-      g.lineWidth = 1.5;
-      g.beginPath();
-      for (let i = 0; i <= 80; i++) {
-        const dose = Math.pow(10, Math.log10(zero) + (i / 80) * (Math.log10(hi) - Math.log10(zero)));
-        const y = yOf(state.curve.at(dose));
-        if (i === 0) g.moveTo(xOf(dose), y);
-        else g.lineTo(xOf(dose), y);
-      }
-      g.stroke();
-      /* Where the curve reaches half of its range: the number the plate is for. */
-      const x = xOf(state.curve.ec50);
-      g.strokeStyle = 'rgba(255,224,122,0.55)';
-      g.setLineDash([4, 4]);
-      g.beginPath();
-      g.moveTo(x, pad.t);
-      g.lineTo(x, h - pad.b);
-      g.stroke();
-      g.setLineDash([]);
-    }
-
-    /* Zero, now that the cells' own light has been taken off: anything the error bars
-       cross it is not telling you anything. */
-    if (state.summary.negative !== null) {
-      const y = yOf(0);
-      g.strokeStyle = 'rgba(255,138,122,0.5)';
-      g.setLineDash([2, 3]);
-      g.beginPath();
-      g.moveTo(pad.l, y);
-      g.lineTo(w - pad.r, y);
-      g.stroke();
-      g.setLineDash([]);
-    }
-
-    for (const p of points) {
-      const x = xOf(p.dose);
-      const y = yOf(p.mean);
-      if (p.sd) {
-        g.strokeStyle = colour;
-        g.lineWidth = 1.2;
-        g.beginPath();
-        g.moveTo(x, yOf(p.mean - p.sd));
-        g.lineTo(x, yOf(p.mean + p.sd));
-        g.moveTo(x - 4, yOf(p.mean - p.sd));
-        g.lineTo(x + 4, yOf(p.mean - p.sd));
-        g.moveTo(x - 4, yOf(p.mean + p.sd));
-        g.lineTo(x + 4, yOf(p.mean + p.sd));
-        g.stroke();
-      }
-      g.fillStyle = colour;
-      g.beginPath();
-      g.arc(x, y, 3.5, 0, Math.PI * 2);
-      g.fill();
-    }
-
-    const dial = state.reading.design.dial;
-    axisText(g, dial.name + (dial.unit ? ' (' + dial.unit + ')' : ''), (pad.l + w - pad.r) / 2, h - 8);
-    axisText(g, '0', xOf(zero), h - pad.b + 14);
-    axisText(g, String(hi), xOf(hi), h - pad.b + 14);
-    axisText(g, Math.round(top) + ' AU', pad.l - 6, pad.t + 8, 'right');
-  }
-
-  function drawCells(g, w, h, pad) {
-    const engine = S.engine;
-    if (!engine) return;
-    const d = state.reading.design;
-    const dose = d.doses[d.doses.length - 1];
-    const spread = engine.spread(d.construct, assay.optionsFor(d, dose, { tEnd: 240 }), {
-      count: 240, noise: 0.42, seed: 7,
+    readings = [];
+    courses = [];
+    if (tubesUI()) tubesUI().clearMark();
+    busy = true;
+    const base = baseOptions(view);
+    const kinds = ids.map(function (id) {
+      const part = ns().parts.getPart(id);
+      return part ? part.type : null;
     });
-    const hist = assay.histogram(spread.cells.map(function (cell) { return cell.final[d.reporter] || 0; }));
-    if (!hist) return;
-    const most = Math.max.apply(null, hist.bins.map(function (b) { return b.count; }).concat([1]));
-    const width = (w - pad.l - pad.r) / hist.bins.length;
-    g.fillStyle = colourOf(d.colour);
-    for (let i = 0; i < hist.bins.length; i++) {
-      const bar = (hist.bins[i].count / most) * (h - pad.t - pad.b);
-      g.fillRect(pad.l + i * width + 1, h - pad.b - bar, Math.max(1, width - 2), bar);
-    }
-    axisText(g, 'Brightness, one cell at a time', (pad.l + w - pad.r) / 2, h - 8);
-    axisText(g, 'Cells', pad.l - 6, pad.t + 8, 'right');
-    state.hist = hist;
+    const maps = a.wobble(kinds, { count: sheet.replicates, noise: 0.18, seed: 7 });
+    /* The same cells with the reporter gene taken out, for the negative control wells. */
+    const u = unknowns();
+    const bare = u ? u.negativeOf(ids) : null;
+    /* The instrument's own scatter, seeded so a plate read twice reads twice the same
+       and a player cannot shake a number loose by reading again. */
+    let seed = 1013 + sheet.wells.length;
+    const next = function () {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    open();
+
+    /* One well at a time, on a timer, so the plate is seen filling rather than
+       appearing. Each step is one run of the model: a few milliseconds. */
+    let i = 0;
+    const engine = ns().engine;
+    const step = function () {
+      if (!sheet || i >= sheet.wells.length) {
+        busy = false;
+        open();
+        fire();
+        return;
+      }
+      const well = sheet.wells[i];
+      /* A blank holds medium and nothing else, so there is nothing to run: what it
+         reads is the instrument on its own. */
+      if (well.control === 'blank') {
+        readings[well.index] = a.readWell(0, next, false);
+        i += 1;
+        renderPlate();
+        globalThis.setTimeout(step, 12);
+        return;
+      }
+      const inWell = well.control === 'negative' ? bare : ids;
+      /* The negative control is run at the top of the sweep: whatever the cells do
+         there, they do it without the reporter. */
+      const dose = well.control === 'negative' ? sheet.doses[sheet.doses.length - 1] : well.dose;
+      const options = optionsFor(base, dose);
+      options.mutations = maps[well.replicate];
+      let run = null;
+      try {
+        run = inWell && inWell.length ? engine.simulate(inWell, options) : null;
+      } catch (err) {
+        run = null;
+      }
+      const made = run && run.final[watched.protein] ? run.final[watched.protein] : 0;
+      readings[well.index] = a.readWell(made, next, true);
+      if (run && well.control === null && well.replicate === 0) {
+        courses[well.at] = { dose: well.dose, series: run.series[watched.protein], time: run.time };
+      }
+      i += 1;
+      renderPlate();
+      globalThis.setTimeout(step, 12);
+    };
+    globalThis.setTimeout(step, 12);
   }
 
-  function drawTime(g, w, h, pad) {
-    const engine = S.engine;
-    if (!engine) return;
-    const d = state.reading.design;
-    const colour = colourOf(d.colour);
-    const lines = [];
-    const show = d.doses.length > 4
-      ? [d.doses[0], d.doses[Math.floor(d.doses.length / 2)], d.doses[d.doses.length - 1]]
-      : d.doses;
-    let top = 10;
-    for (const dose of show) {
-      const run = engine.simulate(d.construct, assay.optionsFor(d, dose, { tEnd: 300 }));
-      const course = assay.timeCourse(run, d.reporter, { every: 20, seed: 3 + show.indexOf(dose) });
-      if (!course) continue;
-      lines.push({ dose: dose, points: course.points });
-      for (const p of course.points) top = Math.max(top, p.value);
-    }
-    const xOf = function (t) { return pad.l + (t / 300) * (w - pad.l - pad.r); };
-    const yOf = function (v) { return h - pad.b - (v / top) * (h - pad.t - pad.b); };
-    let shade = 1;
-    for (const line of lines) {
-      g.strokeStyle = colour;
-      g.globalAlpha = shade;
-      g.lineWidth = 1.6;
-      g.beginPath();
-      line.points.forEach(function (p, i) {
-        if (i === 0) g.moveTo(xOf(p.t), yOf(p.value));
-        else g.lineTo(xOf(p.t), yOf(p.value));
+  function fire() {
+    const a = assay();
+    const points = a.summarise(sheet, readings);
+    const result = a.fit(sheet, points);
+    /* What was on the plate, kept: a number is only as good as the experiment behind
+       it, and js/unknowns.js marks the two separately. */
+    if (tubesUI()) {
+      tubesUI().rememberPlate(sample, {
+        variable: sheet.variable, doses: sheet.doses.length, replicates: sheet.replicates,
+        blanks: sheet.blanks, negatives: sheet.negatives, wells: sheet.wells.length,
+        withReference: !!reference, at: Date.now(),
       });
-      g.stroke();
-      for (const p of line.points) {
-        g.fillStyle = colour;
-        g.fillRect(xOf(p.t) - 1.5, yOf(p.value) - 1.5, 3, 3);
-      }
-      g.globalAlpha = 1;
-      shade *= 0.55;
     }
-    axisText(g, 'Minutes', (pad.l + w - pad.r) / 2, h - 8);
-    axisText(g, Math.round(top) + ' AU', pad.l - 6, pad.t + 8, 'right');
-  }
-
-  /* --------------------------------------------------------------- numbers */
-
-  function numbers() {
-    if (!state.summary) return '';
-    if (state.view === 'cells' && state.hist) {
-      const cv = state.hist.cv !== null ? Math.round(state.hist.cv * 100) + '%' : '-';
-      return 'Spread ' + cv + (state.hist.twoHumped ? ', two populations.' : ', one population.');
-    }
-    if (state.view === 'time') return 'One well, read every 20 minutes.';
-    const fit = state.curve;
-    if (!fit) return 'Not enough doses to fit a curve.';
-    if (!fit.turned) return 'Flat: nothing here answers that dial.';
-    const unit = state.reading.design.dial.unit || '';
-    const bits = ['Half-max ' + round(fit.ec50, 3) + ' ' + unit];
-    if (fit.fold) bits.push(round(fit.fold, 0) + '-fold');
-    bits.push('fit ' + round(fit.r2, 2));
-    if (state.reference) {
-      const mine = Math.max(0, fit.top);
-      const ref = Math.max(1, Math.max.apply(null, state.reference.points.map(function (p) { return p.mean; })));
-      bits.push('vs reference ' + Math.round((100 * mine) / ref) + '%');
-    }
-    return bits.join(' · ');
-  }
-
-  function round(value, places) {
-    if (value === null || value === undefined || !isFinite(value)) return '-';
-    const f = Math.pow(10, places || 0);
-    return String(Math.round(value * f) / f);
-  }
-
-  /* ---------------------------------------------------------- the report */
-
-  function reportForm(t) {
-    const wrap = node('div', 'assay-report-in');
-    const fields = {};
-    if (t.ask === 'dose') {
-      const pick = node('select', 'assay-select');
-      pick.appendChild(Object.assign(node('option', null, 'It is not a switch'), { value: '' }));
-      for (const id of chemicals()) {
-        const o = node('option', null, INDUCERS[id].plain);
-        o.value = id;
-        pick.appendChild(o);
-      }
-      fields.inducer = pick;
-      wrap.append(node('label', 'assay-label', 'Opens with'), pick);
-      fields.ec50 = numberField(wrap, 'Half-max dose');
-      fields.fold = numberField(wrap, 'Fold change');
-    } else {
-      fields.strength = numberField(wrap, 'Percent of reference');
-      if (t.ask === 'reporter') {
-        const pick = node('select', 'assay-select');
-        for (const colour of ['green', 'yellow', 'red', 'cyan', 'blue', 'magenta']) {
-          const o = node('option', null, colour);
-          o.value = colour;
-          pick.appendChild(o);
-        }
-        fields.colour = pick;
-        wrap.append(node('label', 'assay-label', 'Colour'), pick);
-      }
-    }
-    wrap.appendChild(button('Report it', 'btn', function () {
-      submit(t, {
-        inducer: fields.inducer ? fields.inducer.value || null : null,
-        flat: fields.inducer ? !fields.inducer.value : false,
-        ec50: fields.ec50 ? Number(fields.ec50.value) : null,
-        fold: fields.fold ? Number(fields.fold.value) : null,
-        strength: fields.strength ? Number(fields.strength.value) : null,
-        colour: fields.colour ? fields.colour.value : null,
-      });
+    renderRead();
+    doc.dispatchEvent(new globalThis.CustomEvent('splice:assay', {
+      detail: { variable: sheet.variable, points: points, fit: result },
     }));
-    return wrap;
+    doc.dispatchEvent(new globalThis.CustomEvent('splice:fx', { detail: { kind: 'ping' } }));
   }
 
-  function numberField(wrap, label) {
-    const input = node('input', 'assay-number');
-    input.type = 'number';
-    input.step = 'any';
-    input.min = '0';
-    wrap.append(node('label', 'assay-label', label), input);
-    return input;
-  }
-
-  function submit(t, report) {
-    const truth = unknowns.truthOf(t);
-    const marked = unknowns.mark(t, report, truth, record.plates[t.id]);
-    state.marked = marked;
-    if (marked.passed) {
-      sound('win');
-      record.done[t.id] = {
-        at: Date.now(), part: t.reward.part,
-        numbers: truth.kind === 'dose'
-          ? { inducer: truth.inducer, ec50: truth.ec50, fold: truth.fold }
-          : { strength: truth.strength, colour: truth.colour },
-      };
-      if (t.reward.part && record.parts.indexOf(t.reward.part) === -1) {
-        record.parts.push(t.reward.part);
-        if (typeof app.refreshUnlocked === 'function') app.refreshUnlocked();
+  function rows(result, points) {
+    const out = [];
+    const u = unitOf();
+    if (result.kind === 'hill' && result.ec50 !== undefined) {
+      out.push(['Half on at', result.ec50 + (u ? ' ' + u : '') + (result.inside ? '' : ' (past the plate)')]);
+      out.push(['Steepness (n)', String(result.n)]);
+      out.push(['Floor', result.bottom + ' AU']);
+      out.push(['Ceiling', result.top + ' AU']);
+      if (result.fold) out.push(['Fold change', result.fold + '×']);
+      out.push(['Fit', 'r² ' + result.r2]);
+    } else if (result.kind === 'peak' && result.ok) {
+      out.push(['Brightest at', result.at + (u ? ' ' + u : '')]);
+      out.push(['Dimmest at', result.worst + (u ? ' ' + u : '')]);
+      out.push(['Lost at the worst', Math.round(result.drop * 100) + '%']);
+    } else if (result.kind === 'line' && result.slope !== undefined) {
+      out.push(['Per step', result.slope + ' AU']);
+      out.push(['First half', result.firstRise + ' AU per step']);
+      out.push(['Second half', result.lateRise + ' AU per step']);
+      out.push(['Fit', 'r² ' + result.r2]);
+    }
+    /* Can the brightest well be told apart from the darkest, given the repeats? */
+    if (points.length > 1) {
+      const dark = points[0];
+      const best = points.reduce(function (a, p) { return p.mean > a.mean ? p : a; }, points[0]);
+      if (best !== dark) {
+        const told = assay().differ(dark, best);
+        out.push(['Top vs ' + (dark.dose === 0 ? 'nothing added' : dark.dose), told.why === 'no-replicates'
+          ? 'one repeat each, so no spread to judge'
+          : (told.told ? 'clearly apart (t ' + told.t + ')' : 'inside the wobble (t ' + told.t + ')')]);
       }
-      save();
-      pay(t);
-      doc.dispatchEvent(new globalThis.CustomEvent('splice:characterised', {
-        detail: { tube: t.id, part: t.reward.part, page: unknowns.page(t, truth, record.plates[t.id]) },
-      }));
-    } else {
-      sound('refuse');
     }
-    render();
+    return out;
   }
 
-  function pay(t) {
-    if (S.wallet && S.wallet.earn) {
-      try { S.wallet.earn(t.reward.coins, t.label + ' characterised'); } catch (e) { /* the purse is the shop's business */ }
+  function renderRead(message) {
+    const host = panel && doc.querySelector('#assay-body .assay-read');
+    const plotHost = panel && doc.querySelector('#assay-body .assay-plot');
+    if (!host || !plotHost) return;
+    host.textContent = '';
+    plotHost.textContent = '';
+    if (message) {
+      host.appendChild(el('p', 'assay-note', message));
+      return;
     }
-    if (typeof app.addXp === 'function') {
-      try { app.addXp(t.reward.xp); } catch (e) { /* no xp is not a crash */ }
+    if (!sheet || !readings.filter(function (v) { return typeof v === 'number'; }).length) return;
+    const a = assay();
+    const points = a.summarise(sheet, readings);
+    const result = a.fit(sheet, points);
+
+    const tabs = el('div', 'assay-tabs');
+    for (const which of [['dose', 'As a curve'], ['time', 'Over time'], ['cells', 'Cell by cell']]) {
+      const btn = el('button', 'btn btn-small' + (tab === which[0] ? ' is-on' : ''), which[1]);
+      btn.type = 'button';
+      btn.addEventListener('click', function () { tab = which[0]; renderRead(); });
+      tabs.appendChild(btn);
     }
-  }
+    plotHost.appendChild(tabs);
+    const figures = ns().assayPlot;
+    if (figures) {
+      if (tab === 'time') plotHost.appendChild(figures.time(courses, unitOf()));
+      else if (tab === 'cells') plotHost.appendChild(figures.cells());
+      else plotHost.appendChild(figures.curve(points, result, unitOf()));
+    }
 
-  /* --------------------------------------------------------------- render */
+    host.appendChild(el('p', 'assay-headline', a.describe(result, unitOf())));
+    const table = el('dl', 'assay-rows');
+    for (const row of rows(result, points)) {
+      table.appendChild(el('dt', null, row[0]));
+      table.appendChild(el('dd', null, row[1]));
+    }
+    host.appendChild(table);
 
-  function render() {
-    if (!dialog) return;
+    if (points.corrected) {
+      host.appendChild(el('p', 'assay-note', 'Taken off every well: ' + points.blank +
+        ' AU instrument, ' + points.autoGlow + ' AU cells.'));
+    }
+    if (reference) {
+      const best = points.reduce(function (x, p) { return p.mean > x.mean ? p : x; }, points[0]);
+      host.appendChild(el('p', 'assay-note', 'Against the reference on this plate: ' +
+        Math.round((100 * best.mean) / Math.max(1, reference.level)) + '%.'));
+    }
     const t = tube();
-    const open = unknowns.openTubes(passed());
+    if (t && tubesUI()) host.appendChild(tubesUI().block(t, points, result));
 
-    /* Samples. */
-    if (ui.sample.childElementCount !== open.length + 1 || ui.sample.value !== state.sample) {
-      ui.sample.textContent = '';
-      const mine = node('option', null, 'This circuit');
-      mine.value = 'bench';
-      ui.sample.appendChild(mine);
-      for (const tb of open) {
-        const o = node('option', null, tb.label + (record.done[tb.id] ? ' ✓' : ''));
-        o.value = tb.id;
-        ui.sample.appendChild(o);
+    const checks = a.controls(sheet);
+    if (!checks.ok) {
+      const list = el('ul', 'assay-warn');
+      const said = {
+        'no-blank': 'No blank well: the instrument is still in every number.',
+        'no-negative': 'No negative control: the cells\u2019 own glow is in the floor.',
+        'no-zero': 'No well with nothing added, so there is no floor at all.',
+        'no-replicates': 'One well per dose: nothing here can be told from the wobble.',
+        'few-doses': 'Four wells or more make a curve worth fitting.',
+      };
+      for (const note of checks.notes) list.appendChild(el('li', null, said[note] || note));
+      host.appendChild(list);
+    }
+  }
+
+  /* ---------------------------------------------------------- the button */
+
+  /*
+   * Characterising is what you do to a circuit that already works, so the plate stays
+   * out of the way until there is something worth measuring: from lesson 5, and in the
+   * free build.
+   */
+  function wanted() {
+    const view = bench();
+    if (!view) return false;
+    const lessons = ns().lessons;
+    const sandbox = lessons && lessons.SANDBOX ? lessons.SANDBOX.id : null;
+    if (view.lessonId === sandbox) return true;
+    const app = ns().app;
+    if (app && typeof app.inCustom === 'function' && app.inCustom()) return true;
+    return typeof view.lessonId === 'number' && view.lessonId >= 5;
+  }
+
+  function button() {
+    const there = doc.getElementById('assay-open');
+    if (!wanted()) {
+      if (there) there.remove();
+      close();
+      return;
+    }
+    if (there) return;
+    const controls = doc.querySelector('.bench .controls');
+    if (!controls) return;
+    const btn = el('button', 'btn', 'Assay');
+    btn.type = 'button';
+    btn.id = 'assay-open';
+    btn.title = 'Sweep one thing across a plate and read the curve';
+    btn.addEventListener('click', function () {
+      const box = dialog();
+      if (box && box.open) close();
+      else open();
+    });
+    const more = controls.querySelector('.bench-more');
+    if (more) controls.insertBefore(btn, more);
+    else controls.appendChild(btn);
+  }
+
+  function start() {
+    const tubes = tubesUI();
+    if (tubes) {
+      tubes.load();
+      const app0 = ns().app;
+      /* The parts a characterised tube earns reach the drawer through the hook seam,
+         so app.js is untouched. */
+      if (app0 && typeof app0.setExtraUnlocked === 'function') {
+        app0.setExtraUnlocked(function () { return tubes.parts(); });
       }
-      ui.sample.value = state.sample;
     }
-
-    ui.brief.textContent = t ? t.brief : 'Vary one thing. Repeat each point. Keep the controls on.';
-    ui.screen.hidden = false;
-
-    /* The screen's bars. */
-    ui.screenOut.textContent = '';
-    if (state.screened) {
-      const most = Math.max.apply(null, state.screened.map(function (r) { return r.on; }).concat([1]));
-      for (const row of state.screened) {
-        const bar = node('span', 'screen-bar');
-        bar.style.setProperty('--of', String(Math.max(0.02, row.on / most).toFixed(3)));
-        bar.title = row.name + ': ' + Math.round(row.on) + ' AU';
-        bar.appendChild(node('span', 'screen-name', row.name));
-        ui.screenOut.appendChild(bar);
-      }
+    button();
+    const app = ns().app;
+    if (app && typeof app.on === 'function') {
+      app.on('level', function () {
+        sheet = null;
+        readings = [];
+        courses = [];
+        close();
+        button();
+      });
     }
-
-    /* Dials. */
-    const all = dials();
-    if (!state.dial) state.dial = all[0];
-    if (ui.dial.childElementCount !== all.length) {
-      ui.dial.textContent = '';
-      for (const dd of all) ui.dial.appendChild(node('option', null, dd.label));
+    const columns = doc.getElementById('columns');
+    if (columns && globalThis.MutationObserver) {
+      new globalThis.MutationObserver(function () { button(); })
+        .observe(columns, { childList: true, subtree: true });
     }
-    const at = all.findIndex(function (dd) { return dd.kind === state.dial.kind && dd.id === state.dial.id; });
-    ui.dial.selectedIndex = at < 0 ? 0 : at;
-    ui.ladder.hidden = state.dial.kind !== 'chemical';
-    ui.ladder.value = state.ladder;
-
-    const d = design();
-    ui.fault.textContent = d.errors.length ? d.errors[0].text : '';
-    ui.read.disabled = !d.ok;
-    drawPlate(d, state.reading && state.reading.design.dial.id === d.dial.id ? state.reading : null);
-
-    for (const b of ui.views.children) {
-      b.setAttribute('aria-pressed', String(b.dataset.view === state.view));
-      b.disabled = !state.summary;
-    }
-    drawFigure();
-    ui.numbers.textContent = numbers();
-
-    /* The report. */
-    ui.report.textContent = '';
-    if (t) {
-      const done = record.done[t.id];
-      if (done) {
-        ui.report.appendChild(node('p', 'assay-done', t.label + ' is characterised. ' +
-          ((parts.getPart(done.part) || {}).plain || done.part) + ' is yours.'));
-      } else {
-        if (t.ask !== 'dose') {
-          ui.report.appendChild(button('Read it beside the reference', 'btn btn-quiet', runReference));
-        }
-        ui.report.appendChild(reportForm(t));
-      }
-      if (state.marked) {
-        const list = node('ul', 'assay-marks');
-        for (const m of state.marked.marks) {
-          const li = node('li', 'assay-mark ' + (m.ok ? 'is-ok' : 'is-off'), m.text);
-          if (!m.ok && m.note) li.appendChild(node('span', 'assay-note', ' ' + m.note));
-          list.appendChild(li);
-        }
-        ui.report.appendChild(list);
-        if (state.marked.refused) {
-          for (const f of state.marked.evidence.faults) {
-            ui.report.appendChild(node('p', 'assay-fault', f.text));
-          }
-        }
+    const box = dialog();
+    if (box) {
+      for (const shut of box.querySelectorAll('[data-close]')) {
+        shut.addEventListener('click', close);
       }
     }
   }
 
-  /* ----------------------------------------------------------------- open */
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', start);
+  else start();
 
-  function open(sample) {
-    if (!dialog) dialog = build();
-    if (sample) state.sample = sample;
-    load();
-    render();
-    if (!dialog.open) dialog.showModal();
-    sound('open');
-  }
-
-  /* The button on the bench, put in beside Run rather than into the page's markup. */
-  function place() {
-    const controls = doc.querySelector('.controls');
-    if (!controls || doc.getElementById('assay-open')) return;
-    const b = button('Plate reader', 'btn', function () { open(); });
-    b.id = 'assay-open';
-    b.title = 'Measure what you built: doses, repeats, controls';
-    const run = doc.getElementById('run');
-    if (run && run.nextSibling) controls.insertBefore(b, run.nextSibling);
-    else controls.appendChild(b);
-  }
-
-  load();
-  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', place);
-  else place();
-
-  /* The parts a characterised tube earns, handed to the bench through the hook seam. */
-  if (typeof app.setExtraUnlocked === 'function') {
-    app.setExtraUnlocked(function () { return record.parts.slice(); });
-  }
-
-  S.assayUI = { open: open, record: function () { return record; }, render: render };
+  globalThis.Splice = globalThis.Splice || {};
+  globalThis.Splice.assayUI = {
+    /* The tube half of the panel (js/unknowns-ui.js) draws into the same panel, with
+       the same small builders, and asks the reader to read the reference strain. */
+    el: el, pickRow: pickRow, select: select,
+    chemicals: available,
+    bench: bench, sampleConstruct: sampleConstruct, reporter: reporter,
+    baseOptions: baseOptions, optionsFor: optionsFor,
+    plateSize: function () { return { replicates: spec.replicates }; },
+    sweepTo: function (chemId) { spec.variable = 'dose'; spec.chemical = chemId; },
+    sheet: function () { return sheet; },
+    reference: function () { return reference; },
+    setReference: function (r) { reference = r; },
+    readReference: function () { const ui = tubesUI(); if (ui) ui.readReference(); },
+    screen: function () { const ui = tubesUI(); if (ui) ui.runScreen(); },
+    reopen: reopen,
+    refresh: function () { renderRead(); },
+    open: function (which) {
+      if (which) {
+        sample = which;
+        reference = null;
+        sheet = null;
+        readings = [];
+        if (tubesUI()) tubesUI().forget();
+      }
+      open();
+    },
+    close: close, run: runPlate,
+    record: function () { return tubesUI() ? tubesUI().record() : null; },
+  };
 })();

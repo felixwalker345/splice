@@ -1,488 +1,529 @@
 /*
- * Splice: the plate reader. Designing an experiment, running it, and reading it.
+ * Splice: the assay bench — one question, one variable, a plate of wells.
  *
- * Building a circuit is only half of the work. The other half is finding out what the
- * thing you built actually does, and that is an experiment: you vary one thing on
- * purpose, hold everything else still, repeat each point enough times to tell a real
- * difference from a wobble, and you put controls on the plate so that the numbers mean
- * something. A reading with no blank on the plate is not a reading.
+ * A circuit that lights up is a result. A circuit you have *characterised* is a
+ * measurement: you pick one thing to vary, hold everything else still, run the same
+ * construct in a row of wells, repeat each well, and read a curve off the plate.
  *
- * What a plate here holds:
+ * This file is pure. It never runs the model and never touches the page. It lays out
+ * the plate (which wells, which dose, which replicate), gathers the readings handed
+ * back to it, and fits the curve a dose-response deserves: a Hill curve, which gives
+ * the half-way dose (EC50) and how sharp the switch is (the Hill coefficient n).
  *
- *   sample wells     the construct, one column of wells per dose of the thing varied
- *   blank wells      medium with no cells: what the reader sees with nothing in it
- *   negative wells   the same cells with the reporter gene taken out: autofluorescence
- *
- * Every well is read with the instrument's own scatter on top, so two repeats of the
- * same dose never give the same number, and the error bars are earned rather than
- * drawn. Subtracting the blank is the player's job, not the reader's.
- *
- * What comes out: a dose-response curve, a four-parameter fit of it (the half-max dose
- * and the fold change, the two numbers a paper on a part reports), a time course, and
- * the spread across single cells as a histogram.
- *
- * Pure: no window, no document, and no clock. It is handed an engine and asks it for
- * runs; js/assay-ui.js does the drawing.
+ * Fitting is a grid search, not calculus: for each candidate EC50 and n the floor and
+ * ceiling fall out of a two-term least squares in closed form, so there is nothing to
+ * converge and nothing to diverge. A few thousand candidates is a blink, and the same
+ * plate always fits the same way, which a game needs more than it needs elegance.
  */
 (function (factory) {
-  'use strict';
-  const isNode = typeof module === 'object' && module.exports;
-  const deps = isNode
-    ? { parts: require('./parts.js'), engine: require('./engine.js') }
-    : { parts: globalThis.Splice.parts, engine: globalThis.Splice.engine };
-  const api = factory(deps.parts, deps.engine);
-  if (isNode) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) {
     module.exports = api;
-  } else {
-    const ns = (globalThis.Splice = globalThis.Splice || {});
-    ns.assay = api;
   }
-})(function (parts, engine) {
+  if (typeof globalThis === 'object') {
+    globalThis.Splice = globalThis.Splice || {};
+    globalThis.Splice.assay = api;
+  }
+})(function () {
   'use strict';
 
-  const { INDUCERS, getPart } = parts;
-
-  /* A microtitre plate: eight rows of twelve. The real thing, and the limit a plan
-     has to fit inside. */
-  const ROWS = 8;
-  const COLS = 12;
-  const WELLS = ROWS * COLS;
-  const ROW_NAMES = Object.freeze(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']);
+  /* A plate is eight wells across. Replicates eat into that, so three doses by three
+     repeats fills it exactly, and the UI never offers a sweep that will not fit. */
+  const WELLS = 24;
+  const MAX_DOSES = 8;
+  const MAX_REPLICATES = 4;
+  /* Control wells sit outside that count: a plate is not asked to spend its sweep on
+     them, because a player who has to choose between a dose and a blank chooses the
+     dose every time, and should not have to. */
+  const MAX_CONTROLS = 4;
 
   /*
-   * What a plate reader is like as an instrument. The scatter is the honest part: a
-   * reader has a dark count it cannot tell from signal, and a proportional error that
-   * grows with the signal, so a bright well is noisy in absolute terms and a dark one
-   * is noisy in relative terms. Both are why repeats exist.
+   * The instrument. A plate reader shows a number for an empty well — its dark count —
+   * and that number wanders a little well to well; and its gain is not perfect, so the
+   * error on a bright well is bigger in AU and smaller in proportion. A flask of
+   * ordinary cells glows faintly with no reporter in it at all. None of that is the
+   * circuit, and all of it lands in the reading, which is why a plate carries controls.
    */
   const READER = Object.freeze({
-    dark: 18,          /* AU the reader shows with nothing in the well at all */
-    darkScatter: 3,    /* how much that wanders, well to well */
-    gainScatter: 0.04, /* proportional error on a real signal */
-    autoCell: 26,      /* autofluorescence of a flask of cells with no reporter */
+    dark: 18, darkScatter: 3, gainScatter: 0.04, autoCell: 26,
   });
 
-  /* Enough points to call a line a curve, and enough wells to call a point a number. */
-  const LEAST_DOSES = 4;
-  const LEAST_REPLICATES = 2;
+  /*
+   * What a sweep can vary. Each says how it reaches the model (`as`) and how its
+   * values are spaced: a dose covers orders of magnitude, so it is spaced in logs
+   * from a tenth of the top value, with a zero well in front of it as the no-dose
+   * control. Temperature and copy number are spaced evenly, because both only span a
+   * handful of steps and neither has a meaningful zero.
+   */
+  const VARIABLES = Object.freeze({
+    dose: Object.freeze({
+      id: 'dose', as: 'chemical', spacing: 'log', zero: true,
+      label: 'Inducer dose', fit: 'hill',
+    }),
+    temperature: Object.freeze({
+      id: 'temperature', as: 'environment', spacing: 'linear', zero: false,
+      label: 'Temperature', unit: '°C', from: 28, to: 44, fit: 'peak',
+    }),
+    copies: Object.freeze({
+      id: 'copies', as: 'option', spacing: 'linear', zero: false,
+      label: 'Copy number', unit: 'x', from: 1, to: 8, fit: 'line',
+    }),
+  });
 
-  /* ------------------------------------------------------------------ chance
-
-     Seeded, so a plate read twice gives the same plate: an experiment that cannot be
-     repeated is not an experiment. */
-
-  function rng(seed) {
-    let s = (seed === undefined ? 1 : seed) >>> 0;
-    if (s === 0) s = 0x9e3779b9;
-    return function () {
-      s ^= s << 13; s >>>= 0;
-      s ^= s >> 17;
-      s ^= s << 5; s >>>= 0;
-      return s / 4294967296;
-    };
+  function variable(id) {
+    return VARIABLES[id] || null;
   }
 
-  /* Two uniforms into one normal (Box-Muller), which is the shape measurement error
-     actually has. */
-  function gauss(next) {
-    const u = Math.max(next(), 1e-9);
-    const v = next();
-    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  function round(value, places) {
+    const f = Math.pow(10, places === undefined ? 2 : places);
+    return Math.round(value * f) / f;
   }
-
-  /* ------------------------------------------------------------- the design */
 
   /*
-   * What is being varied down the plate. Three kinds, because three are what the bench
-   * can actually turn: how much of a chemical is in the well, what the world outside is
-   * doing, and how many copies of the ring the cell is carrying.
+   * The doses a sweep runs at. A log sweep walks from a hundredth of the top dose to
+   * the top dose, with a zero well in front: the zero is not decoration, it is the
+   * floor every other well is read against.
    */
-  function dialOf(vary) {
-    if (!vary || !vary.id) return null;
-    if (vary.kind === 'chemical') {
-      const inducer = INDUCERS[vary.id];
-      return inducer ? { kind: 'chemical', id: vary.id, name: inducer.plain, unit: inducer.unit } : null;
-    }
-    if (vary.kind === 'environment') {
-      const units = { temperature: '°C', light: '', oxygen: '', crowd: 'x' };
-      const names = { temperature: 'Temperature', light: 'Light', oxygen: 'Oxygen', crowd: 'Crowding' };
-      if (!(vary.id in units)) return null;
-      return { kind: 'environment', id: vary.id, name: names[vary.id], unit: units[vary.id] };
-    }
-    if (vary.kind === 'copies') return { kind: 'copies', id: 'copies', name: 'Copies', unit: 'x' };
-    return null;
-  }
-
-  /* Where the reporter sits in the construct, and which protein it is. */
-  function reporterOf(ids) {
-    for (let i = 0; i < (ids || []).length; i++) {
-      const part = getPart(ids[i]);
-      if (part && part.type === 'cds' && part.reporter && part.protein) {
-        return { index: i, protein: part.protein, colour: part.colour };
+  function doses(spec) {
+    const kind = variable(spec && spec.variable);
+    if (!kind) return [];
+    const points = Math.max(2, Math.min(MAX_DOSES, Math.round(spec.points || 5)));
+    const top = typeof spec.to === 'number' ? spec.to : kind.to;
+    const from = typeof spec.from === 'number' ? spec.from : kind.from;
+    if (kind.spacing === 'log') {
+      const high = top > 0 ? top : 1;
+      const low = typeof from === 'number' && from > 0 ? from : high / 100;
+      const out = kind.zero ? [0] : [];
+      const steps = points - out.length;
+      for (let i = 0; i < steps; i++) {
+        const f = steps === 1 ? 1 : i / (steps - 1);
+        out.push(round(low * Math.pow(high / low, f), 4));
       }
+      return out;
     }
-    return null;
-  }
-
-  /*
-   * The negative control: the same cells, carrying the same circuit, with the reporter
-   * gene taken out. Not an empty well and not a different strain — the only difference
-   * from the sample is the one gene whose light is being measured, which is what makes
-   * it a control rather than a comparison.
-   */
-  function negativeOf(ids) {
-    const found = reporterOf(ids);
-    if (!found) return null;
-    const out = ids.slice();
-    out.splice(found.index, 1);
+    const out = [];
+    for (let i = 0; i < points; i++) {
+      const f = points === 1 ? 0 : i / (points - 1);
+      out.push(round(from + (top - from) * f, 3));
+    }
     return out;
   }
 
   /*
-   * Lay a plan out on the plate. One dose per column, replicates down the column, and
-   * the controls in the last column, which is where they go on a real plate because the
-   * edge of a plate dries out first and you do not put your samples there.
+   * The plate itself: one well per dose per replicate, in reading order, each carrying
+   * the dose it holds and which repeat it is. Replicates are not a formality here —
+   * the model wobbles every block of a cell separately (engine.spread), so repeats of
+   * one dose land apart, and the spread is what says whether two doses really differ.
    */
   function plan(spec) {
-    const construct = (spec && spec.construct) || [];
-    const dial = dialOf(spec && spec.vary);
-    const doses = ((spec && spec.vary && spec.vary.values) || []).slice().sort(function (a, b) { return a - b; });
-    const replicates = Math.max(1, Math.round((spec && spec.replicates) || 1));
-    const blanks = Math.max(0, Math.round(spec && spec.blanks !== undefined ? spec.blanks : 0));
-    const negatives = Math.max(0, Math.round(spec && spec.negatives !== undefined ? spec.negatives : 0));
-    const found = reporterOf(construct);
-
+    const kind = variable(spec && spec.variable);
+    if (!kind) return { wells: [], doses: [], replicates: 0, variable: null };
+    const values = doses(spec);
+    const replicates = Math.max(1, Math.min(MAX_REPLICATES, Math.round(spec.replicates || 3)));
+    const blanks = Math.max(0, Math.min(MAX_CONTROLS, Math.round((spec && spec.blanks) || 0)));
+    const negatives = Math.max(0, Math.min(MAX_CONTROLS, Math.round((spec && spec.negatives) || 0)));
     const wells = [];
-    let col = 0;
-    for (const dose of doses) {
-      for (let r = 0; r < replicates; r++) {
+    for (let r = 0; r < replicates; r++) {
+      for (let d = 0; d < values.length; d++) {
+        if (wells.length >= WELLS) break;
         wells.push({
-          id: ROW_NAMES[r % ROWS] + (col + 1), row: r, col: col,
-          kind: 'sample', dose: dose, replicate: r,
+          index: wells.length, dose: values[d], at: d, replicate: r,
+          control: values[d] === 0 ? 'nothing-added' : null,
         });
       }
-      col += 1;
     }
-    const controlCol = col;
+    /*
+     * The two controls that are not samples at all. A blank is medium with no cells in
+     * it: what the reader shows with nothing to read, which is the instrument and not
+     * the experiment. A negative is the same cells carrying the same circuit with the
+     * reporter gene taken out: cells glow faintly whatever you put in them, and that
+     * light is not your circuit's. Take both off and what is left is the circuit.
+     */
     for (let i = 0; i < blanks; i++) {
-      wells.push({ id: ROW_NAMES[i % ROWS] + (controlCol + 1), row: i, col: controlCol, kind: 'blank', dose: null, replicate: i });
+      wells.push({ index: wells.length, dose: null, at: null, replicate: i, control: 'blank' });
     }
     for (let i = 0; i < negatives; i++) {
-      const row = blanks + i;
-      wells.push({ id: ROW_NAMES[row % ROWS] + (controlCol + 1), row: row, col: controlCol, kind: 'negative', dose: null, replicate: i });
+      wells.push({ index: wells.length, dose: null, at: null, replicate: i, control: 'negative' });
     }
-
-    const errors = [];
-    if (!construct.length) errors.push({ code: 'no-construct', text: 'Nothing to put in the wells.' });
-    if (!dial) errors.push({ code: 'no-dial', text: 'Pick what to vary down the plate.' });
-    if (!found) errors.push({ code: 'no-reporter', text: 'Nothing in this circuit gives a reading.' });
-    if (doses.length < LEAST_DOSES) {
-      errors.push({ code: 'too-few-doses', text: 'A curve needs four doses or more.' });
-    }
-    if (new Set(doses).size !== doses.length) {
-      errors.push({ code: 'repeated-dose', text: 'Two columns are the same dose.' });
-    }
-    if (replicates < LEAST_REPLICATES) {
-      errors.push({ code: 'no-replicates', text: 'One well per dose cannot show error.' });
-    }
-    if (!blanks) errors.push({ code: 'no-blank', text: 'No blank well: the reading has no zero.' });
-    if (!negatives) errors.push({ code: 'no-negative', text: 'No negative control on the plate.' });
-    if (replicates > ROWS || blanks + negatives > ROWS) {
-      errors.push({ code: 'column-full', text: 'A column holds eight wells.' });
-    }
-    if (wells.length > WELLS) errors.push({ code: 'plate-full', text: 'That does not fit on one plate.' });
-
     return {
-      construct: construct.slice(),
-      negative: negativeOf(construct),
-      reporter: found ? found.protein : null,
-      colour: found ? found.colour : null,
-      dial: dial,
-      doses: doses,
-      replicates: replicates,
-      blanks: blanks,
-      negatives: negatives,
-      wells: wells,
-      rows: ROWS,
-      cols: COLS,
-      errors: errors,
-      ok: errors.length === 0,
+      wells: wells, doses: values, replicates: replicates, variable: kind.id,
+      as: kind.as, chemical: spec.chemical || null, fit: kind.fit,
+      blanks: blanks, negatives: negatives,
     };
   }
 
-  /* ------------------------------------------------------------- the reading */
-
-  /* The run options for one well, built from what the plate is varying. */
-  function optionsFor(design, dose, base) {
-    const opts = Object.assign({}, base || {});
-    if (!design.dial) return opts;
-    if (design.dial.kind === 'chemical') {
-      opts.chemicals = Object.assign({}, opts.chemicals || {});
-      opts.chemicals[design.dial.id] = dose;
-    } else if (design.dial.kind === 'environment') {
-      opts.environment = Object.assign({}, opts.environment || {});
-      opts.environment[design.dial.id] = dose;
-    } else if (design.dial.kind === 'copies') {
-      opts.copies = dose;
-    }
-    return opts;
+  /*
+   * Does the plate carry the controls the question needs? A dose-response with no
+   * zero-dose well has no floor to measure from, and one repeat per dose has no
+   * spread, so nothing it shows can be told apart from the wobble. Both are reported
+   * rather than refused: a player is allowed to run a bad plate and see why it is one.
+   */
+  function controls(sheet) {
+    const values = (sheet && sheet.doses) || [];
+    const notes = [];
+    const hasZero = values.indexOf(0) !== -1;
+    if (sheet && sheet.fit === 'hill' && !hasZero) notes.push('no-zero');
+    if (sheet && sheet.replicates < 2) notes.push('no-replicates');
+    if (values.length < 4 && sheet && sheet.fit === 'hill') notes.push('few-doses');
+    if (sheet && !sheet.blanks) notes.push('no-blank');
+    if (sheet && !sheet.negatives) notes.push('no-negative');
+    return {
+      ok: notes.length === 0, notes: notes, blank: !!(sheet && sheet.blanks),
+      negative: !!(sheet && sheet.negatives), zero: hasZero,
+      /*
+       * A plate can be run without the two kinds of control, and it will draw a curve.
+       * What it cannot do is carry a claim: a number read off it is out by the cells'
+       * own light and by the instrument's, in a direction nobody can work out
+       * afterwards. js/unknowns.js refuses a report that rests on such a plate.
+       */
+      claimable: notes.filter(function (n) { return n !== 'few-doses'; }).length === 0,
+    };
   }
 
   /*
-   * Cell-to-cell variation, as a factor on every promoter, landing pad and gene in the
-   * construct. A well holds millions of cells, so what the reader sees is the average
-   * and the well-to-well variation is small; it is still there, and it is the reason a
-   * replicate is not a copy.
+   * Fold the wells' readings down to one point per dose: the mean, the spread about
+   * it, and the standard error, which is the bar a plot should draw. Readings come in
+   * as numbers in well order, so a plate that failed to run halfway through still
+   * reports the doses it got through.
    */
-  function wobble(ids, next, noise) {
-    const out = Object.create(null);
-    for (let i = 0; i < ids.length; i++) {
-      const part = getPart(ids[i]);
-      if (!part) continue;
-      if (part.type !== 'promoter' && part.type !== 'rbs' && part.type !== 'cds') continue;
-      out[i] = Math.exp(noise * gauss(next));
+  function summarise(sheet, readings) {
+    const byDose = new Map();
+    const wells = (sheet && sheet.wells) || [];
+    /*
+     * What comes off every sample well before anything is fitted: the instrument, from
+     * the blanks, and the cells' own glow, from the negatives. A plate carrying neither
+     * cannot have either taken off, and its floor — and so its fold change — is wrong
+     * by however much the reader and the cells were adding. That is not a rounding
+     * error: a circuit leaking 10 AU reads as 55 AU on an uncorrected plate.
+     */
+    const blanks = [];
+    const negatives = [];
+    for (let i = 0; i < wells.length; i++) {
+      const value = readings[i];
+      if (typeof value !== 'number' || !isFinite(value)) continue;
+      if (wells[i].control === 'blank') blanks.push(value);
+      else if (wells[i].control === 'negative') negatives.push(value);
+    }
+    const blank = blanks.length ? blanks.reduce(function (a, b) { return a + b; }, 0) / blanks.length : 0;
+    const autoGlow = negatives.length
+      ? Math.max(0, negatives.reduce(function (a, b) { return a + b; }, 0) / negatives.length - blank)
+      : 0;
+    const base = blank + autoGlow;
+    for (let i = 0; i < wells.length; i++) {
+      const value = readings[i];
+      if (typeof value !== 'number' || !isFinite(value)) continue;
+      if (wells[i].control === 'blank' || wells[i].control === 'negative') continue;
+      const key = wells[i].dose;
+      if (!byDose.has(key)) byDose.set(key, []);
+      byDose.get(key).push(value - base);
+    }
+    const points = [];
+    for (const dose of (sheet && sheet.doses) || []) {
+      const list = byDose.get(dose);
+      if (!list || !list.length) continue;
+      const n = list.length;
+      const mean = list.reduce(function (a, b) { return a + b; }, 0) / n;
+      let ss = 0;
+      for (const v of list) ss += (v - mean) * (v - mean);
+      const sd = n > 1 ? Math.sqrt(ss / (n - 1)) : 0;
+      points.push({
+        dose: dose, mean: round(mean, 1), sd: round(sd, 1),
+        sem: round(n > 1 ? sd / Math.sqrt(n) : 0, 1), n: n, values: list.slice(),
+      });
+    }
+    /* The points are a plain array, as they were; what was taken off rides along for
+       anything that wants to say so. */
+    points.blank = round(blank, 1);
+    points.autoGlow = round(autoGlow, 1);
+    points.corrected = blanks.length > 0 || negatives.length > 0;
+    return points;
+  }
+
+  /* The floor and ceiling that best fit these doses, given a curve shape. Two unknowns
+     against the readings: ordinary least squares, solved rather than searched. */
+  function levels(points, shape) {
+    let sx = 0, sxx = 0, sy = 0, sxy = 0;
+    const n = points.length;
+    for (let i = 0; i < n; i++) {
+      const x = shape[i];
+      const y = points[i].mean;
+      sx += x; sxx += x * x; sy += y; sxy += x * y;
+    }
+    const det = n * sxx - sx * sx;
+    if (Math.abs(det) < 1e-12) return { bottom: sy / n, rise: 0 };
+    const rise = (n * sxy - sx * sy) / det;
+    const bottom = (sy - rise * sx) / n;
+    return { bottom: bottom, rise: rise };
+  }
+
+  function residual(points, shape, bottom, rise) {
+    let ss = 0;
+    for (let i = 0; i < points.length; i++) {
+      const want = bottom + rise * shape[i];
+      ss += (points[i].mean - want) * (points[i].mean - want);
+    }
+    return ss;
+  }
+
+  function spreadOf(points) {
+    const mean = points.reduce(function (a, p) { return a + p.mean; }, 0) / points.length;
+    let ss = 0;
+    for (const p of points) ss += (p.mean - mean) * (p.mean - mean);
+    return ss;
+  }
+
+  /*
+   * The Hill fit. y = bottom + (top - bottom) * x^n / (EC50^n + x^n): the curve a
+   * switch actually follows, where EC50 is the dose that gets you half way up and n
+   * says how sharply it turns. EC50 is searched across the doses run (and a decade
+   * either side, so a curve that has not turned yet still reports where it would),
+   * and n across the range real circuits live in. Below 0.5 a switch is a slope and
+   * above 5 it is a cliff; neither is worth fitting past.
+   */
+  function hill(points) {
+    const usable = (points || []).filter(function (p) { return p.dose > 0; });
+    if (usable.length < 3) return { ok: false, why: 'too-few' };
+    const low = Math.min.apply(null, usable.map(function (p) { return p.dose; }));
+    const high = Math.max.apply(null, usable.map(function (p) { return p.dose; }));
+    const all = points.slice();
+    const total = spreadOf(all);
+    let best = null;
+    const STEPS = 48;
+    for (let i = 0; i <= STEPS; i++) {
+      const ec50 = (low / 10) * Math.pow((high * 10) / (low / 10), i / STEPS);
+      for (let j = 0; j <= 18; j++) {
+        const n = 0.5 + (j / 18) * 4.5;
+        const shape = all.map(function (p) {
+          if (p.dose <= 0) return 0;
+          const r = Math.pow(p.dose, n);
+          return r / (Math.pow(ec50, n) + r);
+        });
+        const fit = levels(all, shape);
+        if (fit.rise < 0) continue;      /* a dose-response goes up, or it is not one */
+        const ss = residual(all, shape, fit.bottom, fit.rise);
+        if (!best || ss < best.ss) {
+          best = { ss: ss, ec50: ec50, n: n, bottom: fit.bottom, top: fit.bottom + fit.rise };
+        }
+      }
+    }
+    if (!best) return { ok: false, why: 'falls' };
+    const r2 = total > 0 ? 1 - best.ss / total : 0;
+    /*
+     * A fit whose EC50 sits outside the doses run is an extrapolation, not a
+     * measurement. It is still reported, flagged, because "your plate stops before the
+     * switch turns" is the most useful thing a bad plate can tell you.
+     */
+    const inside = best.ec50 >= low && best.ec50 <= high;
+    /*
+     * Did the plate actually turn? A curve can sit on six wells beautifully and still
+     * be a flat line with a fitted wiggle on it: r² says how well the shape fits, not
+     * whether there was a shape to fit. A switch has to move further than the wobble
+     * and the background, or it is not a switch, whatever the fit says.
+     */
+    const turned = best.top - best.bottom > Math.max(25, 0.3 * Math.abs(best.bottom));
+    return {
+      ok: r2 >= 0.8 && turned,
+      turned: turned,
+      ec50: round(best.ec50, 4), n: round(best.n, 2),
+      bottom: round(best.bottom, 1), top: round(best.top, 1),
+      fold: best.bottom > 1 ? round(best.top / best.bottom, 1) : null,
+      r2: round(r2, 3), inside: inside, kind: 'hill',
+    };
+  }
+
+  /*
+   * A sweep that is not a switch. Temperature has an optimum rather than a threshold,
+   * so what it wants is the peak and how much the cell gives up either side of it;
+   * copy number is read as a straight line, so what it wants is the slope and whether
+   * the line bends (the tell that the load has started to bite).
+   */
+  function peak(points) {
+    if (!points || points.length < 3) return { ok: false, why: 'too-few', kind: 'peak' };
+    let bestAt = points[0];
+    for (const p of points) if (p.mean > bestAt.mean) bestAt = p;
+    const lowest = points.reduce(function (a, p) { return p.mean < a.mean ? p : a; }, points[0]);
+    return {
+      ok: true, kind: 'peak', at: bestAt.dose, level: bestAt.mean,
+      worst: lowest.dose, worstLevel: lowest.mean,
+      edge: bestAt.dose === points[0].dose || bestAt.dose === points[points.length - 1].dose,
+      drop: bestAt.mean > 0 ? round(1 - lowest.mean / bestAt.mean, 3) : 0,
+    };
+  }
+
+  function line(points) {
+    if (!points || points.length < 3) return { ok: false, why: 'too-few', kind: 'line' };
+    const shape = points.map(function (p) { return p.dose; });
+    const fit = levels(points, shape);
+    const total = spreadOf(points);
+    const r2 = total > 0 ? 1 - residual(points, shape, fit.bottom, fit.rise) / total : 0;
+    /* Does it bend? Compare the step the first half takes with the step the second
+       half takes: a circuit paying for itself flattens as the copies pile up. */
+    const half = Math.floor(points.length / 2);
+    const firstRise = (points[half].mean - points[0].mean) / Math.max(1e-9, points[half].dose - points[0].dose);
+    const last = points[points.length - 1];
+    const lateRise = (last.mean - points[half].mean) / Math.max(1e-9, last.dose - points[half].dose);
+    return {
+      ok: r2 >= 0.8, kind: 'line', slope: round(fit.rise, 2), intercept: round(fit.bottom, 1),
+      r2: round(r2, 3), bends: lateRise < firstRise * 0.7, firstRise: round(firstRise, 2),
+      lateRise: round(lateRise, 2),
+    };
+  }
+
+
+  /* A small repeatable generator, so a plate run twice reads twice the same. */
+  function rng(seed) {
+    let a = (seed >>> 0) || 1;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function gauss(next) {
+    const u = Math.max(next(), 1e-9);
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * next());
+  }
+
+  /*
+   * The wobble between repeats of one dose. Two wells holding the same cells do not
+   * read the same: every promoter, landing pad and gene in a given cell sits a little
+   * stronger or weaker than the textbook one. `kinds` is the type of each block in
+   * order, and the result is one mutation map per repeat, ready for engine.simulate.
+   * The first repeat is the textbook cell, with no wobble, so a plate always has one
+   * well that matches what the bench itself shows.
+   */
+  function wobble(kinds, config) {
+    const cfg = config || {};
+    const count = Math.max(1, Math.round(cfg.count || 3));
+    const noise = typeof cfg.noise === 'number' ? cfg.noise : 0.2;
+    const next = rng(cfg.seed === undefined ? 1 : cfg.seed);
+    const out = [];
+    for (let r = 0; r < count; r++) {
+      const map = Object.create(null);
+      for (let i = 0; i < (kinds || []).length; i++) {
+        const kind = kinds[i];
+        if (kind !== 'promoter' && kind !== 'rbs' && kind !== 'cds') continue;
+        map[i] = r === 0 ? 1 : Math.exp(noise * gauss(next));
+      }
+      out.push(map);
     }
     return out;
   }
 
+  /* Fit whatever this plate was sweeping. */
+  function fit(sheet, points) {
+    const kind = (sheet && sheet.fit) || 'hill';
+    if (kind === 'peak') return peak(points);
+    if (kind === 'line') return line(points);
+    return hill(points);
+  }
+
   /*
-   * Read the plate. `runner` is handed (ids, options) and gives back an engine run; the
-   * default asks the engine itself. Every well is a real run of the model, so a 36-well
-   * plate is 36 runs: that is why the reader takes a moment and why the player is asked
-   * to think about how many wells they need.
-   *
-   * Each well's number is the reporter level plus what the instrument adds, which is the
-   * only place chance enters. Nothing is subtracted here.
+   * One line for the plate, which is what the bench shows before anything else. Twelve
+   * words is the house limit (docs/rules.md rule 10), so these say the number and stop.
    */
-  function read(design, options) {
-    const opts = options || {};
-    const runner = opts.runner || function (ids, o) { return engine.simulate(ids, o); };
-    const next = rng(opts.seed === undefined ? 11 : opts.seed);
-    const noise = typeof opts.noise === 'number' ? opts.noise : 0.07;
-    const base = Object.assign({ tEnd: 240 }, opts.base || {});
-    const name = design.reporter;
-    const readings = [];
-    let runs = 0;
-
-    for (const well of design.wells) {
-      let signal = 0;
-      let series = null;
-      let time = null;
-      if (well.kind === 'blank') {
-        signal = 0;
-      } else {
-        const ids = well.kind === 'negative' ? design.negative : design.construct;
-        if (ids && ids.length) {
-          const dose = well.kind === 'negative' ? (design.doses.length ? design.doses[design.doses.length - 1] : 0) : well.dose;
-          const o = optionsFor(design, dose, base);
-          o.mutations = wobble(ids, next, noise);
-          const run = runner(ids, o);
-          runs += 1;
-          signal = (run.final && run.final[name]) || 0;
-          if (opts.keepSeries && run.series && run.series[name]) {
-            series = run.series[name].slice();
-            time = run.time.slice();
-          }
-        }
-        signal += READER.autoCell;
-      }
-      /* What the instrument itself adds: a dark count that wanders, and a gain error
-         that grows with the signal. */
-      const dark = READER.dark + READER.darkScatter * gauss(next);
-      const value = Math.max(0, (signal + dark) * (1 + READER.gainScatter * gauss(next)));
-      readings.push(Object.assign({}, well, { value: value, series: series, time: time }));
+  function describe(result, unit) {
+    const u = unit ? ' ' + unit : '';
+    if (!result) return 'Nothing to read yet.';
+    if (result.kind === 'hill') {
+      if (!result.ok && result.why === 'too-few') return 'Too few doses to fit a curve.';
+      if (result.turned === false) return 'Flat: nothing here answers that dial.';
+      if (!result.inside) return 'Half-way dose is past your highest well.';
+      if (!result.ok) return 'The wells do not sit on a curve.';
+      return 'Half on at ' + result.ec50 + u + ', steepness ' + result.n + '.';
     }
-
-    return { design: design, wells: readings, runs: runs, reporter: name, seed: opts.seed === undefined ? 11 : opts.seed };
-  }
-
-  /* ------------------------------------------------------------ the numbers */
-
-  function mean(values) {
-    if (!values.length) return 0;
-    let total = 0;
-    for (const v of values) total += v;
-    return total / values.length;
-  }
-
-  /* Sample standard deviation: n-1, because these are repeats of a measurement and
-     not the whole population. With one well it is undefined, and says so. */
-  function sd(values) {
-    if (values.length < 2) return null;
-    const m = mean(values);
-    let total = 0;
-    for (const v of values) total += (v - m) * (v - m);
-    return Math.sqrt(total / (values.length - 1));
+    if (result.kind === 'peak') {
+      if (!result.ok) return 'Too few wells to find a best setting.';
+      if (result.edge) return 'Still climbing at ' + result.at + u + '; no peak inside.';
+      return 'Brightest at ' + result.at + u + '.';
+    }
+    if (result.kind === 'line') {
+      if (result.bends) return 'It rises, then flattens: the load is biting.';
+      if (!result.ok) return 'The wells do not sit on a line.';
+      return 'Each step adds about ' + result.slope + ' AU.';
+    }
+    return 'Nothing to read yet.';
   }
 
   /*
-   * A plate turned into points: the blank taken off every well, the controls kept
-   * apart, and each dose reduced to a mean, a spread and an error on the mean.
+   * Can two doses be told apart? Welch's t on the two wells' repeats, reported as the
+   * plain thing a bench cares about: whether the gap is bigger than the wobble. With
+   * one repeat each there is no wobble to compare against, and it says so.
    */
-  function summarise(reading) {
-    const blanks = reading.wells.filter(function (w) { return w.kind === 'blank'; }).map(function (w) { return w.value; });
-    const negatives = reading.wells.filter(function (w) { return w.kind === 'negative'; }).map(function (w) { return w.value; });
-    const blank = blanks.length ? mean(blanks) : 0;
-    /*
-     * What is taken off every sample well. The blank is the instrument: medium with
-     * nothing in it. The negative control is the cells themselves, which glow a little
-     * whatever you put in them, and taking that off as well is the difference between
-     * measuring a circuit and measuring a flask. A plate with no negative on it cannot
-     * have it taken off, which is exactly why the reading from such a plate is wrong in
-     * a way no amount of repeats will fix.
-     */
-    const auto = negatives.length ? Math.max(0, mean(negatives) - blank) : 0;
-    const base = blank + auto;
-    const byDose = new Map();
-    for (const well of reading.wells) {
-      if (well.kind !== 'sample') continue;
-      if (!byDose.has(well.dose)) byDose.set(well.dose, []);
-      byDose.get(well.dose).push(well.value - base);
-    }
-    const points = [];
-    for (const dose of Array.from(byDose.keys()).sort(function (a, b) { return a - b; })) {
-      const values = byDose.get(dose);
-      const s = sd(values);
-      points.push({
-        dose: dose, n: values.length, mean: mean(values), sd: s,
-        sem: s === null ? null : s / Math.sqrt(values.length), values: values.slice(),
-      });
-    }
-    return {
-      points: points,
-      blank: blank,
-      blankN: blanks.length,
-      /* The cells' own light, already taken off the points above, reported so that the
-         figure can draw the line it was taken off at. */
-      negative: negatives.length ? auto : null,
-      base: base,
-      negativeN: negatives.length,
-      reporter: reading.reporter,
-    };
+  function differ(a, b) {
+    if (!a || !b) return { told: false, why: 'missing' };
+    if (a.n < 2 || b.n < 2) return { told: false, why: 'no-replicates' };
+    const se = Math.sqrt((a.sd * a.sd) / a.n + (b.sd * b.sd) / b.n);
+    if (se <= 0) return { told: a.mean !== b.mean, t: null, why: null };
+    const t = Math.abs(a.mean - b.mean) / se;
+    return { told: t >= 2, t: round(t, 2), why: null };
   }
 
-  /* ----------------------------------------------------------------- the fit */
-
   /*
-   * The four-parameter logistic, which is the curve a dose-response is fitted to
-   * everywhere this is done for real:
-   *
-   *   y = bottom + (top - bottom) / (1 + (K / x)^h)
-   *
-   * K is the dose giving half of the way from bottom to top; h is how steeply it turns
-   * (the Hill coefficient, 1 for one molecule binding, higher when several must bind
-   * together). Fitted by walking a grid of K and h and solving bottom and top exactly
-   * at each, which is quick, cannot wander off, and is good to a few percent — enough
-   * to read a number off a plate, which is all it is for.
+   * What the reader shows for a well, given what is actually in it. `signal` is the
+   * reporter the model made (zero for a blank, since there are no cells in it); the
+   * cells' own glow is added for any well that holds cells, then the instrument's dark
+   * count and gain error on top. Seeded, so a plate read twice reads twice the same.
    */
-  function hill(x, K, h) {
-    if (x <= 0) return 0;
-    return 1 / (1 + Math.pow(K / x, h));
+  function readWell(signal, next, hasCells) {
+    const g = typeof next === 'function' ? next : function () { return 0.5; };
+    const cells = hasCells === false ? 0 : READER.autoCell;
+    const dark = READER.dark + READER.darkScatter * gauss(g);
+    return Math.max(0, (signal + cells + dark) * (1 + READER.gainScatter * gauss(g)));
   }
-
-  function fit(points) {
-    const usable = (points || []).filter(function (p) { return p.dose > 0 && isFinite(p.mean); });
-    const zero = (points || []).find(function (p) { return p.dose === 0; });
-    if (usable.length < 3) return null;
-
-    const doses = usable.map(function (p) { return p.dose; });
-    const lo = Math.min.apply(null, doses);
-    const hi = Math.max.apply(null, doses);
-    /* The points to fit, with the zero dose in as a dose a decade below the lowest, so
-       that "nothing added" pins the bottom without asking for log(0). */
-    const fitting = usable.slice();
-    if (zero) fitting.push({ dose: lo / 10, mean: zero.mean, n: zero.n });
-
-    let best = null;
-    const steps = 40;
-    for (let i = 0; i <= steps; i++) {
-      const K = Math.exp(Math.log(lo / 4) + (i / steps) * Math.log((hi * 4) / (lo / 4)));
-      for (const h of [0.6, 0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4]) {
-        /* With K and h fixed the curve is linear in bottom and top, so the two that fit
-           best are the straight least-squares answer rather than another search. */
-        let sf = 0, sff = 0, sy = 0, sfy = 0, nn = 0;
-        for (const p of fitting) {
-          const f = hill(p.dose, K, h);
-          sf += f; sff += f * f; sy += p.mean; sfy += f * p.mean; nn += 1;
-        }
-        const det = nn * sff - sf * sf;
-        if (Math.abs(det) < 1e-12) continue;
-        const span = (nn * sfy - sf * sy) / det;
-        const bottom = (sy - span * sf) / nn;
-        let error = 0;
-        for (const p of fitting) {
-          const y = bottom + span * hill(p.dose, K, h);
-          error += (y - p.mean) * (y - p.mean);
-        }
-        if (!best || error < best.error) {
-          best = { K: K, h: h, bottom: bottom, top: bottom + span, error: error };
-        }
-      }
-    }
-    if (!best) return null;
-
-    /* How much of the scatter in the points the curve accounts for. A flat part gives a
-       poor one, which is the honest reading: there is no curve to fit. */
-    const m = mean(fitting.map(function (p) { return p.mean; }));
-    let total = 0;
-    for (const p of fitting) total += (p.mean - m) * (p.mean - m);
-    const r2 = total > 0 ? Math.max(0, 1 - best.error / total) : 0;
-    const bottom = best.bottom;
-    const top = best.top;
-    /*
-     * Fold change from the points themselves — the brightest dose over nothing added —
-     * rather than from the fitted asymptotes. A fit's bottom is a small number inferred
-     * from the flat end of a curve, and dividing by a small inferred number turns a few
-     * AU of background into a tenfold disagreement. The brightest well over the dark
-     * well is what a paper reports, and it is a measurement rather than a guess.
-     */
-    const brightest = Math.max.apply(null, usable.map(function (p) { return p.mean; }));
-    const dark = zero ? zero.mean : bottom;
-    const fold = dark > 1 ? brightest / dark : null;
-
-    return {
-      ec50: best.K, hill: best.h, bottom: bottom, top: top, fold: fold, r2: r2,
-      at: function (x) { return bottom + (top - bottom) * hill(x, best.K, best.h); },
-      /* Whether the plate actually turned: a fit through points that never moved is a
-         number with nothing behind it. */
-      turned: top - bottom > Math.max(40, 0.25 * Math.abs(bottom)) && r2 > 0.6,
-    };
-  }
-
-  /* --------------------------------------------------------- single cells */
 
   /*
-   * The plate gives averages. A flask whose average is right can still be half dark
-   * cells and half very bright ones, and the only way to see that is one cell at a
-   * time, which is what a cytometer does: tens of thousands of cells, each measured on
-   * its own, drawn as how many cells sat at each brightness.
+   * Fold change, off the plate rather than off the fit. The brightest dose over the
+   * one with nothing added, both corrected. A fit's floor is a small number inferred
+   * from the flat end of a curve, and dividing by a small inferred number turns three
+   * AU of background into a tenfold disagreement; the brightest well over the dark one
+   * is a measurement, and it is what a paper reports.
+   */
+  function foldOf(points) {
+    const list = (points || []).filter(function (p) { return isFinite(p.mean); });
+    if (list.length < 2) return null;
+    const zero = list.find(function (p) { return p.dose === 0; });
+    const dark = zero ? zero.mean : Math.min.apply(null, list.map(function (p) { return p.mean; }));
+    const bright = Math.max.apply(null, list.map(function (p) { return p.mean; }));
+    return dark > 1 ? round(bright / dark, 1) : null;
+  }
+
+  /*
+   * One cell at a time. A plate gives averages, and a flask whose average is right can
+   * still be half dark cells and half very bright ones; the only way to see that is to
+   * measure cells one by one, which is what a cytometer does. Binned on a log scale,
+   * because brightness spans decades and that is how a cytometer plots it.
    */
   function histogram(values, options) {
     const opts = options || {};
-    const list = (values || []).filter(function (v) { return isFinite(v); }).slice().sort(function (a, b) { return a - b; });
+    const list = (values || []).filter(function (v) { return isFinite(v); })
+      .slice().sort(function (a, b) { return a - b; });
     if (!list.length) return null;
     const bins = Math.max(4, Math.round(opts.bins || 16));
-    /* On a log scale, because brightness spans decades and that is how a cytometer
-       plots it. Everything dark falls in the first bin rather than off the end. */
     const floor = Math.max(1, opts.floor || 1);
     const lo = Math.log10(Math.max(floor, list[0]));
     const hi = Math.log10(Math.max(floor * 10, list[list.length - 1]));
     const span = Math.max(hi - lo, 0.3);
     const out = [];
     for (let i = 0; i < bins; i++) {
-      out.push({ from: Math.pow(10, lo + (span * i) / bins), to: Math.pow(10, lo + (span * (i + 1)) / bins), count: 0 });
+      out.push({
+        from: round(Math.pow(10, lo + (span * i) / bins), 1),
+        to: round(Math.pow(10, lo + (span * (i + 1)) / bins), 1),
+        count: 0,
+      });
     }
     for (const v of list) {
       const at = Math.min(bins - 1, Math.max(0, Math.floor(((Math.log10(Math.max(floor, v)) - lo) / span) * bins)));
       out[at].count += 1;
     }
-    const m = mean(list);
-    const s = sd(list);
-    const median = list[Math.floor(list.length / 2)];
-    /*
-     * Two humps, or one. Found by looking for a dip between two peaks in the counts:
-     * crude, and enough to tell a flask that is of one mind from one that is not.
-     */
+    const mean = list.reduce(function (a, b) { return a + b; }, 0) / list.length;
+    let ss = 0;
+    for (const v of list) ss += (v - mean) * (v - mean);
+    const sd = list.length > 1 ? Math.sqrt(ss / (list.length - 1)) : 0;
+    /* Two humps, or one: a dip between two peaks in the counts. Crude, and enough to
+       tell a flask that is of one mind from one that is not. */
     let peaks = 0;
     let dip = false;
     let rising = true;
@@ -495,44 +536,19 @@
       last = c;
     }
     return {
-      bins: out, n: list.length, mean: m, sd: s, median: median,
-      cv: s !== null && m > 0 ? s / m : null,
+      bins: out, n: list.length, mean: round(mean, 1), sd: round(sd, 1),
+      median: list[Math.floor(list.length / 2)],
+      cv: mean > 0 ? round(sd / mean, 3) : null,
       lowest: list[0], highest: list[list.length - 1],
       twoHumped: dip && peaks >= 1,
     };
   }
 
   /*
-   * A time course: the same well read again and again. The engine already runs in
-   * minutes, so this reads one run at the times asked for, with the reader's scatter on
-   * each reading, which is why a time course is a line of points and not a smooth line.
-   */
-  function timeCourse(run, name, options) {
-    const opts = options || {};
-    const every = Math.max(1, Math.round(opts.every || 20));
-    const next = rng(opts.seed === undefined ? 5 : opts.seed);
-    const line = run && run.series && run.series[name];
-    if (!line || !run.time) return null;
-    const points = [];
-    for (let i = 0; i < run.time.length; i++) {
-      const t = run.time[i];
-      if (i !== 0 && Math.abs(t % every) > 1e-9) continue;
-      const dark = READER.dark + READER.darkScatter * gauss(next);
-      points.push({
-        t: t,
-        value: Math.max(0, (line[i] + READER.autoCell + dark) * (1 + READER.gainScatter * gauss(next))),
-      });
-    }
-    return { points: points, reporter: name, every: every };
-  }
-
-  /* ------------------------------------------------------------- the report */
-
-  /*
-   * How close a reported number is to the truth, on a scale where a factor of two out
-   * is poor and a tenth out is right. Doses are judged on a log scale because that is
-   * how they are spaced and how they are thought about: being out by 0.1 mM means
-   * nothing without knowing whether the answer was 0.2 or 20.
+   * How close a reported number is to the truth, judged in times rather than in units.
+   * Being out by 0.1 mM means nothing without knowing whether the answer was 0.2 or 20,
+   * so doses are compared as a ratio: within the tolerated factor is good, a factor
+   * squared out is nothing.
    */
   function closeTo(reported, truth, options) {
     const opts = options || {};
@@ -540,25 +556,16 @@
     const factor = reported > truth ? reported / truth : truth / reported;
     const tolerated = opts.factor || 2;
     const closeness = Math.max(0, 1 - Math.log(factor) / Math.log(tolerated * tolerated));
-    return { closeness: Math.min(1, closeness), factor: factor };
+    return { closeness: Math.min(1, closeness), factor: round(factor, 1) };
   }
 
   return {
-    ROWS: ROWS, COLS: COLS, WELLS: WELLS, ROW_NAMES: ROW_NAMES,
-    READER: READER,
-    LEAST_DOSES: LEAST_DOSES, LEAST_REPLICATES: LEAST_REPLICATES,
-    dialOf: dialOf,
-    reporterOf: reporterOf,
-    negativeOf: negativeOf,
-    plan: plan,
-    optionsFor: optionsFor,
-    read: read,
-    mean: mean,
-    sd: sd,
-    summarise: summarise,
-    fit: fit,
-    histogram: histogram,
-    timeCourse: timeCourse,
-    closeTo: closeTo,
+    WELLS: WELLS, MAX_DOSES: MAX_DOSES, MAX_REPLICATES: MAX_REPLICATES,
+    VARIABLES: VARIABLES, variable: variable,
+    doses: doses, plan: plan, controls: controls, summarise: summarise,
+    hill: hill, peak: peak, line: line, fit: fit, describe: describe, differ: differ,
+    wobble: wobble,
+    READER: READER, MAX_CONTROLS: MAX_CONTROLS,
+    readWell: readWell, foldOf: foldOf, histogram: histogram, closeTo: closeTo,
   };
 });

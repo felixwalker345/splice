@@ -1,8 +1,9 @@
 /*
- * A browser check for the plate reader (rule 17). Seeds a save, opens the reader on the
- * bench, reads a plate of the player's own circuit, then takes a sealed tube: screens it
- * for what opens it, reads a dose curve, reports the numbers, and checks the part is
- * earned. Also checks that the same report off a plate with no controls is refused.
+ * A browser check for the plate reader and the sealed tubes (rule 17). Seeds a save,
+ * opens the reader on the bench, reads a plate of the player's own circuit with its
+ * controls on, then takes a sealed tube: screens it for what opens it, reads a dose
+ * curve, reports the numbers, and checks the part it earns reaches the drawer. Then
+ * reports the same numbers off a plate with no controls, which must be refused.
  *
  *   node tools/check-assay.mjs [outDir]
  */
@@ -51,17 +52,17 @@ function step(name) { console.log('- ' + name); }
 
 let failed = null;
 try {
-  step('seed a save thirteen levels in');
+  step('seed a save sixteen levels in');
   await page.goto(url);
   await page.evaluate(() => {
     const stars = {};
     const objectives = {};
     const L = globalThis.Splice.lessons;
-    for (let id = 1; id <= 13; id++) {
+    for (let id = 1; id <= 16; id++) {
       stars[id] = 3;
       for (const o of L.lessonById(id).objectives) objectives[id + ':' + o.id] = true;
     }
-    localStorage.setItem('splice.progress.v1', JSON.stringify({ version: 4, lessonId: 14, xp: 2400, stars, objectives }));
+    localStorage.setItem('splice.progress.v1', JSON.stringify({ version: 4, lessonId: 17, xp: 3200, stars, objectives }));
     localStorage.setItem('splice.tutorial.v1', 'done');
   });
   await page.reload();
@@ -71,7 +72,7 @@ try {
   await page.waitForSelector('#world:not([hidden])');
   await page.waitForTimeout(800);
 
-  step('to the bench, and build a switch to measure');
+  step('to the bench, and build a switch worth measuring');
   await page.evaluate(() => globalThis.Splice.worldView.use({ use: 'bench' }));
   await page.waitForSelector('#run', { state: 'visible' });
   await page.evaluate(() => {
@@ -81,118 +82,127 @@ try {
   });
   await page.waitForTimeout(400);
 
-  console.log('  bench: ' + (await page.evaluate(() => Splice.app.bench().construct.join(' '))));
-
-  step('open the plate reader');
-  await page.evaluate(() => document.getElementById('assay-open').click());
+  step('open the plate reader and read your own circuit');
+  await page.evaluate(() => globalThis.Splice.assayUI.open());
   await page.waitForSelector('#assay-dialog[open]');
   await page.waitForTimeout(300);
   await shot('1-reader');
-
-  step('a plate with no controls is refused before it is read');
-  const refused = await page.evaluate(() => {
-    const inputs = [...document.querySelectorAll('#assay-dialog .assay-number')];
-    const set = (el, v) => { el.value = String(v); el.dispatchEvent(new Event('change')); };
-    set(inputs[0], 1); set(inputs[1], 0); set(inputs[2], 0);
-    return { fault: document.querySelector('#assay-dialog .assay-fault').textContent,
-      disabled: document.querySelector('#assay-dialog .btn-run').disabled };
+  await page.click('#assay-run');
+  await page.waitForFunction(() => !document.getElementById('assay-run').disabled, null, { timeout: 30000 });
+  await page.waitForTimeout(400);
+  const own = await page.textContent('#assay-body .assay-headline');
+  const taken = await page.evaluate(() => {
+    const notes = [...document.querySelectorAll('#assay-body .assay-read .assay-note')].map((p) => p.textContent);
+    return notes.join(' | ');
   });
-  console.log('  ' + JSON.stringify(refused));
-  if (!refused.fault || !refused.disabled) throw new Error('an uncontrolled plate was allowed');
-  await shot('2-refused');
-
-  step('put the controls back and read the plate');
-  await page.evaluate(() => {
-    const inputs = [...document.querySelectorAll('#assay-dialog .assay-number')];
-    const set = (el, v) => { el.value = String(v); el.dispatchEvent(new Event('change')); };
-    set(inputs[0], 3); set(inputs[1], 2); set(inputs[2], 2);
-  });
-  await page.click('#assay-dialog .btn-run');
-  await page.waitForTimeout(600);
-  const own = await page.textContent('#assay-dialog .assay-numbers');
-  console.log('  own circuit: ' + own);
-  if (!/Half-max/.test(own)) throw new Error('no curve off the bench circuit: ' + own);
-  await shot('3-curve');
+  console.log('  own circuit: ' + own.replace(/\s+/g, ' '));
+  console.log('  ' + taken);
+  if (!/Taken off every well/.test(taken)) throw new Error('the controls were not taken off: ' + taken);
+  await shot('2-curve');
 
   step('the other two views draw something');
-  for (const [view, name] of [['cells', '4-cells'], ['time', '5-time']]) {
-    await page.evaluate((v) => {
-      [...document.querySelectorAll('#assay-dialog .assay-views .seg')].find((b) => b.dataset.view === v).click();
-    }, view);
-    await page.waitForTimeout(500);
-    const colours = await page.evaluate(() => {
-      const c = document.querySelector('#assay-dialog .assay-figure');
-      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-      const seen = new Set();
-      for (let i = 0; i < d.length; i += 4) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]);
-      return seen.size;
-    });
-    if (colours < 4) throw new Error('the ' + view + ' figure drew nothing (' + colours + ' colours)');
-    console.log('  ' + view + ': ' + colours + ' colours, ' + (await page.textContent('#assay-dialog .assay-numbers')));
+  for (const [label, name] of [['Over time', '3-time'], ['Cell by cell', '4-cells']]) {
+    await page.evaluate((l) => {
+      [...document.querySelectorAll('#assay-body .assay-tabs .btn')].find((b) => b.textContent === l).click();
+    }, label);
+    await page.waitForTimeout(600);
+    const marks = await page.evaluate(() => document.querySelectorAll('#assay-body .assay-plot svg *').length);
+    if (marks < 5) throw new Error(label + ' drew nothing (' + marks + ' marks)');
+    console.log('  ' + label + ': ' + marks + ' marks');
     await shot(name);
   }
+  await page.evaluate(() => {
+    [...document.querySelectorAll('#assay-body .assay-tabs .btn')].find((b) => b.textContent === 'As a curve').click();
+  });
 
-  step('take a sealed tube and screen it');
-  await page.evaluate(() => {
-    const pick = document.querySelector('#assay-dialog .assay-select');
-    pick.value = 'tube-31';
-    pick.dispatchEvent(new Event('change'));
-  });
-  await page.waitForTimeout(200);
-  await page.evaluate(() => {
-    [...document.querySelectorAll('#assay-dialog .btn-quiet')].find((b) => b.textContent === 'Screen it').click();
-  });
+  step('take a sealed tube and screen it for what opens it');
+  await page.evaluate(() => globalThis.Splice.assayUI.open('tube-31'));
+  await page.waitForTimeout(300);
+  await page.click('#assay-screen');
   await page.waitForTimeout(600);
-  const bars = await page.evaluate(() => [...document.querySelectorAll('#assay-dialog .screen-bar')].map((b) => b.title));
+  const bars = await page.evaluate(() => [...document.querySelectorAll('.assay-screen-bar')].map((b) => b.title));
   console.log('  screen: ' + bars.join(' | '));
   if (bars.length < 2) throw new Error('the screen showed nothing');
-  await shot('6-screened');
+  await shot('5-screened');
 
   step('read its dose curve');
-  await page.click('#assay-dialog .btn-run');
-  await page.waitForTimeout(800);
-  const read = await page.textContent('#assay-dialog .assay-numbers');
-  console.log('  tube 31: ' + read);
-  const ec50 = Number((read.match(/Half-max ([\d.]+)/) || [])[1]);
-  const fold = Number((read.match(/([\d.]+)-fold/) || [])[1]);
-  if (!(ec50 > 0) || !(fold > 1)) throw new Error('nothing to report: ' + read);
-  await shot('7-tube-curve');
-
-  step('report the numbers read off the plate');
-  await page.evaluate((nums) => {
-    const form = document.querySelector('#assay-dialog .assay-report-in');
-    const pick = form.querySelector('select');
-    pick.value = 'IPTG';
-    const fields = form.querySelectorAll('.assay-number');
-    fields[0].value = String(nums.ec50);
-    fields[1].value = String(nums.fold);
-    [...form.querySelectorAll('button')].find((b) => b.textContent === 'Report it').click();
-  }, { ec50, fold });
+  await page.click('#assay-run');
+  await page.waitForFunction(() => !document.getElementById('assay-run').disabled, null, { timeout: 30000 });
   await page.waitForTimeout(400);
-  await page.evaluate(() => document.querySelector('#assay-dialog .assay-report').scrollIntoView(false));
-  const marks = await page.evaluate(() => [...document.querySelectorAll('#assay-dialog .assay-mark')]
+  const read = await page.evaluate(() => {
+    const rows = {};
+    const list = document.querySelectorAll('#assay-body .assay-rows dt');
+    for (const dt of list) rows[dt.textContent] = dt.nextElementSibling.textContent;
+    return rows;
+  });
+  console.log('  tube 31: ' + JSON.stringify(read));
+  await shot('6-tube-curve');
+
+  step('report the numbers, off this plate');
+  await page.evaluate(() => {
+    const form = document.querySelector('#assay-body .assay-report');
+    form.querySelector('select').value = 'IPTG';
+    document.getElementById('assay-report').click();
+  });
+  await page.waitForTimeout(300);
+  const marks = await page.evaluate(() => [...document.querySelectorAll('#assay-body .assay-mark')]
     .map((li) => (li.classList.contains('is-ok') ? '✓ ' : '× ') + li.textContent));
   console.log('  marked:\n    ' + marks.join('\n    '));
-  await shot('8-marked');
-  const done = await page.evaluate(() => Splice.assayUI.record().done['tube-31'] || null);
-  if (!done) throw new Error('a right report did not pass: ' + marks.join(' / '));
+  await shot('7-marked');
+  const done = await page.evaluate(() => Splice.unknownsUI.done('tube-31'));
+  if (!done) throw new Error('a right report off a good plate did not pass');
 
-  step('the part it earned is on the bench');
-  await page.evaluate(() => document.querySelector('#assay-dialog').close());
-  await page.waitForTimeout(300);
-  const has = await page.evaluate(() => Splice.app.partsOwned().includes('YFP'));
-  if (!has) throw new Error('the characterised part was not granted');
-  const inDrawer = await page.evaluate(() => {
-    /* The drawer shows one role at a time: open Recipes, where a glowing gene lives. */
-    const tab = [...document.querySelectorAll('#palette button')]
-      .find((b) => b.textContent.trim() === 'Make');
+  step('the part it earned is in the drawer');
+  const earned = await page.evaluate(() => {
+    const owned = Splice.app.partsOwned().includes('YFP');
+    const tab = [...document.querySelectorAll('#palette button')].find((b) => b.textContent.trim() === 'Make');
     if (tab) tab.click();
-    return !!document.querySelector('[data-part="YFP"]');
+    return { owned, drawer: !!document.querySelector('[data-part="YFP"]') };
   });
-  console.log('  YFP owned: ' + has + ', in the drawer: ' + inDrawer);
-  console.log('  parts shown: ' + (await page.evaluate(() => [...document.querySelectorAll('[data-part]')].map((e) => e.dataset.part).join(' '))));
-  console.log('  tabs: ' + (await page.evaluate(() => [...document.querySelectorAll('#palette button')].map((b) => b.textContent.trim()).slice(0, 14).join(' | '))));
-  await shot('9-earned');
+  console.log('  YFP: ' + JSON.stringify(earned));
+  if (!earned.owned || !earned.drawer) throw new Error('the characterised part never reached the bench');
+  await shot('8-earned');
+
+  step('the same numbers off a plate with no controls are refused');
+  const refused = await page.evaluate(async () => {
+    Splice.assayUI.open('tube-55');
+    const picks = [...document.querySelectorAll('#assay-body .assay-picks .assay-pick')];
+    const set = (label, value) => {
+      const row = picks.find((p) => p.textContent.startsWith(label));
+      const node = row.querySelector('select');
+      node.value = String(value);
+      node.dispatchEvent(new Event('change'));
+    };
+    set('Repeats', 1);
+    set('Blanks', 0);
+    set('Negatives', 0);
+    return true;
+  });
+  if (!refused) throw new Error('could not set up the thin plate');
+  await page.click('#assay-run');
+  await page.waitForFunction(() => !document.getElementById('assay-run').disabled, null, { timeout: 30000 });
+  await page.waitForTimeout(400);
+  const thin = await page.evaluate(() => {
+    const truth = Splice.unknowns.truthOf(Splice.unknowns.tubeOf('tube-55'));
+    const form = document.querySelector('#assay-body .assay-report');
+    form.querySelector('select').value = truth.inducer;
+    form.querySelectorAll('.assay-field')[0].value = String(truth.ec50);
+    document.getElementById('assay-report').click();
+    return {
+      marks: [...document.querySelectorAll('#assay-body .assay-mark')]
+        .map((li) => (li.classList.contains('is-ok') ? '✓ ' : '× ') + li.textContent),
+      refused: [...document.querySelectorAll('#assay-body .assay-refused')].map((p) => p.textContent),
+      passed: !!Splice.unknownsUI.done('tube-55'),
+    };
+  });
+  console.log('  numbers: ' + thin.marks.join(' / '));
+  console.log('  refused: ' + thin.refused.join(' '));
+  await shot('9-refused');
+  if (thin.passed) throw new Error('a claim off a plate with no controls was accepted');
+  if (!thin.refused.length) throw new Error('nothing said why it was refused');
+  if (!thin.marks.every((m) => m.startsWith('✓'))) {
+    throw new Error('the numbers themselves should still be right: ' + thin.marks.join(' / '));
+  }
 } catch (e) {
   failed = e;
 }
@@ -208,4 +218,4 @@ if (errors.length) {
   console.error('FAILED: the page reported errors');
   process.exit(1);
 }
-console.log('plate reader: all good. Shots in ' + OUT);
+console.log('plate reader and tubes: all good. Shots in ' + OUT);

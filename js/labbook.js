@@ -618,6 +618,41 @@
   });
 
   page({
+    id: 'doseresponse', section: 'basics', plain: 'The dose-response curve',
+    lab: 'Dose-response and EC50', unlockedIn: 5,
+    summary: 'Vary one thing across a plate, hold the rest still, and the switch draws its own curve.',
+    body: [
+      'A switch is not on or off. Add a little inducer and a little comes out; add ten ' +
+      'times as much and, past a point, nothing more comes out at all. Plot what comes ' +
+      'out against the dose and you get an S on a log scale: flat at the bottom, a ' +
+      'steep climb, flat again at the top.',
+      'Three numbers describe that curve. The floor is what leaks out with nothing ' +
+      'added. The ceiling is as much as the circuit will ever make. And the EC50, the ' +
+      'half-maximal effective concentration, is the dose that gets you half way between ' +
+      'them: the number that says how sensitive the switch is. A fourth, the Hill ' +
+      'coefficient n, says how sharp the turn is — n near 1 is a slope, n of 3 or 4 ' +
+      'is close to a step. Blockers that work in pairs or fours give the steeper curves.',
+      'What makes a plate a measurement rather than a result is what you hold still. ' +
+      'One variable moves; the warmth, the crowding, the other chemicals and the ' +
+      'construct itself do not. A well with nothing added is the blank, which is the ' +
+      'floor everything else is read against, and every dose is run more than once, ' +
+      'because two wells of the same cells never read the same.',
+    ],
+    inSplice: [
+      'Assay on the bench opens a plate. Pick the one thing to vary — the dose of an ' +
+      'inducer, the warmth of the incubator, the copies of the circuit — how many ' +
+      'wells, and how many repeats of each. The plate runs well by well and the reading ' +
+      'is a curve with the spread drawn on every point and a fit laid over it.',
+      'A dose sweep is fitted as a Hill curve and reports its EC50, its steepness, its ' +
+      'floor and its ceiling. A warmth sweep has no threshold, so it reports where the ' +
+      'cell did best instead; copies are read as a line, which bends once the load ' +
+      'starts to bite. If the half-way dose falls past your highest well, the plate ' +
+      'says so rather than pretending: that curve has not turned yet.',
+    ],
+    related: ['measuring', 'controls', 'noise', 'inducer', 'strength'],
+  });
+
+  page({
     id: 'controls', section: 'basics', plain: 'Why a plate has blanks on it',
     lab: 'Controls and replicates', unlockedIn: 6,
     summary: 'A number means nothing on its own. What it is measured against is the experiment.',
@@ -649,7 +684,7 @@
       'adds a dark count and a gain error on top, so two wells of the same dose never ' +
       'read the same. The error bars are measured, not drawn.',
     ],
-    related: ['measuring', 'noise', 'au'],
+    related: ['measuring', 'doseresponse', 'noise', 'au'],
   });
 
   page({
