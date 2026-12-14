@@ -27,10 +27,12 @@
 <link rel="stylesheet" href="css/bioart.css">
 <link rel="stylesheet" href="css/juice.css">
 <link rel="stylesheet" href="css/terrarium.css">
+<link rel="stylesheet" href="css/swim.css">
 <link rel="stylesheet" href="css/phage.css">
 <link rel="stylesheet" href="css/genome.css">
 <link rel="stylesheet" href="css/listen.css">
 <link rel="stylesheet" href="css/pad.css">
+<link rel="stylesheet" href="css/tape.css">
 <link rel="stylesheet" href="css/library.css">
 <link rel="stylesheet" href="css/graduation.css">
 </head>
@@ -511,6 +513,13 @@
     <div class="terrarium-body" id="terrarium-body"></div>
   </dialog>
 
+  <!-- The swimming dish: a circuit used as a cell's steering. Filled in by js/swim-ui.js. -->
+  <dialog class="prop-dialog panel swim-dialog" id="swim-dialog" aria-labelledby="swim-h">
+    <header class="prop-dialog-head">
+      <h2 id="swim-h">The swimming dish</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="swim-body" id="swim-body"></div>
   <!-- The outbreak: a phage in the lab, and what you do about it. Filled in by js/phage-ui.js. -->
   <dialog class="prop-dialog panel phage-dialog" id="phage-dialog" aria-labelledby="phage-h">
     <header class="prop-dialog-head">
@@ -797,6 +806,7 @@
 <script src="js/reverse.js"></script>
 <script src="js/sonify.js"></script>
 <script src="js/trace.js"></script>
+<script src="js/recorder.js"></script>
 <script src="js/problems.js"></script>
 <script src="js/contest.js"></script>
 <script src="js/music-places.js"></script>
@@ -840,6 +850,8 @@
 <script src="js/phage.js"></script>
 <script src="js/terrarium.js"></script>
 <script src="js/terrarium-ui.js"></script>
+<script src="js/swim.js"></script>
+<script src="js/swim-ui.js"></script>
 <script src="js/phage-ui.js"></script>
 <script src="js/genome.js"></script>
 <script src="js/genome-ui.js"></script>
@@ -912,6 +924,7 @@
 <script src="js/juice.js"></script>
 <script src="js/listen-ui.js"></script>
 <script src="js/trace-ui.js"></script>
+<script src="js/recorder-ui.js"></script>
 <script src="js/scrapbook.js"></script>
 <script src="js/scrapbook-ui.js"></script>
 <script src="js/graduation.js"></script>

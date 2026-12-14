@@ -100,6 +100,9 @@
     35: 'The incubator on the end bay has been drifting all term, and nobody notices ' +
       'until a week of work is ruined. The technician would like the cells themselves ' +
       'to say when the room is right, and say nothing at all when it is not.',
+    37: 'A bench that works on cells kept at the edge of what they can carry has a ' +
+      'switch that works and cannot afford it: the blocker alone eats half of what the ' +
+      'cell can make. They have heard it can be done with RNA, and would like to see it.',
     36: 'Somebody two floors up studies cells that have to tell a passing shadow from ' +
       'nightfall, and has spent a term proving that theirs cannot. The lamp here is on ' +
       'a timer nobody can argue with. They would like a cell that waits before it ' +
@@ -396,6 +399,15 @@
       lab: 'quorum',
     }),
     Object.freeze({
+      id: 'srna',
+      title: 'Switching without a protein',
+      line:
+        'A blocker has to be transcribed, translated and piled up before it shuts ' +
+        'anything. A small RNA is finished the moment it is made, and it covers the ' +
+        'landing pad of the message instead: minutes, and almost nothing off the cell.',
+      lab: 'srna',
+    }),
+    Object.freeze({
       id: 'tuning',
       title: 'Two dials, not one',
       line:
@@ -560,6 +572,7 @@
     25: Object.freeze(['recombinase']),
     26: Object.freeze(['counting']),
     36: Object.freeze(['persistence']),
+    37: Object.freeze(['srna']),
     27: Object.freeze(['sharing']),
     28: Object.freeze(['dials']),
     29: Object.freeze(['coculture']),

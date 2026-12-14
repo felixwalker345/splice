@@ -44,6 +44,7 @@
     Object.freeze({ id: 'rbs', title: 'Volume blocks' }),
     Object.freeze({ id: 'cds', title: 'Recipes' }),
     Object.freeze({ id: 'guide', title: 'Guides' }),
+    Object.freeze({ id: 'srna', title: 'Silencers' }),
     Object.freeze({ id: 'tune', title: 'Dials' }),
     Object.freeze({ id: 'site', title: 'Landing sites' }),
     Object.freeze({ id: 'tag', title: 'Spoil quickly blocks' }),
@@ -270,7 +271,61 @@
       ' AU, drives the cell flat out, and it makes up for a heavy load: a circuit that would ' +
       'otherwise drift darts about once it builds its own motor.',
     ],
-    related: ['output', 'burden'],
+    related: ['output', 'burden', 'steering'],
+  });
+
+  page({
+    id: 'steering', section: 'cell', plain: 'Steering a cell', lab: 'Chemotaxis', unlockedIn: 16,
+    summary: 'A cell cannot aim. It only chooses how often to stop and re-aim, and that is enough.',
+    body: [
+      'A swimming bacterium has two gears and no steering wheel. Its tail turns one way and ' +
+      'the cell runs in a straight line; the tail flicks the other way and the cell stops dead, ' +
+      'spins on the spot, and sets off facing somewhere new. That is a tumble.',
+      'Everything a bacterium does about the world it does by setting how often it tumbles. ' +
+      'Swimming up a gradient of food is not aiming at the food: it is running a long way ' +
+      'while things are getting better and tumbling as soon as they are not. Over a few ' +
+      'minutes a dish full of cells piles up where the food is, and no cell ever knew where ' +
+      'it was going.',
+      'Escherichia coli does this with a relay of proteins. CheY, with a phosphate on it, ' +
+      'binds the motor and reverses it: a tumble. CheZ takes that phosphate off again, so ' +
+      'the run goes on. Sensing something good tips the balance towards CheZ.',
+    ],
+    inSplice: [
+      'Stop and re-aim is CheY and Swim straight is CheZ. Neither moves the cell on its own: ' +
+      'Swim harder gives it speed, and these two decide how straight that speed goes.',
+      'Put a sensing starter in front of Swim straight and the dish does the rest. Nothing in ' +
+      'the glass is told to go anywhere; the cells simply run further where the circuit is on.',
+    ],
+    related: ['motility', 'sensing', 'output'],
+  });
+
+  page({
+    id: 'recording', section: 'cell', plain: 'A cell that writes it down',
+    lab: 'Molecular recording', unlockedIn: 13,
+    summary: 'A cell can keep its own record of what happened while nobody watched.',
+    body: [
+      'A CRISPR array is a cell\u2019s diary. When a virus attacks, a pair of proteins ' +
+      'called Cas1 and Cas2 clip a scrap of the attacker\u2019s DNA and file it at the ' +
+      'front of the array, so the newest entry is first and the order of the entries is ' +
+      'the order of the attacks. The cell keeps that diary for its descendants.',
+      'Point that pair at a signal of your own and the cell writes your story down ' +
+      'instead. How much Cas1\u2013Cas2 is about sets how fast entries are filed, so a ' +
+      'loud signal leaves many marks and a brief one leaves few. Sequencing the array ' +
+      'afterwards gives back roughly when things happened, without anyone having watched.',
+      'The limit is the tape. An array holds so many entries and no more, and a writer ' +
+      'left always on fills it in the first hour, after which nothing that happens can ' +
+      'be recorded at all.',
+    ],
+    inSplice: [
+      'The writer is a gene like any other, so what drives it decides what gets ' +
+      'written: a cold sensor records the cold. A tag on the writer makes the record ' +
+      'sharper, because the writer is gone again soon after the signal is. The tape ' +
+      'under the cell shows the twelve marks in the order they were filed, and which ' +
+      'hour each one landed in.',
+      'Shipman et al., Science 2016, wrote a picture into a population of cells this ' +
+      'way. Sheth et al., Science 2017, read a signal\u2019s timing back out of one.',
+    ],
+    related: ['sensing', 'burden'],
   });
 
   page({
@@ -326,6 +381,39 @@
       'build is on the bench, with Undo still holding the old one.',
     ],
     related: ['strength', 'rbs', 'noise'],
+  });
+
+  page({
+    id: 'srna', section: 'control', plain: 'Switching without a protein',
+    lab: 'Small RNA regulation', unlockedIn: 37,
+    summary: 'RNA that covers the landing pad of a message: fast, and almost free.',
+    body: [
+      'Everything a repressor does, it does the slow way. The cell has to transcribe ' +
+      'the gene for it, translate the message into protein, and let enough of that ' +
+      'protein pile up to cover the promoter. That is most of an hour, and it is ' +
+      'paid for in ribosomes, which are the thing the cell has least of.',
+      'A small RNA does not wait for any of that. It is finished the moment it is ' +
+      'transcribed. It pairs with the landing pad of the message it was written ' +
+      'against, and the ribosomes cannot get on, so the gene goes quiet in minutes. ' +
+      'The whole of its cost is transcription. Bacteria have run their own circuits ' +
+      'this way for as long as there have been bacteria; the famous ones, MicC and ' +
+      'MicF, are how E. coli changes what it lets through its outer membrane.',
+      'The catch is what it aims at. A repressor is written against one promoter. A ' +
+      'small RNA is written against a landing pad, and every gene using that pad goes ' +
+      'quiet together. Giving the gene you want silenced a pad of its own is the fix.',
+      'The same trick runs backwards. Fold a landing pad over onto itself and the ' +
+      'ribosomes cannot find it at all, so the gene makes nothing; then a second RNA, ' +
+      'the key, pairs with the fold and opens it out. That is a gene that is off ' +
+      'until another stretch of DNA says otherwise, and it is all done in RNA.',
+    ],
+    inSplice: [
+      'A silencer needs no Volume block in front of it, because it is never ' +
+      'translated. It half covers its pad at ' + CONSTANTS.srnaK + ' AU and is sharp ' +
+      'about it. A locked Volume block makes nothing at all until its key RNA is ' +
+      'made. A gene held shut this way is still being transcribed, so it still costs ' +
+      'the cell that; what it stops costing is ribosomes, which is most of the bill.',
+    ],
+    related: ['rbs', 'repressor', 'burden', 'crispr'],
   });
 
   page({
@@ -1238,6 +1326,19 @@
         ' AU of the pair, and a starter with nothing aimed at it is left exactly as it was. ' +
         'Both halves are needed: a guide with no dCas9 silences nothing.');
       related.push('crispr', 'promoter', 'repressor');
+    } else if (part.type === 'srna') {
+      const names = [].concat(part.target || []);
+      body.push('A short piece of RNA. It is never translated, so it needs no landing ' +
+        'pad in front of it: being made is the whole of what it does.');
+      body.push(part.opens
+        ? 'It opens ' + names.join(', ') + ', which is folded shut and makes nothing ' +
+          'until this is about.'
+        : 'It pairs with ' + names.join(', ') + ', so no ribosome can land there. ' +
+          'Every gene using that pad goes quiet together.');
+      inSplice.push('Half of the pad is covered at ' + CONSTANTS.srnaK + ' AU of it, ' +
+        'and it is sharp either side of that. Nothing is translated to do it, so the ' +
+        'gene it holds shut stops costing the cell its ribosomes.');
+      related.push('srna', 'rbs', 'repressor');
     } else if (part.type === 'tune') {
       body.push('A spacer written into the starter in front of it, so that the ' +
         'polymerase sets off less often: that one starter runs at ' +

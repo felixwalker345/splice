@@ -56,6 +56,7 @@
     'splice.daily.v1',
     'splice.reverse.v1',
     'splice.problems.v1',
+    'splice.swim.v1',
     'splice.sketch.v1',
     'splice.trips.v1',
     'splice.clinic.v1',

@@ -1934,7 +1934,7 @@
   function colourFor(part) {
     if (part.type === 'promoter') return 'var(--promoter)';
     if (part.type === 'rbs') return 'var(--rbs)';
-    if (part.type === 'guide') return 'var(--guide)';
+    if (part.type === 'guide' || part.type === 'srna') return 'var(--guide)';
     if (part.type === 'site') return 'var(--site)';
     if (part.type === 'tune') return 'var(--tune)';
     if (part.type === 'cds') return geneColour(part);

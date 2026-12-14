@@ -16,6 +16,7 @@
  *   hold     a reading that is still there late in the run, after a wash
  *   tune     the run, heard as music (js/sonify.js), sounds like the answer's tune
  *   shape    the curve of the light over the run follows a wanted shape (js/trace.js)
+ *   tape     what the cell wrote down while nobody watched (js/recorder.js)
  */
 (function (factory) {
   'use strict';
@@ -24,19 +25,21 @@
     ? {
       parts: require('./parts.js'), engine: require('./engine.js'),
       sonify: require('./sonify.js'), trace: require('./trace.js'),
+      recorder: require('./recorder.js'),
     }
     : {
       parts: globalThis.Splice.parts, engine: globalThis.Splice.engine,
       sonify: globalThis.Splice.sonify, trace: globalThis.Splice.trace,
+      recorder: globalThis.Splice.recorder,
     };
-  const api = factory(deps.parts, deps.engine, deps.sonify, deps.trace);
+  const api = factory(deps.parts, deps.engine, deps.sonify, deps.trace, deps.recorder);
   if (isNode) {
     module.exports = api;
   } else {
     const ns = (globalThis.Splice = globalThis.Splice || {});
     ns.problems = api;
   }
-})(function (parts, engine, sonify, trace) {
+})(function (parts, engine, sonify, trace, recorder) {
   'use strict';
 
   const { CONSTANTS, INDUCERS, PARTS } = parts;
@@ -197,6 +200,48 @@
         kind: 'shape', id: 'fade', text: 'Green follows the curve', shape: 'quick-fade',
         colour: 'green', minPeak: 100, chemicals: { IPTG: INDUCERS.IPTG.onValue },
       }],
+    },
+
+    /*
+     * Recordings: nobody is watching the dish, so the cell has to write it down
+     * itself. The writer is Cas1-Cas2, the pair a cell files attackers with; drive it
+     * from a sensor and it files your story instead (Sheth et al., Science 2017).
+     */
+    {
+      id: 'tape-night',
+      after: 13,
+      tape: true,
+      title: 'What happened in the night?',
+      brief: 'The cold room door was open at some point last night. Leave a cell that writes down when.',
+      bench: COMMON.concat(['Cas1Cas2', 'pCold', 'pHeat', 'pDawn', 'LVA', 'AAV', 'ASV', 'B0032', 'B0033']),
+      chemicals: [],
+      events: [{ from: 60, to: 120, set: { temperature: 22 } }],
+      goals: [
+        { kind: 'tape', id: 'when', text: 'Marks after the first hour', from: 60, to: 150, atLeast: 3 },
+        { kind: 'tape', id: 'quiet', text: 'Nothing much before it', from: 0, to: 60, atMost: 1 },
+      ],
+      answer: ['pCold', 'B0034', 'Cas1Cas2', 'B0015'],
+    },
+    {
+      id: 'tape-twice',
+      after: 16,
+      tape: true,
+      title: 'It happened twice',
+      brief: 'The door was opened early and again late. The tape holds twelve marks. Show both.',
+      bench: COMMON.concat(['Cas1Cas2', 'pCold', 'pHeat', 'pDawn', 'LVA', 'AAV', 'ASV', 'B0032', 'B0033']),
+      chemicals: [],
+      events: [
+        { from: 30, to: 60, set: { temperature: 22 } },
+        { from: 180, to: 210, set: { temperature: 22 } },
+      ],
+      goals: [
+        { kind: 'tape', id: 'early', text: 'A mark while the door was open early', from: 30, to: 90, atLeast: 1 },
+        { kind: 'tape', id: 'late', text: 'A mark while it was open again late', from: 180, to: 240, atLeast: 1 },
+        { kind: 'tape', id: 'room', text: 'The tape still has room at the end', full: false },
+      ],
+      /* Tagged, so the writer is gone between the two: an untagged one fills the tape
+         on the first opening and the rest of the night is lost. */
+      answer: ['pCold', 'B0034', 'Cas1Cas2', 'AAV', 'B0015'],
     },
 
     /*
@@ -380,6 +425,36 @@
           return c ? Math.round(c.closeness * 100) + '% alike' : null;
         },
         setup: setupFor(goal),
+      };
+    }
+
+    if (goal.kind === 'tape') {
+      /* Read off the run on the bench: a tape is a time course, not a reading. */
+      const tapeOf = function (ctx) {
+        return ctx.result ? recorder.read(ctx.result, ctx.construct) : null;
+      };
+      const counted = function (tape) {
+        return goal.full === undefined ? recorder.countIn(tape, goal.from, goal.to) : null;
+      };
+      return {
+        id: goal.id,
+        text: goal.text,
+        check: function (ctx) {
+          const tape = tapeOf(ctx);
+          if (!tape) return false;
+          if (goal.full !== undefined) return tape.full === goal.full;
+          const marks = counted(tape);
+          if (goal.atLeast !== undefined && marks < goal.atLeast) return false;
+          if (goal.atMost !== undefined && marks > goal.atMost) return false;
+          return true;
+        },
+        progress: function (ctx) {
+          const tape = tapeOf(ctx);
+          if (!tape) return null;
+          if (goal.full !== undefined) return tape.full ? 'full' : tape.marks.length + ' of ' + tape.slots;
+          return counted(tape) + ' marks';
+        },
+        setup: null,
       };
     }
 

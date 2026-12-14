@@ -58,6 +58,15 @@
         'm 23,39 10,0',
       ],
     },
+    /* A small RNA: the same hairpin, lying across the message it has paired with. */
+    srna: {
+      dy: 0,
+      paths: [
+        'm 12,33 0,-9 c 0,-6 8,-6 8,0 l 0,9',
+        'm 20,33 12,0',
+        'm 11,41 22,0',
+      ],
+    },
     /*
      * Nor is the landing site mark: a bracket pointing along the DNA, the pair of them
      * facing the same way, written out as path data like the tag. See CREDITS.md.

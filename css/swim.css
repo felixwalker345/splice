@@ -1,0 +1,132 @@
+/*
+ * The swimming dish. The glass is a dark panel with the dish drawn on a canvas inside
+ * it; everything else is the game's own panel furniture, so it matches the bench.
+ */
+
+.swim-dialog {
+  /* Wider than the usual prop dialog: the dish needs the room. */
+  width: min(1060px, calc(100vw - 40px));
+}
+
+.swim-body {
+  display: grid;
+  grid-template-columns: 15rem 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+.swim-side h3 {
+  margin: 0 0 0.35rem;
+}
+
+.swim-list,
+.swim-trials,
+.swim-hints {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.swim-row {
+  border-top: 1px solid var(--line, #3e3546);
+  padding: 0.45rem 0;
+}
+
+.swim-row.is-on {
+  background: rgba(44, 232, 245, 0.08);
+}
+
+.swim-pick {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--ink, #c0cbdc);
+  cursor: pointer;
+  text-align: left;
+}
+
+.swim-row.is-on .swim-pick {
+  color: var(--reporter-cyan, #2ce8f5);
+}
+
+.swim-row.is-done .swim-pick::before {
+  content: '\2713 ';
+  color: var(--reporter-green, #63c74d);
+}
+
+.swim-done {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--reporter-green, #63c74d);
+}
+
+.swim-about {
+  margin: 0 0 0.5rem;
+  max-width: 54ch;
+}
+
+.swim-bar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.swim-clock {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.swim-strain {
+  max-width: 16rem;
+}
+
+.swim-canvas {
+  display: block;
+  border-radius: 4px;
+  image-rendering: auto;
+  background: #193c3e;
+}
+
+.swim-goal {
+  margin: 0.45rem 0 0.1rem;
+  font-weight: 600;
+}
+
+.swim-warn {
+  margin: 0 0 0.4rem;
+  color: var(--reporter-red, #e43b44);
+}
+
+.swim-trial {
+  font-size: 0.9rem;
+}
+
+.swim-trial.is-pass {
+  color: var(--reporter-green, #63c74d);
+}
+
+.swim-trial.is-fail {
+  color: var(--reporter-red, #e43b44);
+}
+
+.swim-trial.is-on {
+  font-weight: 600;
+}
+
+.swim-hints {
+  margin-top: 0.4rem;
+}
+
+.swim-fast.is-on,
+.swim-bar .btn.is-on {
+  outline: 2px solid var(--reporter-cyan, #2ce8f5);
+}
+
+@media (max-width: 70rem) {
+  .swim-body {
+    grid-template-columns: 1fr;
+  }
+}
