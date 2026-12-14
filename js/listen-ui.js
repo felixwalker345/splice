@@ -152,18 +152,65 @@
     if (audio && audio.setCellLayer) audio.setCellLayer(result ? layerFor(result) : null);
   }
 
+  /* ------------------------------------------------ tune requests (problem board) */
+
+  let tuneProblem = null; /* the tune request on the bench, if any */
+
+  /* Play the tune a tune request asks for. */
+  function playTarget(problem) {
+    const audio = ns().audio;
+    const problems = ns().problems;
+    const sonify = ns().sonify;
+    const target = problems && problems.tuneOf ? problems.tuneOf(problem) : null;
+    if (!audio || !sonify || !target) return 0;
+    if (audio.isMuted && audio.isMuted()) audio.setMuted(false);
+    const s = sonify.score(target.run, { seconds: seconds(), calm: calm() });
+    const lasts = audio.playScore(s);
+    showNote('The tune to match.', lasts);
+    return lasts;
+  }
+
+  function targetButton(level) {
+    const old = document.getElementById('listen-target');
+    if (old) old.remove();
+    const problems = ns().problems;
+    tuneProblem = level && level.problem && problems ? problems.problemById(level.problem) : null;
+    if (!tuneProblem || !tuneProblem.tune) { tuneProblem = null; return; }
+    const goal = document.getElementById('lesson-goal');
+    if (!goal) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'listen-target';
+    b.className = 'btn btn-small listen-target';
+    b.innerHTML = '<span aria-hidden="true">&#9835;</span> Hear the tune';
+    const problem = tuneProblem;
+    b.addEventListener('click', function () { playTarget(problem); });
+    goal.parentNode.insertBefore(b, goal.nextSibling);
+  }
+
   document.addEventListener('splice:run', function (event) {
     last = event.detail && event.detail.result;
     follow(last);
     if (!last) { stop(); return; }
-    if (on) play(0);
+    /* A tune request is judged by ear, so its runs always play. */
+    if (on || tuneProblem) play(0);
   });
 
   /* A new level starts with the plain level music again. */
   function hookLevel() {
     const app = ns().app;
-    if (app && app.on) app.on('level', function () { last = null; follow(null); stop(); });
+    if (app && app.on) {
+      app.on('level', function (payload) {
+        last = null;
+        follow(null);
+        stop();
+        targetButton(payload && payload.level);
+      });
+    }
   }
+
+  globalThis.Splice = globalThis.Splice || {};
+  globalThis.Splice.listen = { playTarget: playTarget, isOn: function () { return on; } };
 
   hookLevel();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);

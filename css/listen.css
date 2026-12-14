@@ -7,3 +7,4 @@
 @keyframes listen-bob { 50% { transform: translateY(-3px); } }
 html.calm .listen-btn.is-playing .listen-note-icon { animation: none; }
 @media (prefers-reduced-motion: reduce) { .listen-btn.is-playing .listen-note-icon { animation: none; } }
+.listen-target { margin: 4px 0; }

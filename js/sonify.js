@@ -213,7 +213,7 @@
         if (v.voice === 'arp') {
           /* A broken chord: the note, then the one two steps above, and back. */
           const d = degree + v.shift + (t % 2 ? 2 : 0);
-          notes.push({ t: t, len: 1, voice: v.voice, midi: midiOf(rootAt(t), scale, d), vel: (0.45 + 0.45 * loud) * soft, detune: cents * (t % 2 ? 1 : -1), who: v.protein });
+          notes.push({ t: t, len: 1, voice: v.voice, degree: degree, midi: midiOf(rootAt(t), scale, d), vel: (0.45 + 0.45 * loud) * soft, detune: cents * (t % 2 ? 1 : -1), who: v.protein });
           t += 1;
           continue;
         }
@@ -221,7 +221,7 @@
         let len = 1;
         while (t + len < steps && len < v.hold && Math.round(loudness(line[t + len]) * (DEGREES - 1)) === degree &&
           loudness(line[t + len]) > 0 && rootAt(t + len) === rootAt(t)) len += 1;
-        notes.push({ t: t, len: len, voice: v.voice, midi: midiOf(rootAt(t), scale, degree + v.shift), vel: (0.5 + 0.5 * loud) * soft, detune: cents * (t % 4 < 2 ? 1 : -1), who: v.protein });
+        notes.push({ t: t, len: len, voice: v.voice, degree: degree, midi: midiOf(rootAt(t), scale, degree + v.shift), vel: (0.5 + 0.5 * loud) * soft, detune: cents * (t % 4 < 2 ? 1 : -1), who: v.protein });
         t += len;
       }
     });
@@ -277,7 +277,11 @@
   function describe(s) {
     if (!s || (!s.voices.length && !s.notes.length)) return '';
     const bits = [];
-    const sung = s.voices.filter(function (v) { return s.notes.some(function (n) { return n.who === v.protein; }); });
+    /* Name the voice that carries the most sound: the loudest, longest notes. */
+    const weight = function (v) {
+      return s.notes.reduce(function (a, n) { return a + (n.who === v.protein ? n.vel * n.len : 0); }, 0);
+    };
+    const sung = s.voices.filter(function (v) { return weight(v) > 0; }).sort(function (a, b) { return weight(b) - weight(a); });
     if (sung.length) {
       const v = sung[0];
       bits.push(cap(v.colour) + ' ' + VOICE_WORD[v.voice] + '.');
@@ -297,10 +301,66 @@
     return line;
   }
 
+  /*
+   * What a tune is, for comparing two: which colours sing, whether it keeps a beat,
+   * whether it changes key, and each colour's line as its average pitch over eight
+   * stretches (-1 where it rests). Pitch is in scale steps, so key does not matter.
+   */
+  const SEGMENTS = 8;
+  function signature(s) {
+    const contour = Object.create(null);
+    for (const v of s.voices) {
+      const line = [];
+      for (let g = 0; g < SEGMENTS; g++) {
+        const from = (g * s.steps) / SEGMENTS;
+        const to = ((g + 1) * s.steps) / SEGMENTS;
+        let sum = 0;
+        let weight = 0;
+        for (const n of s.notes) {
+          if (n.who !== v.protein) continue;
+          const overlap = Math.min(to, n.t + n.len) - Math.max(from, n.t);
+          if (overlap <= 0) continue;
+          sum += n.degree * overlap;
+          weight += overlap;
+        }
+        line.push(weight >= (to - from) / 3 ? sum / weight : -1);
+      }
+      if (line.some(function (x) { return x >= 0; })) contour[v.colour] = line;
+    }
+    return { colours: Object.keys(contour).sort(), beat: s.beat.length > 0, keyChange: s.modulations > 0, contour: contour };
+  }
+
+  /*
+   * How close one tune is to another, 0 to 1, and whether it is close enough to count
+   * as the same tune: the same colours singing, the same beat and key change, and each
+   * line within two scale steps of the other in nearly every stretch.
+   */
+  function compare(mine, target) {
+    const a = signature(mine);
+    const b = signature(target);
+    let hits = 0;
+    let total = 0;
+    for (const colour of b.colours) {
+      const want = b.contour[colour];
+      const got = a.contour[colour] || [];
+      for (let g = 0; g < SEGMENTS; g++) {
+        total += 1;
+        const x = got[g] === undefined ? -1 : got[g];
+        if ((x < 0 && want[g] < 0) || (x >= 0 && want[g] >= 0 && Math.abs(x - want[g]) <= 2)) hits += 1;
+      }
+    }
+    const lines = total ? hits / total : 0;
+    const sameVoices = a.colours.join() === b.colours.join();
+    const sameBeat = a.beat === b.beat;
+    const sameKey = a.keyChange === b.keyChange;
+    const closeness = (lines * 3 + (sameVoices ? 1 : 0) + (sameBeat ? 1 : 0) + (sameKey ? 1 : 0)) / 6;
+    return { closeness: closeness, same: sameVoices && sameBeat && sameKey && lines >= 0.85 };
+  }
+
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
   return {
-    score: score, describe: describe, loudness: loudness, midiOf: midiOf, swings: swings,
+    score: score, describe: describe, signature: signature, compare: compare, loudness: loudness, midiOf: midiOf, swings: swings,
     STEPS: STEPS, QUIET: QUIET, LOUD: LOUD, SCALES: SCALES, VOICES: VOICES,
   };
 });
