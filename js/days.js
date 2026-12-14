@@ -38,6 +38,7 @@
   const COSTS = Object.freeze({
     plant: 2,
     swab: 1,
+    screen: 1,
     tend: 1,
     harvest: 0,
     paint: 2,

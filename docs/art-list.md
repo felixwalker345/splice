@@ -149,3 +149,10 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 
 - [ ] A painted picture per rank room for the promotion scene (own bench, cold room, teaching room, culture room, corner office). Today it is a 48x30 code-drawn canvas in flat teal and blue, which clashes with the oak pop-up and the pixel rooms. Straight-on, same style as the room sprites, about 320x200.
 - [ ] Mote, the creature that "grows" in a toast on day two ("Mote grew! Now a rod. Keepsake: Long shadow.") shows as a green blob by the player with no name or introduction. A small sprite per stage, and a first-meeting line, would explain it.
+### The design board (js/genome-ui.js)
+
+- [ ] A design board prop for the corner office wall, 2 tiles: a pinboard with a long paper
+  strip of a genome across it, scissors on a string. It stands in for `lab-wall-whiteboard`
+  today.
+- [ ] The outcome dish: the plate is a code-drawn circle with code-drawn colonies (abstract,
+  so rule 3 allows it). A painted petri dish close-up in the bench style would be better.
