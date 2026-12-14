@@ -50,6 +50,7 @@
     'splice.cassettes.v1',
     'splice.registry.v1',
     'splice.benchwork.v1',
+    'splice.assays.v1',
     'splice.bestiary.v1',
     'splice.challenges.v1',
     'splice.goals.v1',

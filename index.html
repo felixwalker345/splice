@@ -39,6 +39,7 @@
 <link rel="stylesheet" href="css/tape.css">
 <link rel="stylesheet" href="css/tube.css">
 <link rel="stylesheet" href="css/library.css">
+<link rel="stylesheet" href="css/assay.css">
 <link rel="stylesheet" href="css/graduation.css">
 </head>
 <body>
@@ -499,6 +500,15 @@
     <div class="library-body" id="library-body"></div>
   </dialog>
 
+  <!-- The assay plate: filled in by js/assay-ui.js. -->
+  <dialog class="prop-dialog panel assay-dialog" id="assay-dialog" aria-labelledby="assay-h">
+    <header class="prop-dialog-head">
+      <h2 id="assay-h">Assay plate</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="assay-body" id="assay-body"></div>
+  </dialog>
+
   <!-- The gallery wall and the easel: filled in by js/bioart-ui.js. -->
   <dialog class="prop-dialog panel bioart-dialog" id="bioart-dialog" aria-labelledby="bioart-h">
     <header class="prop-dialog-head">
@@ -956,6 +966,11 @@
 <script src="js/measures-ui.js"></script>
 <script src="js/library.js"></script>
 <script src="js/library-ui.js"></script>
+<script src="js/assay.js"></script>
+<script src="js/unknowns.js"></script>
+<script src="js/assay-plot.js"></script>
+<script src="js/assay-ui.js"></script>
+<script src="js/unknowns-ui.js"></script>
 <script src="js/sharecode.js"></script>
 <script src="js/share-ui.js"></script>
 <script src="js/registry.js"></script>
