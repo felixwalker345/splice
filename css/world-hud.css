@@ -35,3 +35,11 @@
 }
 html.calm .hud-item.is-bumped { animation: none; }
 @media (prefers-reduced-motion: reduce) { .hud-item.is-bumped { animation: none; } }
+
+/* The season (js/seasons.js): a small swatch before its name, and a gold ring on a festival day. */
+.hud-day::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #ead4aa; box-shadow: 0 0 0 1px #181425; }
+.hud-day[data-season="autumn"]::before { background: #f77622; }
+.hud-day[data-season="winter"]::before { background: #ffffff; }
+.hud-day[data-season="spring"]::before { background: #f6757a; }
+.hud-day[data-season="summer"]::before { background: #fee761; }
+.hud-day.is-festival::before { box-shadow: 0 0 0 1px #181425, 0 0 0 3px #feae34, 0 0 6px 3px #fee761; }

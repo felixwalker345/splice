@@ -83,6 +83,8 @@
     try { if (storage()) storage().setItem(CLOCK_KEY, JSON.stringify({ v: 1, s: Math.round(clockSec) })); } catch (e) { /* private mode */ }
   }
   function hour() { return W.hourAt(clockSec); }
+  /* The season (js/seasons.js) stretches the light: early winter dusks, long summer evenings. */
+  function litHour() { return S.seasons && season ? S.seasons.lightHour(hour(), season.id) : hour(); }
   function night() { return !!S.worldLight && S.worldLight.nightAmount(hour()) >= 0.5; }
 
   function load(name) {
@@ -468,7 +470,7 @@
       items.push({ key: artOf(p), id: p.id, x: s.x, y: s.y, w: s.a[2], h: s.a[3], wall: !!p.wall,
         off: p.use === 'lamp' && lampsOff.has(room.id + ':' + p.id), prop: p, s: s });
     }
-    const shine = lighting.draw(ctx, { room: room, w: RW, h: RH, hour: hour(), raining: raining,
+    const shine = lighting.draw(ctx, { room: room, w: RW, h: RH, hour: litHour(), raining: raining,
       dim: room.id === 'culture-room', image: sheets.props, atlas: ART.atlas, items: items });
     // the tower's rank windows shine through the dark too
     if (shine > 0) for (const it of items) if (it.prop.rankLights) drawRankLights(it.prop, it.s);
@@ -553,8 +555,10 @@
       const s = spritePos(p);
       if (s) sprites.push({ key: artOf(p), x: s.x, y: s.y, w: s.a[2], h: s.a[3] });
     }
-    const sc = { room: room, t: t, dt: dt, hour: hour(), raining: raining, calm: calm(), sprites: sprites,
-      night: S.worldLight ? S.worldLight.nightAmount(hour()) : 0, view: { x: cam.x, y: cam.y, w: view.w, h: view.h } };
+    const sc = { room: room, t: t, dt: dt, hour: litHour(), raining: raining, calm: calm(), sprites: sprites,
+      night: S.worldLight ? S.worldLight.nightAmount(litHour()) : 0, view: { x: cam.x, y: cam.y, w: view.w, h: view.h },
+      season: season && season.id, weather: sky, festival: season && season.festival,
+      lanterns: S.seasons && S.seasons.lanternColours ? S.seasons.lanternColours() : null };
     ambience.sky(sc);
     return sc;
   }
@@ -568,6 +572,7 @@
     ctx.setTransform(AS, 0, 0, AS, -cam.x * AS, -cam.y * AS);
     drawRoom();
     const sc = ambienceScene(t, dt);
+    if (sc && seasonFx) seasonFx.draw('ground', ctx, sc);
     if (sc) ambience.draw('water', ctx, sc);
     const floor = [];
     // furniture lifted while decorating is drawn only as the ghost under the pointer
@@ -595,9 +600,11 @@
     for (const p of room.props) if (p.gap && p.opening) throughArch(p, t);
     for (const p of props) if (p.over) drawProp(p);
     if (sc) ambience.draw('air', ctx, sc);
+    if (sc && seasonFx) seasonFx.draw('air', ctx, sc);
     if (fidgets && !calm()) fidgets.draw(ctx, t, dt);
     drawLight();
     if (sc) ambience.draw('glow', ctx, sc);
+    if (sc && seasonFx) seasonFx.draw('glow', ctx, sc);
     drawRain(t, dt);
     drawMotes(t, dt);
     if (target) drawBadge(t, target);
@@ -610,12 +617,20 @@
   /* ---- weather, steps and lamps ---- */
 
   let raining = false, rainAt = 0, rainHeard = null;
+  // the season (js/seasons.js) and its weather: 'rain', 'snow', 'mist' or 'clear'
+  let season = null, sky = 'clear', seasonDay = -1;
+  const seasonFx = S.worldSeasons ? S.worldSeasons.create({ scale: AS }) : null;
   const lampsOff = new Set();
   function dateKey() { return 'day-' + W.dayAt(clockSec); }
   function checkWeather(t) {
+    const st = S.farm && S.farm.state ? S.farm.state() : null;
+    const day = st && st.day ? st.day : 1;
+    if (day !== seasonDay) { seasonDay = day; rainAt = 0; }
     if (t < rainAt) return;
     rainAt = t + 20;
-    raining = W.weather(dateKey(), Math.floor(hour())) === 'rain';
+    season = S.seasons && S.seasons.of ? S.seasons.of(day) : null;
+    sky = season ? S.seasons.weather(dateKey(), Math.floor(hour()), season.id) : W.weather(dateKey(), Math.floor(hour()));
+    raining = sky === 'rain';
   }
   /* Tell the music where we are (js/music-places.js picks the mood), once a second. */
   let placeAt = 0;
