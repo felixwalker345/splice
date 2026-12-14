@@ -985,6 +985,10 @@
       'that is being held shut costs nothing while it is shut.',
       'If you are over, ask whether every gene truly needs the strong parts. A blocker ' +
       'rarely does.',
+      'Both limits move with the cell you are working in. Trim its genome on the design ' +
+      'board and it is no longer reading hundreds of genes it does not need, so the ' +
+      'ribosomes and the energy that were going there are yours: a quarter more room at ' +
+      'the size of JCVI-syn3.0.',
     ],
     related: ['rbs', 'strength', 'chassis'],
   });

@@ -64,6 +64,7 @@
 .genome-target { opacity: 0.7; }
 .genome-warn { color: var(--reporter-yellow, #e8d26a); }
 .genome-best { opacity: 0.8; }
+.genome-room { color: var(--reporter-green, #7fd6a0); }
 
 /* ------------------------------------------------------------- the list */
 
