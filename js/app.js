@@ -932,8 +932,8 @@
       'palette', 'strip', 'strip-empty', 'run', 'undo', 'fix', 'clear', 'messages',
       'objectives', 'achievements', 'ach-count', 'ach-note', 'chemicals', 'sliders', 'fine', 'hint', 'hint-text',
       'notebook', 'notebook-count', 'notebook-list',
-      'counter', 'cutaway', 'cutaway-note', 'replay', 'replay-play', 'replay-back',
-      'replay-step', 'replay-scrub', 'replay-time', 'replay-chart', 'replay-now', 'chassis', 'cell-panel', 'xp-fill',
+      'counter', 'cutaway', 'cutaway-note', 'replay', 'replay-play',
+      'replay-scrub', 'replay-time', 'replay-chart', 'replay-now', 'chassis', 'cell-panel', 'xp-fill',
       'xp-text', 'level-name', 'naming-plain', 'naming-lab', 'mute', 'music',
       'lesson-goal', 'lesson-intro', 'eyebrow', 'objectives-h', 'mission-h', 'advance',
       'stars', 'stars-count', 'load-bar', 'load-fill', 'load-par', 'load-text',
@@ -2149,7 +2149,6 @@
   */
 
   const REPLAY_STEPS = 1000; /* the scrubber's resolution */
-  const REPLAY_JUMP = 10; /* minutes per step button */
   let replayAt = 1;
 
   /* The sample of a traced run nearest a point in the animation, 0 to 1. */
@@ -2303,14 +2302,6 @@
     el['replay-scrub'].addEventListener('input', function () {
       seekReplay(Number(el['replay-scrub'].value) / REPLAY_STEPS);
     });
-    const jump = function (sign) {
-      const run = scene && scene.run;
-      if (!run) return;
-      const tEnd = run.time[run.time.length - 1] || CONSTANTS.tEnd;
-      seekReplay(replayAt + sign * REPLAY_JUMP / tEnd);
-    };
-    el['replay-back'].addEventListener('click', function () { jump(-1); });
-    el['replay-step'].addEventListener('click', function () { jump(1); });
     el['replay-play'].addEventListener('click', function () {
       if (!scene || !scene.run) return;
       if (state.running) { stopAnimation(); renderReplay(replayAt); return; }   // a pause
