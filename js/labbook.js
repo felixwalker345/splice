@@ -455,7 +455,10 @@
       'times, usual 1.00, few 0.40. Those are not the real copy counts, and on purpose. ' +
       'A hundred times the DNA is nowhere near a hundred times the protein, because the ' +
       'cell runs out of ribosomes long before that; the load rises with the copies, so ' +
-      'a high-copy ring is heavier to carry as well as brighter.',
+      'a high-copy ring is heavier to carry as well as brighter. Some of that weight is ' +
+      'the ring itself: copying all of that DNA every division, and keeping up the ' +
+      'marker that stops the cell throwing it away, costs the cell with nothing on the ' +
+      'ring switched on at all.',
       'With no ring in the construct the cell carries the usual number, which is what ' +
       'every level before this one assumed. Two rings is an error: a construct rides ' +
       'in one plasmid.',
@@ -923,7 +926,8 @@
       'reporter included. The total the cell can make is capped, so more of one thing is ' +
       'less of everything else. The run line says so whenever it is happening.',
       'The load is counted as it stands rather than as the drawer adds it up: a gene ' +
-      'that is being held shut costs nothing while it is shut.',
+      'that is being held shut costs nothing while it is shut. The ring is the ' +
+      'exception: a high-copy one is work to carry whether anything on it speaks or not.',
       'If you are over, ask whether every gene truly needs the strong parts. A blocker ' +
       'rarely does.',
     ],
