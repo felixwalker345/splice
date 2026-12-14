@@ -83,6 +83,9 @@ js/contest.js       the bench-off: scored competitions and their ladders. Pure
 js/contest-ui.js    the card table's ladder, and your best score
 js/problems.js      the problem board: stated problems, judged on behaviour. Pure
 js/problems-ui.js   the board inside the Challenges panel, and what has been solved
+js/assay.js         the plate reader: designing an experiment, reading it, fitting it. Pure
+js/unknowns.js      the sealed tubes to characterise, and how a report is marked. Pure
+js/assay-ui.js      the reader on the bench: the plate, the figure and the report form
 js/swim.js          the swimming dish: cells steered by your circuit, run cell by cell. Pure
 js/swim-ui.js       the dish on the bench: the canvas, the arenas and what has been cleared
 js/reverse.js       reverse engineering: the case files and how a dish is matched. Pure

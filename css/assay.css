@@ -1,0 +1,229 @@
+/*
+ * The plate reader (js/assay-ui.js). Greybox: flat boxes, one accent, and the only
+ * drawn things are the wells and the figure.
+ */
+
+.assay {
+  width: min(680px, 94vw);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.assay-brief {
+  margin: 0 0 0.5rem;
+  color: inherit;
+  font-size: 15px;
+}
+
+.assay-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  margin-bottom: 0.5rem;
+}
+
+.assay-label {
+  color: var(--muted, #8b93a7);
+  font-size: 13px;
+  opacity: 0.85;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.assay-select,
+.assay-number {
+  /* Inside a pop-up the kit re-colours the room (css/popup-kit.css), so these take
+     the colour they are given rather than naming one. */
+  background: var(--sunk, #10121b);
+  color: inherit;
+  border: 2px solid currentColor;
+  padding: 3px 5px;
+  font: inherit;
+  font-size: 15px;
+}
+
+.assay-select:focus-visible,
+.assay-number:focus-visible { outline: 2px solid var(--cyan, #2ce8f5); outline-offset: 1px; }
+
+.assay-number {
+  width: 4.5rem;
+}
+
+.assay-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.assay-design {
+  padding: 0.5rem;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.assay-fault {
+  margin: 0 0 0.4rem;
+  min-height: 1.1em;
+  color: var(--orange, #ef7d57);
+  font-size: 14px;
+}
+
+/* ------------------------------------------------------------ the plate */
+
+.assay-plate {
+  margin-bottom: 0.5rem;
+}
+
+.plate-grid {
+  display: grid;
+  max-width: 380px;
+  grid-template-columns: repeat(var(--cols, 8), 1fr);
+  gap: 3px;
+  padding: 6px;
+  background: #121019;
+  border: 2px solid #2a2333;
+}
+
+.well {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #1b1f2e;
+  border: 1px solid var(--ink, #181425);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+.well.is-sample {
+  background:
+    radial-gradient(circle at 50% 45%,
+      color-mix(in srgb, var(--hue, #6fe08a) calc(var(--glow, 0) * 100%), #1b1f2e) 60%,
+      #1b1f2e 100%);
+}
+
+.well.is-blank {
+  background: #14161f;
+  border-style: dashed;
+}
+
+.well.is-negative {
+  background: #241a22;
+  border-color: #50333f;
+}
+
+.well.is-empty {
+  background: transparent;
+  border-color: #23263a;
+}
+
+.plate-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.35rem 0 0;
+  font-size: 13px;
+  color: var(--muted, #8b93a7);
+}
+
+/* ----------------------------------------------------------- the screen */
+
+.assay-screen:not(:empty) {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 46px;
+  margin-bottom: 0.5rem;
+  padding: 4px 6px;
+  background: #121019;
+  border: 2px solid #2a2333;
+}
+
+.screen-bar {
+  position: relative;
+  flex: 1;
+  height: calc(var(--of, 0.1) * 100%);
+  min-height: 2px;
+  background: linear-gradient(to top, #2f6f4e, #6fe08a);
+  border-radius: 2px 2px 0 0;
+}
+
+.screen-name {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--ink, #181425);
+  white-space: nowrap;
+}
+
+/* ----------------------------------------------------------- the figure */
+
+.assay-figure {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  border: 2px solid #2a2333;
+}
+
+.assay-numbers {
+  margin: 0.4rem 0 0.6rem;
+  font-size: 15px;
+  color: inherit;
+}
+
+.assay-views {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+/* ----------------------------------------------------------- the report */
+
+.assay-report {
+  border-top: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  padding-top: 0.5rem;
+}
+
+.assay-report-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+
+.assay-marks {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  font-size: 15px;
+}
+
+.assay-mark {
+  padding: 0.15rem 0 0.15rem 1.2rem;
+  position: relative;
+}
+
+.assay-mark::before {
+  position: absolute;
+  left: 0;
+}
+
+.assay-mark.is-ok::before {
+  content: '\2713';
+  color: var(--green, #6fe08a);
+}
+
+.assay-mark.is-off::before {
+  content: '\00d7';
+  color: var(--orange, #ef7d57);
+}
+
+.assay-note {
+  color: var(--muted, #8b93a7);
+}
+
+.assay-done {
+  margin: 0;
+  color: var(--green, #6fe08a);
+}

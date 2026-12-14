@@ -59,3 +59,20 @@ with a play-test, not as a side effect.
   so the papers collect somewhere instead of only being read once.
 - Bistability. The toggle exhibit admits that this model has no memory; giving the engine
   cooperative repression and a slower dilution would let the real toggle be rebuilt honestly.
+
+## The plate reader (2026-12-14)
+
+- A notebook of plates: every reading filed with its date, conditions and controls, and a
+  later job able to cite one ("your own plate of 12 March says 0.23 mM"). The reader keeps
+  only the last plate per sample today.
+- An OD channel beside the fluorescence one, so a reading can be normalised per cell. The
+  growth is already in the model; it needs a second line on the figure and a dial for which
+  to plot.
+- A tube the player sends out for someone else to characterise: a round-robin, where two
+  labs' numbers for the same part disagree and the plate behind each says why.
+- Error bars on the fit itself: a confidence band on the half-max dose, so a thin plate gives
+  a wide one and a player can see what another three wells would buy.
+- A tube that is two strains in one, so the histogram is the only way to see it at all: the
+  average sits where nothing lives.
+- Tubes that ask for a response time or a load rather than a dose, since js/measures.js
+  already reports both.

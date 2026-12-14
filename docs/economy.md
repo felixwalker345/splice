@@ -33,6 +33,7 @@ against the curve below, and change this page and the tests together.
 | New creature kind, daily puzzle, friendly bout, secret, chaos survived, gel read | | 6, 20, 18, 30-50, 8, 6+ |
 | Culture tanks: first find of each variant (6 variants) | | 10-40, 120 in all |
 | Bench work in a rank room (js/benchwork.js): first good result of the in-game day, per room job (5 jobs) | | 12 each, at most 60 a day |
+| Characterising a sealed tube (js/unknowns.js): once each, 7 tubes, from level 6 to level 18 | 30-60 | 20-40, 196 in all |
 
 Stars are the spine of both currencies: about half of all XP and most coins.
 

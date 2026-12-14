@@ -618,6 +618,41 @@
   });
 
   page({
+    id: 'controls', section: 'basics', plain: 'Why a plate has blanks on it',
+    lab: 'Controls and replicates', unlockedIn: 6,
+    summary: 'A number means nothing on its own. What it is measured against is the experiment.',
+    body: [
+      'Every reading is the thing you wanted plus everything else the instrument saw. A ' +
+      'plate reader shows a number for an empty well, and a flask of ordinary cells ' +
+      'glows faintly with no reporter in it at all. Neither has anything to do with your ' +
+      'circuit, and both land in your number.',
+      'So a plate carries controls. A blank is medium with no cells: take it off and you ' +
+      'have removed the instrument. A negative control is the same cells carrying the ' +
+      'same circuit with the reporter gene taken out: take that off as well and what is ' +
+      'left is your circuit and nothing else. It differs from the sample in one gene, ' +
+      'which is what makes it a control rather than a comparison.',
+      'Repeats are the other half. One well per dose gives a number with no error on it, ' +
+      'and a number with no error on it cannot be told from a wobble. Three wells give a ' +
+      'mean and a spread, and the error bar on a figure is what lets a reader decide ' +
+      'whether two points are different at all.',
+      'And a strength given as a percentage only means something beside a reference ' +
+      'strain read on the same plate, on the same day, by the same machine. The Anderson ' +
+      'promoters are reported that way for exactly this reason.',
+    ],
+    inSplice: [
+      'The plate reader refuses to read a plate with no blank, no negative control, ' +
+      'fewer than two wells a dose or fewer than four doses, and says which is missing. ' +
+      'The blank and the negative are taken off the samples for you once they are on the ' +
+      'plate; without them they cannot be, which is why a tube reported off a thin plate ' +
+      'is refused even when the number happens to be right.',
+      'Every well is a real run of the model with its own small wobble, and the reader ' +
+      'adds a dark count and a gain error on top, so two wells of the same dose never ' +
+      'read the same. The error bars are measured, not drawn.',
+    ],
+    related: ['measuring', 'noise', 'au'],
+  });
+
+  page({
     id: 'backbone', section: 'cell', plain: 'The ring it all rides in',
     lab: 'Plasmid backbones', unlockedIn: 28,
     summary: 'A plasmid is a ring of DNA, and which ring you use sets how many copies the cell carries.',
