@@ -432,3 +432,23 @@ body:is(:has(#columns:not([hidden])), :has(#map:not([hidden]))) .wall.bar { box-
 /* A part the player registered under their own name (js/registry-ui.js): a gold edge. */
 #columns .incubator .album-card.album-registered { box-shadow: inset 0 0 0 2px var(--gold); }
 #columns .incubator .album-registered .album-rarity { color: var(--promoter); }
+
+/* ------------------------------------------------ a quiet bench while it runs */
+
+/* Pixel-art check (2026-12-14): during a run the bench showed about 25 controls and two
+   different GFP numbers (the live count and the run's final reading). While the cell is
+   running, only the run itself shows: the counter, the cell, Pause, the scrubber and the
+   graph. The editing tools, the final readings come back the moment it stops. The
+   ten-minute jump buttons are gone for good: the scrubber does the same job. Hidden with visibility, so nothing on the bench jumps. */
+body:has(#run.is-running) #columns :is(#selection-bar, #readings, #undo, #redo, #bench-more, #fine) {
+  visibility: hidden;
+}
+/* The readings line keeps its row even before the first run and while running, so the
+   lens never changes size when a run starts or ends (it steps by whole UI pixels). */
+#columns #readings[hidden] { display: flex; visibility: hidden; min-height: 14px; }
+#columns .scope .cutaway-fit { margin-top: 0; }
+/* The goal strip is always its two-line height, so Next level appearing after a pass
+   doesn't push the scope down and step the lens to a smaller pixel; the scope's top
+   padding gives back the room. */
+#columns .clipboard:not(.brief-open) { min-height: 85px; }
+#columns #cell-panel.scope { padding-top: 46px; }
