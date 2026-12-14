@@ -15,14 +15,16 @@
    */
   const engine = inNode ? require('./engine.js') : globalThis.Splice.engine;
   const parts = inNode ? require('./parts.js') : globalThis.Splice.parts;
-  const api = factory(engine, parts);
+  /* And, for chapter eight, the pathway solver: a batch is read the way a glow is. */
+  const metabolism = inNode ? require('./metabolism.js') : globalThis.Splice.metabolism;
+  const api = factory(engine, parts, metabolism);
   if (inNode) {
     module.exports = api;
   } else {
     const ns = (globalThis.Splice = globalThis.Splice || {});
     ns.lessons = api;
   }
-})(function (engine, parts) {
+})(function (engine, parts, metabolism) {
   'use strict';
 
   /* Every protein that glows, read from the library so a new reporter joins the
@@ -76,6 +78,12 @@
     32: 'It takes two',
     33: 'Back and forth',
     34: 'Two jobs, two cells',
+    35: 'Make it purple',
+    36: 'The wrong purple',
+    37: 'The pile-up',
+    38: 'Blue from the same jar',
+    39: 'Red into orange',
+    107: 'The dye house',
   });
 
   /*
@@ -151,6 +159,20 @@
       starsNeeded: 48,
       /* Its briefs lean on chapter six's tools, so it waits for six's finale too. */
       after: 105,
+    }),
+    /*
+     * The factory. Every chapter so far ended in a reading: a glow, a stain, a call.
+     * These five end in a substance, made by a chain of enzymes out of something the
+     * cell already had, and they are judged on how much of it and how pure.
+     */
+    Object.freeze({
+      id: 8,
+      title: 'The factory',
+      blurb: 'Chains of enzymes that turn food into dye. Yield, purity and a chain with a hole in it.',
+      levels: Object.freeze([35, 36, 37, 38, 39]),
+      boss: 107,
+      starsNeeded: 56,
+      after: 106,
     }),
   ]);
 
@@ -2873,6 +2895,365 @@
         return null;
       },
     }),
+    /* ---------------------------------------------------------- chapter eight
+
+     The factory. An enzyme is the first gene whose answer is not a level: what it did
+     has to be read off what the cell is full of. These five teach a chain, a fork in
+     it, a hole in it, two chains sharing one feedstock, and a chain you stop halfway.
+    */
+
+    Object.freeze({
+      id: 35,
+      chapter: 8,
+      title: LESSON_TITLES[35],
+      goal: 'Build the five-step dye chain and fill a jar with violacein.',
+      intro:
+        'None of these genes glows. Each one takes a molecule and hands back the next ' +
+        'one along, and five of them in a row turn tryptophan into violacein, the ' +
+        'purple a soil bacterium dyes its own colony with. Build all five, feed the ' +
+        'dish, and look at the pathway under the run rather than at the meter.',
+      unlocks: Object.freeze(['vioA', 'vioB', 'vioE', 'vioD', 'vioC']),
+      chemicals: Object.freeze(['tryptophan']),
+      seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015']),
+      par: Object.freeze({ parts: 20, burden: 5.0 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Five enzymes is five stretches: starter, Volume, enzyme, stopper, five times over.',
+        'Nothing glows here. The glow gene that came with the bench is only in the way.',
+        'The cell makes a trickle of tryptophan on its own. The dial pours in the rest.',
+      ]),
+      objectives: Object.freeze([
+        productObjective({
+          id: 'violacein',
+          product: 'violacein',
+          above: 120,
+          text: 'A jar of violacein: over 120 AU made',
+        }),
+        purityObjective({
+          id: 'purity',
+          product: 'violacein',
+          share: 0.7,
+          text: 'And it is mostly violacein, not an off-colour: 70% of the lot',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const f = factoryOf(ctx);
+        if (!f) return 'Nothing here is an enzyme yet. The five dye steps are in the drawer.';
+        if (f.blocked.length) {
+          return f.blocked[0].plain + ' is piling up with nothing to take it on. A step is missing.';
+        }
+        const made = Math.round(metabolism.madeOf(f, 'violacein'));
+        if (made < 120) return 'Only ' + made + ' AU of violacein. Try the tryptophan dial.';
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 36,
+      chapter: 8,
+      title: LESSON_TITLES[36],
+      goal: 'A batch of deoxyviolacein, the blue-violet one, nine parts in ten.',
+      intro:
+        'The dyers want the other one: deoxyviolacein, which is violacein without a ' +
+        'single oxygen on it. It comes off the same chain, because the last enzyme will ' +
+        'finish either core it is handed. Nothing new goes into the drawer for this: ' +
+        'the answer is something taken out.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 16, burden: 4.0 }),
+      hintAfter: 2,
+      hints: Object.freeze([
+        'One of the five hangs an oxygen on the core. That is the one the order does not want.',
+        'Left to itself the core turns to green waste, slowly. The last step beats it to the core if there is enough of it.',
+      ]),
+      objectives: Object.freeze([
+        productObjective({
+          id: 'deoxy',
+          product: 'deoxyviolacein',
+          above: 90,
+          text: 'Over 90 AU of deoxyviolacein made',
+        }),
+        purityObjective({
+          id: 'clean',
+          product: 'deoxyviolacein',
+          share: 0.85,
+          text: 'And the batch is 85% that one dye',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const f = factoryOf(ctx);
+        if (!f) return 'Nothing here is an enzyme yet.';
+        if (metabolism.madeOf(f, 'violacein') > 20) {
+          return 'There is violacein in this batch, and the order is for the other one.';
+        }
+        const made = Math.round(metabolism.madeOf(f, 'deoxyviolacein'));
+        if (made < 90) return 'Only ' + made + ' AU of the deoxy dye so far.';
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 37,
+      chapter: 8,
+      title: LESSON_TITLES[37],
+      goal: 'Mend a poisoned chain: nothing over its line, and dye in the jar.',
+      intro:
+        'This chain was built front to back at full strength, and it is poisoning its ' +
+        'own cell: the first enzyme hands the second more than it can take, the imine ' +
+        'piles up, and a sick cell makes hardly any dye. Every part is here and the ' +
+        'order is right. What is wrong is how loudly each one is read.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([
+        'J23119', 'B0034', 'vioA', 'B0015',
+        'J23110', 'B0031', 'vioB', 'B0015',
+        'J23119', 'B0034', 'vioE', 'B0015',
+        'J23119', 'B0034', 'vioD', 'B0015',
+        'J23119', 'B0034', 'vioC', 'B0015',
+      ]),
+      par: Object.freeze({ parts: 20, burden: 5.0 }),
+      hintAfter: 2,
+      hints: Object.freeze([
+        'The pathway panel marks what went over its line. Look at what feeds it and what drains it.',
+        'Two ways round: quieten the step in front of the pile-up, or make the step after it keep up.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'nothing-over',
+          text: 'Nothing in the cell goes over the line it poisons at',
+          check: function (ctx) {
+            const f = factoryOf(ctx);
+            return !!f && f.toxic.length === 0;
+          },
+          progress: function (ctx) {
+            const f = factoryOf(ctx);
+            if (!f) return null;
+            if (!f.toxic.length) return 'nothing over its line';
+            return Math.round(f.toxic[0].peak) + ' AU of ' + f.toxic[0].plain +
+              ', past ' + f.toxic[0].limit;
+          },
+        }),
+        productObjective({
+          id: 'dye',
+          product: 'violacein',
+          above: 100,
+          text: 'And the mended chain fills the jar: over 100 AU of violacein',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const f = factoryOf(ctx);
+        if (!f) return null;
+        if (f.toxic.length) {
+          return f.toxic[0].plain + ' reached ' + Math.round(f.toxic[0].peak) +
+            ' AU, and the cell suffers past ' + f.toxic[0].limit + '.';
+        }
+        if (metabolism.madeOf(f, 'violacein') < 100) {
+          return 'Nothing is poisoned now, but the chain has gone quiet as well.';
+        }
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 38,
+      chapter: 8,
+      title: LESSON_TITLES[38],
+      goal: 'Purple and indigo out of one cell, both jars filled.',
+      intro:
+        'Indigo, the blue of every pair of jeans, is two enzymes away from tryptophan. ' +
+        'So is violacein. The order is for both at once, out of one cell, and there is ' +
+        'only so much tryptophan to go round: whichever chain pulls harder gets it, and ' +
+        'the other gets the leavings.',
+      unlocks: Object.freeze(['tnaA', 'FMO']),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 28, burden: 7.0 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'The indigo chain is short and fast. Read it quietly and it still fills a jar.',
+        'The dial pours more tryptophan in, which is the only way to feed both chains well.',
+        'Indigo takes the last step on its own, in air. You only build the two enzymes.',
+      ]),
+      objectives: Object.freeze([
+        productObjective({
+          id: 'indigo',
+          product: 'indigo',
+          above: 90,
+          text: 'Over 90 AU of indigo',
+        }),
+        productObjective({
+          id: 'violacein',
+          product: 'violacein',
+          above: 90,
+          text: 'And over 90 AU of violacein, from the same tryptophan',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const f = factoryOf(ctx);
+        if (!f) return null;
+        const blue = Math.round(metabolism.madeOf(f, 'indigo'));
+        const purple = Math.round(metabolism.madeOf(f, 'violacein'));
+        if (blue > 90 && purple < 90) return 'The indigo chain is taking nearly all the tryptophan.';
+        if (purple > 90 && blue < 90) return 'The dye chain is taking nearly all the tryptophan.';
+        if (blue < 90 && purple < 90) return 'Both jars are short: ' + blue + ' AU blue, ' + purple + ' AU purple.';
+        return null;
+      },
+    }),
+
+    Object.freeze({
+      id: 39,
+      chapter: 8,
+      title: LESSON_TITLES[39],
+      goal: 'Stop a chain halfway: half the dish red, half of it orange.',
+      intro:
+        'A different chain, off a building block the cell makes for its own membrane: ' +
+        'four enzymes, and the third one turns it tomato red. The fourth closes both ' +
+        'ends into rings and turns it carrot orange. The order wants both, in one dish, ' +
+        'near enough half and half, which means stopping the chain in the middle of ' +
+        'itself.',
+      unlocks: Object.freeze(['crtE', 'crtB', 'crtI', 'crtY']),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 16, burden: 4.0 }),
+      hintAfter: 2,
+      hints: Object.freeze([
+        'Build all four. The last one decides how much of the red is left red.',
+        'A quiet landing pad in front of the last enzyme leaves half the red behind.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'both',
+          text: 'Red and orange, neither under a third of the dish',
+          check: function (ctx) {
+            const f = factoryOf(ctx);
+            if (!f) return false;
+            return metabolism.shareOf(f, 'lycopene') >= 0.33 &&
+              metabolism.shareOf(f, 'carotene') >= 0.33;
+          },
+          progress: function (ctx) {
+            const f = factoryOf(ctx);
+            if (!f) return null;
+            return Math.round(metabolism.shareOf(f, 'lycopene') * 100) + '% red, ' +
+              Math.round(metabolism.shareOf(f, 'carotene') * 100) + '% orange';
+          },
+        }),
+        Object.freeze({
+          id: 'enough',
+          text: 'And enough of it to sell: 150 AU between them',
+          check: function (ctx) {
+            const f = factoryOf(ctx);
+            if (!f) return false;
+            return metabolism.madeOf(f, 'lycopene') + metabolism.madeOf(f, 'carotene') >= 150;
+          },
+          progress: function (ctx) {
+            const f = factoryOf(ctx);
+            if (!f) return null;
+            return Math.round(metabolism.madeOf(f, 'lycopene') + metabolism.madeOf(f, 'carotene')) + ' AU in the dish';
+          },
+        }),
+      ]),
+      nudge: function (ctx) {
+        const f = factoryOf(ctx);
+        if (!f) return null;
+        if (f.blocked.length) return f.blocked[0].plain + ' is piling up: the step after it is missing.';
+        const red = metabolism.shareOf(f, 'lycopene');
+        const orange = metabolism.shareOf(f, 'carotene');
+        if (orange < 0.33) return 'Hardly any orange: the last enzyme is too quiet to close the rings.';
+        if (red < 0.33) return 'Nearly all of it went orange. The last enzyme is read too loudly.';
+        return null;
+      },
+    }),
+
+    /*
+     * The finale. Nothing new to learn: the squeeze is that every lever pulls against
+     * another. Yield wants loud enzymes, purity wants the last step quiet, the cell
+     * wants nothing piling up, and the budget wants fewer blocks than feels comfortable.
+     */
+    Object.freeze({
+      id: 107,
+      chapter: 8,
+      boss: true,
+      grantsThrough: 39,
+      chaos: true,
+      eyebrow: 'Chapter eight finale',
+      title: LESSON_TITLES[107],
+      goal: 'A dye house batch: pure violacein, nothing poisoned, inside the budget.',
+      intro:
+        'The dye house will take the whole batch, on three conditions. That it is ' +
+        'violacein and not some off-colour mixture. That the cell is not poisoning ' +
+        'itself to make it, because a sick culture will not scale. And that the whole ' +
+        'thing fits in twenty-four blocks, because they are paying for the DNA.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      seed: Object.freeze([]),
+      par: Object.freeze({ parts: 24, burden: 5.0 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'The first stage is level thirty-five again: all five steps, and feed the dish.',
+        'Purity is decided at the fork: the fourth step loud, the fifth one quieter.',
+        'For the budget, one stopper at the end covers every stretch in front of it.',
+      ]),
+      stages: Object.freeze([
+        Object.freeze({
+          title: 'A jar of the purple',
+          brief: 'The chain running, and violacein in the jar at the end of it.',
+          objectives: Object.freeze(['batch']),
+        }),
+        Object.freeze({
+          title: 'Fit to sell',
+          brief:
+            'The same batch, but clean: mostly the one dye, and nothing piling up in ' +
+            'the cell to the point where it does the culture harm.',
+          objectives: Object.freeze(['pure', 'healthy']),
+        }),
+        Object.freeze({
+          title: 'And on their budget',
+          brief:
+            'All of it again inside twenty-four blocks, because the dye house is ' +
+            'paying for every base of the DNA.',
+          objectives: Object.freeze(['budget']),
+        }),
+      ]),
+      objectives: Object.freeze([
+        productObjective({
+          id: 'batch',
+          product: 'violacein',
+          above: 60,
+          text: 'Over 60 AU of violacein',
+        }),
+        purityObjective({
+          id: 'pure',
+          product: 'violacein',
+          share: 0.85,
+          text: 'And 85% of the batch is that dye',
+        }),
+        Object.freeze({
+          id: 'healthy',
+          text: 'With nothing in the cell over the line it poisons at',
+          check: function (ctx) {
+            const f = factoryOf(ctx);
+            return !!f && f.toxic.length === 0;
+          },
+          progress: function (ctx) {
+            const f = factoryOf(ctx);
+            if (!f) return null;
+            return f.toxic.length ? Math.round(f.toxic[0].peak) + ' AU of ' + f.toxic[0].plain : 'all clear';
+          },
+        }),
+        budgetObjective(24),
+      ]),
+      nudge: function (ctx) {
+        const f = factoryOf(ctx);
+        if (!f) return null;
+        if (f.toxic.length) return f.toxic[0].plain + ' is over its line at ' + Math.round(f.toxic[0].peak) + ' AU.';
+        if (f.purity < 0.85) return 'The batch is ' + Math.round(f.purity * 100) + '% violacein, and they want 85.';
+        if (metabolism.madeOf(f, 'violacein') < 110) {
+          return 'Pure enough, but only ' + Math.round(metabolism.madeOf(f, 'violacein')) + ' AU of it.';
+        }
+        return null;
+      },
+    }),
   ]);
 
   /* ------------------------------------------- the load, as an objective
@@ -3332,12 +3713,64 @@
   function outcomeOf(run, ctx) {
     if (!run || !run.final) return null;
     const ids = run.construct || (ctx && ctx.construct) || [];
+    /* The dish goes in too: a pathway is solved against what was poured in, so a
+       feedstock on the dials changes what the enzymes had to work with. */
     return engine.outcomes({ final: run.final, series: run.series, time: run.time,
-      signals: run.signals || {} }, ids);
+      signals: run.signals || {},
+      chemicals: run.chemicals || (ctx && ctx.result && ctx.result.chemicals) || {},
+      tEnd: run.tEnd }, ids);
   }
 
   function crowdOf(run) {
     return run && typeof run.crowd === 'number' ? run.crowd : 1;
+  }
+
+  /* ------------------------------------------------------ the factory levels
+
+   Chapter eight is judged on what the cell made, not on what it lit up. The batch
+   comes back on the outcome as `factory` (see js/metabolism.js), and these three
+   helpers are every shape of objective the chapter needs: enough of one product,
+   a pure enough batch, and the molecule that never went over its line.
+  */
+
+  /* The batch this run made, or null for a circuit with no enzyme in it. */
+  function factoryOf(ctx) {
+    const what = outcomeOf(ctx && ctx.result, ctx);
+    return (what && what.factory) || null;
+  }
+
+  /* Enough of one product made over the batch. */
+  function productObjective(opts) {
+    return Object.freeze({
+      id: opts.id,
+      text: opts.text,
+      check: function (ctx) {
+        const f = factoryOf(ctx);
+        return !!f && metabolism.madeOf(f, opts.product) >= opts.above;
+      },
+      progress: function (ctx) {
+        const f = factoryOf(ctx);
+        if (!f) return null;
+        return Math.round(metabolism.madeOf(f, opts.product)) + ' AU made';
+      },
+    });
+  }
+
+  /* That product's share of everything sellable the batch came out with. */
+  function purityObjective(opts) {
+    return Object.freeze({
+      id: opts.id,
+      text: opts.text,
+      check: function (ctx) {
+        const f = factoryOf(ctx);
+        return !!f && f.total > 0 && metabolism.shareOf(f, opts.product) >= opts.share;
+      },
+      progress: function (ctx) {
+        const f = factoryOf(ctx);
+        if (!f || !f.total) return null;
+        return Math.round(metabolism.shareOf(f, opts.product) * 100) + '% of the batch';
+      },
+    });
   }
 
   /* An objective measured on this run's outcome, with its own words for progress. */

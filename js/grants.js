@@ -107,6 +107,17 @@
       blurb: 'A little domed observatory between the hall and the lab, with the telescope working again.',
       bonus: null,
     }),
+    /*
+     * The last one, and the only piece of the campus the lab asked for itself: once
+     * there is dye to sell, there is a reason to own the shed on the bank.
+     */
+    Object.freeze({
+      id: 'dyeworks',
+      name: 'The dye works on the bank',
+      cost: 45,
+      blurb: 'The old boat shed by the river, re-roofed, with vats and a drying line for the dye the lab now sells.',
+      bonus: null,
+    }),
   ]);
 
   const STORAGE_KEY = 'splice.grants.v1';

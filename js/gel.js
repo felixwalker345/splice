@@ -69,6 +69,14 @@
      */
     luxCDABE: 5880, ROSE: 110, ArsR: 354, pArs: 290, pRecA: 155, proU: 320,
     crtEBI: 3540, pVeg: 110,
+    /*
+     * The enzymes, at their real coding lengths. The violacein genes are long, which
+     * is part of why a five-step chain costs the cell what it does; vioE is the runt
+     * of the operon, and the three carotenoid genes come off one Pantoea cluster.
+     */
+    vioA: 1335, vioB: 2997, vioE: 573, vioD: 1113, vioC: 1290,
+    tnaA: 1416, FMO: 1347,
+    crtE: 921, crtB: 930, crtI: 1479, crtY: 1155,
     /* Whole backbones, Registry lengths: these are rings, not inserts, so they dwarf a part. */
     pSB1C3: 2070, pSB3K3: 2752, pSB4K5: 3389,
   });

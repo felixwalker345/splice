@@ -276,6 +276,41 @@
           'I know what the question is now."',
       ]),
     }),
+    /*
+     * Chapter eight. The money question, which nobody in the building has asked out
+     * loud yet: a glow proves a circuit, and a jar of dye pays for a lab.
+     */
+    Object.freeze({
+      id: 'the-dye-house',
+      at: Object.freeze({ kind: 'chapter', key: 8 }),
+      title: 'The dye house',
+      who: 'Professor Ode',
+      lines: Object.freeze([
+        'There is a letter on the bench, on paper thick enough to be from somebody with ' +
+          'money, and it has been opened and read twice.',
+        '"A dye house on the far side of the river. They want purple, by the jar, and ' +
+          'they are not interested in anything that glows."',
+        '"Which is the first honest question anybody has asked this lab. Not can you ' +
+          'build it. Can you make enough of it, pure enough, cheaply enough."',
+        '"Five enzymes in a row, and the cell does the chemistry. You will find it does ' +
+          'not care what you meant: it makes whatever the chain lets it make."',
+      ]),
+    }),
+    Object.freeze({
+      id: 'by-the-jar',
+      at: Object.freeze({ kind: 'boss', key: 107 }),
+      title: 'By the jar',
+      who: 'The lab',
+      lines: Object.freeze([
+        'The batch comes out of the incubator the colour of a bruise, and nobody says ' +
+          'anything for a moment because it is genuinely beautiful.',
+        'Priya holds it up to the strip light. Imogen asks what the purity came in at, twice, ' +
+          'and writes it down the second time.',
+        'The dye house pays by the jar and asks for four more, which is the first money ' +
+          'this lab has been offered that nobody had to apply for.',
+        'Professor Ode puts the invoice in the drawer with the review papers, face up.',
+      ]),
+    }),
     Object.freeze({
       id: 'the-open-day',
       at: Object.freeze({ kind: 'finale' }),

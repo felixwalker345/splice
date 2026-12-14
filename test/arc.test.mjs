@@ -54,7 +54,7 @@ test('the arc runs from the first day to the last line, one of each ending', () 
   const order = arc.BEATS.map(function (b) { return b.at; });
   const chapterAt = order.filter(function (a) { return a.kind === 'chapter'; })
     .map(function (a) { return a.key; });
-  assert.deepEqual(chapterAt, [2, 3, 4, 5, 6, 7], 'chapter one is the opening itself');
+  assert.deepEqual(chapterAt, [2, 3, 4, 5, 6, 7, 8], 'chapter one is the opening itself');
 });
 
 test('the story runs the whole campaign, not only the first half', () => {

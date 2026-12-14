@@ -1030,6 +1030,104 @@
     related: ['promoter', 'rbs', 'burden', 'band'],
   });
 
+  /* ------------------------------------------------------------- the factory */
+
+  page({
+    id: 'pathway', section: 'cell', plain: 'A chain of enzymes', lab: 'Metabolic pathways',
+    unlockedIn: 35,
+    summary: 'Genes that make nothing you can read, and together make something worth having.',
+    body: [
+      'An enzyme does not glow, block or signal. It takes one molecule and hands back ' +
+      'another, and the only sign it worked is that the cell now holds something it did ' +
+      'not hold before. Put several in a row, each taking what the one before it made, ' +
+      'and you have a pathway: a production line, inside a cell, built out of DNA.',
+      'This is most of industrial biology. Insulin, artemisinin for malaria, the ' +
+      'indigo in denim, the vitamin in a fortified loaf: in each case somebody took a ' +
+      'chain of enzymes out of the organism that invented it and put it into one that ' +
+      'grows fast in a tank.',
+      'Nothing in the cell knows the chain is a chain. Each enzyme simply works on ' +
+      'whatever it recognises, so the pathway is an accident of what you expressed, ' +
+      'and leaving a step out does not raise an error: it leaves a molecule with ' +
+      'nowhere to go.',
+    ],
+    inSplice: [
+      'An enzyme part names what it takes and what it makes. The pathway panel under a ' +
+      'run draws whatever chain your enzymes joined up, and the arrow between two ' +
+      'molecules is as thick as the flow through that step.',
+      'A reaction runs at its kcat times how much of the enzyme the cell holds, times ' +
+      'how full its hands are: S / (Km + S), after Michaelis and Menten, 1913. So the ' +
+      'enzyme sets the ceiling and the pool in front of it decides how close you get.',
+    ],
+    related: ['output', 'gene', 'purity', 'pileup'],
+  });
+
+  page({
+    id: 'purity', section: 'cell', plain: 'Yield and purity', lab: 'Yield, titre and purity',
+    unlockedIn: 35,
+    summary: 'How much the batch made, and how much of it is the thing you wanted.',
+    body: [
+      'A factory is judged on two numbers that pull against each other. Yield is how ' +
+      'much came out. Purity is what share of it is the product and not some near ' +
+      'relative, and a buyer cares about the second as much as the first, because ' +
+      'separating two similar molecules costs more than making them did.',
+      'Purity is usually decided at a branch point: one molecule that two enzymes both ' +
+      'recognise. Whichever works faster on it at the concentration it is sitting at ' +
+      'takes the larger share, so the split is set by how loudly each gene is read, not ' +
+      'by which one you meant.',
+    ],
+    inSplice: [
+      'The batch reports every product it ended with. Purity is the biggest one\u2019s ' +
+      'share of the lot, and a dye order asks for a share as well as an amount.',
+      'Turning the last step down raises purity and lowers yield. Both are scored, which ' +
+      'is the whole of chapter eight.',
+    ],
+    related: ['pathway', 'strength', 'pileup'],
+  });
+
+  page({
+    id: 'pileup', section: 'cell', plain: 'When something piles up', lab: 'Intermediate toxicity',
+    unlockedIn: 37,
+    summary: 'A step that cannot keep up leaves the cell holding something that harms it.',
+    body: [
+      'Build the front of a pathway too strongly and the molecule in the middle has ' +
+      'nowhere to go. Many intermediates are reactive, which is why they are ' +
+      'intermediates: a cell holding too much of one grows slowly, and a slow culture ' +
+      'makes less of everything, so a louder gene can mean a smaller batch.',
+      'Real pathway engineering is mostly this problem. The fix is never one gene at ' +
+      'full volume: it is matching each step to the one after it, so nothing waits.',
+    ],
+    inSplice: [
+      'A molecule with a line marked on it poisons the cell above that line, and the ' +
+      'whole factory slows in proportion to how far over it sits. The pathway panel ' +
+      'marks the pool in red.',
+      'Two ways out of a pile-up: quieten the step feeding it, or strengthen the step ' +
+      'draining it. They do not cost the cell the same.',
+    ],
+    related: ['pathway', 'burden', 'purity'],
+  });
+
+  page({
+    id: 'feedstock', section: 'cell', plain: 'Feeding the chain', lab: 'Precursor supply',
+    unlockedIn: 38,
+    summary: 'A pathway can only be as big as what it is built out of.',
+    body: [
+      'Every chain starts from something the cell already makes for its own purposes, ' +
+      'and it was not making much of it for you. Industrially this is the first wall ' +
+      'anyone hits: the enzymes are fine, the precursor is not there. The answers are ' +
+      'to feed it in, or to re-engineer the cell\u2019s own supply of it.',
+      'Two pathways off one precursor compete, and the faster one wins most of it. ' +
+      'Making both at once means either feeding more or deliberately slowing the ' +
+      'greedier chain.',
+    ],
+    inSplice: [
+      'Tryptophan is a dial on the dish rather than a switch: it raises the supply the ' +
+      'dye chains run on, and nothing else about the circuit.',
+      'The violacein chain and the indigo chain both start from it, which is why an ' +
+      'order for both is an order for more food.',
+    ],
+    related: ['pathway', 'purity', 'chassis'],
+  });
+
   /* -------------------------------------------- pages built from the parts data
 
    One page per part and per chemical, so the figures on the page are the figures the

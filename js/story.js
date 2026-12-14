@@ -52,6 +52,9 @@
     7: 'Nothing on this bench works alone any more. The flask at the end of it has ' +
       'somebody else\u2019s strain in it, and the first job is to not answer their post ' +
       'by accident.',
+    8: 'A buyer on the far side of the river wants purple by the jar and does not ' +
+      'care what glows. The cell stops being an instrument and starts being a works: ' +
+      'enzymes in a row, and a yield to answer for.',
     5: 'The bottom drawer of the old cabinet has been stuck shut since before you ' +
       'arrived. Inside are three things with no paperwork, and three problems in ' +
       'somebody else\u2019s handwriting, each one asking for exactly one of them.',
@@ -149,6 +152,18 @@
       + 'building uses, and it has been answering nobody for two years.',
     34: 'Five things on one order form, and the person who wrote it has never had to '
       + 'build any of it. There is a second strain in the flask, which helps.',
+    35: 'The dye house wants a jar of purple and has sent a sample of what it buys ' +
+      'now, which came off a plant and cost more than the bench it is standing on.',
+    36: 'The same buyer, a week later, with a swatch card: the one they actually sell ' +
+      'is a shade over, and nobody in the building can tell the two apart by eye.',
+    37: 'Somebody built the chain at full volume on every step and left it running ' +
+      'overnight. The culture smells wrong and the jar is nearly empty.',
+    38: 'The denim mill upriver has heard there is a lab that makes dye, and would ' +
+      'like blue as well, out of the same flask, by Friday.',
+    39: 'The grocer\u2019s co-operative wants a colour for a drink, and cannot decide ' +
+      'between tomato and carrot, so has ordered both in one dish.',
+    107: 'Four jars, a purity figure on the invoice, and a note about how much DNA ' +
+      'they are willing to pay to have copied.',
     106: 'The reference strain has been in that flask for years, glowing red at '
       + 'anything that knew how to ask, and most years nothing does.',
     105: 'The collection is taking the strain off your hands, and there is a form. ' +
@@ -506,6 +521,51 @@
         'it goes, so a gene read flat out can still leave almost nothing behind.',
       lab: 'degradation',
     }),
+    Object.freeze({
+      id: 'pathway',
+      title: 'A chain of enzymes',
+      line:
+        'An enzyme makes nothing you can read: it turns one molecule into the next. ' +
+        'Several in a row turn something the cell already has into something worth ' +
+        'selling, and nothing in the cell knows the chain is a chain.',
+      lab: 'pathway',
+    }),
+    Object.freeze({
+      id: 'purity',
+      title: 'Yield against purity',
+      line:
+        'A batch is judged twice: how much came out, and what share of it is the thing ' +
+        'that was ordered. The share is decided at a fork, by which enzyme is read more ' +
+        'loudly, not by which one you meant.',
+      lab: 'purity',
+    }),
+    Object.freeze({
+      id: 'pileup',
+      title: 'When something piles up',
+      line:
+        'Build the front of a chain too loudly and the molecule in the middle has ' +
+        'nowhere to go. Some intermediates poison the cell that holds them, so a louder ' +
+        'gene can mean a smaller batch.',
+      lab: 'pileup',
+    }),
+    Object.freeze({
+      id: 'feedstock',
+      title: 'Feeding the chain',
+      line:
+        'A chain can only be as big as the thing it is built out of, and the cell was ' +
+        'not making much of that for you. Two chains off one feedstock compete, and the ' +
+        'greedier one wins.',
+      lab: 'feedstock',
+    }),
+    Object.freeze({
+      id: 'stopping',
+      title: 'Stopping a chain halfway',
+      line:
+        'Every molecule along a chain is something in its own right. Read the last ' +
+        'enzyme quietly and the batch comes out as a mixture of the last two, in a ' +
+        'proportion you set.',
+      lab: 'purity',
+    }),
   ]);
 
   /* The ideas each level introduces, in the order they should be read. */
@@ -541,6 +601,11 @@
     32: Object.freeze(['company']),
     33: Object.freeze(['roundtrip']),
     34: Object.freeze(['division']),
+    35: Object.freeze(['pathway']),
+    36: Object.freeze(['purity']),
+    37: Object.freeze(['pileup']),
+    38: Object.freeze(['feedstock']),
+    39: Object.freeze(['stopping']),
     21: Object.freeze(['headroom']),
     22: Object.freeze(['labelling']),
     23: Object.freeze(['turnover']),

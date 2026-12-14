@@ -28,7 +28,7 @@ const coinsPerLevel = typical.chapters[0].coinsEarned / levelsPerChapter;
 /* Where each rank should land for a typical player, in chapters (1.0 = end of chapter one). */
 const TARGET = { postgrad: [0.2, 0.6], postdoc: [0.8, 1.0], lecturer: [1.8, 2.0], reader: [2.8, 3.0], professor: [3.6, 4.0],
   /* Past the main campaign: chapter six's and seven's finales (five is the secret drawer). */
-  'head-of-department': [6.0, 6.0], dean: [7.0, 7.0] };
+  'head-of-department': [6.0, 6.0], dean: [7.0, 7.0], 'vice-chancellor': [8.0, 8.0] };
 
 test('a typical player reaches each rank around the chapter it belongs to', () => {
   for (const rank of ranks.RANKS.slice(1)) {

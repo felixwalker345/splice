@@ -195,6 +195,36 @@ const ANSWERS = {
       chemicals: [{ DAPG: 1 }, {}],
     },
   ],
+  /*
+   * Chapter eight. The chain itself first, then the same chain tuned at the fork so
+   * the batch comes out clean, then all of it again under one shared stopper so it
+   * fits the dye house's budget.
+   */
+  107: [
+    {
+      construct: [
+        'J23119', 'B0034', 'vioA', 'B0015', 'J23119', 'B0034', 'vioB', 'B0015',
+        'J23119', 'B0034', 'vioE', 'B0015', 'J23119', 'B0034', 'vioD', 'B0015',
+        'J23119', 'B0034', 'vioC', 'B0015',
+      ],
+      chemicals: [{ tryptophan: 2 }],
+    },
+    {
+      construct: [
+        'J23119', 'B0034', 'vioA', 'B0015', 'J23119', 'B0034', 'vioB', 'B0015',
+        'J23119', 'B0034', 'vioE', 'B0015', 'J23119', 'B0034', 'vioD', 'B0015',
+        'J23119', 'B0032', 'vioC', 'B0015',
+      ],
+      chemicals: [{ tryptophan: 2 }],
+    },
+    {
+      construct: [
+        'J23119', 'B0034', 'vioA', 'J23119', 'B0034', 'vioB', 'J23119', 'B0034', 'vioE',
+        'J23119', 'B0034', 'vioD', 'J23119', 'B0032', 'vioC', 'B0015',
+      ],
+      chemicals: [{ tryptophan: 2 }],
+    },
+  ],
 };
 
 /* ---------------------------------------------------------------- shape */
