@@ -92,7 +92,8 @@
     function nearest(room, player) {
       let best = null, bestD = TILE * 5;
       for (const p of room.props || []) {
-        const kind = p.use === 'note' ? 'note' : p.npc ? (p.npc === 'vance' ? 'rival' : 'friend') : null;
+        // anything hidden it can smell out: folded notes, swab spots, or a prop marked seek
+        const kind = p.use === 'note' || p.use === 'swab' || p.seek ? 'note' : p.npc ? (p.npc === 'vance' ? 'rival' : 'friend') : null;
         if (!kind) continue;
         const px = (p.x + 0.5) * TILE, py = (p.y + 1) * TILE;
         const d = Math.hypot(px - player.x, py - player.y);
@@ -100,6 +101,11 @@
         if (d < reach && (d < bestD || (kind === 'note' && (!best || best.kind !== 'note')))) { best = { kind: kind, x: px, y: py }; bestD = d; }
       }
       return best;
+    }
+
+    function festival() {
+      const now = S.seasons && S.seasons.now ? S.seasons.now() : null;
+      return now && now.festival ? now.festival : null;
     }
 
     function reset(x, y) { me.x = x; me.y = y; me.vx = me.vy = 0; me.placed = true; }
@@ -116,7 +122,7 @@
       if (!me.placed) reset(player.x - 19, player.y);
       const near = nearest(room, player);
       place = { room: room.id, outdoor: !!room.outdoor, night: world.night || 0, raining: !!world.raining, hour: world.hour,
-        near: near ? near.kind : null, petted: t - pettedAt };
+        near: near ? near.kind : null, petted: t - pettedAt, festival: festival() };
       felt = C.sense(rec, place);
       // hover at your shoulder, the side away from where you face; lean towards a note
       const side = player.facing === 'left' ? 1 : -1;
@@ -216,6 +222,7 @@
     function poke() {
       pettedAt = now;
       if (S.audio && S.audio.play) S.audio.play('place');
+      if (S.companionCard && S.companionCard.open(rec, felt, colour(), function (name) { rec = C.rename(rec, name); save(); return rec; })) return null;
       return C.card(rec, felt);
     }
 

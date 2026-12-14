@@ -71,6 +71,26 @@
     return out;
   }
 
+  /* A new name: letters, spaces, hyphens and apostrophes, 1-12 of them. Anything else keeps the old one. */
+  function rename(rec, name) {
+    const out = sanitise(rec);
+    const clean = String(name || '').replace(/[^A-Za-z\u00C0-\u017F' -]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12).trim();
+    if (hatched(out) && clean) out.name = clean;
+    return out;
+  }
+
+  /* The shelf: every keepsake in a fixed order, with whether you have it yet. */
+  function shelf(rec) {
+    return Object.keys(KEEPSAKES).map(function (id) { return { id: id, name: KEEPSAKES[id], got: rec.keepsakes.indexOf(id) >= 0 }; });
+  }
+
+  /* One line under its name: what it is now and how far to the next stage. */
+  function stageLine(rec) {
+    const st = stageOf(rec), i = STAGES.indexOf(st), left = toNext(rec);
+    const now = cap(st.name);
+    return left ? now + '. ' + left + (left === 1 ? ' meal' : ' meals') + ' to ' + STAGES[i + 1].name + '.' : now + '. Fully grown.';
+  }
+
   function hatched(rec) { return !!(rec && rec.name); }
 
   function stageOf(rec) {
@@ -190,7 +210,8 @@
 
   /*
    * How it feels and how bright it is in a place. place = { room, outdoor, night (0-1),
-   * raining, hour, near: 'note'|'friend'|'rival'|null, petted (seconds since, or null) }.
+   * raining, hour, near: 'note'|'friend'|'rival'|null, petted (seconds since, or null),
+   * festival (an id from js/seasons.js when one is on, else null) }.
    * Its switches answer the place as the parts do: heat above 30 degrees, cold below 10,
    * light past a third of the sun. With no switch it simply glows.
    */
@@ -201,10 +222,12 @@
     if (rec.senses.heat) answers.push(step01(warm, 30, 1.5));
     if (rec.senses.cold) answers.push(1 - step01(warm, 10, 1.5));
     if (rec.senses.light) answers.push(step01(light, 0.35, 0.07));
-    const glow = answers.length ? 0.15 + 0.85 * Math.max.apply(null, answers) : 0.8;
+    // on a festival night every cell on campus shines, whatever its switches say
+    const glow = p.festival ? 1 : answers.length ? 0.15 + 0.85 * Math.max.apply(null, answers) : 0.8;
     const sleepy = p.hour !== undefined && (p.hour >= 23 || p.hour < 6);
     let mood = 'content', emote = null;
-    if (p.near === 'note') { mood = 'curious'; emote = 'spark'; }
+    if (p.festival) { mood = 'festive'; emote = 'spark'; }
+    else if (p.near === 'note') { mood = 'curious'; emote = 'spark'; }
     else if (p.petted !== null && p.petted !== undefined && p.petted < 2.5) { mood = 'happy'; emote = 'heart'; }
     else if (p.near === 'rival') { mood = 'wary'; emote = 'grr'; }
     else if (p.near === 'friend') { mood = 'happy'; emote = 'heart'; }
@@ -216,7 +239,7 @@
 
   /* One line for when you press E on it: name and stage, then its mood, 12 words at most. */
   const MOODS = Object.freeze({
-    content: 'Bobbing along happily.', curious: 'Something is hidden nearby!', happy: 'Glowing at you.',
+    content: 'Bobbing along happily.', festive: 'Shining for the festival!', curious: 'Something is hidden nearby!', happy: 'Glowing at you.',
     wary: 'Keeps behind you.', chilly: 'Shivering. Cold here.', cosy: 'Basking in the warmth.', sleepy: 'Half asleep.',
   });
   const SENSE_WORDS = { heat: 'feels heat', cold: 'feels cold', light: 'feels light' };
@@ -246,5 +269,5 @@
   return { KEY: KEY, NAMES: NAMES, STAGES: STAGES, KEEPSAKES: KEEPSAKES, WARMTH: WARMTH,
     blank: blank, sanitise: sanitise, hatched: hatched, stageOf: stageOf, toNext: toNext, swings: swings,
     traitsOf: traitsOf, feed: feed, visit: visit, warmthAt: warmthAt, lightAt: lightAt, sense: sense,
-    card: card, news: news, seedName: seedName };
+    card: card, news: news, seedName: seedName, rename: rename, shelf: shelf, stageLine: stageLine };
 });
