@@ -226,6 +226,13 @@
 
   /* ------------------------------------------------------------- the panel */
 
+  /* The glass keeps its own time: which day it is in there, and roughly when. */
+  function clockLine(read) {
+    const hour = read.hour % model.HOURS;
+    const when = hour < 6 ? 'night' : hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
+    return 'Day ' + read.day + ' · ' + when;
+  }
+
   function button(text, cls) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -254,6 +261,10 @@
     const line = document.createElement('p');
     line.className = 'terra-line';
     line.textContent = read.headline;
+    const clock = document.createElement('span');
+    clock.className = 'terra-clock';
+    clock.textContent = clockLine(read);
+    line.appendChild(clock);
     stage.appendChild(line);
     body.appendChild(stage);
 
@@ -384,6 +395,27 @@
         label.append(text, slider);
         dials.appendChild(label);
       }
+      const warmth = document.createElement('label');
+      warmth.className = 'terra-dial';
+      const degrees = document.createElement('span');
+      const sky = model.weather(glass);
+      degrees.textContent = Math.round(sky.temperature) + '°';
+      const dial = document.createElement('input');
+      dial.type = 'range';
+      dial.min = '18';
+      dial.max = '42';
+      dial.step = '1';
+      dial.value = String(glass.environment.temperature);
+      dial.setAttribute('aria-label', 'Warmth');
+      dial.addEventListener('input', function () {
+        glass = model.setWeather(glass, 'temperature', Number(dial.value));
+        last = null;
+        degrees.textContent = Math.round(model.weather(glass).temperature) + '°';
+        save();
+      });
+      warmth.append(degrees, dial);
+      dials.appendChild(warmth);
+
       const lamp = button(glass.environment.light ? 'Lamp off' : 'Lamp on');
       lamp.addEventListener('click', function () {
         glass = model.setWeather(glass, 'light', glass.environment.light ? 0 : 1);
@@ -407,7 +439,11 @@
     save();
     const read = model.describe(glass, last);
     const line = el.body && el.body.querySelector('.terra-line');
-    if (line) line.textContent = read.headline;
+    if (line && line.firstChild) {
+      line.firstChild.textContent = read.headline;
+      const clock = line.querySelector('.terra-clock');
+      if (clock) clock.textContent = clockLine(read);
+    }
     tell(read);
     return read;
   }
@@ -445,8 +481,11 @@
   /* Redraw the readings without rebuilding the controls under the player's hand. */
   function renderQuiet() {
     const read = model.describe(glass, last);
-    if (el.body && el.body.querySelector('.terra-line')) {
-      el.body.querySelector('.terra-line').textContent = read.headline;
+    const line = el.body && el.body.querySelector('.terra-line');
+    if (line) {
+      line.firstChild.textContent = read.headline;
+      const clock = line.querySelector('.terra-clock');
+      if (clock) clock.textContent = clockLine(read);
     }
     const rows = el.body ? el.body.querySelectorAll('.terra-who li') : [];
     read.residents.forEach(function (r, i) {
@@ -491,6 +530,23 @@
     if (actions) actions.register('terrarium-open', open);
     load();
   }
+
+  /*
+   * The glass lives through the in-game night. Sleeping in the lab (js/farm-ui.js)
+   * moves the cultures on a night; the terrarium gets the same night, whether or not
+   * anybody is watching. It is the only time it moves with the lid shut.
+   */
+  document.addEventListener('splice:day', function () {
+    const open = el.dialog && el.dialog.open;
+    if (!open) load();
+    if (!glass.residents.length) return;
+    const was = model.describe(glass, null);
+    const read = hours(model.HOURS);
+    if (open) render();
+    if (ns.lab && ns.lab.toast && read.state !== was.state) {
+      ns.lab.toast('The terrarium', read.headline);
+    }
+  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', mount);
