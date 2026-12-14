@@ -143,9 +143,6 @@ try {
         food: globalThis.Splice.app.bench().environment.food,
         hidden: (document.getElementById('budget') || {}).hidden,
         says: (document.querySelector('.cost-says') || {}).textContent,
-        screen: globalThis.Splice.app.onBench(),
-        worldHidden: document.getElementById('world').hidden,
-        budgetBox: JSON.stringify(document.getElementById('budget').getBoundingClientRect()),
       };
     });
     console.log('  ' + JSON.stringify(got));
