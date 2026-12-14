@@ -1,0 +1,45 @@
+/* The history wing (js/museum-ui.js): the cases in the library, the labels, the letters. */
+.museum { width: min(560px, 94vw); }
+.museum-list {
+  list-style: none; margin: 8px 0 0; padding: 0 4px 0 0; display: grid; gap: 8px;
+  max-height: 52vh; overflow-y: auto;
+}
+.museum-row { padding: 8px 10px 10px; position: relative; }
+.museum-row .btn { margin-right: 6px; }
+.museum-row .btn-run { padding: 6px 14px; }
+.museum-name { margin: 0 0 2px; font-weight: 700; }
+.museum-who { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+.museum-year {
+  margin: 0; float: right; font-size: 12px; letter-spacing: 1px;
+  color: var(--muted);
+}
+.museum-stamp { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--pine); }
+.museum-row.is-done .museum-name { color: var(--pine); }
+.museum-foot { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+
+/* The glass: what has been rebuilt, lying in the case. */
+.museum-glass { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; }
+.museum-relic { font-size: 12px; color: var(--muted); }
+.museum-relic::before { content: '· '; }
+
+/*
+ * The label on the glass. A printed card: a hairline rule under the line, the citation
+ * set small beneath it, the way a museum sets a catalogue number.
+ */
+.museum-card {
+  margin: 2px 0 8px; padding: 8px 10px;
+  --card-ink: var(--plum);
+  --card-paper: color-mix(in srgb, var(--tan) 35%, var(--white));
+  background: var(--card-paper);
+  border: 2px solid var(--card-ink);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--card-ink) 35%, transparent);
+}
+.museum-card-line { margin: 0 0 6px; font-weight: 700; }
+.museum-card-cite {
+  margin: 0; padding-top: 6px; font-size: 11px; line-height: 1.5; color: var(--muted);
+  border-top: 1px solid color-mix(in srgb, var(--plum) 40%, transparent);
+}
+.museum-doi { display: block; }
+.museum-honest { margin: 8px 0 0; font-size: 12px; font-style: italic; color: var(--rust); }
+.museum-letter-line { margin: 0 0 8px; line-height: 1.6; }
+.museum-figure { margin: 8px 0; font-size: 12px; color: var(--muted); }

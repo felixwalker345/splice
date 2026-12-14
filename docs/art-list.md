@@ -144,3 +144,11 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 
 - [ ] A terrarium prop for the culture room: a wide glass tank on a stand, straight-on, in the room sprite style. It stands in for `culturetank` art today.
 - [ ] A frame for the glass itself inside the pop-up (lid, brass clips, water line). The cells, glow, mist and sugar inside stay code: they are abstract (rule 3).
+
+### The history wing (js/museum-ui.js)
+
+- [ ] A glass display case for the library, straight-on, 2x3 tiles: brass frame, a shelf of
+  relics behind glass, a small brass plaque under it. It borrows the bookshelf sprite today.
+- [ ] Seven relic sprites for the glass, painted HD like the bench close-ups: a page of enzyme
+  curves, a mating plate, a stoppered vial, the strength chart, a pulse trace, a strip of film
+  with one blinking cell, and a plate with a heart printed in outline.
