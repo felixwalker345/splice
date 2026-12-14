@@ -356,6 +356,40 @@
   });
 
   page({
+    id: 'phage', section: 'cell', plain: 'Something that eats cells',
+    lab: 'Bacteriophage, and the defences against them', unlockedIn: 1,
+    summary: 'A virus of bacteria. Every defence in the drawer is one a real cell uses.',
+    body: [
+      'A phage lands on a protein sticking out of the cell, pushes its DNA in, makes a ' +
+      'hundred of itself and bursts the cell open. There are more of them than anything ' +
+      'else alive, and every lab that grows bacteria lives with them.',
+      'Bacteria have been answering this for billions of years, and the answers are the ' +
+      'tools in your drawer. Lose the protein it lands on and it has nowhere to land, ' +
+      'though the cell was eating through that protein and now cannot. Keep a page of ' +
+      'the phage\u2019s own DNA and cut anything that matches it: that is CRISPR, which ' +
+      'is a filing system for old enemies before it is anything else. Trip a poison the ' +
+      'moment something drills into you, so you die before the burst finishes and your ' +
+      'neighbours live. Or mark your own DNA and shred everything unmarked.',
+      'And the phage answers back. One letter changes and your page reads nothing. A ' +
+      'few cells in a flask learn to land on a different protein. Some carry a small ' +
+      'protein that holds the scissors shut. This never ends; it only pauses.',
+    ],
+    inSplice: [
+      'An outbreak is solved the same way everything else here is. Your defence is ' +
+      'read off the real construct, at the phage level in the water, by the engine. A ' +
+      'suicide toxin on a leaky starter kills the colony in the model, because it would ' +
+      'in a flask.',
+      'The phage answers whatever held it last night, and each answer costs it: there ' +
+      'are only three escape mutations in it. Keep up and you will see it off.',
+      'Receptor loss: Lenski & Levin 1985. CRISPR: Barrangou et al. 2007. Escape ' +
+      'mutants: Deveau et al. 2008. Host-range mutants: Meyer et al. 2012. ' +
+      'Anti-CRISPR: Bondy-Denomy et al. 2013. Abortive infection: Lopatina, Tal & ' +
+      'Sorek 2020. Restriction and modification: Arber & Linn 1969.',
+    ],
+    related: ['crispr', 'chassis', 'burden'],
+  });
+
+  page({
     id: 'recombinase', section: 'control', plain: 'Cutting it out for good',
     lab: 'Recombinases', unlockedIn: 25,
     summary: 'An enzyme that joins two marked places in the DNA and throws away the middle.',

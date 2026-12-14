@@ -33,6 +33,7 @@
 
   const KEY = model.STORAGE_KEY;
   const FIRST_DAY = 4;       /* no outbreak before the player has a lab to lose */
+  const SURE_DAY = 7;        /* by this day the first one has happened, whatever the dice say */
   const CHANCE = 0.16;       /* a night's chance of one starting, once there is anything to eat */
   const QUIET_NIGHTS = 6;    /* nights of calm after one is seen off */
   const AUTOCLAVE = 18;      /* coins for a night of boiling everything in the lab */
@@ -143,6 +144,8 @@
     if (state.active || day < FIRST_DAY) return false;
     if (state.day && day - state.day < QUIET_NIGHTS) return false;
     if (!vessels().length) return false;
+    /* Everyone meets one. If the dice have not sent it by now, it comes anyway. */
+    if (!state.won && !state.day && day >= SURE_DAY) return true;
     /* Seeded by the day, so the same night is the same night on a reload. */
     const seed = Math.sin(day * 12.9898) * 43758.5453;
     return seed - Math.floor(seed) < CHANCE;
