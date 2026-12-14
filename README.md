@@ -442,6 +442,22 @@ it too, so turning a starter down really does leave more of the cell for the res
 
 ### Sharing the cell out
 
+Before the ribosomes, the polymerases. A cell holds a few thousand RNA polymerases and
+nearly all of them are busy with its own genes; what a circuit gets is the spare, and
+the starters on the strand compete for it:
+
+```
+demand    = sum over genes of the reading rate driving it
+txSqueeze = demand <= txLimit ? 1 : txLimit / demand
+```
+
+So six loud starters do not give six times one starter's output, and adding a gene can
+dim the gene beside it with no shortage of ribosomes at all. It is also why winding the
+copy number up stops helping and then starts hurting: every copy adds demand, and the
+ring itself costs `ringCost` on top. Bremer and Dennis (EcoSal Plus, 2008) put the free
+polymerase at a small fraction of the cell's few thousand; `txLimit` itself is a
+calibration, set where a circuit heavier than any lesson asks for begins to feel it.
+
 Everything is translated by the same ribosomes. Up to `loadLimit` there are enough to
 go round and nothing is slowed; past it they are shared out:
 
@@ -469,6 +485,37 @@ light a reporter gives for the same reading, against the original GFP at 1.00; e
 part without one counts as 1.00, so it changes nothing that was here before. It is
 light rather than weight: burden is still `Pmax * rbs`, so a brighter reporter is a way
 of reaching a target without leaning harder on the cell.
+
+### Made, then lit
+
+Finishing the protein is not finishing the job. A fluorescent protein has to fold, and
+then three of its own residues have to react with each other and with oxygen to form
+the chromophore; until that has happened the protein is in the cell and gives off no
+light. So each maturing pool carries its dark share:
+
+```
+d(dark)/dt = made - (degrade + dilution) * dark - kmat * dark
+lit        = pool - dark          kmat = ln 2 / mature
+```
+
+`mature` is the measured half-maturation time of that protein, in minutes, and it is a
+field on the part: 4.1 for GFPmut3, 13.6 for sfGFP, 22.8 for mCherry2-L, and the best
+part of an hour for the first red of all. Balleza, Kim and Cluzel timed sixty
+fluorescent proteins in living *E. coli* (*Nature Methods* 15:47, 2018); every part
+names where its own figure came from in `matureSource`, and the two that were not in
+that survey say so.
+
+A run reports `lit` beside `series` and `litFinal` beside `final`. The protein numbers
+are untouched by any of this - the dark share is a slice of the pool, not a pool of its
+own - so everything that reads a protein level reads what it always read, and what
+maturation adds is a second line: how much of it is glowing yet.
+
+Two consequences are worth the trouble. A reading taken early reads only what has had
+time to light up, so a job with a deadline wants a quick protein whatever the catalogue
+says about brightness. And in cells that halve every half hour, a protein slower to
+light than the cells are to divide is thinned out faster than it matures: less than half
+of it is ever glowing, which is why the brightest protein on paper can be the dimmest in
+a growing flask.
 
 Protein is held in pools rather than one lump per species: a pool is one protein at one
 loss rate, and the level reported for a species is the sum of its pools. Two copies of
@@ -503,6 +550,7 @@ tag is what makes the inverter, the latch and the blinker of chapter three possi
 | `kdm` | 0.23 per minute | mRNA degradation |
 | `kdp` | 0.0231 per minute | protein loss by dilution, at a 30 minute doubling time |
 | `ktl` | 5.0 | protein per mRNA per minute, at an RBS strength of 1.0 |
+| `txLimit` | 8.0 | total reading rate the spare polymerases keep up with |
 
 ### Parts
 

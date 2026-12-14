@@ -36,6 +36,7 @@
     'duplicate-cds': 'Fine: two copies of one gene, so their output adds up.',
     'burden': 'Heavy load: a real cell would grow slowly.',
     'growth': 'Off 37°C: the cells divide at another speed.',
+    'glow': 'Made, but not glowing yet. It lights up slowly.',
     'timer': 'The level holds the dish to its own schedule.',
     'wash': 'The dish was rinsed. What followed, the cell did alone.',
   });
@@ -147,6 +148,7 @@
     36: 'Ignore brief light, answer two hours of it.',
     37: 'Green in the dark.',
     38: 'Green only with IPTG and sugar both.',
+    39: 'Glowing by half past, not merely made.',
     27: 'Four jobs from one cell, all done well.',
     28: 'Two colours, each on its given number.',
     29: 'Make the reporter strain glow cold, untouched.',
@@ -187,6 +189,7 @@
     'window': 'Both sensors shut one lamp. The gap they leave is the answer.',
     'persistence': 'A switch needing two things is slow, so it can time one.',
     'srna': 'RNA covers the landing pad: no protein made, almost no cost.',
+    'maturing': 'A glow is made dark. It lights up minutes later.',
     'split': 'Half a protein is nothing. Two halves meet and work.',
     'tuning': 'Brightness is start strength times Volume strength. Tune either.',
     'budget': 'Some briefs cap the blocks. Fewer blocks is the better circuit.',

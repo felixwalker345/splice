@@ -103,6 +103,9 @@
     35: 'The incubator on the end bay has been drifting all term, and nobody notices ' +
       'until a week of work is ruined. The technician would like the cells themselves ' +
       'to say when the room is right, and say nothing at all when it is not.',
+    39: 'Somebody from the teaching lab is coming round at half past with a handheld ' +
+      'reader, on the way to somewhere else, and whatever is glowing then is what goes ' +
+      'in the notes. There is no leaving it overnight and no reading it twice.',
     38: 'The teaching lab wants a demonstration that cannot be faked: a cell that ' +
       'answers two signals and only two signals together, where a student can see ' +
       'for themselves that neither one alone will do it.',
@@ -417,6 +420,15 @@
       lab: 'quorum',
     }),
     Object.freeze({
+      id: 'maturing',
+      title: 'A glow is made dark',
+      line:
+        'Finishing the protein is not finishing the job: the little ring that gives off ' +
+        'the light has to form first, and that takes minutes. Four for the plain green, ' +
+        'twenty-three for the deep red. Read a dish early and you read only what has lit.',
+      lab: 'maturing',
+    }),
+    Object.freeze({
       id: 'srna',
       title: 'Switching without a protein',
       line:
@@ -646,6 +658,7 @@
     36: Object.freeze(['persistence']),
     37: Object.freeze(['srna']),
     38: Object.freeze(['split']),
+    39: Object.freeze(['maturing']),
     27: Object.freeze(['sharing']),
     28: Object.freeze(['dials']),
     29: Object.freeze(['coculture']),
