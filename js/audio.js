@@ -328,6 +328,7 @@
     dorian: [0, 2, 3, 5, 7, 9, 10],
     ionian: [0, 2, 4, 5, 7, 9, 11],
     mixolydian: [0, 2, 4, 5, 7, 9, 10],
+    lydian: [0, 2, 4, 6, 7, 9, 11],
   };
   const MODE_NAMES = ['aeolian', 'aeolian', 'dorian', 'ionian', 'mixolydian'];
 
@@ -791,6 +792,9 @@
     introGroove: 0.6, forms: FORMS, energy: 1, arp: 1, harm: 0.75, lift: 0.6, quote: false,
     style: { progressions: PROGRESSIONS_BRIGHT, bass: BASS_BOUNCE, padStyles: ['off', 'off', 'stab', 'pulse'] },
     battleIntro: false,
+    /* Walk-around places (js/music-places.js): the place's motif, the quiet after a
+       song, the room the music sits in, its level, and how often a phrase drops a layer. */
+    motif: null, rest: null, space: null, level: 1, breathe: 0.15, place: null,
   };
 
   function chapterOf(n) {
@@ -799,7 +803,7 @@
   }
 
   /* The profile for a scene, and for a level or battle its chapter. Unknown scenes play as levels. */
-  function profileFor(scene, chapter) {
+  function profileFor(scene, chapter, mood) {
     const p = Object.assign({}, DEFAULT_PROFILE);
     const s = SCENES.indexOf(scene) >= 0 ? scene : 'level';
     p.scene = s;
@@ -876,7 +880,52 @@
       p.arp = Math.min(1, 0.7 + 0.1 * (c - 1));
       p.lift = Math.min(0.85, 0.4 + 0.1 * c);
     }
+    if (s === 'map' && mood && mood.profile) placeProfile(p, mood);
     return p;
+  }
+
+  /* Lay a place's mood over the town-tune profile: its sounds, its clock, its motif. */
+  function placeProfile(p, mood) {
+    const m = mood.profile;
+    Object.keys(m).forEach(function (k) {
+      if (k === 'padStyles') p.style = Object.assign({}, p.style, { padStyles: m.padStyles });
+      else p[k] = m[k];
+    });
+    p.quote = false;
+    p.breathe = 0.35;
+    p.rest = mood.rest || null;
+    p.space = mood.space || null;
+    p.place = mood.place || null;
+  }
+
+  /* A place's two-bar motif as lead notes in a key, up by `lift` scale steps. */
+  function motifBars(motif, key, lift, vel) {
+    return motif.map(function (bar) {
+      return bar.map(function (n) {
+        let midi = degreeMidi(key, n[2] + lift, 1);
+        while (midi > 86) midi -= 12;
+        return { voice: 'lead', midi: midi, t: n[0], len: n[1], vel: vel };
+      });
+    });
+  }
+
+  /*
+   * Let the arrangement breathe: now and then a four-bar phrase drops one layer (the
+   * arpeggio, the harmony, the pad, or the drums), so the texture keeps changing under
+   * a tune that stays put. Intros, breaks and outros are left alone.
+   */
+  function breathe(rng, bars, amount) {
+    if (!amount) return bars;
+    for (let i = 0; i + 3 < bars.length; i += 4) {
+      const sec = bars[i].section;
+      if (sec === 'intro' || sec === 'break' || sec === 'outro' || rng() >= amount) continue;
+      const drop = pick(rng, ['arp', 'arp', 'harm', 'pad', 'drums']);
+      for (let j = i; j < i + 4; j++) {
+        if (drop === 'drums') bars[j].drums = bars[j].drums.filter(function (d) { return d.kind === 'kick'; });
+        else bars[j].notes = bars[j].notes.filter(function (n) { return n.voice !== drop; });
+      }
+    }
+    return bars;
   }
 
   /*
@@ -986,6 +1035,12 @@
           section.forEach(function (bar, b) {
             bar.notes = bar.notes.filter(function (x) { return x.voice !== 'arp'; }).concat(quote[b]);
           });
+        } else if (p.motif) {
+          /* A place's song opens with the place's own motif, then answers it a step up. */
+          const quote = motifBars(p.motif, key, 0, 0.7).concat(motifBars(p.motif, key, pick(rng, [1, 2, -1]), 0.65));
+          section.forEach(function (bar, b) {
+            if (quote[b]) bar.notes = bar.notes.filter(function (x) { return x.voice !== 'lead' && x.voice !== 'harm'; }).concat(quote[b]);
+          });
         }
       } else if (type === 'verse') {
         section = renderSection(rng, type, verse, key, len, ({
@@ -1026,13 +1081,23 @@
         section = renderSection(rng, type, chorus, key, len, ({
           pad: 1, arp: arpLevel(0.6), bass: 0.8, bassPattern: BASS_PATTERNS[0], fade: true, outroHold: true,
         }));
+        /* A place's song goes home the way it came in: the motif once more, softer. */
+        if (p.motif) {
+          const home = motifBars(p.motif, key, 0, 0.5);
+          section.forEach(function (bar, b) {
+            if (home[b]) bar.notes = bar.notes.filter(function (x) { return x.voice !== 'lead' && x.voice !== 'harm'; }).concat(home[b]);
+          });
+        }
       }
       for (const bar of section) bars.push(bar);
     });
 
+    breathe(rng, bars, p.breathe);
+
     return {
       bpm: bpm, swing: swing, voices: voices, key: key, form: form, bars: bars,
       scene: p.scene, chapter: p.chapter,
+      place: p.place, rest: p.rest, space: p.space, level: p.level,
     };
   }
 
@@ -1109,9 +1174,9 @@
   }
 
   /* Write the next song for a scene and chapter. */
-  function compose(rng, scene, chapter) {
+  function compose(rng, scene, chapter, mood) {
     if (scene === 'title') return composeTitle(rng);
-    return composeSong(rng, profileFor(scene, chapter));
+    return composeSong(rng, profileFor(scene, chapter, mood));
   }
 
   /* ---------------------------------------------------------------- cues
@@ -1236,6 +1301,14 @@
   let scene = 'level';
   let chapter = 1;
   let sceneChanged = false;
+  let place = null; /* where the player stands in the walk-around world, for the map scene */
+  let mood = null; /* that place's mood, from js/music-places.js */
+  let resting = false;
+  let cutShort = false; /* a song has ended and the quiet after it is playing */
+  let lastSongs = []; /* the last few songs' key and tempo, so the next one differs */
+  let reverbSend = null; /* the room the music sits in */
+  let echoSend = null;
+  let echoDelay = null;
   const pulseWaves = Object.create(null);
 
   const VOLUME_KEY = 'splice.volume.v1';
@@ -1340,11 +1413,69 @@
     /* Open enough for the bright handheld edge, low enough to take the fizz off. */
     musicTonal.frequency.setValueAtTime(4200, t);
     musicTonal.connect(musicDuck);
+    spaceBus(audio, t);
     cueBus = audio.createBiquadFilter();
     cueBus.type = 'lowpass';
     cueBus.frequency.setValueAtTime(3400, t);
     cueBus.connect(musicMaster);
     return musicMaster;
+  }
+
+  /*
+   * The space around the music: a reverb built from decaying noise (no file needed)
+   * and a soft echo a dotted eighth behind, each fed from the pitched voices by a
+   * send that starts at zero. Each place sets its own amounts (setSpace).
+   */
+  function spaceBus(audio, t) {
+    if (!audio.createConvolver || !audio.createDelay) return;
+    const rate = audio.sampleRate;
+    const n = Math.floor(rate * 2.4);
+    const impulse = audio.createBuffer(2, n, rate);
+    for (let c = 0; c < 2; c++) {
+      const d = impulse.getChannelData(c);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2);
+    }
+    const verb = audio.createConvolver();
+    verb.buffer = impulse;
+    reverbSend = audio.createGain();
+    reverbSend.gain.value = 0;
+    reverbSend.gain.setValueAtTime(0, t);
+    musicTonal.connect(reverbSend);
+    reverbSend.connect(verb);
+    const verbTone = audio.createBiquadFilter();
+    verbTone.type = 'lowpass';
+    verbTone.frequency.setValueAtTime(2600, t);
+    verb.connect(verbTone);
+    verbTone.connect(musicDuck);
+    echoSend = audio.createGain();
+    echoSend.gain.value = 0;
+    echoSend.gain.setValueAtTime(0, t);
+    echoDelay = audio.createDelay(2);
+    echoDelay.delayTime.setValueAtTime(0.375, t);
+    const feedback = audio.createGain();
+    feedback.gain.value = 0;
+    feedback.gain.setValueAtTime(0.32, t);
+    const echoTone = audio.createBiquadFilter();
+    echoTone.type = 'lowpass';
+    echoTone.frequency.setValueAtTime(2200, t);
+    musicTonal.connect(echoSend);
+    echoSend.connect(echoDelay);
+    echoDelay.connect(echoTone);
+    echoTone.connect(feedback);
+    feedback.connect(echoDelay);
+    echoTone.connect(musicDuck);
+  }
+
+  /* Glide the space and the tone to a song's place: a big chapel, a dry buttery. */
+  const PLAIN_SPACE = { reverb: 0.12, echo: 0.05, tone: 4200 };
+  function setSpace(audio, space, bpm) {
+    if (!musicTonal) return;
+    const sp = space || PLAIN_SPACE;
+    const t = audio.currentTime;
+    musicTonal.frequency.setTargetAtTime(sp.tone || 4200, t, 0.8);
+    if (reverbSend) reverbSend.gain.setTargetAtTime(0.5 * (sp.reverb || 0), t, 0.8);
+    if (echoSend) echoSend.gain.setTargetAtTime(0.35 * (sp.echo || 0), t, 0.8);
+    if (echoDelay) echoDelay.delayTime.setTargetAtTime(Math.min(1.5, (60 / bpm) * 0.75), t, 0.3);
   }
 
   function musicTarget() {
@@ -1397,8 +1528,25 @@
     return gritWave;
   }
 
+  /* A glassy bell: the fundamental with a bright octave-and-a-fifth and a faint
+     second octave, which a quick decay turns into a struck sound. Cached. */
+  let bellWave = null;
+  function bellTable(audio) {
+    if (bellWave) return bellWave;
+    const real = new Float32Array(8);
+    const imag = new Float32Array([0, 1, 0.18, 0.42, 0.12, 0, 0.08, 0]);
+    bellWave = audio.createPeriodicWave(real, imag);
+    return bellWave;
+  }
+
+  /* Sounds that are struck rather than held: they decay on their own. */
+  const STRUCK = { bell: 0.55, pluck: 0.16 };
+
   function setWave(audio, osc, wave) {
     if (wave === 'wave') osc.setPeriodicWave(waveTable(audio));
+    else if (wave === 'bell') osc.setPeriodicWave(bellTable(audio));
+    else if (wave === 'soft') osc.type = 'triangle';
+    else if (wave === 'pluck') osc.setPeriodicWave(pulseWave(audio, 0.25));
     else if (wave === 'pulse25') osc.setPeriodicWave(pulseWave(audio, 0.25));
     else if (wave === 'pulse12') osc.setPeriodicWave(pulseWave(audio, 0.125));
     else osc.type = wave;
@@ -1410,8 +1558,9 @@
 
   function musicNote(audio, voice, wave, midi, start, length, vel, dest) {
     const spec = VOICE[voice];
-    const level = spec[0] * vel * (wave === 'triangle' || wave === 'wave' ? 1.6 : wave === 'sawtooth' ? 0.7 : 1);
-    const attack = Math.min(spec[1], length * 0.4);
+    const level = spec[0] * vel * (wave === 'triangle' || wave === 'wave' || wave === 'soft' ? 1.35 : wave === 'bell' ? 1.25 : wave === 'sawtooth' ? 0.7 : 1);
+    /* A soft lead swells in a little; struck sounds hit at once. */
+    const attack = Math.min(wave === 'soft' && voice !== 'arp' ? 0.04 : STRUCK[wave] ? 0.003 : spec[1], length * 0.4);
     const release = Math.min(spec[2], length * 0.5);
     const osc = audio.createOscillator();
     const gain = audio.createGain();
@@ -1436,9 +1585,15 @@
     }
     gain.gain.setValueAtTime(0, start);
     gain.gain.linearRampToValueAtTime(level, start + attack);
-    /* Leads and harmony sag a little as they hold, like a handheld's volume envelope. */
-    const sag = voice === 'lead' || voice === 'harm' ? 0.75 : 1;
-    gain.gain.linearRampToValueAtTime(level * sag, start + Math.max(attack, length - release));
+    if (STRUCK[wave]) {
+      /* Struck: it rings away on its own, and is gone by the note's end. */
+      gain.gain.setTargetAtTime(0, start + attack, STRUCK[wave] / 3);
+      gain.gain.setValueAtTime(level * Math.exp(-3 * Math.max(0, length - release - attack) / STRUCK[wave]), start + Math.max(attack, length - release));
+    } else {
+      /* Leads and harmony sag a little as they hold, like a handheld's volume envelope. */
+      const sag = voice === 'lead' || voice === 'harm' ? 0.75 : 1;
+      gain.gain.linearRampToValueAtTime(level * sag, start + Math.max(attack, length - release));
+    }
     gain.gain.linearRampToValueAtTime(0, start + length);
     osc.connect(gain);
     gain.connect(dest || musicTonal);
@@ -1492,20 +1647,36 @@
   function musicScheduleStep(audio, when, stepLen) {
     const bar = song.bars[songBar];
     const mix = SCENE_MIX[song.scene] || SCENE_MIX.level;
+    const level = mix.level * (song.level || 1);
     for (const n of bar.notes) {
       if (n.t !== songStep) continue;
       const wave = n.voice === 'bass' ? 'wave' : song.voices[n.voice] || 'pulse12';
-      musicNote(audio, n.voice, wave, n.midi, when, n.len * stepLen * 0.95, n.vel * mix.level);
+      /* A player's looseness: each note a few milliseconds early or late and a touch
+         louder or softer, so no two passes of a phrase sound machine-identical. */
+      const loose = song.place ? 0.012 : 0.006;
+      const at = Math.max(audio.currentTime, when + (Math.random() - 0.5) * loose);
+      musicNote(audio, n.voice, wave, n.midi, at, n.len * stepLen * 0.95, n.vel * level * (0.9 + Math.random() * 0.2));
     }
     for (const d of bar.drums) {
-      if (d.t === songStep) musicDrum(audio, d.kind, when, d.vel * mix.level * mix.drums);
+      if (d.t === songStep) musicDrum(audio, d.kind, when, d.vel * level * mix.drums * (0.88 + Math.random() * 0.24));
     }
   }
 
+  /* Same key and tempo as one of the last two songs? Write another (a few tries). */
+  function tooSimilar(s) {
+    return lastSongs.some(function (o) { return o.root === s.key.root && o.mode === s.key.mode && o.bpm === s.bpm; });
+  }
+
   function newSong() {
-    song = compose(Math.random, scene, chapter);
+    const m = scene === 'map' ? mood : null;
+    let next = compose(Math.random, scene, chapter, m);
+    for (let i = 0; i < 3 && tooSimilar(next); i++) next = compose(Math.random, scene, chapter, m);
+    song = next;
+    lastSongs = lastSongs.concat([{ root: song.key.root, mode: song.key.mode, bpm: song.bpm }]).slice(-2);
     songBar = 0;
     songStep = 0;
+    const audio = context();
+    if (audio && song.bpm) setSpace(audio, song.space, song.bpm);
   }
 
   function musicTick() {
@@ -1515,6 +1686,7 @@
       return;
     }
     while (musicNextTime < audio.currentTime + 0.3) {
+      resting = false;
       if (!song || songBar >= song.bars.length) newSong();
       const stepLen = 60 / song.bpm / 4;
       /* Swing pushes every off-beat sixteenth a little late. */
@@ -1525,14 +1697,21 @@
       /* A new scene takes over on the next beat, after a beat of breath. */
       if (sceneChanged && songStep % 4 === 0) {
         sceneChanged = false;
+        cutShort = true; /* moving on, not finishing: no quiet before the next song */
         songStep = STEPS_PER_BAR;
         songBar = song.bars.length - 1;
       }
       if (songStep >= STEPS_PER_BAR) {
         songStep = 0;
         songBar += 1;
-        /* A beat of breath between one song and the next. */
-        if (songBar >= song.bars.length) musicNextTime += stepLen * 4;
+        /* A beat of breath between one song and the next; in the walk-around world, a
+           longer quiet, so the birds and the rain have their turn. */
+        if (songBar >= song.bars.length) {
+          const r = cutShort ? null : song.rest;
+          cutShort = false;
+          musicNextTime += r ? r[0] + Math.random() * (r[1] - r[0]) : stepLen * 4;
+          resting = !!r;
+        }
       }
     }
     musicTimer = globalThis.setTimeout(musicTick, 80);
@@ -1546,6 +1725,8 @@
     }
     song = null; /* a fresh song next time, rather than picking up mid-phrase */
     sceneChanged = false;
+    resting = false;
+    cutShort = false;
     if (musicMaster && ctx) {
       const t = ctx.currentTime;
       musicMaster.gain.cancelScheduledValues(t);
@@ -1602,8 +1783,43 @@
     const changed = next !== scene || ((next === 'level' || next === 'battle') && nextChapter !== chapter);
     scene = next;
     chapter = nextChapter;
-    if (changed && song) sceneChanged = true;
+    if (changed && song) changeSoon();
     return { scene: scene, chapter: chapter };
+  }
+
+  /* The music should move on: on the next beat, or now if it is resting between songs. */
+  function changeSoon() {
+    if (resting && ctx) {
+      resting = false;
+      songBar = song.bars.length;
+      musicNextTime = Math.min(musicNextTime, ctx.currentTime + 0.4);
+      return;
+    }
+    sceneChanged = true;
+  }
+
+  /*
+   * Tell the music where the player stands in the walk-around world, for the map
+   * scene: { room, outdoor, hour, season, festival, raining }. The place's mood comes
+   * from js/music-places.js. Call it as often as you like (every frame is fine): the
+   * music moves only when the mood changes, at the next beat, and a change of hour
+   * waits for the song to finish rather than cutting in.
+   */
+  function setPlace(info) {
+    const P = (typeof module === 'object' && module.exports) ? require('./music-places.js') : (globalThis.Splice || {}).musicPlaces;
+    const next = info && P ? P.moodFor(info) : null;
+    const was = mood;
+    place = info ? Object.assign({}, info) : null;
+    mood = next;
+    const id = function (m) { return m ? m.id : null; };
+    if (id(was) === id(next) || !song || scene !== 'map') return mood;
+    /* A new room is a new song at once; only the clock or the weather moving waits. */
+    if (!was || !next || was.place !== next.place) changeSoon();
+    return mood;
+  }
+
+  function getPlace() {
+    return mood ? { place: mood.place, band: mood.band, id: mood.id } : null;
   }
 
   function getScene() {
@@ -1615,7 +1831,7 @@
     if (!song || musicTimer === null) return null;
     const bar = song.bars[Math.min(songBar, song.bars.length - 1)];
     return {
-      scene: song.scene, chapter: song.chapter, bpm: song.bpm,
+      scene: song.scene, chapter: song.chapter, bpm: song.bpm, place: song.place || null, resting: resting,
       key: currentKey(), section: bar ? bar.section : null, bar: songBar, bars: song.bars.length,
     };
   }
@@ -1695,6 +1911,8 @@
     isMusicOn: isMusicOn,
     setScene: setScene,
     getScene: getScene,
+    setPlace: setPlace,
+    getPlace: getPlace,
     nowPlaying: nowPlaying,
     cue: cue,
     setMusicVolume: setMusicVolume,
