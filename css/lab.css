@@ -1195,7 +1195,8 @@ html.calm .corkboard .node.is-here { animation: none; }
 .clipboard {
   grid-area: brief;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  /* The goal keeps room for a few words a line even with every goal and Next level showing. */
+  grid-template-columns: auto minmax(180px, 1fr) minmax(0, auto) auto auto;
   grid-template-areas:
     "eye  goal obj tog adv"
     "name goal obj tog adv";
@@ -1218,7 +1219,8 @@ html.calm .corkboard .node.is-here { animation: none; }
 .clipboard #mission-h { grid-area: name; align-self: start; margin: 0; white-space: nowrap; }
 .clipboard .goal { grid-area: goal; font-size: 19px; }
 .clipboard .objectives { grid-area: obj; display: flex; flex-wrap: wrap; gap: 2px 14px; max-width: 420px; }
-.clipboard .objectives li { border: 0; padding: 0; white-space: nowrap; display: flex; align-items: baseline; gap: 6px; }
+.clipboard .objectives { min-width: 0; }
+.clipboard .objectives li { border: 0; padding: 0; display: flex; align-items: baseline; gap: 6px; }
 .clipboard .objectives li .obj-value { margin-left: auto; }
 .clipboard .brief-toggle { grid-area: tog; position: relative; white-space: nowrap; }
 .clipboard .btn-advance { grid-area: adv; margin: 0; white-space: nowrap; }

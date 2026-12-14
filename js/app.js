@@ -139,8 +139,10 @@
   /* The next built lesson after the current one, or null when there is none yet. */
   function nextLessonId() {
     if (inSandbox()) return null;
-    /* A boss ends its chapter: the way on is back to the map. */
+    /* A boss ends its chapter (back to the map); a chapter's last level leads to its finale. */
     if (lessons.isBoss(LESSON)) return null;
+    const ch = lessons.CHAPTERS.find(function (c) { return c.levels[c.levels.length - 1] === state.lessonId; });
+    if (ch && ch.boss && levelOpen(ch.boss) && !lessonPassed(ch.boss)) return ch.boss;
     return lessons.lessonById(state.lessonId + 1) ? state.lessonId + 1 : null;
   }
 
@@ -148,9 +150,7 @@
   /* What E at the bench opens, and what the room's hint names: the level on the bench until it is passed. */
   function benchJob() { return lessonPassed(state.lessonId) ? nextJob() : state.lessonId; }
 
-  function inSandbox() {
-    return state.lessonId === lessons.SANDBOX.id && !inCustom();
-  }
+  function inSandbox() { return state.lessonId === lessons.SANDBOX.id && !inCustom(); }
 
   /*
    * A custom level, such as the daily puzzle, is played on the bench like any level but
@@ -204,9 +204,7 @@
     return lessonPassed(id - 1);
   }
 
-  function sandboxOpen() {
-    return lessons.CHAPTERS[0].levels.every(function (id) { return lessonPassed(id); });
-  }
+  function sandboxOpen() { return lessons.CHAPTERS[0].levels.every(function (id) { return lessonPassed(id); }); }
 
   /* A lesson is passed once every one of its objectives has been awarded. */
   function lessonPassed(id) {
@@ -2234,9 +2232,7 @@
   /* ==================================================================== run */
 
   /* The lines for everything a circuit does that is not light: js/outcome-lines.js. */
-  function outcomeLines(what) {
-    return globalThis.Splice.outcomeLines(what, { name: nameOf });
-  }
+  function outcomeLines(what) { return globalThis.Splice.outcomeLines(what, { name: nameOf }); }
 
   function noteFor(validation, result) {
     if (!state.construct.length) return 'Add some parts, then run.';
@@ -3561,9 +3557,7 @@
    key means what, and when keys are off; these say what each one does on the bench.
   */
 
-  function onBench() {
-    return state.screen === 'build' && !state.running;
-  }
+  function onBench() { return state.screen === 'build' && !state.running; }
 
   const SHORTCUT_ACTIONS = {
     run: function () {
