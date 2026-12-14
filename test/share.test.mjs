@@ -16,7 +16,7 @@ const build = ['pLac', 'B0034', 'GFP', 'B0015'];
 test('a build goes to a code and back unchanged', () => {
   const code = share.encode(build);
   assert.match(code, /^SPL-pLac\.B0034\.GFP\.B0015-[0-9A-Z]{2}$/);
-  assert.deepEqual(share.decode(code, known), { ok: true, parts: build });
+  assert.deepEqual(share.decode(code, known), { ok: true, parts: build, own: [] });
 });
 
 test('every part id the game has can travel in a code', () => {
@@ -86,4 +86,52 @@ test('a registered part\'s card reads its measurement', () => {
 test('the registry key travels with the player', () => {
   const profiles = require('../js/profiles.js');
   assert.ok(profiles.PLAYER_KEYS.includes(registry.STORAGE_KEY));
+});
+
+const engine = require('../js/engine.js');
+
+test('a registered part builds exactly like its lucky mutation', () => {
+  const { entry } = registry.register([], { parent: 'J23119', type: 'promoter', kind: 'strong', factor: 1.8, by: 'Ada Lovelace' });
+  const part = registry.partFor(entry, parts.getPart('J23119'));
+  assert.equal(part.id, 'AL001');
+  assert.equal(part.gain, 1.8);
+  assert.equal(part.registry, undefined, 'a made part is not a Registry part');
+  assert.ok(parts.addOwn(part));
+  assert.equal(parts.addOwn(part), false, 'added twice');
+  assert.equal(parts.addOwn(Object.assign({}, part, { id: 'B0034' })), false, 'a stock id is refused');
+  assert.ok(parts.ownParts().some((p) => p.id === 'AL001'));
+  assert.ok(!parts.PARTS.some((p) => p.id === 'AL001'), 'the stock list never changes');
+  const mutated = engine.simulate(['J23119', 'B0034', 'GFP', 'B0015'], { mutations: { 0: 1.8 } }).final.GFP;
+  const made = engine.simulate(['AL001', 'B0034', 'GFP', 'B0015']).final.GFP;
+  const plain = engine.simulate(['J23119', 'B0034', 'GFP', 'B0015']).final.GFP;
+  assert.ok(Math.abs(made - mutated) < 1e-6, made + ' vs ' + mutated);
+  assert.ok(made > plain * 1.5);
+});
+
+test('a share code carries a made part whole, for a friend who never found it', () => {
+  const own = (id) => (id === 'AL001' ? { parent: 'J23119', gain: 1.8 } : null);
+  const code = share.encode(['AL001', 'B0034', 'GFP'], own);
+  assert.match(code, /^SPL-AL001_J23119_180\.B0034\.GFP-/);
+  /* The friend knows only the stock parts. */
+  const stock = (id) => parts.PARTS.some((p) => p.id === id);
+  const got = share.decode(code, stock);
+  assert.ok(got.ok);
+  assert.deepEqual(got.parts, ['AL001', 'B0034', 'GFP']);
+  assert.deepEqual(got.own, [{ id: 'AL001', parent: 'J23119', gain: 1.8 }]);
+  /* A made part whose parent this game lacks is refused by name. */
+  const odd = share.encode(['AL001'], () => ({ parent: 'zzz', gain: 2 }));
+  assert.equal(share.decode(odd, stock).error, 'unknown');
+});
+
+test('a friend\'s part keeps its code, unless the shelf has a different part under it', () => {
+  let out = registry.adopt([], { id: 'FW001', parent: 'pLac', gain: 1.8 });
+  assert.equal(out.id, 'FW001');
+  assert.equal(out.list[0].shared, true);
+  assert.equal(registry.card(out.list[0]).rarity, 'From a friend');
+  /* The same part again: nothing new. */
+  assert.equal(registry.adopt(out.list, { id: 'FW001', parent: 'pLac', gain: 1.8 }).list.length, 1);
+  /* A different part under the same code: renumbered. */
+  const other = registry.adopt(out.list, { id: 'FW001', parent: 'B0034', gain: 1.8 });
+  assert.equal(other.id, 'FW002');
+  assert.equal(registry.adopt([], { id: 'bad', parent: 'pLac', gain: 1 }).id, null);
 });

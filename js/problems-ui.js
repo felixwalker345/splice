@@ -66,6 +66,12 @@
       app.enterCustom(problems.levelFor(problem));
     });
     item.appendChild(take);
+    if (problem.tune) {
+      const hear = node('button', 'btn btn-quiet', '♫ Hear it');
+      hear.type = 'button';
+      hear.addEventListener('click', function () { if (S.listen) S.listen.playTarget(problem); });
+      item.appendChild(hear);
+    }
     return item;
   }
 

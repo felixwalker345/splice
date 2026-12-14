@@ -32,6 +32,7 @@
   let view = 'wall';
   let message = '';
   let giving = null;
+  let ask = null;
   const el = {};
   const fields = new Map();
 
@@ -200,6 +201,15 @@
     if (message) body.append(node('p', 'bioart-note', message));
   }
 
+  /* The one request standing today, from somebody you know. */
+  function refreshAsk() {
+    const seam = ns.friendship;
+    const met = seam && seam.roster ? seam.roster() : [];
+    const day = ns.farm && typeof ns.farm.day === 'function' ? ns.farm.day() : 1;
+    ask = bioart.commissionFor(day, met.slice(0, 8), partsOwned());
+    if (ask && record.paid[ask.id]) ask = null;
+  }
+
   function renderWall(body) {
     const head = node('div', 'bioart-row');
     head.append(button('Paint a dish', 'btn', function () {
@@ -216,6 +226,17 @@
     }
     body.append(head);
 
+    if (ask) {
+      const want = node('p', 'bioart-ask');
+      want.append(node('span', '', ask.name + ' wants '));
+      const chip = node('span', 'bioart-chip');
+      chip.textContent = bioart.programmeById(ask.programme).name;
+      chip.style.setProperty('--chip', colourOf(ask.colour));
+      want.append(chip);
+      want.append(node('span', '', ' ' + ask.coins + ' coins.'));
+      body.append(want);
+    }
+
     if (!record.hung.length) {
       body.append(node('p', 'bioart-empty', 'Nothing on the wall yet.'));
       return;
@@ -231,7 +252,9 @@
       canvas.setAttribute('aria-label', row.name);
       item.append(canvas);
       item.append(node('h3', 'bioart-name', row.name));
-      item.append(node('p', 'bioart-meta', row.gifted ? 'For ' + nameOf(row.gifted) : 'Day ' + row.day));
+      const wanted = bioart.answers(row, ask);
+      item.append(node('p', 'bioart-meta' + (wanted ? ' is-wanted' : ''),
+        row.gifted ? 'For ' + nameOf(row.gifted) : wanted ? 'What ' + ask.name + ' asked for' : 'Day ' + row.day));
       if (!row.gifted) {
         item.append(button('Give', 'btn btn-quiet', function () {
           giving = giving === row.id ? null : row.id;
@@ -270,14 +293,19 @@
   }
 
   function give(id, who, name) {
-    const step = bioart.giftTo(record, id, who);
+    const step = bioart.giftTo(record, id, who, ask);
     if (!step.ok) return;
     record = step.record;
     save();
     giving = null;
     const seam = ns.friendship;
-    if (seam && typeof seam.note === 'function') seam.note(who, 3, 'the dish you painted for them');
-    message = name + ' put it straight in their pocket.';
+    if (seam && typeof seam.note === 'function') seam.note(who, step.paid ? 5 : 3, 'the dish you painted for them');
+    let paid = step.paid;
+    const wallet = ns.wallet;
+    if (paid && wallet && typeof wallet.earn === 'function') paid = wallet.earn(step.paid, 'bioart:ask') || step.paid;
+    if (step.paid) refreshAsk();
+    message = paid ? name + ' had been hoping for that one. ' + paid + ' coins.'
+      : name + ' put it straight in their pocket.';
     if (!(ns.audio && ns.audio.cue && ns.audio.cue('unlock'))) sound('success');
     render();
   }
@@ -462,6 +490,7 @@
     if (!dialog) return;
     load();
     fields.clear();
+    refreshAsk();
     view = 'wall';
     message = '';
     giving = null;

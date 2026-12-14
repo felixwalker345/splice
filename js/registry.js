@@ -48,6 +48,8 @@
       tuned: Math.round(num(e.tuned)),
       by: typeof e.by === 'string' ? e.by.slice(0, 40) : '',
       at: typeof e.at === 'string' ? e.at.slice(0, 10) : '',
+      /* Arrived in a friend's share code, rather than found on this bench. */
+      shared: !!e.shared,
     };
   }
 
@@ -81,7 +83,10 @@
 
   /* The next code for this player: their initials and a running number. */
   function nextCode(list, name) {
-    const head = initials(name);
+    return nextFor(list, initials(name));
+  }
+
+  function nextFor(list, head) {
     let n = 0;
     for (const e of read(list)) {
       if (e.code.split('-')[0] !== head) continue;
@@ -119,6 +124,64 @@
     return { list: [entry].concat(now), entry: entry };
   }
 
+  /* The id a registered part goes by on the bench and in share codes: FW-001 is FW001. */
+  function idOf(entry) {
+    return entry.code.replace('-', '');
+  }
+
+  /*
+   * The part itself, built from its parent: the same part with its mutation carried as
+   * `gain`, which js/engine.js applies exactly as it applies the mutation. It is not a
+   * Registry part, so the parent's Registry id is not passed on.
+   */
+  function partFor(entry, parent) {
+    if (!parent || !entry) return null;
+    const out = {};
+    for (const key of Object.keys(parent)) {
+      if (key === 'registry' || key === 'measured' || key === 'collectable' || key === 'secret') continue;
+      out[key] = parent[key];
+    }
+    /* "Always-on, FW-001": it sits with its family in the drawer, under its own code. */
+    const cut = String(parent.plain || '').search(/[,:]/);
+    const family = cut > 0 ? parent.plain.slice(0, cut).trim() : (parent.plain || parent.id);
+    return Object.assign(out, {
+      id: idOf(entry),
+      plain: family + ', ' + entry.code,
+      lab: entry.code,
+      desc: parent.lab + ' with one lucky letter, ' + gain(entry) + ' as strong. ' +
+        (entry.shared ? 'Shared by a friend.' : 'Registered by ' + (entry.by || 'you') + '.'),
+      gain: entry.factor || 1,
+      parent: entry.parent,
+      shown: true,
+      unlockedIn: 0,
+    });
+  }
+
+  /*
+   * A part from a friend's share code: { id, parent, gain }. Returns { list, id }: the
+   * id to use here, which is theirs unless this shelf already holds a different part
+   * under it, when it gets the next free number. Null id when it cannot be kept.
+   */
+  function adopt(list, def) {
+    const now = read(list);
+    if (!def || !/^[A-Z]{1,3}\d{3}$/.test(def.id || '') || !def.parent) return { list: now, id: null };
+    const code = def.id.replace(/(\d{3})$/, '-$1');
+    const same = now.find(function (e) { return e.code === code; });
+    if (same) {
+      if (same.parent === def.parent && Math.abs(same.factor - def.gain) < 0.01) return { list: now, id: def.id };
+    }
+    const twin = now.find(function (e) { return e.parent === def.parent && Math.abs(e.factor - def.gain) < 0.01; });
+    if (twin) return { list: now, id: idOf(twin) };
+    if (now.length >= LIMIT) return { list: now, id: null };
+    const head = code.split('-')[0];
+    const entry = cleanEntry({
+      code: same ? nextFor(now, head) : code,
+      parent: def.parent, factor: def.gain, kind: 'strong', shared: true, by: '',
+    });
+    if (!entry) return { list: now, id: null };
+    return { list: now.concat([entry]), id: idOf(entry) };
+  }
+
   /* How much better it measured, as "1.8×", from the readings if there are any. */
   function gain(entry) {
     if (entry.plain > 0 && entry.tuned > 0) return (entry.tuned / entry.plain).toFixed(1) + '×';
@@ -135,11 +198,11 @@
       id: 'registered:' + entry.code,
       type: 'registered',
       kind: 'registered part',
-      rarity: 'Yours',
+      rarity: entry.shared ? 'From a friend' : 'Yours',
       owned: true,
       name: entry.code,
       lab: parentName + ', ' + gain(entry),
-      desc: ('By ' + (entry.by || 'you') + '. ' + reading).trim(),
+      desc: entry.shared ? 'Came in a share code.' : ('By ' + (entry.by || 'you') + '. ' + reading).trim(),
     };
   }
 
@@ -154,5 +217,8 @@
     register: register,
     gain: gain,
     card: card,
+    idOf: idOf,
+    partFor: partFor,
+    adopt: adopt,
   };
 });

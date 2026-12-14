@@ -968,7 +968,7 @@
      */
     const items = [];
     for (const type of TYPE_ORDER) {
-      for (const part of PARTS) {
+      for (const part of PARTS.concat(parts.ownParts())) {
         if (part.type !== type || !UNLOCKED.has(part.id)) continue;
         if (!inCustom() && !part.shown) continue;
         items.push({ part: part, name: nameOf(part), button: partButton(part) });

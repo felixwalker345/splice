@@ -519,6 +519,48 @@
     return name.charAt(0).toUpperCase() + name.slice(1);
   }
 
+  /* ------------------------------------------------------------ commissions */
+
+  /*
+   * Somebody always wants a picture. One request stands at a time, worked out from the
+   * day and who you know, so it is the same request all day whoever asks about it, and
+   * a new one in the morning. The request only ever asks for something you could make.
+   */
+  function hash(n) {
+    const x = Math.sin(n * 12.9898) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  function commissionFor(day, people, parts) {
+    const who = Array.isArray(people) ? people.filter(Boolean) : [];
+    if (!who.length) return null;
+    const colours = availableColours(parts);
+    const patterns = available(parts);
+    if (!colours.length || !patterns.length) return null;
+    const d = Math.max(1, Math.floor(day || 1));
+    const person = who[Math.floor(hash(d) * who.length) % who.length];
+    const colour = colours[Math.floor(hash(d + 11) * colours.length) % colours.length];
+    const pattern = patterns[Math.floor(hash(d + 23) * patterns.length) % patterns.length];
+    return {
+      id: 'ask-' + d,
+      day: d,
+      who: person.id || person,
+      name: person.name || person.id || person,
+      colour: colour,
+      programme: pattern.id,
+      /* A plain picture is a small favour; a pattern nobody else can grow is worth more. */
+      coins: 40 + (pattern.id === 'plain' ? 0 : 50) + (pattern.needs.length * 10),
+    };
+  }
+
+  /* Whether a hung picture is what was asked for: that colour, grown by that circuit. */
+  function answers(row, ask) {
+    if (!row || !ask) return false;
+    return sanitiseInks(row.inks).some(function (i) {
+      return i.colour === ask.colour && i.programme === ask.programme;
+    });
+  }
+
   /* ---------------------------------------------------------------- the gallery */
 
   function sanitiseDish(data) {
@@ -540,10 +582,15 @@
     const d = data && typeof data === 'object' ? data : {};
     const hung = (Array.isArray(d.hung) ? d.hung : []).slice(-MAX_HUNG).map(sanitiseDish);
     const pending = d.pending && typeof d.pending === 'object' ? sanitiseDish(d.pending) : null;
+    const paid = {};
+    if (d.paid && typeof d.paid === 'object') {
+      for (const key of Object.keys(d.paid).slice(-40)) if (/^ask-\d+$/.test(key)) paid[key] = true;
+    }
     return {
       pending: pending,
       hung: hung,
       made: whole(d.made || hung.length, 0, 9999),
+      paid: paid,
     };
   }
 
@@ -583,14 +630,22 @@
     return { record: now, done: pending, growing: null };
   }
 
-  /* Hand a hung picture to someone. It stays on the wall, with their name beside it. */
-  function giftTo(record, id, who) {
+  /*
+   * Hand a hung picture to someone. It stays on the wall, with their name beside it.
+   * If it is the picture they asked for, that request is settled and pays, once.
+   */
+  function giftTo(record, id, who, ask) {
     const now = sanitise(record);
     const dish = now.hung.find(function (d) { return d.id === id; });
     if (!dish) return { record: now, ok: false, reason: 'gone' };
     if (dish.gifted) return { record: now, ok: false, reason: 'given' };
     dish.gifted = String(who || '').slice(0, 24) || null;
-    return { record: now, ok: !!dish.gifted, dish: dish };
+    let paid = 0;
+    if (ask && ask.who === dish.gifted && !now.paid[ask.id] && answers(dish, ask)) {
+      now.paid[ask.id] = true;
+      paid = ask.coins;
+    }
+    return { record: now, ok: !!dish.gifted, dish: dish, paid: paid };
   }
 
   function dishFrom(record, id) {
@@ -629,6 +684,8 @@
     incubate: incubate,
     night: night,
     giftTo: giftTo,
+    commissionFor: commissionFor,
+    answers: answers,
     dishFrom: dishFrom,
   };
 });

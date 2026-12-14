@@ -104,3 +104,28 @@ test('a real run of the glow circuit hatches it', () => {
   const res = C.feed(null, { creature: creature.describe(run, ids), construct: ids, series: run.series, part: parts.getPart });
   assert.ok(res.hatched, 'glow circuit hatches');
 });
+
+test('renaming keeps it to 1-12 tidy letters', () => {
+  const rec = C.feed(null, glowing).rec;
+  assert.equal(C.rename(rec, '  Sir  Glowsalot the Third ').name, 'Sir Glowsalo');
+  assert.equal(C.rename(rec, '<b>!!</b>').name, 'bb');
+  assert.equal(C.rename(rec, '!!!').name, rec.name, 'nothing usable keeps the old name');
+  assert.equal(C.rename(null, 'Pip').name, null, 'an unhatched cell has no name to change');
+});
+
+test('the shelf lists every keepsake, and the stage line fits the budget', () => {
+  const rec = C.feed(null, glowing).rec;
+  const shelf = C.shelf(rec);
+  assert.equal(shelf.length, Object.keys(C.KEEPSAKES).length);
+  assert.ok(shelf.find((k) => k.id === 'born').got);
+  assert.equal(C.stageLine(rec), 'Cell. 5 meals to rod.');
+  for (const k of shelf) assert.ok(words.count(k.name) <= 3);
+});
+
+test('on a festival night it shines whatever its switches say', () => {
+  const rec = C.feed(null, Object.assign({}, glowing, { construct: ['pHeat'], part: parts.getPart })).rec;
+  assert.ok(C.sense(rec, { room: 'campus', outdoor: true, night: 1, hour: 21 }).glow < 0.3);
+  const lit = C.sense(rec, { room: 'campus', outdoor: true, night: 1, hour: 21, festival: 'living-light' });
+  assert.equal(lit.glow, 1);
+  assert.equal(lit.mood, 'festive');
+});
