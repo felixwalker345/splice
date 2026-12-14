@@ -96,7 +96,7 @@ test('chapter four holds five levels and a finale, and opens on stars', () => {
 test('chapter four grants the genes that do a job, one level at a time', () => {
   const before = lessons.unlockedThrough(15);
   const added = lessons.unlockedThrough(20).filter((id) => before.indexOf(id) === -1);
-  assert.deepEqual(added, ['motA', 'amilCP', 'luxI', 'ccdB', 'ccdA']);
+  assert.deepEqual(added, ['motA', 'cheZ', 'cheY', 'amilCP', 'luxI', 'ccdB', 'ccdA']);
   /* The quorum switch and its helper came with chapter three, so this chapter only
      has to add the gene that calls out. */
   assert.ok(before.includes('pLux') && before.includes('LuxR'));

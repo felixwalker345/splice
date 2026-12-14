@@ -583,6 +583,28 @@
       effect: { kind: 'motility', full: 500 },
       unlockedIn: 16, shown: true,
     },
+    /*
+     * The two halves of steering. A swimming cell cannot aim: its tail turns one way
+     * and it runs, or the other way and it tumbles on the spot into a new heading. All
+     * a circuit can do is set how often that happens, which is enough to climb a
+     * gradient: run a long way where things are good, tumble where they are not.
+     */
+    {
+      id: 'cheZ', type: 'cds', plain: 'Swim straight', lab: 'cheZ',
+      desc: 'The recipe for the enzyme that keeps the tail turning one way, so the cell runs on in a straight line instead of stopping to re-aim.',
+      protein: 'CheZ', colour: 'motor', reporter: false,
+      effect: { kind: 'tumble', direction: 'less', full: 120 },
+      source: 'The phosphatase of the Escherichia coli chemotaxis pathway: it strips the phosphate off CheY, so the motor keeps turning counterclockwise and the run goes on (Hess, Oosawa, Kaplan & Simon, Cell 1988).',
+      unlockedIn: 16, shown: true,
+    },
+    {
+      id: 'cheY', type: 'cds', plain: 'Stop and re-aim', lab: 'cheY',
+      desc: 'The recipe for the protein that flips the tail the other way. The cell stops dead, spins, and sets off again facing somewhere new.',
+      protein: 'CheY', colour: 'motor', reporter: false,
+      effect: { kind: 'tumble', direction: 'more', full: 120 },
+      source: 'The chemotaxis response regulator of Escherichia coli: once phosphorylated it binds the flagellar motor switch and reverses it, which is a tumble (Parkinson, Journal of Bacteriology 1978; Welch et al., PNAS 1993).',
+      unlockedIn: 16, shown: true,
+    },
     {
       id: 'amilCP', type: 'cds', plain: 'Blue stain', lab: 'amilCP',
       desc: 'The recipe for a blue pigment. It needs no lamp: the colony simply goes blue.',
