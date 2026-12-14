@@ -892,12 +892,29 @@
     }, Object.create(null))
   );
 
+  /*
+   * Parts the player made: registered finds (js/registry.js), added at run time. Kept
+   * apart from PARTS, so the stock lists (lab book, achievements, levels) never change;
+   * only getPart and the palette see them. An id the stock already uses is refused.
+   */
+  const own = Object.create(null);
+
+  function addOwn(part) {
+    if (!part || typeof part.id !== 'string' || byId[part.id] || own[part.id]) return false;
+    own[part.id] = Object.freeze(Object.assign({}, part, { own: true }));
+    return true;
+  }
+
+  function ownParts() {
+    return Object.keys(own).map(function (id) { return own[id]; });
+  }
+
   function getPart(id) {
-    return byId[id] || null;
+    return byId[id] || own[id] || null;
   }
 
   return {
     CONSTANTS, HOST, INDUCERS, ENVIRONMENT, DEFAULT_ENVIRONMENT,
-    PARTS, TYPE_ORDER, TYPE_LABELS, getPart, isHidden,
+    PARTS, TYPE_ORDER, TYPE_LABELS, getPart, isHidden, addOwn, ownParts,
   };
 });
