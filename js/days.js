@@ -34,11 +34,12 @@
   const MAX_ENERGY = 10;
   const RESTED_BONUS = 4;
 
-  /* What each experiment at the tanks costs. Harvesting is free: a reward never waits. */
+  /* What each experiment costs. Harvesting is free: a reward never waits. */
   const COSTS = Object.freeze({
     plant: 2,
     tend: 1,
     harvest: 0,
+    paint: 2,
   });
 
   /* How the day looks, read from how much of it has been spent. */

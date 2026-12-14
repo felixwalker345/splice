@@ -386,6 +386,15 @@
       pet.dist += mv; pet.still = 0;
     } else pet.still += dt;
   }
+  /* Your companion cell, in its drop of broth at your shoulder: js/companion-view.js. */
+  let buddy = null;
+  function companion() {
+    if (!buddy && S.companionView && S.companion) buddy = S.companionView.create({ scale: AS, tile: TILE, doc: doc, storage: storage });
+    return buddy;
+  }
+  function companionAhead() { return buddy ? buddy.ahead(W.lookPoint(player)) : null; }
+  function greet() { const said = buddy.poke(); if (said && S.lab && S.lab.toast) S.lab.toast(said.title, said.text); }
+
   /* Face your pet and press E: it turns to you, hops, and a heart floats up. */
   let petLove = -1;
   function petRow() { const L = S.look; return L && sheets.pets ? L.petRow(look) : -1; }
@@ -580,6 +589,7 @@
     }
     floor.push({ y: player.y, draw: function () { drawPlayer(t); } });
     if (pet) floor.push({ y: pet.y, draw: drawPet });
+    if (buddy && buddy.hatched()) floor.push({ y: buddy.sortY(), draw: function () { buddy.draw(ctx, t); } });
     floor.sort(function (a, b) { return a.y - b.y; });
     for (const f of floor) f.draw();
     for (const p of room.props) if (p.gap && p.opening) throughArch(p, t);
@@ -606,6 +616,16 @@
     if (t < rainAt) return;
     rainAt = t + 20;
     raining = W.weather(dateKey(), Math.floor(hour())) === 'rain';
+  }
+  /* Tell the music where we are (js/music-places.js picks the mood), once a second. */
+  let placeAt = 0;
+  function hearPlace(t) {
+    if (t < placeAt || !S.audio || !S.audio.setPlace) return;
+    placeAt = t + 1;
+    if (!on() || away) { S.audio.setPlace(null); return; }
+    const season = S.seasons && S.seasons.now ? S.seasons.now() : null;
+    S.audio.setPlace({ room: room.id, outdoor: !!room.outdoor, hour: hour(), raining: raining,
+      season: season ? season.id : null, festival: season ? season.festival : null });
   }
   function hearRain() {
     const want = raining && on() && !away ? (room.outdoor ? 1 : 0.45) : 0;
@@ -739,6 +759,7 @@
     const t = ms / 1000;
     const dt = Math.min(0.1, lastT ? t - lastT : 0);
     lastT = t;
+    companion();
     if (on() && !away && sheets.ready) {
       if (covered()) held.clear();
       tickClock(dt, t);
@@ -749,6 +770,7 @@
       if (title && !title.hidden && !walkIn) {
         player = Object.assign(player, { x: 192, y: 180, facing: 'down', moving: false });
         if (pet) { pet.x = 212; pet.y = 182; pet.facing = 'down'; pet.still = 1; trail.length = 0; }
+        if (buddy) buddy.reset(176, 178);
       }
       if (t > shutAt) {
         shutAt = t + 1; refreshShut();
@@ -757,18 +779,20 @@
       }
       checkWeather(t);
       hearRain();
+      hearPlace(t);
       if (ride) rideStep(dt);
       else if (!fade) {
         player = W.step(room, player, walkIn > 0 ? { up: true } : {
           up: held.has('up'), down: held.has('down'), left: held.has('left'), right: held.has('right'),
         }, dt, shut);
         petStep(dt);
+        if (buddy) buddy.step(dt, t, player, room, { night: S.worldLight ? S.worldLight.nightAmount(hour()) : 0, raining: raining, hour: hour() });
         if (!walkIn) { footsteps(); offTheGrass(); }
         const out = W.exitAt(room, player);
         if (out && out.to && !(out.lock && shut.has(out.lock))) go(out.to);
       }
       if (!player.moving && t > nextBlink) { blinkUntil = t + 0.15; nextBlink = t + 2.5 + Math.random() * 3; }
-      const thing = fade || deco || ride ? null : (W.usable(room, player) || petAhead() || fidgetAhead());
+      const thing = fade || deco || ride ? null : (W.usable(room, player) || petAhead() || companionAhead() || fidgetAhead());
       const exit = W.exitAt(room, player);
       target = thing;
       if (deco) hint(decoHint(), true, 'F');
@@ -930,6 +954,14 @@
       return { id: 'note-' + n.id, art: 'note', note: n.id, x: n.x, y: n.y, w: 1, h: 1, solid: null, use: 'note', label: 'A folded note' };
     });
   }
+  /* The Glenbrae mystery's finds (js/mystery.js): paper, brass and cut stone. */
+  function finds(id) {
+    if (!S.mysteryUi) return [];
+    return S.mysteryUi.lyingIn(id, night()).map(function (f) {
+      return { id: 'find-' + f.id, art: 'note', find: f.id, x: f.x, y: f.y, w: 1, h: 1,
+        solid: null, use: 'letter', label: f.kind === 'inscription' || f.kind === 'brass' ? 'Something cut into it' : 'Something left here' };
+    });
+  }
   function para(text, cls) {
     const p = doc.createElement('p');
     p.className = 'notice-line' + (cls ? ' ' + cls : '');
@@ -957,8 +989,23 @@
     lab.show({ kicker: 'A note', title: n.title, body: body, kind: 'info' });
     room = dress(room.id);
   }
+  /*
+   * The dish on Professor Ode's windowsill. Dark until the whole of the mystery is in;
+   * then it is waiting on a rebuild, and after that it is simply lit.
+   */
+  function theDish() {
+    const lab = S.lab, mu = S.mysteryUi;
+    if (!lab || !lab.toast || !mu) return;
+    const state = mu.dish();
+    if (state === 'lit') { lab.toast('The dish', 'Lit, and holding. Rebuild six.'); return; }
+    if (state === 'waiting') { lab.toast('The dish', 'Make the crowd call, listen, and light.'); return; }
+    if (state === 'shed') { lab.toast('The dish', 'She sent you to the shed. Knock.'); return; }
+    lab.toast('The dish', 'Dark since 2003. Nobody waters a dead dish.');
+  }
   function shed() {
     const X = S.explore, lab = S.lab;
+    const mu = S.mysteryUi;
+    if (mu && mu.knockDue()) { held.clear(); mu.knock(); return; }
     if (!X || !lab) return;
     const rec = exploreRec();
     if (!X.shedOpen(rec)) {
@@ -1069,6 +1116,12 @@
     line.textContent = said.line;
     const body = [line];
     let actions = [{ label: 'Bye for now', primary: true }];
+    const mu = S.mysteryUi;
+    if (mu && mu.willSpeak(prop.npc)) {
+      actions = [{ label: 'Ask about the old light', run: function () { askAbout(prop.npc); } }].concat(actions);
+    } else if (mu && prop.npc === 'ode' && mu.ready()) {
+      actions = [{ label: 'Tell her what it was', run: function () { mu.putToOde(); } }].concat(actions);
+    }
     if (said.kind === 'story' && F.hear) F.hear(prop.npc);
     if (said.kind === 'gift' && said.gift) {
       const g = doc.createElement('p');
@@ -1112,9 +1165,9 @@
   /* A room with your decorations in it. */
   function dress(id) {
     const base = W.ROOMS[id];
-    if (!S.decor) return Object.assign({}, base, { props: built(base.props).concat(notes(id), people(id)) });
+    if (!S.decor) return Object.assign({}, base, { props: built(base.props).concat(notes(id), finds(id), people(id)) });
     const own = S.decor.layout ? S.decor.layout(decorRec(), id, built(base.props), base) : built(base.props);
-    return Object.assign({}, base, { props: own.concat(notes(id), people(id), S.decor.propsFor(decorRec(), id, base)) });
+    return Object.assign({}, base, { props: own.concat(notes(id), finds(id), people(id), S.decor.propsFor(decorRec(), id, base)) });
   }
   function canDecorate() {
     return !!S.decor && S.decor.ROOMS.indexOf(room.id) >= 0 && !shut.has(room.id);
@@ -1375,9 +1428,18 @@
       return;
     }
     if (prop.use === 'pet') { cuddle(); return; }
+    if (prop.use === 'companion') { greet(); return; }
     if (prop.use === 'fidget') { poke(prop); return; }
     if (prop.use === 'talk') { talk(prop); return; }
     if (prop.use === 'note') { readNote(prop); return; }
+    if (prop.use === 'letter') {
+      held.clear();
+      S.mysteryUi.read(prop.find, function () { room = dress(room.id); });
+      room = dress(room.id);
+      return;
+    }
+    if (prop.use === 'casebook') { held.clear(); if (S.mysteryUi) S.mysteryUi.casebook(); return; }
+    if (prop.use === 'dish') { theDish(); return; }
     if (prop.use === 'event-open') { if (S.eventsUI) S.eventsUI.open(); return; }
     if (prop.use === 'events-info') { if (S.eventsUI) S.eventsUI.calendar(); return; }
     if (prop.use === 'shed') { shed(); return; }
@@ -1385,6 +1447,11 @@
     if (prop.use === 'grant-fund') { if (S.grantsUI && S.grantsUI.offer) S.grantsUI.offer(prop.grant); return; }
     if (prop.use === 'ranks') { ranksNote(); return; }
     if (prop.use === 'daily') { dailyFromTown(); return; }
+    if (prop.use === 'trips') {
+      if (S.tripsUI) S.tripsUI.open({ daily: dailyFromTown });
+      else dailyFromTown();
+      return;
+    }
     if (prop.use === 'punt') { punt(prop); return; }
     if (prop.use === 'gossip') { gossip(); return; }
     if (prop.use === 'story') {
@@ -1394,6 +1461,10 @@
       return;
     }
     if (prop.use === 'grants-open') { if (S.grantsUI && S.grantsUI.open) S.grantsUI.open(); return; }
+    if (prop.use === 'read' && prop.id === 'glowstones' && S.mysteryUi) {
+      const tonight = S.mysteryUi.stones(night());
+      if (tonight) { if (lab && lab.toast) lab.toast('The Glow Stones', tonight); return; }
+    }
     if (prop.use === 'read' && prop.id === 'statue') { statueView(prop); return; }
     if (prop.use === 'read') { if (lab && lab.toast) lab.toast(prop.label, prop.text); return; }
     if (prop.use === 'soon') { if (lab && lab.toast) lab.toast('Not open yet', prop.label); return; }
@@ -1428,6 +1499,18 @@
    * The founder's statue, up close: the sprite filling the screen with its inscription under
    * it. A click or any key puts the world back.
    */
+  /* What one of the cast remembers about the old light, kept in the casebook. */
+  function askAbout(npc) {
+    const mu = S.mysteryUi, F = S.friendship, lab = S.lab;
+    const said = mu ? mu.ask(npc) : null;
+    if (!said || !lab || !lab.show) return;
+    const c = F && F.characterById ? F.characterById(npc) : null;
+    const body = [para('"' + said + '"', 'world-said')];
+    const p = mu.progress();
+    body.push(para('Asked ' + p.heard + ' of ' + p.fragments + '. The casebook has it.', 'world-gift'));
+    lab.show({ kicker: c && c.role ? c.role : null, title: (c && c.name) || '', body: body, kind: 'info' });
+  }
+
   function statueView(prop) {
     const a = ART.atlas[prop.art || prop.id];
     if (!a || !sheets.props || doc.querySelector('.world-statue')) return;
@@ -1501,6 +1584,7 @@
     el.back.hidden = !show || !away;
     doc.documentElement.classList.toggle('in-room', show && !away);
     hearRain();
+    placeAt = 0; hearPlace(0);
     fit();
   }
 
@@ -1621,7 +1705,7 @@
 
   S.worldView = { use: use, back: back, leave: leave, arrive: arrive, wear: wear, go: go,
     room: function () { return room.id; }, enter: function (id) { enter(id, null, true); },
-    player: function () { return player; }, cam: function () { return { x: cam.x, y: cam.y, w: view.w, h: view.h }; }, pet: function () { return pet; }, hour: function () { return hour(); } };
+    player: function () { return player; }, cam: function () { return { x: cam.x, y: cam.y, w: view.w, h: view.h }; }, pet: function () { return pet; }, companion: function () { return buddy; }, hour: function () { return hour(); } };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount);
   else mount();
 })();

@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const APP_MAX = 3830;
+const APP_MAX = 3826;
 const SPLIT_OUT = ['save.js', 'map-ui.js', 'labbook-ui.js'];
 
 function lines(name) {

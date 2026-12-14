@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/onboarding.css">
 <link rel="stylesheet" href="css/tutorial.css">
 <link rel="stylesheet" href="css/world.css">
+<link rel="stylesheet" href="css/mystery.css">
 <link rel="stylesheet" href="css/world-backdrop.css">
 <link rel="stylesheet" href="css/world-hud.css">
 <link rel="stylesheet" href="css/entry.css">
@@ -18,6 +19,11 @@
 <link rel="stylesheet" href="css/noticeboard.css">
 <link rel="stylesheet" href="css/shop-shelves.css">
 <link rel="stylesheet" href="css/benchwork.css">
+<link rel="stylesheet" href="css/trips.css">
+<link rel="stylesheet" href="css/bioart.css">
+<link rel="stylesheet" href="css/juice.css">
+<link rel="stylesheet" href="css/terrarium.css">
+<link rel="stylesheet" href="css/listen.css">
 </head>
 <body>
 
@@ -454,6 +460,15 @@
     <div class="battle-body" id="battle-body"></div>
   </dialog>
 
+  <!-- The gallery wall and the easel: filled in by js/bioart-ui.js. -->
+  <dialog class="prop-dialog panel bioart-dialog" id="bioart-dialog" aria-labelledby="bioart-h">
+    <header class="prop-dialog-head">
+      <h2 id="bioart-h">The gallery wall</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="bioart-body" id="bioart-body"></div>
+  </dialog>
+
   <!-- The culture tanks and the day: filled in by js/farm-ui.js. -->
   <dialog class="prop-dialog panel cultures-dialog" id="cultures-dialog" aria-labelledby="cultures-h">
     <header class="prop-dialog-head">
@@ -461,6 +476,15 @@
       <button type="button" class="btn btn-quiet" data-close>Close</button>
     </header>
     <div class="cultures-body" id="cultures-body"></div>
+  </dialog>
+
+  <!-- The terrarium: strains living together in one glass. Filled in by js/terrarium-ui.js. -->
+  <dialog class="prop-dialog panel terrarium-dialog" id="terrarium-dialog" aria-labelledby="terrarium-h">
+    <header class="prop-dialog-head">
+      <h2 id="terrarium-h">The terrarium</h2>
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+    </header>
+    <div class="terrarium-body" id="terrarium-body"></div>
   </dialog>
 
   <!-- The bottom drawer: rumours, and what you have found. Filled in by js/secrets-ui.js. -->
@@ -699,6 +723,7 @@
 <script src="js/migrate.js"></script>
 <script src="js/profiles.js"></script>
 <script src="js/save-boot.js"></script>
+<script src="js/pixel-scale.js"></script>
 <script src="js/parts.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/engine.js"></script>
@@ -729,7 +754,10 @@
 <script src="js/reverse.js"></script>
 <script src="js/problems.js"></script>
 <script src="js/contest.js"></script>
+<script src="js/music-places.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/music-cues.js"></script>
+<script src="js/sonify.js"></script>
 <script src="js/pixelart.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/save.js"></script>
@@ -758,6 +786,10 @@
 <script src="js/shop-ui.js"></script>
 <script src="js/battle-ui.js"></script>
 <script src="js/farm-ui.js"></script>
+<script src="js/bioart.js"></script>
+<script src="js/bioart-ui.js"></script>
+<script src="js/terrarium.js"></script>
+<script src="js/terrarium-ui.js"></script>
 <script src="js/secrets-ui.js"></script>
 <script src="js/microscope-ui.js"></script>
 <script src="js/gel-ui.js"></script>
@@ -774,6 +806,8 @@
 <script src="js/world.js"></script>
 <script src="js/decor.js"></script>
 <script src="js/explore.js"></script>
+<script src="js/mystery.js"></script>
+<script src="js/mystery-ui.js"></script>
 <script src="js/events.js"></script>
 <script src="js/events-ui.js"></script>
 <script src="js/world-art.js"></script>
@@ -785,18 +819,28 @@
 <script src="js/world-wander.js"></script>
 <script src="js/world-ambience.js"></script>
 <script src="js/world-fidget.js"></script>
+<script src="js/companion.js"></script>
+<script src="js/companion-view.js"></script>
 <script src="js/world-view.js"></script>
 <script src="js/world-hud.js"></script>
 <script src="js/onboarding.js"></script>
 <script src="js/measures.js"></script>
 <script src="js/measures-ui.js"></script>
+<script src="js/sharecode.js"></script>
+<script src="js/share-ui.js"></script>
+<script src="js/registry.js"></script>
+<script src="js/registry-ui.js"></script>
 <script src="js/goals-ui.js"></script>
 <script src="js/flask-ui.js"></script>
 <script src="js/reverse-ui.js"></script>
 <script src="js/problems-ui.js"></script>
+<script src="js/trips.js"></script>
+<script src="js/trips-ui.js"></script>
 <script src="js/contest-ui.js"></script>
 <script src="js/benchwork.js"></script>
 <script src="js/benchwork-ui.js"></script>
 <script src="js/tutorial.js"></script>
+<script src="js/juice.js"></script>
+<script src="js/listen-ui.js"></script>
 </body>
 </html>
