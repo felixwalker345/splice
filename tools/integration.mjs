@@ -5,6 +5,7 @@
  *   fresh  - a new player: creator, the lab, every room on the map, every prop used once
  *   late   - a save seeded to the last chapter: corkboard, a late level run, every room
  *   old    - an unversioned save from before js/migrate.js: it loads and gets stamped
+ *   fests  - the late save on each festival day, by day and after dark
  *
  * Fails on any console or page error, a prop whose use throws, a room under 30 frames
  * a second, or a save that loses its stars or its version. A corkboard over the word
@@ -124,8 +125,8 @@ async function fps(page, ms) {
 }
 
 /* Walk every room, use every prop once, measure each room's frame rate. */
-async function tour(page, run) {
-  const ids = await page.evaluate(() => Object.keys(Splice.world.ROOMS));
+async function tour(page, run, only) {
+  const ids = only || await page.evaluate(() => Object.keys(Splice.world.ROOMS));
   const rates = {};
   for (const id of ids) {
     await page.evaluate((id) => Splice.worldView.enter(id), id);
@@ -134,12 +135,26 @@ async function tour(page, run) {
     rates[id] = await fps(page, 1500);
     if (rates[id] < MIN_FPS) bad(run, id + ' runs at ' + rates[id] + ' fps');
     await page.screenshot({ path: join(OUT, run + '-room-' + id + '.png') });
-    const props = await page.evaluate((id) => Splice.world.ROOMS[id].props.filter((p) => p.use && p.use !== 'door').map((p) => p.id), id);
+    /* The room as dressed right now: its own props plus what other features lay in it
+       (notes, mystery finds, swab spots, people, decor). Two usable things on one tile
+       means one of them can never be reached. */
+    const dressed = await page.evaluate(() => Splice.worldView.props().map((p) =>
+      ({ id: p.id, x: p.x, y: p.y, w: p.w || 1, h: p.h || 1, use: p.use, wall: !!p.wall, over: !!p.over, decal: !!p.decal, npc: !!p.npc })));
+    const used = dressed.filter((p) => p.use && !p.decal && !p.npc);
+    for (let i = 0; i < used.length; i++) {
+      for (let j = i + 1; j < used.length; j++) {
+        const a = used[i], b = used[j];
+        if (a.wall !== b.wall || a.over || b.over) continue;
+        if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) bad(run, id + ': ' + a.id + ' and ' + b.id + ' share a tile');
+      }
+    }
+    const props = used.filter((p) => p.use !== 'door').map((p) => p.id);
     for (const pid of props) {
       const err = await page.evaluate(([id, pid]) => {
         try {
           if (Splice.worldView.room() !== id) Splice.worldView.enter(id);
-          Splice.worldView.use(Splice.world.ROOMS[id].props.find((p) => p.id === pid));
+          const prop = Splice.worldView.props().find((p) => p.id === pid);
+          if (prop) Splice.worldView.use(prop);
           return null;
         } catch (e) { return e.message; }
       }, [id, pid]);
@@ -235,7 +250,32 @@ async function old() {
   await page.close();
 }
 
+/*
+ * Each festival day (js/seasons.js) on the late save, once by day and once after dark:
+ * the stand, the lanterns, the night-only swab spots and finds all come out then.
+ */
+async function festivals() {
+  const seasons = require(join(ROOT, 'js/seasons.js'));
+  for (let day = 1; day <= seasons.YEAR_DAYS; day++) {
+    const on = seasons.of(day);
+    if (!on || !on.festival) continue;
+    for (const [when, s] of [['day', 120], ['night', 600]]) {
+      const run = on.festival + '-' + when;
+      console.log(run);
+      const seed = Object.assign(lateSave(), {
+        'splice.days.v1': JSON.stringify({ day: day }),
+        'splice.clock.v1': JSON.stringify({ s: s }),
+      });
+      const page = await newPage(run, seed);
+      await intoWorld(page);
+      await tour(page, run, ['campus', 'hall', 'main', 'greenhouse']);
+      await page.close();
+    }
+  }
+}
+
 try {
+  await festivals();
   await fresh();
   await late();
   await old();

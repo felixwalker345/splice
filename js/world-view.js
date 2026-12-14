@@ -1769,7 +1769,7 @@
   }
 
   S.worldView = { use: use, back: back, leave: leave, arrive: arrive, wear: wear, go: go,
-    room: function () { return room.id; }, enter: function (id) { enter(id, null, true); },
+    room: function () { return room.id; }, props: function () { return room.props.slice(); }, enter: function (id) { enter(id, null, true); },
     player: function () { return player; }, cam: function () { return { x: cam.x, y: cam.y, w: view.w, h: view.h }; }, pet: function () { return pet; }, companion: function () { return buddy; }, hour: function () { return hour(); } };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount);
   else mount();
