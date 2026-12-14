@@ -66,6 +66,7 @@
     15: 'Stop means stop',
     35: 'Only in the middle',
     36: 'Wait and see',
+    37: 'Quiet it without a protein',
     16: 'Get it moving',
     17: 'Blue without a lamp',
     18: 'Call and answer',
@@ -153,7 +154,7 @@
       id: 6,
       title: 'Finer tools',
       blurb: 'Instruments that work on anything, not only on what they were built for.',
-      levels: Object.freeze([24, 25, 26, 36, 27, 28, 29]),
+      levels: Object.freeze([24, 25, 26, 36, 37, 27, 28, 29]),
       starsNeeded: 36,
       boss: 105,
     }),
@@ -1694,6 +1695,100 @@
         if (end <= 600) {
           return 'It holds its nerve through the flicker, but it is only at ' + Math.round(end) +
             ' AU by the end. Both halves of the gate are being made too faintly.';
+        }
+        return null;
+      },
+    }),
+
+    /*
+     * Control that works on the message. Every switch the player has built so far has
+     * needed a protein, and a protein costs an hour and a great many ribosomes. A
+     * small RNA is finished the moment it is transcribed, and it covers the landing
+     * pad of whatever message it was written against. The brief asks for an inverter
+     * that costs the cell almost nothing while it is holding the light off, which is
+     * the one thing the protein route cannot do.
+     */
+    Object.freeze({
+      id: 37,
+      chapter: 6,
+      title: LESSON_TITLES[37],
+      goal:
+        'Green in the dark, out under the lamp, and costing the cell almost nothing ' +
+        'while it is out.',
+      intro:
+        'Everything you have switched off so far has been switched off by a protein, ' +
+        'and a protein is expensive: a whole stretch transcribed, translated and piled ' +
+        'up before anything happens. There is another way. A small RNA is finished the ' +
+        'moment it is made, and it pairs with the landing pad of the message it was ' +
+        'written against, so the ribosomes never get on. Nothing is translated to do ' +
+        'it. The brief is an inverter whose off costs the cell next to nothing.',
+      unlocks: Object.freeze(['srMicC', 'srMicF', 'B0034L', 'taR12']),
+      chemicals: Object.freeze([]),
+      /* An always-on green. Switching it off is the whole of the work. */
+      seed: Object.freeze(['J23119', 'B0034', 'GFP', 'B0015']),
+      /* Seven blocks for the tidiest answer: the lamp stretch is three of them. */
+      par: Object.freeze({ parts: 7, burden: 1.2 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'The silencer is in the drawer. It needs a starter and a stopper, and no Volume block at all.',
+        'It is RNA. Like a guide, it is never translated, so nothing lands in front of it.',
+        'Pick the silencer written against the Volume block the glow is using.',
+        'A light switch that makes the silencer: pDawn, the silencer, a stopper. Three blocks.',
+      ]),
+      objectives: Object.freeze([
+        conditionObjective({
+          id: 'dark-lit',
+          text: 'In the dark, at 37: green above 600 AU',
+          name: 'GFP',
+          /* Pinned to the usual warmth: the cold room would hand you the number. */
+          where: { light: { below: 0.05 }, temperature: { above: 36, below: 38 } },
+          want: 'on',
+          above: 600,
+        }),
+        conditionObjective({
+          id: 'lamp-out',
+          text: 'Under the lamp, 0.7 and over: under 100 AU',
+          name: 'GFP',
+          where: { light: { above: 0.7 } },
+          want: 'off',
+        }),
+        Object.freeze({
+          id: 'costs-nothing',
+          text: 'And under the lamp it costs the cell under 0.3',
+          check: function (ctx) {
+            const r = ctx.result;
+            if (!r || !inWorld(r, { light: { above: 0.7 } })) return false;
+            return typeof r.load === 'number' && r.load < 0.3 &&
+              reporterLevel(r, 'GFP') < ctx.offBelow;
+          },
+          progress: function (ctx) {
+            const r = ctx.result;
+            if (!r || typeof r.load !== 'number') return null;
+            return r.load.toFixed(2) + ' with the lamp ' +
+              (inWorld(r, { light: { above: 0.7 } }) ? 'up' : 'down');
+          },
+          setup: Object.freeze({ chemicals: {}, where: Object.freeze({ light: { above: 0.8 } }) }),
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const v = reporterLevel(r, 'GFP');
+        if (v === undefined) return 'Nothing here makes Green glow yet.';
+        const lamp = envLevel(r, 'light');
+        if (lamp < 0.05 && v <= 600) {
+          return 'In the dark it is only at ' + Math.round(v) +
+            ' AU. Something is holding the glow down even with the lamp off.';
+        }
+        if (lamp < 0.05) return 'Bright in the dark, as it should be. Now bring the lamp up to 0.8 and run it again.';
+        if (lamp >= 0.7 && v >= ctx.offBelow) {
+          return 'The lamp is up and it is still at ' + Math.round(v) +
+            ' AU. Either nothing is making the silencer, or the silencer is written ' +
+            'against a Volume block the glow is not using.';
+        }
+        if (lamp >= 0.7 && r.load >= 0.3) {
+          return 'It goes out, but it is still costing the cell ' + r.load.toFixed(2) +
+            '. Something is being translated to do the switching. A small RNA never is.';
         }
         return null;
       },
