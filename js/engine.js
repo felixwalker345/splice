@@ -401,6 +401,18 @@
      * The signal is what makes the helper able to open the promoter, so neither one on
      * its own does anything.
      */
+    /*
+     * Driven by a protein of the circuit's own, with nothing to add to the dish. A
+     * polymerase of its own is how a cell is given a wire nobody else is using: the
+     * host's own machinery cannot read this starter at all, and the only thing that
+     * can is the protein the circuit builds.
+     */
+    if (reg.kind === 'driven') {
+      const P = levels[reg.by] || 0;
+      const x = Math.pow(P / reg.K, reg.n);
+      return held(x / (1 + x));
+    }
+
     if (reg.kind === 'coactivated') {
       const A = levels[reg.activator] || 0;
       const S = chem[reg.inducer] || 0;
@@ -478,6 +490,29 @@
   }
 
   /* The host background, plus any blocker the circuit is currently making. */
+  /*
+   * Two halves of a split protein, folded back together. Neither half is anything on
+   * its own, so what there is of the whole protein is set by whichever half is
+   * scarcer, times how often a meeting actually works:
+   *
+   *   whole = yield * min(half A, half B)
+   *
+   * The halves are left where they are rather than being used up. That is a
+   * simplification, and an honest one at the levels a circuit runs at: what matters
+   * to everything downstream is that nothing is made until both halves are.
+   */
+  function assemble(proteins, splits) {
+    if (!splits || !splits.length) return proteins;
+    for (const split of splits) {
+      if (split.halves.length < 2) continue;
+      let least = Infinity;
+      for (const name of split.halves) least = Math.min(least, proteins[name] || 0);
+      if (!isFinite(least) || least <= 0) continue;
+      proteins[split.protein] = (proteins[split.protein] || 0) + split.yield * least;
+    }
+    return proteins;
+  }
+
   function blockerLevels(proteins) {
     const levels = Object.assign(Object.create(null), HOST.regulators);
     if (proteins) {
@@ -677,6 +712,36 @@
           'Scissors are being made with no guide to send them anywhere, so they sit there doing ' +
           'nothing. Add a guide naming what you want cut.',
         indices: [],
+      });
+    }
+
+    /*
+     * Split proteins. One half of a protein, with nothing making the other, is a gene
+     * that costs the cell everything and makes nothing at all: the halves do nothing
+     * apart. It is worth saying, because the bench looks finished.
+     */
+    const halfBlocks = [];
+    const halvesMade = Object.create(null);
+    for (const unit of tree.units) {
+      for (const gene of unit.genes) {
+        if (!gene.cds.half) continue;
+        halfBlocks.push(gene);
+        (halvesMade[gene.cds.half.of] = halvesMade[gene.cds.half.of] || []).push(gene);
+      }
+    }
+    for (const whole of Object.keys(halvesMade)) {
+      const made = halvesMade[whole];
+      const proteins = [];
+      for (const gene of made) {
+        if (proteins.indexOf(gene.protein) === -1) proteins.push(gene.protein);
+      }
+      if (proteins.length >= 2) continue;
+      warnings.push({
+        code: 'half-a-protein',
+        message:
+          'Half a protein does nothing on its own. Add a stretch that makes the other ' +
+          'half, or this one is all cost and no answer.',
+        indices: made.map(function (gene) { return gene.cdsIndex; }),
       });
     }
 
@@ -970,6 +1035,30 @@
     }
 
     /*
+     * Split proteins. Some proteins can be cut in two and handed to two different
+     * genes: neither half does anything at all, and the two halves find each other in the
+     * cell and fold back into the working protein. That is an AND gate made of
+     * protein, with no clever starter anywhere in it.
+     *
+     * Each pair found here is listed once, with the two halves and what they make.
+     */
+    const splits = [];
+    for (const gene of genes) {
+      const half = gene.cds.half;
+      if (!half) continue;
+      let entry = splits.find(function (sp) { return sp.protein === half.of; });
+      if (!entry) {
+        entry = { protein: half.of, halves: [], yield: half.yield || CONSTANTS.splitYield };
+        splits.push(entry);
+      }
+      if (entry.halves.indexOf(gene.protein) === -1) entry.halves.push(gene.protein);
+    }
+    /* The whole protein is a species of its own, so a run reports how much there is. */
+    for (const split of splits) {
+      if (species.indexOf(split.protein) === -1) species.push(split.protein);
+    }
+
+    /*
      * Small RNAs. Each distinct one gets a slot in the state, at the very end, after
      * the flip regions. Like a guide it is made by transcription alone and lost at
      * RNA speed; unlike a guide it acts on a landing pad, so what it does is handled
@@ -1049,6 +1138,7 @@
       signals: signals,
       guides: guides,
       rnas: rnas,
+      splits: splits,
       regions: regions,
       unitRegions: unitRegions,
       stopRegions: stopRegions,
@@ -1210,6 +1300,7 @@
     for (let s = 0; s < pools.length; s++) {
       proteins[pools[s].protein] += state[n + s];
     }
+    assemble(proteins, plan.splits);
     const levels = blockerLevels(proteins);
     /*
      * dCas9 and the guides go into the same map, so a promoter can be silenced by
@@ -1709,6 +1800,17 @@
       for (let s = 0; s < plan.pools.length; s++) {
         const line = series[plan.pools[s].protein];
         line[line.length - 1] += state[n + s];
+      }
+      /* And a split protein's two halves are folded together, the same way the
+         equations themselves read them. See assemble. */
+      if (plan.splits.length) {
+        const now = Object.create(null);
+        for (const name of plan.species) now[name] = series[name][series[name].length - 1];
+        assemble(now, plan.splits);
+        for (const split of plan.splits) {
+          const line = series[split.protein];
+          line[line.length - 1] = now[split.protein];
+        }
       }
       for (let g = 0; g < plan.signals.length; g++) {
         signalSeries[plan.signals[g].name].push(state[n + plan.pools.length + g]);

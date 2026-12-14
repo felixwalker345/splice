@@ -69,6 +69,7 @@
     35: 'Only in the middle',
     36: 'Wait and see',
     37: 'Quiet it without a protein',
+    38: 'Half a glow each',
     16: 'Get it moving',
     17: 'Blue without a lamp',
     18: 'Call and answer',
@@ -162,7 +163,7 @@
       id: 6,
       title: 'Finer tools',
       blurb: 'Instruments that work on anything, not only on what they were built for.',
-      levels: Object.freeze([24, 25, 26, 36, 37, 27, 28, 29]),
+      levels: Object.freeze([24, 25, 26, 36, 37, 38, 27, 28, 29]),
       starsNeeded: 36,
       boss: 105,
     }),
@@ -1814,6 +1815,82 @@
           return 'It goes out, but it is still costing the cell ' + r.load.toFixed(2) +
             '. Something is being translated to do the switching. A small RNA never is.';
         }
+        return null;
+      },
+    }),
+
+    /*
+     * An AND gate with no clever starter in it at all. A protein cut in two is
+     * nothing in halves: each half goes behind a different switch, and the cell is
+     * dark until both are thrown, because only then do the halves meet and fold back
+     * into a working protein. Doing this with promoters takes a cascade, and a
+     * cascade is slower, leakier and dearer than two genes.
+     */
+    Object.freeze({
+      id: 38,
+      chapter: 6,
+      title: LESSON_TITLES[38],
+      goal: 'Green only when IPTG and sugar are both in the dish, and dark for either one alone.',
+      intro:
+        'Two signals, one answer, and the answer is only yes when both are there. You ' +
+        'could build that out of starters, with one switch driving a blocker that ' +
+        'holds a second switch shut, and it would be slow and leaky and cost two ' +
+        'stretches anyway. There is a tidier way: cut the glow itself in two. Neither ' +
+        'half of it is anything. Put each half behind one of the switches, and the ' +
+        'two halves only ever meet in a cell that has been given both.',
+      unlocks: Object.freeze(['GFPn', 'GFPc', 'T7n', 'T7c', 'pT7']),
+      chemicals: Object.freeze([]),
+      /* The obvious try: one switch, the whole glow. It answers one signal. */
+      seed: Object.freeze(['pLac', 'B0034', 'GFP', 'B0015']),
+      /* Eight blocks: two stretches, one half of the glow in each. */
+      par: Object.freeze({ parts: 8, burden: 2.0 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Both halves are in the Make drawer. Each one needs its own starter, Volume block and stopper.',
+        'Put one half behind the IPTG switch and the other behind the sugar switch.',
+        'Run it four times without changing a block: nothing in, IPTG alone, sugar alone, then both.',
+        'Whichever half is scarcer sets how much whole glow there is, so give both halves a strong Volume block.',
+      ]),
+      objectives: Object.freeze([
+        conditionObjective({
+          id: 'both',
+          text: 'IPTG and sugar together: green above 300 AU',
+          name: 'GFP',
+          chemicals: { IPTG: 'on', arabinose: 'on' },
+          where: { temperature: { above: 36, below: 38 } },
+          want: 'on',
+        }),
+        conditionObjective({
+          id: 'iptg-only',
+          text: 'IPTG alone: under 100 AU',
+          name: 'GFP',
+          chemicals: { IPTG: 'on', arabinose: 'off' },
+          want: 'off',
+        }),
+        conditionObjective({
+          id: 'sugar-only',
+          text: 'Sugar alone: under 100 AU',
+          name: 'GFP',
+          chemicals: { IPTG: 'off', arabinose: 'on' },
+          want: 'off',
+        }),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const iptg = chemLevel(r, 'IPTG') > 0;
+        const sugar = chemLevel(r, 'arabinose') > 0;
+        const v = reporterLevel(r, 'GFP');
+        if (v === undefined) return 'Nothing here makes Green glow yet, in halves or whole.';
+        if (iptg && sugar && v <= ctx.onAbove) {
+          return 'Both are in and it is only at ' + Math.round(v) +
+            ' AU. Whichever half is scarcer sets the whole: check both Volume blocks.';
+        }
+        if (iptg !== sugar && v >= ctx.offBelow) {
+          return 'One signal alone lights it at ' + Math.round(v) +
+            ' AU. Something whole is being made; the glow has to be in halves for this.';
+        }
+        if (!iptg && !sugar) return 'Nothing is in the dish. Try IPTG on its own first, then sugar, then both.';
         return null;
       },
     }),

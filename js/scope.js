@@ -163,9 +163,25 @@
 
     /* Which protein the counter and the glow follow: the first light in the strand. */
     let reporter = null;
+    /*
+     * A split reporter is two dark halves: neither of them glows, and the light comes
+     * from the whole protein they fold into. So a half claims the glow on behalf of
+     * the protein it is half of, and the cell lights in that colour.
+     */
+    const wholeOf = function (part) {
+      if (part.reporter) return part;
+      if (!part.half) return null;
+      const list = (globalThis.Splice && globalThis.Splice.parts && globalThis.Splice.parts.PARTS) || [];
+      for (const other of list) {
+        if (other.reporter && other.protein === part.half.of) return other;
+      }
+      return null;
+    };
     const claim = function (part, index) {
-      if (reporter || !part.reporter) return;
-      reporter = { name: part.protein, kind: o.geneKind(part), colour: o.geneColour(part), index: index };
+      if (reporter) return;
+      const lit = wholeOf(part);
+      if (!lit) return;
+      reporter = { name: lit.protein, kind: o.geneKind(lit), colour: o.geneColour(lit), index: index };
     };
     for (const u of units) for (const gene of u.unit.genes) claim(gene.cds, gene.cdsIndex);
     for (const u of units) for (const b of u.unit.genesWithoutRbs) claim(b.part, b.index);
@@ -178,6 +194,12 @@
         const part = gene.cds;
         if (!part.protein || seenProtein[part.protein]) continue;
         seenProtein[part.protein] = true;
+        /* The whole protein a pair of halves makes glows; the halves themselves do not. */
+        const lit = part.half ? wholeOf(part) : null;
+        if (lit && !seenProtein[lit.protein]) {
+          seenProtein[lit.protein] = true;
+          proteins.push({ name: lit.protein, colour: lightColour(lit), reporter: true, scent: 0, tagged: false });
+        }
         proteins.push({ name: part.protein, colour: lightColour(part), reporter: !!part.reporter,
           scent: part.effect && part.effect.kind === 'scent' ? (part.effect.full || 500) : 0,
           tagged: u.unit.genes.some(function (g) { return g.cds.protein === part.protein && g.tag; }) });

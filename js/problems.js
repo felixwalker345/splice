@@ -136,6 +136,23 @@
       answer: ['pBAD', 'B0034', 'LuxR', 'B0015', 'pLux', 'B0034', 'GFP', 'B0015'],
     },
     {
+      id: 'own-wire',
+      after: 38,
+      title: 'A wire nobody else can read',
+      brief:
+        'Every starter in the drawer is one your own cell can read. Build a stretch ' +
+        'that only a polymerase you make yourself can read: red when both signals are ' +
+        'in the dish, and dark with neither.',
+      bench: COMMON.concat(['pLac', 'pBAD', 'pTet', 'T7n', 'T7c', 'pT7', 'GFPn', 'GFPc']),
+      chemicals: ['IPTG', 'arabinose'],
+      goals: [
+        { kind: 'reading', id: 'wired', text: 'Both in: red on', colour: 'red', want: 'on', chemicals: { IPTG: 1, arabinose: 1 } },
+        { kind: 'reading', id: 'quiet', text: 'Nothing in: red off', colour: 'red', want: 'off', chemicals: {} },
+      ],
+      answer: ['pLac', 'B0034', 'T7n', 'B0015', 'pBAD', 'B0034', 'T7c', 'B0015',
+        'pT7', 'B0032', 'RFP', 'B0015'],
+    },
+    {
       id: 'remembers',
       after: 15,
       title: 'It has to remember',

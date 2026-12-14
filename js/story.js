@@ -103,6 +103,9 @@
     35: 'The incubator on the end bay has been drifting all term, and nobody notices ' +
       'until a week of work is ruined. The technician would like the cells themselves ' +
       'to say when the room is right, and say nothing at all when it is not.',
+    38: 'The teaching lab wants a demonstration that cannot be faked: a cell that ' +
+      'answers two signals and only two signals together, where a student can see ' +
+      'for themselves that neither one alone will do it.',
     37: 'A bench that works on cells kept at the edge of what they can carry has a ' +
       'switch that works and cannot afford it: the blocker alone eats half of what the ' +
       'cell can make. They have heard it can be done with RNA, and would like to see it.',
@@ -423,6 +426,15 @@
       lab: 'srna',
     }),
     Object.freeze({
+      id: 'split',
+      title: 'A protein cut in two',
+      line:
+        'Half a protein is nothing at all. Give each half its own starter and the two ' +
+        'only ever meet in a cell that has been given both: an AND gate with no ' +
+        'clever starter anywhere in it.',
+      lab: 'split',
+    }),
+    Object.freeze({
       id: 'tuning',
       title: 'Two dials, not one',
       line:
@@ -633,6 +645,7 @@
     26: Object.freeze(['counting']),
     36: Object.freeze(['persistence']),
     37: Object.freeze(['srna']),
+    38: Object.freeze(['split']),
     27: Object.freeze(['sharing']),
     28: Object.freeze(['dials']),
     29: Object.freeze(['coculture']),
