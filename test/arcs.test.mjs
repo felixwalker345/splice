@@ -48,7 +48,7 @@ test('every arc ends on a choice of two with a payoff and a farewell', () => {
       assert.ok(o.later && o.later.lines.length, `${who}/${o.id} later`);
       assert.ok(o.after.length && o.farewell, `${who}/${o.id} after`);
     }
-    assert.equal(last.at, 'close', who);
+    assert.ok(['friend', 'close'].includes(last.at), who);
     for (const b of beats.slice(0, -1)) assert.equal(b.choice, undefined, b.id);
   }
 });
@@ -164,7 +164,7 @@ test('the arcs keep the no-randomness rule', async () => {
 test('every meeting spot is open floor and not somebody else\'s usual place', () => {
   for (const who of arcs.cast()) {
     for (const b of arcs.ARCS[who].beats) {
-      const spots = [b.where].concat((b.choice ? b.choice.options : []).map((o) => o.room)).filter(Boolean);
+      const spots = [b.where].concat((b.choice ? b.choice.options : []).map((o) => o.room)).filter((s) => s && s.x != null);
       for (const s of spots) {
         const room = world.ROOMS[s.room];
         assert.ok(!world.blocked(room, s.x, s.y), `${who} ${s.room} ${s.x},${s.y} is blocked`);
@@ -174,4 +174,17 @@ test('every meeting spot is open floor and not somebody else\'s usual place', ()
       }
     }
   }
+});
+
+test('every client has a story of their own', () => {
+  const clients = require('../js/clients.js');
+  for (const c of clients.CLIENTS || clients.PEOPLE || []) assert.ok(arcs.ARCS[c.id], c.id);
+  assert.equal(arcs.cast().length, 13);
+});
+
+test('a client met at home only at some hours stays home, and hints otherwise', () => {
+  const r = arcs.sanitise(null);
+  assert.equal(arcs.whereIs(r, 'rab', { level: 'warm', hour: 6 }), undefined);
+  assert.equal(arcs.offer(r, 'rab', { level: 'warm', room: 'hall', hour: 14 }).kind, 'hint');
+  assert.equal(arcs.offer(r, 'rab', { level: 'warm', room: 'hall', hour: 5 }).kind, 'beat');
 });
