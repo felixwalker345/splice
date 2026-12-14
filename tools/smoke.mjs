@@ -104,6 +104,27 @@ try {
 
   step('run and wait for the pass');
   await page.click('#run');
+  /* While it runs, zoom into the living cell: inside it, then onto the strand, and tap a molecule. */
+  step('zoom into the cell and tap a molecule');
+  for (const stop of ['inside', 'strand']) {
+    await page.click('.scope-zoom-btn[aria-label="Zoom in"]');
+    await page.waitForFunction((s) => document.querySelector('.cutaway-stage').dataset.zoom === s, stop);
+    await page.waitForTimeout(900);
+    const lit = await page.evaluate(() => {
+      const c = document.querySelector('.scope-micro');
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      const seen = new Set();
+      for (let i = 0; i < d.length; i += 4) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]);
+      return seen.size;
+    });
+    if (lit < 6) throw new Error('the ' + stop + ' view drew nothing (' + lit + ' colours)');
+    await page.locator('#cell-panel').screenshot({ path: join(OUT, '4-' + stop + '.png') });
+  }
+  await page.click('.scope-micro', { position: { x: 150, y: 150 } });
+  const said = await page.textContent('.scope-say');
+  if (!said || said.split(/\s+/).length > 12) throw new Error('a tapped molecule said: ' + said);
+  await page.click('.scope-zoom-btn[aria-label="Zoom out"]');
+  await page.click('.scope-zoom-btn[aria-label="Zoom out"]');
   await page.waitForSelector('#advance:not([hidden])', { timeout: 30000 });
   await shot('4-passed');
 
