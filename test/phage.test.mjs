@@ -277,6 +277,15 @@ test('the outbreak hands over a kit and the plate hands over the pages', () => {
   }
 });
 
+test('the board keeps to its own storage key and its own screens', () => {
+  const source = readFileSync(join(here, '..', 'js', 'phage-ui.js'), 'utf8');
+  const keys = [...source.matchAll(/'(splice\.[a-z.0-9]+)'/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(keys)], [], 'it should name no storage key but the model\u2019s');
+  assert.match(source, /actions\.register\('phage-open'/);
+  /* The tanks and the glass are changed through their own seams, never behind them. */
+  assert.equal(/localStorage\.setItem\('splice\.(cultures|terrarium)/.test(source), false);
+});
+
 test('how bad it is reads in words, worst to clean', () => {
   assert.equal(phage.severity({ titre: 0 }).id, 'clean');
   assert.equal(phage.severity({ titre: 0.9 }).id, 'everywhere');
