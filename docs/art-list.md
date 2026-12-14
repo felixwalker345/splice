@@ -112,6 +112,9 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 - [x] Close-ups for js/benchwork-ui.js, painted HD: agar plate, ice bucket, 42 °C water bath, tube (assets/bench/benchwork/). Colonies, glow, dilution tubes and the figure stay code/CSS.
 - [x] A water bath prop for the cold room (`waterbath`). The own-bench plates use the lab `incubator` sprite, which fits.
 
+### Bio-art (the gallery wall)
+
+- [ ] The gallery frames on the lab wall. For now the easel and the wall reuse the lab poster sprite and a CSS frame; the dish, the colonies and the glow are code, as rule 3 allows.
 ### The terrarium (js/terrarium-ui.js)
 
 - [ ] A terrarium prop for the culture room: a wide glass tank on a stand, straight-on, in the room sprite style. It stands in for `culturetank` art today.
