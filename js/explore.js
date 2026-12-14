@@ -39,7 +39,7 @@
     Object.freeze({ id: 'pond-card', room: 'campus', x: 6, y: 19,   // on the pond's bank
       secret: 'nolamp',
       title: 'A card by the pond', text: 'Damp, and signed only with a drawing of a duck:' }),
-    Object.freeze({ id: 'cold-label', room: 'cold-room', x: 13, y: 8, secret: 'brink',
+    Object.freeze({ id: 'cold-label', room: 'cold-room', x: 12, y: 6, secret: 'brink',
       title: 'A label off a freezer box', text: 'Frosted over, but you can still read it:' }),
     Object.freeze({ id: 'garden-letter', room: null, x: 0, y: 0,   // back with the hidden garden
       secret: 'echo',

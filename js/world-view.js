@@ -1020,11 +1020,6 @@
   }
   function shed() {
     const X = S.explore, lab = S.lab;
-    /* Somebody who knows a spot you have not had the good out of yet (js/prospect.js). */
-    const pu = S.prospectUI;
-    if (pu && pu.tipFor && pu.tipFor(prop.npc)) {
-      actions = [{ label: 'Ask where to look', run: function () { pu.tell(prop.npc); } }].concat(actions);
-    }
     const mu = S.mysteryUi;
     if (mu && mu.knockDue()) { held.clear(); mu.knock(); return; }
     if (!X || !lab) return;
@@ -1142,6 +1137,11 @@
       actions = [{ label: 'Ask about the old light', run: function () { askAbout(prop.npc); } }].concat(actions);
     } else if (mu && prop.npc === 'ode' && mu.ready()) {
       actions = [{ label: 'Tell her what it was', run: function () { mu.putToOde(); } }].concat(actions);
+    }
+    /* Somebody who knows a spot you have not had the good out of yet (js/prospect.js). */
+    const pu = S.prospectUI;
+    if (pu && pu.tipFor && pu.tipFor(prop.npc)) {
+      actions = [{ label: 'Ask where to look', run: function () { pu.tell(prop.npc); } }].concat(actions);
     }
     if (said.kind === 'story' && F.hear) F.hear(prop.npc);
     if (said.kind === 'gift' && said.gift) {

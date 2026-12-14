@@ -169,7 +169,7 @@
       ]),
     }),
     Object.freeze({
-      id: 'rubbing', strand: 'pencil', room: 'campus', x: 4, y: 25, kind: 'rubbing',
+      id: 'rubbing', strand: 'pencil', room: 'campus', x: 6, y: 23, kind: 'rubbing',
       title: 'The Glow Stones, lit', from: 'A rubbing taken on the lantern night',
       gate: Object.freeze({ lamplight: true, finds: Object.freeze(['shed-photo']) }),
       lines: Object.freeze([

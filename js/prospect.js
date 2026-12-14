@@ -183,7 +183,7 @@
       pool: Object.freeze([['bradyrhizobium', 4], ['subtilis', 3], ['micrococcus', 2], ['nothing', 2]]),
     }),
     Object.freeze({
-      id: 'allotment-soil', room: 'campus', x: 65, y: 13,
+      id: 'allotment-soil', room: 'campus', x: 65, y: 14,
       name: 'The allotment beds', verb: 'Swab the carrot tops',
       line: 'Soil under the nails, and whoever weeded last left the fork in.',
       pool: Object.freeze([['pantoea', 4], ['bradyrhizobium', 3], ['subtilis', 3], ['nothing', 2]]),
