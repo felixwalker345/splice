@@ -99,6 +99,20 @@
       ui.list.appendChild(item);
     }
     for (const trip of open_) ui.list.appendChild(row(trip, !!record.done[trip.id]));
+    /*
+     * Pathology asks you back. The ward is its own board (js/clinic-ui.js) and only
+     * appears once Dr Brodie has had you out to the hospital once.
+     */
+    if (record.done.hospital && S.clinicUI) {
+      const ward = el('li', 'trip-row trip-ward');
+      ward.appendChild(el('p', 'trip-name', 'The county hospital, again'));
+      ward.appendChild(el('p', 'hint-line', 'Dr Brodie has cases she cannot solve.'));
+      ward.appendChild(btn('Go to the ward', 'btn btn-run', function () {
+        ui.dialog.close();
+        S.clinicUI.open();
+      }));
+      ui.list.appendChild(ward);
+    }
     const have = trips.doneCount(record);
     const parts = [have + ' of ' + trips.TRIPS.length + ' postcards'];
     if (next) parts.push('next stop at ' + next.after + ' levels');

@@ -118,6 +118,12 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 - [ ] A postcard face per place (`.trip-card`): Cairn Geyser, the county hospital, the Rockall station, the Ferry Road brewery, the city water works, Kilbarra salt marsh.
 - [ ] A souvenir sprite per place, for the shelf: sinter pebble, slide, deep shell, bottle cap, tap washer, driftwood.
 
+### The ward (js/clinic-ui.js, greybox)
+
+- [ ] A patient card face (`.case-card`): a hospital file corner, a clip, a name band.
+- [ ] A letter face (`.case-letter`): handwriting on thin paper, one per ward if it is cheap.
+- [ ] Nothing else. The ward is a board and two boxes; the science happens on the bench.
+
 ## The Glenbrae mystery (js/mystery.js)
 
 - **The dish on the windowsill** (corner office, wall prop `dish`): a small petri dish with a dried

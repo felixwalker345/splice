@@ -57,6 +57,7 @@
     'splice.reverse.v1',
     'splice.problems.v1',
     'splice.trips.v1',
+    'splice.clinic.v1',
     'splice.contest.v1',
     'splice.microscope.v1',
     'splice.gel.v1',

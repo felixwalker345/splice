@@ -136,8 +136,14 @@
   const HOST = Object.freeze({
     name: 'E. coli, standard lab strain',
     plainName: 'The cell you build in',
+    /*
+     * TtrR and LasR are the clinical sensors' own halves (js/clinic.js): the cell
+     * makes none of either, so a ward switch starts shut until the circuit builds it.
+     * They are listed here because a protein the host never names is a protein no
+     * promoter can read.
+     */
     regulators: Object.freeze({ LacI: 1.0, TetR: 0.0, cI: 0.0, PhlF: 0.0, LuxR: 0.0, RhlR: 0.0,
-      ArsR: 0.0, LexA: 1.0 }),
+      ArsR: 0.0, LexA: 1.0, TtrR: 0.0, LasR: 0.0 }),
     hasAraC: true,
     /* The lab notes are the precise ones; the plain notes say the same in plainer words. */
     notes: Object.freeze([
@@ -218,7 +224,7 @@
      * other, because that is how you test a medicine before it goes near anybody.
      */
     tetrathionate: Object.freeze({
-      id: 'tetrathionate', plain: 'Inflammation marker', lab: 'tetrathionate', unit: 'mM',
+      id: 'tetrathionate', plain: 'Gut marker', lab: 'tetrathionate', unit: 'mM',
       kind: 'activator', needs: 'TtrR', onValue: 0.5, max: 1.0, step: 0.05,
       desc: 'What an inflamed gut leaves behind. Opens the gut switch, where TtrR is about.',
       unlockedIn: null, shown: true, clinical: true,
