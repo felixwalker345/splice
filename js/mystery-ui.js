@@ -263,14 +263,9 @@
       if (got.coins && S.wallet && S.wallet.earn) S.wallet.earn(got.coins, 'mystery');
       const p = M.progress(record);
       const tail = 'Find ' + p.read + ' of ' + p.finds +
-<<<<<<< HEAD
         (got.coins ? '. ' + got.coins + ' coins for the find.' : '.') +
         (p.read === 1 ? ' The desk in your room keeps them.' : '');
-      if (S.audio && S.audio.play) S.audio.play('success');
-=======
-        (got.coins ? '. ' + got.coins + ' coins for the find.' : '.');
       sting('discover', 'success');
->>>>>>> origin/main
       letter(find, tail, after);
       return true;
     },
