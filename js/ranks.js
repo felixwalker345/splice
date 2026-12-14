@@ -126,7 +126,7 @@
     Object.freeze({
       id: 'professor',
       name: 'Professor',
-      at: 5200,
+      at: 5500,
       blurb: 'The lab is named after what you did at that borrowed bench.',
       unlocks: Object.freeze([
         Object.freeze({

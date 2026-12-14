@@ -38,7 +38,7 @@
     { id: 'shop-open', after: 2, name: 'the shop' },
     { id: 'gel-open', after: 3, name: 'the gel tank' },
     { id: 'cultures-open', after: 3, name: 'the culture tanks' },
-    { id: 'board-open', after: 4, name: 'the lab' },
+    { id: 'board-open', after: 4, name: 'the contracts noticeboard' },
     { id: 'chal-open', after: 6, name: 'the lab clock' },
     { id: 'battle-open', after: 6, name: 'the glow-off' },
     { id: 'map-daily', after: 6, name: 'the daily puzzle' },

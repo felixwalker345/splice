@@ -32,6 +32,19 @@
     .map(function (p) { return p.protein; });
 
   /*
+   * A brief that asks for a NUMBER is quoting that number at the usual warmth, the way
+   * a datasheet does, so the reading only counts with the incubator where it belongs.
+   *
+   * It has to say so now that growth sets how fast protein is diluted away. A dish in
+   * the cold room divides at two fifths of the usual speed, so the same construct piles
+   * up two and a half times higher: the cold room would hand you any bright target you
+   * like, and the levels about sharing the cell out would stop being about anything.
+   * Where the world IS the puzzle the objective names its own conditions instead (see
+   * conditionObjective), and one level in the bottom drawer leaves this open on purpose.
+   */
+  const USUAL_WARMTH = Object.freeze({ temperature: Object.freeze({ above: 36, below: 38 }) });
+
+  /*
    * Lesson titles are listed for every lesson, including the ones not built yet,
    * because a locked part needs to say which lesson will unlock it.
    */
@@ -51,6 +64,8 @@
     13: 'One at a time',
     14: 'Make it blink',
     15: 'Stop means stop',
+    35: 'Only in the middle',
+    36: 'Wait and see',
     16: 'Get it moving',
     17: 'Blue without a lamp',
     18: 'Call and answer',
@@ -105,7 +120,7 @@
       id: 3,
       title: 'Logic',
       blurb: 'Circuits that answer back: a no, a choice, and a rhythm.',
-      levels: Object.freeze([11, 12, 13, 14, 15]),
+      levels: Object.freeze([11, 12, 13, 14, 15, 35]),
       boss: 103,
       starsNeeded: 20,
     }),
@@ -138,7 +153,7 @@
       id: 6,
       title: 'Finer tools',
       blurb: 'Instruments that work on anything, not only on what they were built for.',
-      levels: Object.freeze([24, 25, 26, 27, 28, 29]),
+      levels: Object.freeze([24, 25, 26, 36, 27, 28, 29]),
       starsNeeded: 36,
       boss: 105,
     }),
@@ -335,6 +350,7 @@
         acrossRuns({
           id: 'quiet',
           text: 'No sugar: barely a smell',
+          setup: { chemicals: { arabinose: 'off' } },
           when: function (run) { return chemLevel(run, 'arabinose') <= 0; },
           met: function (run, what, ctx) {
             return !what.scent || what.scent.level < ctx.offBelow;
@@ -346,6 +362,7 @@
         acrossRuns({
           id: 'bananas',
           text: 'Sugar in: the flask smells of bananas',
+          setup: { chemicals: { arabinose: 'on' } },
           when: function (run) { return chemLevel(run, 'arabinose') > 0; },
           met: function (run, what) { return !!what.scent && what.scent.strength >= 0.6; },
           says: function (run, what) {
@@ -974,6 +991,80 @@
         return null;
       },
     }),
+    Object.freeze({
+      id: 35,
+      chapter: 3,
+      title: LESSON_TITLES[35],
+      goal:
+        'A marker that glows while the incubator holds at 37, and goes out whenever it ' +
+        'drifts: in the cold room, and in the heat.',
+      intro:
+        'Two sensing starters, one lamp, and the answer is neither of them. You have ' +
+        'built a cell that says yes to a world before; this one has to say no to two ' +
+        'worlds at once and yes to the gap between them. Nothing goes into the dish: ' +
+        'run it three times, moving the dial and nothing else.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      /* The obvious first try: one sensor, one colour. It is lit in the wrong places. */
+      seed: Object.freeze(['pHeat', 'B0034', 'GFP', 'B0015']),
+      /*
+       * Fourteen blocks for the tidiest answer: the lamp, and a faint blocker stretch
+       * off each sensor. The burden is low because both blocker stretches are quiet.
+       */
+      par: Object.freeze({ parts: 14, burden: 1.3 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'Nothing is poured in here. Set the dish cold, run; set it hot, run; leave it at 37, run.',
+        'Hang the glow off a switch a blocker shuts, and let both sensing starters make that blocker.',
+        'Both sensing starters leak a little at the wrong end of their range. On a strong Volume block, that leak alone is enough to shut the lamp everywhere.',
+        'The faintest Volume block and a spoiling tag keep the leak under the threshold, and the full signal still clears it.',
+      ]),
+      objectives: Object.freeze([
+        conditionObjective({
+          id: 'holds',
+          text: 'Holding at 37: green above 300 AU',
+          name: 'GFP',
+          where: { temperature: { above: 36, below: 38 } },
+          want: 'on',
+        }),
+        conditionObjective({
+          id: 'too-cold',
+          text: 'Cold room, 27 and under: green below 100 AU',
+          name: 'GFP',
+          where: { temperature: { below: 27 } },
+          want: 'off',
+        }),
+        conditionObjective({
+          id: 'too-hot',
+          text: 'Too hot, 41 and over: green below 100 AU',
+          name: 'GFP',
+          where: { temperature: { above: 41 } },
+          want: 'off',
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        const v = reporterLevel(r, 'GFP');
+        if (v === undefined) return 'Nothing here makes Green glow yet.';
+        const t = envLevel(r, 'temperature');
+        if (t > 36 && t < 38) {
+          if (v <= ctx.onAbove) {
+            return 'Dark where it should be lit. Something is shutting the lamp at 37: the blockers are being made too hard, or the leak alone is enough.';
+          }
+          return 'Lit at 37, which is the easy half. Now take the dial down to 27, and then up past 41.';
+        }
+        if (t <= 27 && v >= ctx.offBelow) {
+          return 'The cold room does not shut it. Nothing here answers the cold yet, or what it makes is too faint to hold the lamp down.';
+        }
+        if (t >= 41 && v >= ctx.offBelow) {
+          return 'The heat does not shut it. The hot switch needs to make the same blocker the cold one does.';
+        }
+        return 'That end is covered. Keep this construct and try the other one.';
+      },
+    }),
+
     /* ------------------------------------------------- chapter four, outputs
 
      Five levels in which light stops being the point. The cell swims, stains itself,
@@ -1521,6 +1612,94 @@
     */
 
     Object.freeze({
+      id: 36,
+      chapter: 6,
+      title: LESSON_TITLES[36],
+      goal:
+        'A cell that ignores ten minutes of light and answers two hours of it, with the ' +
+        'flicker barely showing at all.',
+      intro:
+        'The lamp over this bench is on a timer, and it is not yours to touch: ten ' +
+        'minutes on, a long dark stretch, then up for the rest of the run. Anything ' +
+        'that simply reads the light answers both, because a flicker is the same light ' +
+        'as a morning, only shorter. Something has to tell the difference, and the ' +
+        'only difference there is, is how long it lasted.',
+      unlocks: Object.freeze([]),
+      chemicals: Object.freeze([]),
+      /* The obvious try. It answers the flicker as readily as the morning. */
+      seed: Object.freeze(['pDawn', 'B0034', 'GFP', 'B0015']),
+      /*
+       * The lamp's timer. It is the level's own, on every run, and the dial on the dish
+       * stays where it is: an objective only counts with the dish's own lamp left off.
+       */
+      events: Object.freeze([
+        Object.freeze({ from: 0, to: 10, set: Object.freeze({ light: 0.8 }) }),
+        Object.freeze({ from: 120, to: 100000, set: Object.freeze({ light: 0.8 }) }),
+      ]),
+      /* Ten blocks for the tidiest answer: both halves of the gate off one starter. */
+      par: Object.freeze({ parts: 10, burden: 2.8 }),
+      hintAfter: 3,
+      hints: Object.freeze([
+        'There is nothing to pour in and nothing to set. Leave the dial dark and run it: the lamp does the rest.',
+        'A switch that needs two things at once is slow on purpose. Neither half of it is enough.',
+        'Make both halves of that switch from the same sensing starter: the helper, and the signal the helper needs.',
+        'Ten minutes makes a little of each, and a little of each multiplied together is nothing. Two hours makes plenty of both.',
+      ]),
+      objectives: Object.freeze([
+        Object.freeze({
+          id: 'awake',
+          text: 'Awake by the end: green above 600 AU',
+          check: function (ctx) {
+            if (!ctx.result || !inWorld(ctx.result, { light: { below: 0.05 } })) return false;
+            return reporterLevel(ctx.result, 'GFP') > 600;
+          },
+          progress: function (ctx) {
+            if (!ctx.result) return null;
+            const v = reporterLevel(ctx.result, 'GFP');
+            return v === undefined ? 'not made' : Math.round(v) + ' AU';
+          },
+          setup: Object.freeze({ chemicals: {}, where: Object.freeze({ light: { below: 0.05 } }) }),
+        }),
+        Object.freeze({
+          id: 'ignores',
+          text: 'The flicker barely shows: under a tenth of that',
+          check: function (ctx) {
+            if (!ctx.result || !inWorld(ctx.result, { light: { below: 0.05 } })) return false;
+            const end = reporterLevel(ctx.result, 'GFP');
+            if (!(end > 600)) return false;
+            return highestBefore(ctx.result, 'GFP', 60) < end / 10;
+          },
+          progress: function (ctx) {
+            if (!ctx.result) return null;
+            const peak = highestBefore(ctx.result, 'GFP', 60);
+            return Math.round(peak) + ' AU at its highest';
+          },
+          setup: Object.freeze({ chemicals: {}, where: Object.freeze({ light: { below: 0.05 } }) }),
+        }),
+        cleanObjective(),
+      ]),
+      nudge: function (ctx) {
+        const r = ctx.result;
+        if (!r) return null;
+        if (!inWorld(r, { light: { below: 0.05 } })) {
+          return 'The dish\u2019s own lamp is up, so the cell never sees the dark stretch. Take the light dial back to nothing.';
+        }
+        const end = reporterLevel(r, 'GFP');
+        if (end === undefined) return 'Nothing here makes Green glow yet.';
+        const peak = highestBefore(r, 'GFP', 60);
+        if (peak >= end / 10 && peak > ctx.offBelow) {
+          return 'The flicker shows as plainly as the morning does: ' + Math.round(peak) +
+            ' AU against ' + Math.round(end) + '. Whatever reads the light is answering it straight away.';
+        }
+        if (end <= 600) {
+          return 'It holds its nerve through the flicker, but it is only at ' + Math.round(end) +
+            ' AU by the end. Both halves of the gate are being made too faintly.';
+        }
+        return null;
+      },
+    }),
+
+    Object.freeze({
       id: 27,
       chapter: 6,
       title: LESSON_TITLES[27],
@@ -1530,7 +1709,9 @@
         'and blue on the slide, and a flask that smells of bananas. Four stretches at ' +
         'full strength is more than this cell has ribosomes for, so they are shared ' +
         'out and everything comes out slower. There is no trick that makes more of ' +
-        'them. The only thing you can do is make sure nothing else is taking a share.',
+        'them, and the numbers are quoted at 37 degrees, so the cold room is no way ' +
+        'round it either. The only thing you can do is make sure nothing else is ' +
+        'taking a share.',
       unlocks: Object.freeze([]),
       chemicals: Object.freeze([]),
       seed: Object.freeze([]),
@@ -2736,6 +2917,7 @@
         'The bench\u2019s strongest promoter tops out around 1400 AU on the bright green. The drawer\u2019s goes further.',
         'Bright green is sfGFP, from chapter three. Plain green will not reach it however hard you read.',
         'One stretch only. A second one doubles the load and the load is half the problem.',
+        'Or leave the parts alone and change the cells. Nothing destroys what they make: it is thinned out by dividing, and a cold room divides slowly.',
       ]),
       objectives: Object.freeze([
         Object.freeze({
@@ -3004,6 +3186,21 @@
    * than the end of it. A level that asks about a moment, rather than about where
    * things settled, needs this: the end of a run is only one of the answers.
    */
+  /*
+   * The highest a protein reached in the first so many minutes of a run. A brief that
+   * asks a circuit to IGNORE something is asking about the whole of that stretch, not
+   * about where it happened to be when the clock stopped.
+   */
+  function highestBefore(run, name, minute) {
+    if (!run || !run.series || !run.series[name]) return 0;
+    const line = run.series[name];
+    const dt = run.dt || 1;
+    const last = Math.max(0, Math.min(line.length - 1, Math.round(minute / dt)));
+    let top = 0;
+    for (let i = 0; i <= last; i++) if (line[i] > top) top = line[i];
+    return top;
+  }
+
   function levelAt(run, name, minute) {
     if (!run || !run.series || !run.series[name]) return 0;
     const line = run.series[name];
@@ -3341,18 +3538,29 @@
   }
 
   /* An objective measured on this run's outcome, with its own words for progress. */
+  /*
+   * Swim, stain and signal are amounts too: 500 AU of motor is a full set and 500 AU of
+   * pigment is a full stain, so these are quoted at the usual warmth like any other
+   * number (see USUAL_WARMTH). Every brief that uses one is about the cell rather than
+   * about the world; a brief about the world names its own conditions.
+   */
   function outcomeObjective(opts) {
     return Object.freeze({
       id: opts.id,
       text: opts.text,
       check: function (ctx) {
+        if (!inWorld(ctx.result, USUAL_WARMTH)) return false;
         const what = outcomeOf(ctx.result, ctx);
         return !!what && opts.met(what, ctx);
       },
       progress: function (ctx) {
+        if (ctx.result && !inWorld(ctx.result, USUAL_WARMTH)) {
+          return Math.round(envLevel(ctx.result, 'temperature')) + '°C, not 37';
+        }
         const what = outcomeOf(ctx.result, ctx);
         return what ? opts.says(what, ctx) : null;
       },
+      setup: Object.freeze({ chemicals: {}, where: USUAL_WARMTH }),
     });
   }
 
@@ -3364,6 +3572,7 @@
     return Object.freeze({
       id: opts.id,
       text: opts.text,
+      setup: opts.setup ? Object.freeze({ chemicals: opts.setup.chemicals || {}, where: opts.setup.where || {} }) : null,
       check: function (ctx) {
         return sameConstructRuns(ctx).some(function (run) {
           return opts.when(run, ctx) && opts.met(run, outcomeOf(run, ctx), ctx);
@@ -3381,14 +3590,21 @@
       id: id,
       text: text,
       check: function (ctx) {
+        if (!inWorld(ctx.result, USUAL_WARMTH)) return false;
         const v = reporterLevel(ctx.result, name);
         return v !== undefined && v >= lo && v <= hi;
       },
       progress: function (ctx) {
+        if (!ctx.result) return null;
+        if (!inWorld(ctx.result, USUAL_WARMTH)) {
+          return Math.round(envLevel(ctx.result, 'temperature')) + '°C, not 37';
+        }
         const v = reporterLevel(ctx.result, name);
         if (v === undefined) return null;
         return Math.round(v) + ' AU';
       },
+      /* So the Set up button can put the incubator back where the brief wants it. */
+      setup: Object.freeze({ chemicals: {}, where: USUAL_WARMTH }),
     });
   }
 
@@ -3397,6 +3613,11 @@
     return function (ctx) {
       const v = reporterLevel(ctx.result, name);
       if (ctx.result === null) return null;
+      if (!inWorld(ctx.result, USUAL_WARMTH)) {
+        return 'The band is quoted at 37°C and the dish is at ' +
+          Math.round(envLevel(ctx.result, 'temperature')) + '. Put the incubator back ' +
+          'before you judge the parts: slow cells hold on to what they make.';
+      }
       if (v === undefined) return noneLine;
       if (v > hi) return 'That is ' + Math.round(v) + ' AU, over the top of the band. Drive it more gently.';
       if (v < lo) return 'That is ' + Math.round(v) + ' AU, under the band. Drive it harder.';

@@ -33,6 +33,8 @@
     'duplicate-cds': 'One gene appears twice. The copies add up.',
     'burden': 'Heavy load: a real cell would grow slowly.',
     'growth': 'Off 37°C: the cells divide at another speed.',
+    'timer': 'The level holds the dish to its own schedule.',
+    'wash': 'The dish was rinsed. What followed, the cell did alone.',
   });
 
   function count(text) {
@@ -93,6 +95,8 @@
     32: 'Light up only with company, and know the difference.',
     33: 'Call across the flask, wait for the answer, then light up.',
     34: 'Four colours and a smell from one flask, shared between cells.',
+    35: 'Glow at 37, dark in the cold room and the heat.',
+    36: 'Ignore ten minutes of light. Answer two hours of it.',
     102: 'A commission in three parts, the last cheap and bright.',
     103: 'Inspection: a gate that says no, a side picked, a stop.',
     104: 'Field trial: it works, waits for company, and may go outside.',
@@ -114,6 +118,8 @@
     'feedback': 'Your circuit can make the blocker that shuts its own start.',
     'debugging': 'Run it first, then change one thing at a time.',
     'band': 'Some targets have a top too: too bright fails as well.',
+    'window': 'Both sensors shut one lamp. The gap they leave is the answer.',
+    'persistence': 'A switch needing two things is slow, so it can time one.',
     'tuning': 'Brightness is start strength times Volume strength. Tune either.',
     'budget': 'Some briefs cap the blocks. Fewer blocks is the better circuit.',
     'two-inputs': 'Two stretches can make one protein. Either one lights the cell.',

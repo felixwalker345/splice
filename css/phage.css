@@ -1,0 +1,153 @@
+/*
+ * The outbreak board: what the phage is, what the lab is losing, and what the strain
+ * on the bench would do about it. Quarantine colours - tape yellow and a sick green -
+ * against the lab's own wood and brass, so the screen reads as wrong at a glance.
+ */
+
+.phage-dialog {
+  --tape: #fee761;
+  --sick: #63c74d;
+  max-width: 620px;
+}
+
+.phage-dialog .prop-dialog-head {
+  background: repeating-linear-gradient(
+    135deg, var(--tape) 0 14px, #2b2b26 14px 28px
+  );
+}
+
+.phage-dialog .prop-dialog-head h2 {
+  padding: 2px 8px;
+  background: #1b1a17;
+  color: var(--tape);
+  border-radius: 3px;
+}
+
+.phage-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+.phage-body h3 {
+  margin: 0;
+  font-family: var(--font-pixel, inherit);
+  font-size: 0.95rem;
+}
+
+.phage-titre {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.phage-sev,
+.phage-count,
+.phage-hold {
+  margin: 0;
+  font-family: var(--font-pixel, inherit);
+  font-size: 0.85rem;
+}
+
+.phage-bar {
+  height: 12px;
+  border: 2px solid var(--brown, #3a2f33);
+  border-radius: 6px;
+  background: #0f1a14;
+  overflow: hidden;
+}
+
+.phage-bar-fill {
+  height: 100%;
+  background: #3e8948;
+  transition: width 240ms ease-out, background 240ms linear;
+}
+
+.phage-bar-fill.is-rising { background: #fee761; }
+.phage-bar-fill.is-bad { background: #f77622; }
+.phage-bar-fill.is-everywhere { background: #e43b44; }
+
+.phage-dossier,
+.phage-bench {
+  padding: 8px 10px;
+  border: 2px solid var(--brown, #3a2f33);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.14);
+}
+
+.phage-note,
+.phage-move,
+.phage-defence,
+.phage-line,
+.phage-warn {
+  margin: 2px 0;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.phage-move {
+  opacity: 0.8;
+  font-style: italic;
+}
+
+.phage-warn {
+  color: #e43b44;
+  font-weight: 700;
+}
+
+.phage-vessels {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.phage-vessel {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  padding: 5px 8px;
+  border-left: 4px solid var(--sick);
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 3px;
+}
+
+.phage-vessel-name {
+  font-family: var(--font-pixel, inherit);
+  font-size: 0.85rem;
+}
+
+.phage-vessel-hold {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.phage-vessel-note {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.phage-vessel.is-held { border-left-color: #3e8948; }
+.phage-vessel.is-thin { border-left-color: #fee761; }
+.phage-vessel.is-open { border-left-color: #e43b44; }
+
+.phage-voice {
+  margin: 0;
+  font-size: 0.85rem;
+  font-style: italic;
+  opacity: 0.9;
+}
+
+.phage-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.phage-log {
+  border-top: 2px dashed rgba(255, 255, 255, 0.18);
+  padding-top: 6px;
+  opacity: 0.85;
+}

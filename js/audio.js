@@ -226,6 +226,8 @@
     ting: [['t', 0, 450, 'sine', 1760, 1755, 0.07], ['t', 0, 300, 'sine', 2640, 2635, 0.025]],
     squeak: [['t', 0, 160, 'sine', 2100, 2500, 0.04], ['t', 180, 120, 'sine', 2300, 2000, 0.035]],
     steam: [['n', 0, 280, 'highpass', 5000, 0.7, 0.05, 7000]],
+    page: [['n', 0, 220, 'bandpass', 1400, 0.9, 0.09, 4800], ['n', 200, 60, 'lowpass', 900, 1, 0.06]],
+    shutter: [['n', 0, 18, 'bandpass', 3400, 6, 0.35], ['n', 70, 26, 'bandpass', 2300, 6, 0.28], ['t', 110, 140, 'sine', 1320, 1320, 0.02]],
   };
   function fidget(kind) {
     lastAsked += 1;
@@ -1599,6 +1601,9 @@
     if (wave === 'wave') osc.setPeriodicWave(waveTable(audio));
     else if (wave === 'bell') osc.setPeriodicWave(bellTable(audio));
     else if (wave === 'soft') osc.type = 'triangle';
+    /* A sick lead: a triangle pulled off pitch, so it beats against everything else.
+       Used by the outbreak wobble (js/music-places.js). */
+    else if (wave === 'detuned') osc.type = 'triangle';
     else if (wave === 'pluck') osc.setPeriodicWave(pulseWave(audio, 0.25));
     else if (wave === 'pulse25') osc.setPeriodicWave(pulseWave(audio, 0.25));
     else if (wave === 'pulse12') osc.setPeriodicWave(pulseWave(audio, 0.125));
@@ -1611,7 +1616,7 @@
 
   function musicNote(audio, voice, wave, midi, start, length, vel, dest, detune) {
     const spec = VOICE[voice];
-    const level = spec[0] * vel * (wave === 'triangle' || wave === 'wave' || wave === 'soft' ? 1.35 : wave === 'bell' ? 1.25 : wave === 'sawtooth' ? 0.7 : 1);
+    const level = spec[0] * vel * (wave === 'triangle' || wave === 'wave' || wave === 'soft' || wave === 'detuned' ? 1.35 : wave === 'bell' ? 1.25 : wave === 'sawtooth' ? 0.7 : 1);
     /* A soft lead swells in a little; struck sounds hit at once. */
     const attack = Math.min(wave === 'soft' && voice !== 'arp' ? 0.04 : STRUCK[wave] ? 0.003 : spec[1], length * 0.4);
     const release = Math.min(spec[2], length * 0.5);
@@ -1623,7 +1628,12 @@
     gain.gain.value = 0;
     setWave(audio, osc, wave);
     osc.frequency.setValueAtTime(midiHz(midi), start);
-    if (detune && osc.detune) osc.detune.setValueAtTime(detune, start);
+    const off = (detune || 0) + (wave === 'detuned' ? 17 : 0);
+    if (off && osc.detune) osc.detune.setValueAtTime(off, start);
+    /* The sick lead sinks a little further off as it holds, which is the queasy part. */
+    if (wave === 'detuned' && osc.detune && length > 0.3) {
+      osc.detune.linearRampToValueAtTime(off + 12, start + length);
+    }
     /* A touch of vibrato on long lead notes, so they sing rather than drone. */
     if (voice === 'lead' && length > 0.4) {
       const lfo = audio.createOscillator();
@@ -2019,7 +2029,8 @@
     scoreEnds = end;
     if (musicDuck) {
       musicDuck.gain.cancelScheduledValues(audio.currentTime);
-      musicDuck.gain.setTargetAtTime(0.25, audio.currentTime, 0.08);
+      /* opts.hush: the bed steps right out, for a score that is the whole of the music (the graduation) */
+      musicDuck.gain.setTargetAtTime(opts && opts.hush ? 0 : 0.25, audio.currentTime, opts && opts.hush ? 0.6 : 0.08);
       musicDuck.gain.setTargetAtTime(1, end, 0.4);
     }
     return end - audio.currentTime;
@@ -2110,7 +2121,7 @@
     composer: {
       composeSong: composeSong, composeTitle: composeTitle, composeCue: composeCue, composeVoice: composeVoice,
       compose: compose, profileFor: profileFor, makeRng: makeRng,
-      STEPS_PER_BAR: STEPS_PER_BAR, THEME: THEME, TITLE_KEY: TITLE_KEY, MODES: MODES,
+      STEPS_PER_BAR: STEPS_PER_BAR, THEME: THEME, THEME_CHORDS: THEME_CHORDS, TITLE_KEY: TITLE_KEY, MODES: MODES,
     },
   };
 });
