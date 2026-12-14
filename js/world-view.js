@@ -1123,6 +1123,8 @@
     if (S.worldWander) S.worldWander.hold(prop);
     const dx = player.x - (prop.x * TILE + 8), dy = player.y - (prop.y * TILE + 14);
     npcFacing[prop.npc] = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+    // a festival keeper on their day runs the festival instead (js/festivals-ui.js)
+    if (S.festivalsUI && S.festivalsUI.talk(prop.npc)) { held.clear(); return; }
     const said = F.speak(prop.npc);
     if (!said) return;
     const c = F.characterById ? F.characterById(prop.npc) : null;
@@ -1145,6 +1147,9 @@
       body.push(g);
       actions = [{ label: 'Take it', primary: true, run: function () { F.claim(prop.npc, said.gift); } }];
     }
+    // and a word about the season, once each (js/festivals-ui.js)
+    const aside = S.festivalsUI && said.kind === 'greeting' ? S.festivalsUI.aside(prop.npc) : null;
+    if (aside) body.push(aside);
     held.clear();
     lab.show({ kicker: c && c.role ? c.role : null, title: said.name || (c && c.name) || '', body: body, actions: actions, kind: 'info' });
   }

@@ -21,14 +21,16 @@
   'use strict';
   const isNode = typeof module === 'object' && module.exports;
   const creature = isNode ? require('./creature.js') : globalThis.Splice.creature;
-  const api = factory(creature);
+  /* The season a culture was planted in decides what the open window lets in (js/seasons.js). */
+  const seasons = isNode ? require('./seasons.js') : null;
+  const api = factory(creature, function () { return seasons || (globalThis.Splice && globalThis.Splice.seasons) || null; });
   if (isNode) {
     module.exports = api;
   } else {
     const ns = (globalThis.Splice = globalThis.Splice || {});
     ns.cultures = api;
   }
-})(function (creature) {
+})(function (creature, seasonsOf) {
   'use strict';
 
   const STORAGE_KEY = 'splice.cultures.v1';
@@ -55,8 +57,11 @@
     Object.freeze({ id: 'feed', name: 'Rich broth', note: 'More food than they need. They grow quick and restless.' }),
     Object.freeze({ id: 'light', name: 'Grow lamp', note: 'A bright lamp overhead. Reporters fold better and shine.' }),
     Object.freeze({ id: 'uv', name: 'UV lamp', note: 'A short dose of ultraviolet. Mostly nothing; sometimes a sport.' }),
+    Object.freeze({ id: 'window', name: 'Open window', note: 'Let the season in. What lives out there moves in.' }),
   ]);
   const TREATMENT_IDS = Object.freeze(TREATMENTS.map(function (t) { return t.id; }));
+  /* Prismatic asks for the four lab experiments; the window is the season's, not the lab's. */
+  const LAB_IDS = Object.freeze(['warm', 'feed', 'light', 'uv']);
 
   /*
    * What a harvest can be. `rarity` orders them, `coins` is paid once, the first time
@@ -76,6 +81,15 @@
       recipe: 'Mostly UV, and at least three doses of it.' }),
     Object.freeze({ id: 'prismatic', name: 'Prismatic', rarity: 'very rare', coins: 40, bonus: 0.05,
       recipe: 'All four experiments, at least once each.' }),
+    /* The seasonal strains: mostly the open window, and the season it was planted in. */
+    Object.freeze({ id: 'leafmould', name: 'Leaf-litter', rarity: 'seasonal', coins: 0, bonus: 0.04, season: 'autumn',
+      recipe: 'Mostly the open window, planted in autumn. It makes cellulase and eats fallen leaves.' }),
+    Object.freeze({ id: 'frost', name: 'Frost-hardy', rarity: 'seasonal', coins: 0, bonus: 0.04, season: 'winter',
+      recipe: 'Mostly the open window, planted in winter. Cold-shock proteins keep it going at four degrees.' }),
+    Object.freeze({ id: 'petrichor', name: 'Petrichor', rarity: 'seasonal', coins: 0, bonus: 0.04, season: 'spring',
+      recipe: 'Mostly the open window, planted in spring. It makes geosmin, the smell of rain on dry earth.' }),
+    Object.freeze({ id: 'thermo', name: 'Sun-loving', rarity: 'seasonal', coins: 0, bonus: 0.04, season: 'summer',
+      recipe: 'Mostly the open window, planted in summer. Like Thermus, whose polymerase runs PCR.' }),
   ]);
   const VARIANT_IDS = Object.freeze(VARIANTS.map(function (v) { return v.id; }));
 
@@ -229,7 +243,7 @@
     const t = cleanTank(tank);
     if (!t) return null;
     const c = t.care;
-    if (TREATMENT_IDS.every(function (id) { return c[id] > 0; })) return variant('prismatic');
+    if (LAB_IDS.every(function (id) { return c[id] > 0; })) return variant('prismatic');
     let top = null;
     let tie = false;
     for (const id of TREATMENT_IDS) {
@@ -245,6 +259,12 @@
     if (top === 'warm') return variant('giant');
     if (top === 'feed') return variant('swift');
     if (top === 'light') return variant('radiant');
+    if (top === 'window') {
+      const S = seasonsOf();
+      const id = S && S.of ? S.of(t.planted).id : 'autumn';
+      for (const v of VARIANTS) if (v.season === id) return v;
+      return variant('hearty');
+    }
     return c.uv >= 3 ? variant('sport') : variant('hearty');
   }
 

@@ -26,7 +26,7 @@
     for (let y = 0; y < tiles.length; y++) {
       for (let x = 0; x < tiles[y].length; x++) {
         if (tiles[y][x] !== '=') continue;
-        if (hash(x, y) % 9 !== 0) continue;
+        if (hash(x, y) % 4 !== 0) continue;
         out.push({ x: x * TILE + 8, y: y * TILE + 4, seed: hash(y, x) % 997 });
       }
     }
@@ -175,11 +175,12 @@
     function lanterns(ctx, sc) {
       const colours = sc.lanterns && sc.lanterns.length ? sc.lanterns : ['#63c74d', '#2ce8f5', '#fee761'];
       const lit = Math.max(0.35, sc.night);
+      ctx.globalCompositeOperation = 'lighter';
       lamps.forEach(function (l, i) {
         const c = colours[i % colours.length];
         const bob = sc.calm ? 0 : Math.sin(sc.t * 1.2 + l.seed) * 1.5;
         const breathe = sc.calm ? 1 : 0.8 + 0.2 * Math.sin(sc.t * 2 + l.seed);
-        blob(ctx, l.x, l.y + bob, 22, rgbOf(c), 0.38 * lit * breathe);
+        blob(ctx, l.x, l.y + bob, 30, rgbOf(c), 0.45 * lit * breathe);
         ctx.fillStyle = '#3e2731';
         ctx.fillRect(snap(l.x), snap(l.y + bob - 7), px, 5);
         ctx.fillStyle = c;

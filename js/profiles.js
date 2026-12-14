@@ -81,6 +81,7 @@
     'splice.bioart.v1',
     'splice.companion.v1',
     'splice.terrarium.v1',
+    'splice.festivals.v1', /* festivals joined each year, season remarks heard */
     'splice.tutorial.v1',
     'splice.lab.seen.v1', /* which level briefings this player has read */
     migrate.VERSION_KEY, /* the whole save's version, see js/migrate.js */
