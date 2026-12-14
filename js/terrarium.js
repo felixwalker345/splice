@@ -26,14 +26,15 @@
   const isNode = typeof module === 'object' && module.exports;
   const engine = isNode ? require('./engine.js') : globalThis.Splice.engine;
   const parts = isNode ? require('./parts.js') : globalThis.Splice.parts;
-  const api = factory(engine, parts);
+  const creature = isNode ? require('./creature.js') : globalThis.Splice.creature;
+  const api = factory(engine, parts, creature);
   if (isNode) {
     module.exports = api;
   } else {
     const ns = (globalThis.Splice = globalThis.Splice || {});
     ns.terrarium = api;
   }
-})(function (engine, parts) {
+})(function (engine, parts, creature) {
   'use strict';
 
   const STORAGE_KEY = 'splice.terrarium.v1';
@@ -57,6 +58,11 @@
     minutes: 60,
     /* How much of its growth a circuit costs, against engine.CONSTANTS.burdenLimit. */
     burdenCost: 0.9,
+    /* Hours a strain must hold its own in the glass before it can be bottled. */
+    bottleAfter: 24,
+    bottleShare: 0.1,
+    bottleUses: 2, /* what a bottling is worth towards its kind's glow-off stage */
+    bottleCoins: 20, /* paid once per kind, the first time one is bottled */
     /* A poison gene past its lethal level kills this much of its strain an hour. */
     poison: 0.6,
     /*
@@ -142,6 +148,9 @@
       name: typeof r.name === 'string' && r.name ? r.name.slice(0, 40) : 'A strain',
       ids: ids,
       pop: num(r.pop, 0, C.cap, C.seed),
+      /* The hour it moved in, so the glass knows how long it has held. */
+      since: Math.max(0, Math.floor(num(r.since, 0, 1e6, 0))),
+      held: Math.max(0, Math.floor(num(r.held, 0, 1e6, 0))),
       proteins: r.proteins && typeof r.proteins === 'object' ? r.proteins : {},
     };
   }
@@ -169,6 +178,15 @@
       /* What you have poured in and left in: sliders, not weather. */
       chemicals: cleanChemicals(s.chemicals),
       environment: cleanEnvironment(s.environment),
+      /* Kinds already bottled out of this glass: each pays only the first time. */
+      bottled: Array.isArray(s.bottled) ? s.bottled.filter(function (k) { return typeof k === 'string'; }) : [],
+      /* The glass's own record book. */
+      best: {
+        crowd: num(s.best && s.best.crowd, 0, 1, 0),
+        glow: num(s.best && s.best.glow, 0, 1e6, 0),
+        days: Math.max(0, Math.floor(num(s.best && s.best.days, 0, 1e6, 0))),
+        together: Math.max(0, Math.floor(num(s.best && s.best.together, 0, LIMIT, 0))),
+      },
     };
   }
 
@@ -280,12 +298,18 @@
 
     /* Growth, and what it eats. Both from the same mouthful, so they always agree. */
     let eaten = 0;
-    const residents = readings.map(function (r) {
+    const residents = readings.map(function (r, i) {
       const grow = C.rmax * food * r.fitness * room;
       const die = C.death + C.poison * Math.min(1, r.harm);
       const pop = Math.max(0, r.pop + r.pop * (grow - die));
       eaten += C.uptake * r.pop * food * r.fitness;
-      return { name: r.name, ids: r.ids, pop: pop, proteins: r.proteins };
+      const resident = glass.residents[i] || {};
+      return {
+        name: r.name, ids: r.ids, pop: pop, proteins: r.proteins,
+        since: resident.since || 0,
+        /* Hours it has held its own, which is what a bottling is earned by. */
+        held: pop >= C.bottleShare ? (resident.held || 0) + 1 : (resident.held || 0),
+      };
     });
 
     /* A strain too thin to see is gone; the glass does not keep ghosts. */
@@ -305,6 +329,15 @@
 
     const sugar = Math.max(0, Math.min(C.sugarMax, glass.sugar - eaten));
 
+    /* The record book: what this glass has managed, at its best. */
+    const glow = readings.reduce(function (sum, r) { return sum + r.pop * r.glow; }, 0);
+    const best = {
+      crowd: Math.max(glass.best.crowd, total),
+      glow: Math.max(glass.best.glow, glow),
+      days: Math.max(glass.best.days, left.length ? Math.floor((glass.hour + 1) / HOURS) : 0),
+      together: Math.max(glass.best.together, left.length),
+    };
+
     return {
       glass: {
         hour: glass.hour + 1,
@@ -313,6 +346,8 @@
         pool: pool,
         chemicals: glass.chemicals,
         environment: glass.environment,
+        bottled: glass.bottled,
+        best: best,
       },
       readings: readings,
       eaten: eaten,
@@ -338,6 +373,8 @@
       return { glass: glass, added: false, why: 'The glass is full.' };
     }
     clean.pop = C.seed;
+    clean.since = glass.hour;
+    clean.held = 0;
     glass.residents = glass.residents.concat([clean]);
     return { glass: glass, added: true, why: '' };
   }
@@ -352,6 +389,43 @@
     const glass = sanitise(saved);
     glass.sugar = Math.min(C.sugarMax, glass.sugar + C.feed);
     return glass;
+  }
+
+  /*
+   * What kind of creature a strain in the glass is, by the same reckoning as the
+   * bench: its settled proteins read as a creature, and that creature as a type.
+   */
+  function kindOf(resident, saved) {
+    const glass = saved && saved.residents ? saved : sanitise(saved);
+    const read = reading(cleanResident(resident), glass);
+    return creature.typeOf(creature.describe({ final: read.proteins }, resident.ids));
+  }
+
+  /* Whether a strain has earned its bottle: a full day of holding its own. */
+  function canBottle(resident) {
+    return !!resident && (resident.held || 0) >= C.bottleAfter;
+  }
+
+  /*
+   * Bottle a strain: it comes out of the glass and counts towards its kind, the way
+   * a harvested culture does. Coins are paid once per kind, as everywhere else
+   * (docs/economy.md), so a glass left running for a month cannot print money.
+   */
+  function bottle(saved, index) {
+    const glass = sanitise(saved);
+    const resident = glass.residents[index];
+    if (!resident) return { ok: false, glass: glass, why: 'Nothing there.' };
+    if (!canBottle(resident)) {
+      return { ok: false, glass: glass, why: 'Not held a full day yet.' };
+    }
+    const kind = kindOf(resident, glass);
+    const isNew = glass.bottled.indexOf(kind) === -1;
+    glass.residents = glass.residents.filter(function (r, i) { return i !== index; });
+    if (isNew) glass.bottled = glass.bottled.concat([kind]);
+    return {
+      ok: true, glass: glass, name: resident.name, kind: kind, isNew: isNew,
+      uses: C.bottleUses, coins: isNew ? C.bottleCoins : 0, why: '',
+    };
   }
 
   /* Pour something in, or set the weather, and leave it that way. */
@@ -409,10 +483,14 @@
       return {
         name: r.name, pop: r.pop, share: share, glow: r.glow, stain: r.stain,
         colour: r.colour, leaks: r.leaks, burden: r.burden, how: how,
+        held: (glass.residents[list.indexOf(r)] || {}).held || 0,
+        ready: canBottle(glass.residents[list.indexOf(r)]),
       };
     });
 
     return {
+      best: glass.best,
+      bottled: glass.bottled.slice(),
       state: state, headline: headline, crowd: crowd, glow: glow,
       sugar: glass.sugar, hour: glass.hour, day: Math.floor(glass.hour / HOURS) + 1,
       night: weather(glass).night,
@@ -435,6 +513,9 @@
     step: step,
     run: run,
     introduce: introduce,
+    bottle: bottle,
+    canBottle: canBottle,
+    kindOf: kindOf,
     remove: remove,
     feed: feed,
     pour: pour,
