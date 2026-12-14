@@ -2021,7 +2021,8 @@
     scoreEnds = end;
     if (musicDuck) {
       musicDuck.gain.cancelScheduledValues(audio.currentTime);
-      musicDuck.gain.setTargetAtTime(0.25, audio.currentTime, 0.08);
+      /* opts.hush: the bed steps right out, for a score that is the whole of the music (the graduation) */
+      musicDuck.gain.setTargetAtTime(opts && opts.hush ? 0 : 0.25, audio.currentTime, opts && opts.hush ? 0.6 : 0.08);
       musicDuck.gain.setTargetAtTime(1, end, 0.4);
     }
     return end - audio.currentTime;
@@ -2112,7 +2113,7 @@
     composer: {
       composeSong: composeSong, composeTitle: composeTitle, composeCue: composeCue, composeVoice: composeVoice,
       compose: compose, profileFor: profileFor, makeRng: makeRng,
-      STEPS_PER_BAR: STEPS_PER_BAR, THEME: THEME, TITLE_KEY: TITLE_KEY, MODES: MODES,
+      STEPS_PER_BAR: STEPS_PER_BAR, THEME: THEME, THEME_CHORDS: THEME_CHORDS, TITLE_KEY: TITLE_KEY, MODES: MODES,
     },
   };
 });

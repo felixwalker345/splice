@@ -65,6 +65,7 @@
     'splice.arcs.v1',
     'splice.quests.v1',
     'splice.arc.v1',
+    'splice.graduation.v1',
     'splice.hat.v1',
     'splice.coins.v1',
     'splice.assistant.v1',

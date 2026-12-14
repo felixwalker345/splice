@@ -212,6 +212,12 @@
       premise: arc.PREMISE,
       told: function () { return arc.told(record); },
       progress: function () { return arc.progress(record); },
+      /* Tell a scene that is not one of the beats (the graduation speech), in the same box. */
+      say: function (scene) {
+        if (!scene || !Array.isArray(scene.lines) || !scene.lines.length) return false;
+        show(scene);
+        return true;
+      },
       show: function (id) {
         const found = arc.beatById(id);
         if (found) show(found);

@@ -210,6 +210,8 @@
   }
 
   function onKey(event) {
+    /* a key something else has already answered (the graduation's skip) is not ours */
+    if (!open && event.defaultPrevented) return;
     if (open && event.key === 'Escape') {
       event.preventDefault();
       hide();
