@@ -19,6 +19,8 @@
   app.on('run', function (e) {
     const result = e && e.result;
     if (!result || typeof result.growth !== 'number') return null;
+    /* A tube has no cells to divide, and js/tube-ui.js says what that means there. */
+    if (result.tube) return null;
     if (Math.abs(result.growth - 1) < 0.05) return null;
     const degrees = Math.round((result.environment || {}).temperature);
     const speed = Math.round(result.growth * 100);

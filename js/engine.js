@@ -931,16 +931,20 @@
    * overlap combine: scales multiply and additions sum. Outside every event nothing
    * changes, so a run with no events is exactly the run it always was.
    */
-  const NO_CHANGE = Object.freeze({ kdm: 1, kdp: 1, ktl: 1, pmax: 1, add: null, set: null });
+  const NO_CHANGE = Object.freeze({
+    kdm: 1, kdp: 1, ktl: 1, pmax: 1, tx: 1, tl: 1, dilute: 1, add: null, set: null,
+  });
 
   function conditionsAt(events, t) {
     if (!events || !events.length) return NO_CHANGE;
     let out = null;
     for (const ev of events) {
       if (!(t >= ev.from && t < ev.to)) continue;
-      if (!out) out = { kdm: 1, kdp: 1, ktl: 1, pmax: 1, add: null, set: null };
+      if (!out) {
+        out = { kdm: 1, kdp: 1, ktl: 1, pmax: 1, tx: 1, tl: 1, dilute: 1, add: null, set: null };
+      }
       const scale = ev.scale || {};
-      for (const key of ['kdm', 'kdp', 'ktl', 'pmax']) {
+      for (const key of ['kdm', 'kdp', 'ktl', 'pmax', 'tx', 'tl', 'dilute']) {
         if (typeof scale[key] === 'number') out[key] *= scale[key];
       }
       if (ev.add) {
@@ -959,6 +963,55 @@
       }
     }
     return out || NO_CHANGE;
+  }
+
+  /* ------------------------------------------------------------------ the tube
+
+   A circuit does not have to be run in anything alive. Break the cells open, keep the
+   polymerases and the ribosomes, and the same DNA is read in a tube: cell-free
+   expression, which is how a great deal of this work is prototyped (Noireaux and
+   Libchaber, PNAS 2004; Garamella et al., ACS Synth. Biol. 2016).
+
+   Two things change, and they pull against each other. Nothing is dividing, so nothing
+   is watered down: protein piles up instead of settling, and only a tag takes it away
+   again (the shredder is in the lysate too). But nothing is feeding itself either, so
+   the reaction runs down: reading stops first, making a little after it, and whatever
+   the tube had not done by then it never does.
+
+   It is written as ordinary events, finely sliced, so nothing else in the equations
+   had to learn about tubes.
+  */
+  const TUBE = Object.freeze({ txHalf: 120, txWidth: 18, tlHalf: 170, tlWidth: 22, slice: 5 });
+
+  function fading(t, half, width) {
+    return 1 / (1 + Math.exp((t - half) / width));
+  }
+
+  function tubeEvents(tEnd) {
+    const out = [];
+    const end = tEnd > 0 ? tEnd : CONSTANTS.tEnd;
+    for (let from = 0; from < end; from += TUBE.slice) {
+      const mid = from + TUBE.slice / 2;
+      out.push(Object.freeze({
+        from: from,
+        to: from + TUBE.slice,
+        tube: true,
+        scale: Object.freeze({
+          dilute: 0,
+          tx: fading(mid, TUBE.txHalf, TUBE.txWidth),
+          tl: fading(mid, TUBE.tlHalf, TUBE.tlWidth),
+        }),
+      }));
+    }
+    return out;
+  }
+
+  /* How much of the tube's fuel is left at one minute, for anything that draws it. */
+  function fuelAt(t) {
+    return {
+      reading: fading(t, TUBE.txHalf, TUBE.txWidth),
+      making: fading(t, TUBE.tlHalf, TUBE.tlWidth),
+    };
   }
 
   /* The chemicals in the cell at one moment: the ones added before the run, plus any an
@@ -1007,7 +1060,13 @@
     const ktl = CONSTANTS.ktl * c.ktl;
     const chem = chemicalsWith(chemicals, c.add, c.set);
     /* How fast the cells are dividing where this dish is standing. See growth. */
-    const rate = growth(typeof chem.temperature === 'number' ? chem.temperature : undefined);
+    let rate = growth(typeof chem.temperature === 'number' ? chem.temperature : undefined);
+    /* Nothing is dividing in a tube, so nothing is watered down by growth. */
+    if (c.dilute !== undefined) rate *= c.dilute;
+    /* How much of the fuel for reading and for making is left: one in a cell, which
+       feeds itself, and falling away in a tube, which does not. See tubeEvents. */
+    const tx = c.tx === undefined ? 1 : c.tx;
+    const tl = c.tl === undefined ? 1 : c.tl;
     const { genes, species, pools } = plan;
     const signals = plan.signals || [];
     const guides = plan.guides || [];
@@ -1103,7 +1162,7 @@
     const d = new Array(state.length).fill(0);
     for (let i = 0; i < n; i++) {
       const gene = genes[i];
-      d[i] = shareOf(plan.geneRegions[i]) * driven[gene.unit] - kdm * state[i];
+      d[i] = tx * shareOf(plan.geneRegions[i]) * driven[gene.unit] - kdm * state[i];
     }
     /*
      * The ribosomes are shared out. Up to the cell's limit there are enough to go
@@ -1138,7 +1197,7 @@
       const pool = pools[s];
       let made = 0;
       for (const i of pool.genes) {
-        made += squeeze * ktl * plan.geneStrength[i] * gates[i] * genes[i].brightness * state[i];
+        made += tl * squeeze * ktl * plan.geneStrength[i] * gates[i] * genes[i].brightness * state[i];
       }
       /*
        * What it loses: the tag's own doing, which carries on whatever the cells are
@@ -1425,6 +1484,10 @@
     const dt = opts.dt || CONSTANTS.dt;
     const tEnd = opts.tEnd === undefined ? CONSTANTS.tEnd : opts.tEnd;
     const events = Array.isArray(opts.events) ? opts.events : [];
+    /* In a tube the fuel runs down, which rides along as finely sliced events of its
+       own. They are not the player's events, so they are not reported as such. */
+    const tube = !!opts.tube;
+    const simEvents = tube ? events.concat(tubeEvents(tEnd)) : events;
     /* How crowded the dish is, as a multiple of ordinary density. See derivatives. */
     const crowd = typeof opts.crowd === 'number' && opts.crowd >= 0 ? opts.crowd : 1;
     /*
@@ -1463,7 +1526,7 @@
     const unitSeries = opts.trace ? plan.units.map(function () { return []; }) : null;
     const traceAt = function (st, t) {
       const probe = {};
-      derivatives(st, plan, conditions, conditionsAt(events, t), crowd, copies, null, probe);
+      derivatives(st, plan, conditions, conditionsAt(simEvents, t), crowd, copies, null, probe);
       for (let u = 0; u < unitSeries.length; u++) unitSeries[u].push(probe.unitActivity[u]);
     };
     if (unitSeries) traceAt(state, 0);
@@ -1472,7 +1535,7 @@
     const flipSeries = (plan.regions || []).map(function () { return [0]; });
 
     for (let k = 0; k < steps; k++) {
-      state = step(state, plan, conditions, dt, k * dt, events, crowd, copies);
+      state = step(state, plan, conditions, dt, k * dt, simEvents, crowd, copies);
       time.push((k + 1) * dt);
       /* The conditions of the step just taken, as the end-of-run reading uses. */
       if (unitSeries) traceAt(state, (k + 0.5) * dt);
@@ -1534,7 +1597,7 @@
     });
 
     /* Promoter output in the last moment of the run, so an event still live counts. */
-    const last = conditionsAt(events, tEnd - dt / 2);
+    const last = conditionsAt(simEvents, tEnd - dt / 2);
     const lastChem = chemicalsWith(conditions, last.add, last.set);
     const unitActivity = tree.units.map(function (unit, u) {
       let share = 1;
@@ -1579,8 +1642,9 @@
       flipSeries: flipSeries,
       load: endLoad,
       squeeze: squeeze,
-      /* How fast the cells were dividing, as a multiple of their speed at 37. */
-      growth: growth(conditions.temperature),
+      /* How fast the cells were dividing, as a multiple of their speed at 37. In a
+         tube there are no cells, so nothing is dividing at all. */
+      growth: tube ? 0 : growth(conditions.temperature),
       mrna: mrna,
       finalMrna: finalMrna,
       final: final,
@@ -1595,6 +1659,7 @@
       crowd: crowd,
       copies: copies,
       events: events,
+      tube: tube,
       dt: dt,
       tEnd: tEnd,
     };
