@@ -102,6 +102,24 @@
         { at: 99, text: 'the lamp full on' },
       ]),
     }),
+    /*
+     * Phage in the water. A real cell knows when one is drilling into it: the
+     * phage-shock response turns on at the membrane damage itself (Brissette et al.
+     * 1990, PNAS 87:862), which is why a promoter can read this at all. The dial is
+     * how many phage there are per cell, pressed onto 0 to 1 by js/phage.js, so 0.33
+     * is about one each and 1 is a thousand each.
+     */
+    phage: Object.freeze({
+      id: 'phage', plain: 'Phage in the water', lab: 'phage titre, per cell',
+      unit: '', min: 0, max: 1, step: 0.05, default: 0,
+      desc: 'How much phage is in the water with the cells. 0 is a clean flask.',
+      words: Object.freeze([
+        { at: 0.03, text: 'clean' },
+        { at: 0.2, text: 'traces' },
+        { at: 0.5, text: 'a bad plate' },
+        { at: 99, text: 'thousands to a cell' },
+      ]),
+    }),
   });
 
   /* The world as the dish sits when nobody has touched a dial. */
@@ -568,6 +586,90 @@
     },
 
     /*
+     * The outbreak kit. Nobody sells these and no lesson grants them: they come out of
+     * the cold room the morning a phage gets into the lab (js/phage.js), and the three
+     * spacer guides are cut from the plate you take of the phage itself. `phage` marks
+     * them, the way `wild` marks a part off a swab, so the bench shows them locked
+     * until there is an outbreak to use them in.
+     *
+     * Every one of them is a real thing a real cell does about a real phage.
+     */
+    {
+      id: 'Cas9', type: 'cds', plain: 'Scissors that cut', lab: 'SpCas9',
+      desc: 'The recipe for scissors that really cut. Whatever a guide names, they cut it out.',
+      protein: 'Cas9', colour: 'blocker', reporter: false,
+      effect: { kind: 'nuclease' },
+      source: 'Jinek et al. 2012, Science 337:816; Garneau et al. 2010, Nature 468:67',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'gLamB', type: 'guide', plain: 'Guide: your own porin', lab: 'sgRNA-lamB',
+      desc: 'Points the scissors at your own maltose porin. No porin, nowhere for the phage to land.',
+      target: 'host:lamB', host: 'lamB',
+      source: 'Randall-Hazelbauer & Schwartz 1973, J Bacteriol 116:1436',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'gOmpF', type: 'guide', plain: 'Guide: your second porin', lab: 'sgRNA-ompF',
+      desc: 'For when the phage learns a new door. Points the scissors at the next porin along.',
+      target: 'host:ompF', host: 'ompF',
+      source: 'Meyer et al. 2012, Science 335:428',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'gFhuA', type: 'guide', plain: 'Guide: your iron porin', lab: 'sgRNA-fhuA',
+      desc: 'The last door it can try. Taking this one costs the cell its iron.',
+      target: 'host:fhuA', host: 'fhuA',
+      source: 'Braun 2009, FEMS Microbiol Rev 33:1',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'gCoat', type: 'guide', plain: 'Guide: the phage coat', lab: 'sgRNA-gene E',
+      desc: 'A page of the phage’s own DNA: the coat it builds. The scissors cut whatever matches.',
+      target: 'phage:coat', spacer: 'coat',
+      source: 'Barrangou et al. 2007, Science 315:1709',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'gTail', type: 'guide', plain: 'Guide: the phage tail', lab: 'sgRNA-gene J',
+      desc: 'The page for its tail fibre, the part that finds your cells in the first place.',
+      target: 'phage:tail', spacer: 'tail',
+      source: 'Barrangou et al. 2007, Science 315:1709',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'gPol', type: 'guide', plain: 'Guide: the phage copier', lab: 'sgRNA-gene O',
+      desc: 'The page for the machine it copies itself with. Cut that and the burst never comes.',
+      target: 'phage:pol', spacer: 'pol',
+      source: 'Barrangou et al. 2007, Science 315:1709',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'pPsp', type: 'promoter', plain: 'Switch, needs phage', lab: 'pPspA',
+      desc: 'Shut in a clean flask. Opens when something is drilling through the cell wall.',
+      pmax: 0.85,
+      regulation: { kind: 'sensed', sense: 'phage', direction: 'up', at: 0.18, width: 0.06, leak: 0.03 },
+      source: 'Brissette et al. 1990, PNAS 87:862',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'ecoKI', type: 'cds', plain: 'Shredder', lab: 'EcoKI restriction nuclease',
+      desc: 'The recipe for a nuclease that shreds DNA carrying no mark of yours. Including yours, unmarked.',
+      protein: 'EcoKI', colour: 'toxin', reporter: false,
+      effect: { kind: 'restriction' },
+      source: 'Arber & Linn 1969, Annu Rev Biochem 38:467',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'ecoKIM', type: 'cds', plain: 'Marker', lab: 'M.EcoKI methylase',
+      desc: 'The recipe for the stamp that marks your own DNA as yours, so the shredder leaves it alone.',
+      protein: 'M.EcoKI', colour: 'antidote', reporter: false,
+      effect: { kind: 'methylase' },
+      source: 'Arber & Linn 1969, Annu Rev Biochem 38:467',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+
+    /*
      * The ring the construct rides in. A backbone is not read by the cell: it decides
      * how many copies of the whole construct the cell carries, so everything on it
      * gets louder or quieter together, and the load rises with it.
@@ -904,7 +1006,7 @@
    * of the secret parts, or a wild one still out in the ground. Everything that lists the ordinary stock asks this.
    */
   function isHidden(part) {
-    return !!(part && (part.collectable || part.secret || part.wild));
+    return !!(part && (part.collectable || part.secret || part.wild || part.phage));
   }
 
   /* Type order, used for the palette and for the Fix order button. */
