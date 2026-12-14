@@ -1105,7 +1105,7 @@
         'Every circuit so far ended in light, which is a reading rather than a job. ' +
         'This gene builds the motor that turns the cell\u2019s tail. Make enough of it ' +
         'and the cell stops drifting and starts swimming.',
-      unlocks: Object.freeze(['motA']),
+      unlocks: Object.freeze(['motA', 'cheZ', 'cheY']),
       chemicals: Object.freeze([]),
       seed: Object.freeze(['J23119']),
       par: Object.freeze({ parts: 4, burden: 1.0 }),
