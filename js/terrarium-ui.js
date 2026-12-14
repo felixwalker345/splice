@@ -459,7 +459,15 @@
     return read;
   }
 
+  /* The glass's records, as they stood when this screen last looked. */
+  let marked = null;
+
   function tell(read) {
+    const best = read.best || {};
+    if (marked && (best.together > marked.together || best.crowd > marked.crowd + 0.05)) {
+      if (ns.audio && ns.audio.cue) ns.audio.cue('discover');
+    }
+    marked = { together: best.together || 0, crowd: best.crowd || 0 };
     document.dispatchEvent(new CustomEvent('splice:terrarium', {
       detail: {
         state: read.state, day: read.day, crowd: read.crowd, glow: read.glow,
@@ -511,7 +519,8 @@
     if (ns.lab && ns.lab.toast) {
       ns.lab.toast('Bottled', out.name + (paid ? ', and ' + paid + ' coins.' : '.'));
     }
-    if (!(ns.audio && ns.audio.cue && ns.audio.cue(out.isNew ? 'unlock' : 'success'))) {
+    /* A first of its kind is a discovery; a repeat is just a good morning's work. */
+    if (!(ns.audio && ns.audio.cue && ns.audio.cue(out.isNew ? 'discover' : 'success'))) {
       if (ns.audio && ns.audio.play) ns.audio.play('place');
     }
     document.dispatchEvent(new CustomEvent('splice:terrarium-bottle', {
