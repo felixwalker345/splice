@@ -379,6 +379,14 @@
       lines.push('Needs no Volume block: it is RNA, and is never translated.');
     }
 
+    if (part.type === 'srna') {
+      const names = [].concat(part.target || []);
+      lines.push(part.opens
+        ? 'Opens ' + names.join(', ') + ', which makes nothing until this is about.'
+        : 'Covers ' + names.join(', ') + ', so no ribosome can land on those messages.');
+      lines.push('Needs no Volume block: it is RNA, and is never translated.');
+    }
+
     if (part.type === 'tune') {
       lines.push('Turns the starter in front of it down to ' +
         Math.round(part.factor * 100) + '% and leaves every other starter alone.');
@@ -417,6 +425,11 @@
   function describeEffect(effect) {
     if (!effect) return '';
     if (effect.kind === 'motility') return 'Drives the cell\u2019s motor, so it swims rather than drifts.';
+    if (effect.kind === 'tumble') {
+      return effect.direction === 'less'
+        ? 'Keeps the cell running in a straight line instead of stopping to re-aim.'
+        : 'Makes the cell stop and tumble into a new heading, over and over.';
+    }
     if (effect.kind === 'pigment') return 'Stains the colony ' + effect.colour + ', with no lamp needed.';
     if (effect.kind === 'scent') return 'Leaves the flask smelling of ' + effect.scent + ', with no lamp needed.';
     if (effect.kind === 'lumen') return 'Makes its own light, so the colony shines in the dark with no lamp.';

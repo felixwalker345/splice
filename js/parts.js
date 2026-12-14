@@ -45,6 +45,9 @@
     crisprK: 25, //     AU of guided dCas9 at which a promoter is half blocked
     guideGain: 20, //   guide RNA made per unit of promoter output per minute
     kdGuide: 0.05, //   per minute, guide RNA lost. Steadier than mRNA, short of a protein
+    srnaGain: 20, //    small RNA made per unit of promoter output per minute
+    kdSrna: 0.25, //    per minute, small RNA lost. Faster than a message: nothing protects it
+    srnaK: 20, //       AU of small RNA at which a landing pad is half covered
     kFlip: 0.05, //     per minute, how fast a recombinase cuts its stretch out at full tilt
     flipK: 60, //       AU of recombinase at which it cuts at half speed
     /*
@@ -102,6 +105,41 @@
         { at: 99, text: 'the lamp full on' },
       ]),
     }),
+    /*
+     * How much oxygen is in the air round the cells, as a percentage: 21 is the room,
+     * 0 is a jar with the air pumped out. The inside of a body is nothing like the
+     * room — a tumour and the far end of the gut both run near zero — so this is the
+     * condition a medicine reads to tell the patient from the bench.
+     */
+    oxygen: Object.freeze({
+      id: 'oxygen', plain: 'Oxygen', lab: 'dissolved oxygen',
+      unit: '%', min: 0, max: 21, step: 0.5, default: 21,
+      desc: 'How much oxygen the cells have. 21 is open air; a tumour or a gut is close to none.',
+      words: Object.freeze([
+        { at: 1, text: 'none at all' },
+        { at: 5, text: 'almost none' },
+        { at: 15, text: 'thin' },
+        { at: 99, text: 'open air' },
+      ]),
+    }),
+    /*
+     * Phage in the water. A real cell knows when one is drilling into it: the
+     * phage-shock response turns on at the membrane damage itself (Brissette et al.
+     * 1990, PNAS 87:862), which is why a promoter can read this at all. The dial is
+     * how many phage there are per cell, pressed onto 0 to 1 by js/phage.js, so 0.33
+     * is about one each and 1 is a thousand each.
+     */
+    phage: Object.freeze({
+      id: 'phage', plain: 'Phage in the water', lab: 'phage titre, per cell',
+      unit: '', min: 0, max: 1, step: 0.05, default: 0,
+      desc: 'How much phage is in the water with the cells. 0 is a clean flask.',
+      words: Object.freeze([
+        { at: 0.03, text: 'clean' },
+        { at: 0.2, text: 'traces' },
+        { at: 0.5, text: 'a bad plate' },
+        { at: 99, text: 'thousands to a cell' },
+      ]),
+    }),
   });
 
   /* The world as the dish sits when nobody has touched a dial. */
@@ -119,8 +157,14 @@
   const HOST = Object.freeze({
     name: 'E. coli, standard lab strain',
     plainName: 'The cell you build in',
+    /*
+     * TtrR and LasR are the clinical sensors' own halves (js/clinic.js): the cell
+     * makes none of either, so a ward switch starts shut until the circuit builds it.
+     * They are listed here because a protein the host never names is a protein no
+     * promoter can read.
+     */
     regulators: Object.freeze({ LacI: 1.0, TetR: 0.0, cI: 0.0, PhlF: 0.0, LuxR: 0.0, RhlR: 0.0,
-      ArsR: 0.0, LexA: 1.0 }),
+      ArsR: 0.0, LexA: 1.0, TtrR: 0.0, LasR: 0.0 }),
     hasAraC: true,
     /* The lab notes are the precise ones; the plain notes say the same in plainer words. */
     notes: Object.freeze([
@@ -192,6 +236,25 @@
       needs: 'RhlR', onValue: 0.5, max: 1.0, step: 0.05,
       desc: 'A second crowd signal on its own channel. Opens a reply switch, but only where RhlR is about.',
       unlockedIn: 33, shown: true,
+    }),
+
+    /*
+     * Two things a cell finds inside a person rather than in a flask. Neither is
+     * poured in by choice on the ward: the body makes the first where it is inflamed,
+     * and the infection makes the second. On the bench they are sliders like any
+     * other, because that is how you test a medicine before it goes near anybody.
+     */
+    tetrathionate: Object.freeze({
+      id: 'tetrathionate', plain: 'Gut marker', lab: 'tetrathionate', unit: 'mM',
+      kind: 'activator', needs: 'TtrR', onValue: 0.5, max: 1.0, step: 0.05,
+      desc: 'What an inflamed gut leaves behind. Opens the gut switch, where TtrR is about.',
+      unlockedIn: null, shown: true, clinical: true,
+    }),
+    C12: Object.freeze({
+      id: 'C12', plain: 'Pathogen signal', lab: '3OC12-HSL', unit: 'nM',
+      kind: 'activator', needs: 'LasR', onValue: 0.5, max: 1.0, step: 0.05,
+      desc: 'The chatter Pseudomonas uses to gather. Opens the pathogen switch, where LasR is about.',
+      unlockedIn: null, shown: true, clinical: true,
     }),
 
     /*
@@ -520,6 +583,28 @@
       effect: { kind: 'motility', full: 500 },
       unlockedIn: 16, shown: true,
     },
+    /*
+     * The two halves of steering. A swimming cell cannot aim: its tail turns one way
+     * and it runs, or the other way and it tumbles on the spot into a new heading. All
+     * a circuit can do is set how often that happens, which is enough to climb a
+     * gradient: run a long way where things are good, tumble where they are not.
+     */
+    {
+      id: 'cheZ', type: 'cds', plain: 'Swim straight', lab: 'cheZ',
+      desc: 'The recipe for the enzyme that keeps the tail turning one way, so the cell runs on in a straight line instead of stopping to re-aim.',
+      protein: 'CheZ', colour: 'motor', reporter: false,
+      effect: { kind: 'tumble', direction: 'less', full: 120 },
+      source: 'The phosphatase of the Escherichia coli chemotaxis pathway: it strips the phosphate off CheY, so the motor keeps turning counterclockwise and the run goes on (Hess, Oosawa, Kaplan & Simon, Cell 1988).',
+      unlockedIn: 16, shown: true,
+    },
+    {
+      id: 'cheY', type: 'cds', plain: 'Stop and re-aim', lab: 'cheY',
+      desc: 'The recipe for the protein that flips the tail the other way. The cell stops dead, spins, and sets off again facing somewhere new.',
+      protein: 'CheY', colour: 'motor', reporter: false,
+      effect: { kind: 'tumble', direction: 'more', full: 120 },
+      source: 'The chemotaxis response regulator of Escherichia coli: once phosphorylated it binds the flagellar motor switch and reverses it, which is a tumble (Parkinson, Journal of Bacteriology 1978; Welch et al., PNAS 1993).',
+      unlockedIn: 16, shown: true,
+    },
     {
       id: 'amilCP', type: 'cds', plain: 'Blue stain', lab: 'amilCP',
       desc: 'The recipe for a blue pigment. It needs no lamp: the colony simply goes blue.',
@@ -565,6 +650,140 @@
       desc: 'Sends the blunt scissors to the aTc switch, whatever aTc is doing to it.',
       target: 'pTet',
       unlockedIn: 24, shown: true,
+    },
+
+    /*
+     * The outbreak kit. Nobody sells these and no lesson grants them: they come out of
+     * the cold room the morning a phage gets into the lab (js/phage.js), and the three
+     * spacer guides are cut from the plate you take of the phage itself. `phage` marks
+     * them, the way `wild` marks a part off a swab, so the bench shows them locked
+     * until there is an outbreak to use them in.
+     *
+     * Every one of them is a real thing a real cell does about a real phage.
+     */
+    {
+      id: 'Cas9', type: 'cds', plain: 'Scissors that cut', lab: 'SpCas9',
+      desc: 'The recipe for scissors that really cut. Whatever a guide names, they cut it out.',
+      protein: 'Cas9', colour: 'blocker', reporter: false,
+      effect: { kind: 'nuclease' },
+      source: 'Jinek et al. 2012, Science 337:816; Garneau et al. 2010, Nature 468:67',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'gLamB', type: 'guide', plain: 'Guide: your own porin', lab: 'sgRNA-lamB',
+      desc: 'Points the scissors at your own maltose porin. No porin, nowhere for the phage to land.',
+      target: 'host:lamB', host: 'lamB',
+      source: 'Randall-Hazelbauer & Schwartz 1973, J Bacteriol 116:1436',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'gOmpF', type: 'guide', plain: 'Guide: your second porin', lab: 'sgRNA-ompF',
+      desc: 'For when the phage learns a new door. Points the scissors at the next porin along.',
+      target: 'host:ompF', host: 'ompF',
+      source: 'Meyer et al. 2012, Science 335:428',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'gFhuA', type: 'guide', plain: 'Guide: your iron porin', lab: 'sgRNA-fhuA',
+      desc: 'The last door it can try. Taking this one costs the cell its iron.',
+      target: 'host:fhuA', host: 'fhuA',
+      source: 'Braun 2009, FEMS Microbiol Rev 33:1',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'gCoat', type: 'guide', plain: 'Guide: the phage coat', lab: 'sgRNA-gene E',
+      desc: 'A page of the phage’s own DNA: the coat it builds. The scissors cut whatever matches.',
+      target: 'phage:coat', spacer: 'coat',
+      source: 'Barrangou et al. 2007, Science 315:1709',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'gTail', type: 'guide', plain: 'Guide: the phage tail', lab: 'sgRNA-gene J',
+      desc: 'The page for its tail fibre, the part that finds your cells in the first place.',
+      target: 'phage:tail', spacer: 'tail',
+      source: 'Barrangou et al. 2007, Science 315:1709',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'gPol', type: 'guide', plain: 'Guide: the phage copier', lab: 'sgRNA-gene O',
+      desc: 'The page for the machine it copies itself with. Cut that and the burst never comes.',
+      target: 'phage:pol', spacer: 'pol',
+      source: 'Barrangou et al. 2007, Science 315:1709',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'pPsp', type: 'promoter', plain: 'Switch, needs phage', lab: 'pPspA',
+      desc: 'Shut in a clean flask. Opens when something is drilling through the cell wall.',
+      pmax: 0.85,
+      regulation: { kind: 'sensed', sense: 'phage', direction: 'up', at: 0.18, width: 0.06, leak: 0.03 },
+      source: 'Brissette et al. 1990, PNAS 87:862',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'ecoKI', type: 'cds', plain: 'Shredder', lab: 'EcoKI restriction nuclease',
+      desc: 'The recipe for a nuclease that shreds DNA carrying no mark of yours. Including yours, unmarked.',
+      protein: 'EcoKI', colour: 'toxin', reporter: false,
+      effect: { kind: 'restriction' },
+      source: 'Arber & Linn 1969, Annu Rev Biochem 38:467',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+    {
+      id: 'ecoKIM', type: 'cds', plain: 'Marker', lab: 'M.EcoKI methylase',
+      desc: 'The recipe for the stamp that marks your own DNA as yours, so the shredder leaves it alone.',
+      protein: 'M.EcoKI', colour: 'antidote', reporter: false,
+      effect: { kind: 'methylase' },
+      source: 'Arber & Linn 1969, Annu Rev Biochem 38:467',
+      unlockedIn: null, shown: true, phage: true, rarity: 'outbreak',
+    },
+
+    /*
+     * Small RNAs: control that works on the message rather than on the DNA.
+     *
+     * A cell switching a gene off with a protein has to transcribe the gene for that
+     * protein, translate it, and wait for enough of it to pile up: an hour, and a lot
+     * of ribosomes. A small RNA skips the middle of that. It is transcribed and it is
+     * finished, and it pairs with the landing pad of whatever message it was written
+     * against, so the ribosomes cannot get on. Minutes rather than hours, and almost
+     * nothing off the cell's making.
+     *
+     * The price is that it works on a landing pad, not on a gene: every gene using
+     * that pad goes quiet together. Giving a gene a pad of its own is the fix, and
+     * noticing that is the lesson.
+     *
+     * The key is the same machinery with the sign flipped: a locked pad is folded
+     * shut on itself and makes nothing until its key arrives and opens it out.
+     */
+    {
+      id: 'srMicC', type: 'srna', plain: 'Silencer: strong pad', lab: 'anti-B0034 sRNA',
+      desc: 'Covers every strong Volume block in the cell, so those genes go quiet.',
+      target: Object.freeze(['B0034']),
+      source: 'A synthetic sRNA on the MicC scaffold, which Hfq carries to the message ' +
+        '(Na et al., Nature Biotechnology 2013).',
+      unlockedIn: 37, shown: true,
+    },
+    {
+      id: 'srMicF', type: 'srna', plain: 'Silencer: medium pad', lab: 'anti-B0032 sRNA',
+      desc: 'Covers every medium Volume block in the cell, so those genes go quiet.',
+      target: Object.freeze(['B0032']),
+      source: 'A synthetic sRNA on the MicC scaffold, aimed at another landing pad ' +
+        '(Na et al., Nature Biotechnology 2013; MicF: Mizuno et al., PNAS 1984).',
+      unlockedIn: 37, shown: true,
+    },
+    {
+      id: 'B0034L', type: 'rbs', plain: 'Volume, locked', lab: 'crR12',
+      desc: 'A strong landing pad folded shut on itself. Nothing is made until the key RNA is.',
+      strength: 1.00, needsKey: true,
+      source: 'The cis-repressed ribosome entry site of the engineered riboregulators ' +
+        '(Isaacs et al., Nature Biotechnology 2004; Registry BBa_J01010).',
+      unlockedIn: 37, shown: true,
+    },
+    {
+      id: 'taR12', type: 'srna', plain: 'Key RNA', lab: 'taR12',
+      desc: 'Opens every locked Volume block in the cell. Without it they make nothing at all.',
+      target: Object.freeze(['B0034L']), opens: true,
+      source: 'The trans-activating RNA of the same riboregulator pair ' +
+        '(Isaacs et al., Nature Biotechnology 2004; Registry BBa_J01008).',
+      unlockedIn: 37, shown: true,
     },
 
     /*
@@ -652,6 +871,21 @@
       unlockedIn: 26, shown: true,
     },
 
+    {
+      id: 'Cas1Cas2', type: 'cds', plain: 'Writes it down', lab: 'Cas1\u2013Cas2',
+      desc: 'The recipe for the pair that files a scrap of DNA in the cell\u2019s own tape, one mark at a time, in order.',
+      protein: 'Cas1Cas2', colour: 'blocker', reporter: false,
+      /*
+       * A real molecular recorder. Cas1\u2013Cas2 is the pair a cell uses to file a
+       * piece of an attacker in its CRISPR array; made to order instead, it files
+       * marks while it is about, so how full the tape is says how loud the signal was
+       * and the order of the marks says when. The tape holds twelve: past that the
+       * cell has written over the beginning of the story and the end is all you have.
+       */
+      effect: { kind: 'record', slots: 12, rate: 0.22, K: 260 },
+      source: 'Shipman et al. 2016, Science 353:aaf1175; Sheth et al. 2017, Science 358:1457',
+      unlockedIn: null, shown: true, recorder: true,
+    },
     {
       id: 'luxI', type: 'cds', plain: 'Call out', lab: 'luxI',
       desc: 'The recipe for a protein that makes the crowd signal, which the cell leaks out to its neighbours.',
@@ -897,6 +1131,88 @@
       source: 'The veg promoter of Bacillus subtilis, read by its housekeeping sigma factor (Moran et al. 1982; Registry BBa_K143012).',
       found: 'subtilis', unlockedIn: null, shown: true, wild: true, rarity: 'wild',
     },
+
+    /*
+     * The clinical parts. These are the ones used in living medicine: strains people
+     * have really built to work inside a patient. No lesson grants them and the stores
+     * do not stock them, because none of them is a toy — they reach the bench only on
+     * the ward (js/clinic.js), where a case is open and somebody is waiting. `clinical`
+     * keeps them out of the drawer everywhere else, the way `wild` does.
+     *
+     * Every one of them names the work it comes out of. The game is about engineering,
+     * not about treating anybody: these are models of published circuits, simplified
+     * until they fit on a bench.
+     */
+    {
+      id: 'pFdhF', type: 'promoter', plain: 'Switch, feels no oxygen', lab: 'pFdhF',
+      desc: 'Shut in open air. Opens as the oxygen runs out, which is how a cell tells a tumour or a gut from a dish.',
+      pmax: 0.90,
+      regulation: { kind: 'sensed', sense: 'oxygen', direction: 'down', at: 5, width: 1.1, leak: 0.03 },
+      source: 'The hypoxia-responsive fdhF promoter, used to restrict engineered E. coli to low oxygen (Anderson, Clarke, Arkin & Voigt, Journal of Molecular Biology 2006; doi:10.1016/j.jmb.2005.10.076).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
+    {
+      id: 'TtrR', type: 'cds', plain: 'Opener: gut switch', lab: 'TtrR',
+      desc: 'The recipe for the half of a two-part sensor that does the switching. Its partner feels the inflammation marker and hands it over.',
+      protein: 'TtrR', colour: 'blocker', reporter: false, activates: 'TtrR',
+      source: 'The ttrSR two-component tetrathionate sensor of Shewanella, ported into gut E. coli (Daeffler et al., Molecular Systems Biology 2017; doi:10.15252/msb.20167416).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
+    {
+      id: 'pTtr', type: 'promoter', plain: 'Switch, feels inflammation', lab: 'pTtr',
+      desc: 'Stays shut until TtrR and the inflammation marker are in the cell together. A healthy gut has neither.',
+      pmax: 0.90,
+      regulation: { kind: 'coactivated', activator: 'TtrR', inducer: 'tetrathionate', Ka: 30, Ks: 0.20, n: 2, leak: 0.010 },
+      source: 'The ttrB promoter of the same sensor, which stayed on in mouse colitis for months (Riglar et al., Nature Biotechnology 2017; doi:10.1038/nbt.3879).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
+    {
+      id: 'LasR', type: 'cds', plain: 'Opener: pathogen switch', lab: 'LasR',
+      desc: 'The recipe for a listener tuned to one pathogen’s chatter. With that signal in it, it opens the pathogen switch.',
+      protein: 'LasR', colour: 'blocker', reporter: false, activates: 'LasR',
+      source: 'LasR from Pseudomonas aeruginosa, put into probiotic E. coli Nissle so it can hear the pathogen coming (Hwang et al., Nature Communications 2017; doi:10.1038/ncomms15028).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
+    {
+      id: 'pLas', type: 'promoter', plain: 'Switch, hears a pathogen', lab: 'pLasI',
+      desc: 'Stays shut until LasR and the pathogen signal are in the cell together. With no infection about, nothing happens.',
+      pmax: 0.95,
+      regulation: { kind: 'coactivated', activator: 'LasR', inducer: 'C12', Ka: 30, Ks: 0.20, n: 2, leak: 0.010 },
+      source: 'The lasI promoter, the sensing half of the same anti-Pseudomonas strain (Hwang et al., Nature Communications 2017; doi:10.1038/ncomms15028).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
+    {
+      id: 'IL10', type: 'cds', plain: 'Calms inflammation', lab: 'hIL-10',
+      desc: 'The recipe for a signal that tells the gut lining to settle. Too little does nothing; a great deal is its own problem.',
+      protein: 'IL10', colour: 'drug', reporter: false,
+      effect: { kind: 'dose', drug: 'IL-10', full: 400 },
+      source: 'Interleukin-10 secreted by Lactococcus lactis, which treated colitis in mice (Steidler et al., Science 2000; doi:10.1126/science.289.5483.1352).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
+    {
+      id: 'pyoS5', type: 'cds', plain: 'Kills the pathogen', lab: 'pyocin S5',
+      desc: 'The recipe for a protein that punches holes in one species and leaves the rest of the gut alone.',
+      protein: 'PyoS5', colour: 'drug', reporter: false,
+      effect: { kind: 'dose', drug: 'pyocin S5', full: 400 },
+      source: 'Pyocin S5, the killing half of the engineered anti-Pseudomonas probiotic (Hwang et al., Nature Communications 2017; doi:10.1038/ncomms15028).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
+    {
+      id: 'dspB', type: 'cds', plain: 'Breaks up a biofilm', lab: 'DspB',
+      desc: 'The recipe for an enzyme that dissolves the slime a colony hides under, so the killing can reach it.',
+      protein: 'DspB', colour: 'drug', reporter: false,
+      effect: { kind: 'dose', drug: 'DspB', full: 400 },
+      source: 'Dispersin B, added to the same strain to strip the pathogen’s biofilm (Hwang et al., Nature Communications 2017; doi:10.1038/ncomms15028).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
+    {
+      id: 'lacZ', type: 'cds', plain: 'Turns the sample red', lab: 'lacZ',
+      desc: 'The recipe for an enzyme that cuts a harmless dye in half, and the half it leaves behind is red. No lamp: you hold the sample up.',
+      protein: 'LacZ', colour: 'pigment', reporter: false,
+      effect: { kind: 'pigment', colour: 'red', full: 450 },
+      source: 'LacZ in E. coli Nissle 1917, which turned the urine of tumour-bearing mice red after a drink (Danino et al., Science Translational Medicine 2015; doi:10.1126/scitranslmed.aaa3519).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
   ]);
 
   /*
@@ -904,12 +1220,13 @@
    * of the secret parts, or a wild one still out in the ground. Everything that lists the ordinary stock asks this.
    */
   function isHidden(part) {
-    return !!(part && (part.collectable || part.secret || part.wild));
+    return !!(part && (part.collectable || part.secret || part.wild || part.clinical ||
+      part.phage || part.recorder));
   }
 
   /* Type order, used for the palette and for the Fix order button. */
   const TYPE_ORDER = Object.freeze(
-    ['promoter', 'tune', 'rbs', 'cds', 'guide', 'site', 'tag', 'terminator', 'backbone']
+    ['promoter', 'tune', 'rbs', 'cds', 'guide', 'srna', 'site', 'tag', 'terminator', 'backbone']
   );
 
   const TYPE_LABELS = Object.freeze({
@@ -917,6 +1234,7 @@
     rbs: { plain: 'Volume', lab: 'Ribosome entry sites' },
     cds: { plain: 'Recipes', lab: 'Coding sequences' },
     guide: { plain: 'Guides', lab: 'Guide RNAs' },
+    srna: { plain: 'Silencers', lab: 'Small RNAs' },
     tune: { plain: 'Dials', lab: 'Promoter attenuators' },
     site: { plain: 'Landing sites', lab: 'Recombinase sites' },
     tag: { plain: 'Spoil quickly', lab: 'Degradation tags' },

@@ -1,13 +1,14 @@
 /*
  * Splice: the dish was not left alone.
  *
- * Some briefs hold the world to a schedule the player cannot touch: a lamp on a timer,
- * a cold room the dish is moved into part way through. The dials on the bench show
- * where the dish starts, not what the level does to it, so without a line after the run
- * the circuit looks as though it answered nothing.
+ * Some briefs hold the dish to a schedule the player cannot touch: a lamp on a timer, a
+ * chemical washed out at the second hour, a cold room it is moved into part way
+ * through. The dials on the bench show where the dish starts, not what the level does
+ * to it, so without a line after the run the circuit looks as though it answered
+ * nothing, or answered something nobody added.
  *
- * One line per scheduled condition, naming the condition, the value and the window.
- * It hangs off the hook seam on Splice.app and touches nothing else (rule 15).
+ * One line per scheduled change, naming what changed, to what, and when. It hangs off
+ * the hook seam on Splice.app and touches nothing else (rule 15).
  */
 (function () {
   'use strict';
@@ -17,6 +18,7 @@
   if (!app || typeof app.on !== 'function') return;
 
   const ENVIRONMENT = ns.parts.ENVIRONMENT;
+  const INDUCERS = ns.parts.INDUCERS;
 
   /* The reading as the dial would say it: "bright", "a cold room", "the usual warmth". */
   function said(spec, value) {
@@ -25,6 +27,7 @@
     return word ? number + ', ' + word.text : number;
   }
 
+  /* Plain or lab names, as the player has asked for them. */
   function nameOf(spec) {
     return app.naming && app.naming() === 'lab' ? spec.lab : spec.plain;
   }
@@ -47,7 +50,24 @@
       if (!ev || !ev.set) continue;
       for (const id of Object.keys(ev.set)) {
         const spec = ENVIRONMENT[id];
-        if (!spec) continue;
+        /*
+         * A chemical set to nothing is a wash: the dish was rinsed and whatever
+         * happened after it, the cell did on its own. That is the whole of the point on
+         * a level about remembering, so it is said plainly.
+         */
+        if (!spec) {
+          const chem = INDUCERS[id];
+          if (!chem || ev.set[id] > 0) continue;
+          lines.push({
+            kind: 'warning',
+            mark: '~',
+            code: 'wash',
+            text: nameOf(chem) + ' was washed out of the dish at minute ' +
+              Math.round(ev.from || 0) + '. Whatever happened after that, the cell did ' +
+              'on its own.',
+          });
+          continue;
+        }
         lines.push({
           kind: 'warning',
           mark: '~',

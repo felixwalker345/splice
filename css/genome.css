@@ -1,0 +1,170 @@
+/*
+ * The genome design board (js/genome-ui.js). Oak and parchment like the rest of the
+ * bench work: the genome is one strip of paper across the top, the clusters are the
+ * list below it, and a cut cluster is crossed out rather than taken away, so you can
+ * see the hole.
+ */
+
+#genome-dialog {
+  width: min(880px, 94vw);
+  max-height: 88vh;
+}
+
+.genome-body {
+  overflow-y: auto;
+  padding: 0 4px 4px;
+}
+
+/* ------------------------------------------------------------- the strip */
+
+.genome-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 8px 0 6px;
+  background: inherit;
+  backdrop-filter: blur(2px);
+}
+
+.genome-strip {
+  display: flex;
+  gap: 1px;
+  height: 26px;
+  border: 2px solid var(--ink, #2b2118);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--ink, #2b2118);
+}
+
+.genome-slice {
+  display: block;
+  min-width: 2px;
+  background: var(--reporter-green, #7fd6a0);
+  opacity: 0.85;
+}
+
+.genome-slice[data-group='Nobody knows'] { background: var(--reporter-yellow, #e8d26a); }
+.genome-slice[data-group='Junk'] { background: #8a7f6a; }
+.genome-slice[data-group='Dividing'] { background: var(--reporter-cyan, #7fd0d6); }
+
+.genome-slice.is-cut {
+  background: repeating-linear-gradient(45deg, #3a3129 0 4px, #2b2118 4px 8px);
+  opacity: 1;
+}
+
+.genome-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: baseline;
+  margin-top: 6px;
+  font-size: 0.82rem;
+}
+
+.genome-target { opacity: 0.7; }
+.genome-warn { color: var(--reporter-yellow, #e8d26a); }
+.genome-best { opacity: 0.8; }
+.genome-room { color: var(--reporter-green, #7fd6a0); }
+
+/* ------------------------------------------------------------- the list */
+
+.genome-group { margin: 14px 0 0; }
+
+.genome-group h3 {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.genome-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 8px;
+}
+
+.genome-row {
+  border: 2px solid var(--ink, #2b2118);
+  border-radius: 4px;
+  padding: 6px 9px;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.genome-row.is-cut {
+  opacity: 0.62;
+  background: repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.2) 0 6px, transparent 6px 12px);
+}
+
+.genome-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.genome-name { font-weight: 700; }
+.genome-row.is-cut .genome-name { text-decoration: line-through; }
+.genome-size { font-size: 0.78rem; opacity: 0.7; }
+
+.genome-chip {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  border: 1px solid currentColor;
+}
+
+.genome-chip.is-essential { color: var(--reporter-red, #e07a7a); }
+.genome-chip.is-quasi { color: var(--reporter-yellow, #e8d26a); }
+.genome-chip.is-spare { color: var(--reporter-green, #7fd6a0); }
+.genome-chip.is-unscreened { color: #a89c86; }
+
+.genome-note {
+  margin: 4px 0 6px;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  opacity: 0.82;
+}
+
+.genome-row-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ------------------------------------------------------------ the footer */
+
+.genome-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 14px;
+  padding: 9px 0;
+  background: inherit;
+  border-top: 2px solid var(--ink, #2b2118);
+}
+
+.genome-count { font-size: 0.8rem; opacity: 0.7; }
+
+/* ----------------------------------------------------------- the outcome */
+
+.genome-plate {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto 10px;
+  border: 2px solid var(--ink, #2b2118);
+  border-radius: 4px;
+  image-rendering: auto;
+}
+
+.genome-headline { margin: 0 0 4px; font-weight: 700; }
+.genome-facts { margin: 0 0 6px; font-size: 0.82rem; opacity: 0.78; }
+.genome-lost { margin: 0 0 4px; font-size: 0.84rem; opacity: 0.86; }
+.genome-paid { margin: 4px 0 0; color: var(--reporter-yellow, #e8d26a); }

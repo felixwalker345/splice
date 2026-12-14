@@ -59,17 +59,21 @@
    * (a level-passed box, a briefing) is open, so only one thing talks at once.
    */
   let talk = null;
+  const PAGE = 2;
 
   function showLine() {
     const lines = document.getElementById('arc-lines');
     const next = document.getElementById('arc-next');
     if (!talk || !lines) return;
     lines.textContent = '';
-    const p = document.createElement('p');
-    p.className = 'arc-line';
-    p.textContent = talk.lines[talk.at];
-    lines.appendChild(p);
-    const last = talk.at >= talk.lines.length - 1;
+    /* Two lines a page: one line a click made a short scene a long run of clicks. */
+    for (const text of talk.lines.slice(talk.at, talk.at + PAGE)) {
+      const p = document.createElement('p');
+      p.className = 'arc-line';
+      p.textContent = text;
+      lines.appendChild(p);
+    }
+    const last = talk.at + PAGE >= talk.lines.length;
     if (next) {
       next.hidden = last;
       if (!last) next.focus();
@@ -81,8 +85,8 @@
   }
 
   function advance() {
-    if (!talk || talk.at >= talk.lines.length - 1) return;
-    talk.at += 1;
+    if (!talk || talk.at + PAGE >= talk.lines.length) return;
+    talk.at += PAGE;
     showLine();
   }
 
@@ -212,6 +216,12 @@
       premise: arc.PREMISE,
       told: function () { return arc.told(record); },
       progress: function () { return arc.progress(record); },
+      /* Tell a scene that is not one of the beats (the graduation speech), in the same box. */
+      say: function (scene) {
+        if (!scene || !Array.isArray(scene.lines) || !scene.lines.length) return false;
+        show(scene);
+        return true;
+      },
       show: function (id) {
         const found = arc.beatById(id);
         if (found) show(found);

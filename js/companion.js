@@ -260,8 +260,8 @@
   });
   function news(rec, res) {
     if (!res) return null;
-    if (res.hatched) return { title: 'A cell hatched!', text: rec.name + ' will follow you now.' };
-    if (res.grew) return { title: rec.name + ' grew!', text: 'Now a ' + res.grew + '. Keepsake: ' + KEEPSAKES[res.grew] + '.' };
+    if (res.hatched) return { title: 'A cell from your first glow', text: 'Meet ' + rec.name + '. It follows you.' };
+    if (res.grew) return { title: rec.name + ', your cell, grew!', text: 'Now a ' + res.grew + '. Keepsake: ' + KEEPSAKES[res.grew] + '.' };
     if (res.learnt && res.learnt.length) return { title: rec.name + ' changed', text: LEARNT[res.learnt[0]] };
     return null;
   }

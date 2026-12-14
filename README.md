@@ -83,6 +83,8 @@ js/contest.js       the bench-off: scored competitions and their ladders. Pure
 js/contest-ui.js    the card table's ladder, and your best score
 js/problems.js      the problem board: stated problems, judged on behaviour. Pure
 js/problems-ui.js   the board inside the Challenges panel, and what has been solved
+js/swim.js          the swimming dish: cells steered by your circuit, run cell by cell. Pure
+js/swim-ui.js       the dish on the bench: the canvas, the arenas and what has been cleared
 js/reverse.js       reverse engineering: the case files and how a dish is matched. Pure
 js/reverse-ui.js    the library's card catalogue, and the record of cracked cases
 js/story.js         the storyline and the one-sentence briefings. Plain data
@@ -927,6 +929,33 @@ of its own. A test checks that every ladder can actually be beaten.
 Everything stays on this machine. Nothing is sent anywhere, and the tests forbid this
 code from mentioning a network at all. Your best is kept per player in
 `splice.contest.v1`.
+
+### The swimming dish
+
+A circuit used as a cell's steering, on the flow dish on the lab bench
+(`js/swim.js`, `js/swim-ui.js`). A bacterium has two gears and no steering wheel: its
+tail turns one way and it runs in a straight line, or flicks the other way and it stops
+dead, spins and sets off somewhere new. All a circuit can do is set how often that
+happens, and that is enough. `cheZ` keeps a cell running on, `cheY` makes it stop and
+re-aim, and `motA` is still what gives it speed.
+
+Nothing in the dish steers anything. Every tick each cell reads the dish *where it is
+standing* -- sugar, tetracycline, the lamp, the warmth, and whatever its neighbours have
+leaked into the signal field -- its circuit is solved at those conditions by the real
+engine, and its proteins move towards that answer at each protein's own loss rate, so
+expression lags. What the proteins do is how it swims. A cell piles up at the sugar
+because it stops most often there; a lone cell sits still and a crowd travels because
+the signal field is only loud where callers are; a strain finds a rival it cannot see
+because it can smell it. Two things fall out of that which are worth knowing: a steering
+gene wants a short-life tag, or the cell is acting on where it was half an hour ago, and
+a kill switch wants its antidote to be the thing the sensor makes.
+
+Six dishes, opening as the campaign goes on: find the sugar, nothing leaves the light (a
+containment licence, with an escape test), follow the lamp, swarm only in a crowd, follow
+the other strain, and a race against Dr Vance. Each one is marked on what the dish did,
+each has a worked answer that a test plays through, and a test also proves that a fast
+cell with no steering wins none of them. The record is `splice.swim.v1`;
+`tools/check-swim.mjs` plays all six in a real browser.
 
 ### The problem board
 

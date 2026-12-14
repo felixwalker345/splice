@@ -441,6 +441,20 @@
       return step;
     },
     day: function () { return today.day; },
+    /* The planted tanks, for the outbreak to count what the phage has to eat. */
+    planted: function () {
+      const out = [];
+      tanks.tanks.forEach(function (t, i) { if (t) out.push({ slot: i, kind: t.kind, growth: t.growth }); });
+      return out;
+    },
+    /* A night of the outbreak in one tank (js/phage.js). Returns what it cost. */
+    blight: function (slot, loss) {
+      const step = cultures.blight(tanks, slot, loss);
+      tanks = step.record;
+      save();
+      render();
+      return step;
+    },
     state: function () {
       return { day: today.day, energy: today.energy, cap: today.cap, ready: cultures.readyCount(tanks, openTanks()) };
     },

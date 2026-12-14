@@ -6,8 +6,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const APP_MAX = 3793;
-const SPLIT_OUT = ['save.js', 'map-ui.js', 'labbook-ui.js'];
+const APP_MAX = 3638;
+const SPLIT_OUT = ['save.js', 'map-ui.js', 'labbook-ui.js', 'glyphs.js'];
 
 function lines(name) {
   return readFileSync(new URL('../js/' + name, import.meta.url), 'utf8').split('\n').length - 1;

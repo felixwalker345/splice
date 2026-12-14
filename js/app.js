@@ -25,131 +25,8 @@
 
   const { CONSTANTS, HOST, INDUCERS, ENVIRONMENT, DEFAULT_ENVIRONMENT, PARTS, TYPE_ORDER, TYPE_LABELS, getPart } = parts;
 
-  /* ====================================================== glyphs and sprites
-
-   The SBOL glyph outlines, copied from the files in assets/glyphs/ so the page works
-   when opened straight from disk: a file:// page is not allowed to fetch its own SVG
-   files, so the geometry has to be in the script. The shapes are the published ones,
-   unchanged. Each dy shifts the glyph so the backbone lands at y = 45 in a 45 by 60
-   frame, and each dy was read from that glyph's own specification SVG.
-  */
-  const GLYPH_FRAME = { w: 45, h: 60, backbone: 45 };
-
-  const GLYPHS = {
-    promoter: {
-      dy: 3.820179,
-      paths: [
-        'm 29.000111,5.2464081 8.5,7.4999999 -8.5,7.3333',
-        'm 7.5001114,39.746408 0,-27 28.9999996,0',
-      ],
-    },
-    rbs: {
-      dy: 11.086,
-      paths: [
-        'm 9.4999973,32.499997 25.9999997,0 0,-5 c 0,-10 -6,-15 -13,-15 -7,0 -12.9999997,5 -12.9999997,15 z',
-      ],
-    },
-    cds: {
-      dy: 22.500003,
-      paths: [
-        'm 5.2562231,33.900582 23.6111729,0 10.876433,-11.400584 -10.876433,-11.400585 -23.6111729,0 z',
-      ],
-    },
-    /*
-     * The tag mark is not an SBOL glyph: the published set used here has none for a
-     * degradation tag, so this one is plain geometry written out as path data, a stem
-     * with a pennant on it. See CREDITS.md.
-     */
-    tag: {
-      dy: 0,
-      paths: [
-        'm 22.5,45 0,-21',
-        'm 22.5,24 13,6 -13,6 z',
-      ],
-    },
-    /*
-     * The guide mark is not an SBOL glyph either: a hairpin of RNA with a tail,
-     * written out as path data the same way the tag is. See CREDITS.md.
-     */
-    guide: {
-      dy: 0,
-      paths: [
-        'm 14,39 0,-13 c 0,-7 9,-7 9,0 l 0,13',
-        'm 23,39 10,0',
-      ],
-    },
-    /*
-     * Nor is the landing site mark: a bracket pointing along the DNA, the pair of them
-     * facing the same way, written out as path data like the tag. See CREDITS.md.
-     */
-    /*
-     * The dial mark is not an SBOL glyph either: a small knob with a pointer, written
-     * out as path data like the tag and the guide. See CREDITS.md.
-     */
-    tune: {
-      dy: 0,
-      paths: [
-        'm 22.5,38 a 6,6 0 1 1 0.01,0',
-        'm 22.5,32 4,-4',
-      ],
-    },
-    /*
-     * The backbone mark is SBOL Visual's origin of replication: a circle sitting on
-     * the DNA line, which is what tells one ring from another.
-     */
-    backbone: {
-      dy: 0,
-      paths: [
-        'm 22.5,45 a 7,7 0 1 1 0.01,0',
-      ],
-    },
-    site: {
-      dy: 0,
-      paths: [
-        'm 15,26 8,0 0,13 -8,0',
-        'm 23,32.5 7,0',
-        'm 27,29 3,3.5 -3,3.5',
-      ],
-    },
-    terminator: {
-      dy: 8.314501,
-      paths: [
-        'm 22.499997,34.989391 0,-24.000001',
-        'm 7.4999973,9.9893904 29.9999997,0',
-      ],
-    },
-  };
-
-  const SVG_NS = 'http://www.w3.org/2000/svg';
-
-  function svgEl(name, attrs) {
-    const el = document.createElementNS(SVG_NS, name);
-    if (attrs) {
-      for (const key of Object.keys(attrs)) el.setAttribute(key, attrs[key]);
-    }
-    return el;
-  }
-
-  /* An inline glyph for a part type, sized to fill its box. */
-  function glyphSvg(type, className) {
-    const spec = GLYPHS[type];
-    const svg = svgEl('svg', {
-      viewBox: '0 0 ' + GLYPH_FRAME.w + ' ' + GLYPH_FRAME.h,
-      class: className,
-      'shape-rendering': 'crispEdges',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-width': '3',
-      'stroke-linecap': 'round',
-      'stroke-linejoin': 'round',
-      focusable: 'false',
-      'aria-hidden': 'true',
-    });
-    const g = svgEl('g', { transform: 'translate(0 ' + spec.dy + ')' });
-    for (const d of spec.paths) g.appendChild(svgEl('path', { d: d }));
-    svg.appendChild(g);
-    return svg;
-  }
+  /* The SBOL glyphs and the SVG helper live in js/glyphs.js. */
+  const { svgEl, glyphSvg } = globalThis.Splice.glyphs;
 
   /* ================================================================== state */
 
@@ -262,8 +139,10 @@
   /* The next built lesson after the current one, or null when there is none yet. */
   function nextLessonId() {
     if (inSandbox()) return null;
-    /* A boss ends its chapter: the way on is back to the map. */
+    /* A boss ends its chapter (back to the map); a chapter's last level leads to its finale. */
     if (lessons.isBoss(LESSON)) return null;
+    const ch = lessons.CHAPTERS.find(function (c) { return c.levels[c.levels.length - 1] === state.lessonId; });
+    if (ch && ch.boss && levelOpen(ch.boss) && !lessonPassed(ch.boss)) return ch.boss;
     return lessons.lessonById(state.lessonId + 1) ? state.lessonId + 1 : null;
   }
 
@@ -271,18 +150,14 @@
   /* What E at the bench opens, and what the room's hint names: the level on the bench until it is passed. */
   function benchJob() { return lessonPassed(state.lessonId) ? nextJob() : state.lessonId; }
 
-  function inSandbox() {
-    return state.lessonId === lessons.SANDBOX.id && !inCustom();
-  }
+  function inSandbox() { return state.lessonId === lessons.SANDBOX.id && !inCustom(); }
 
   /*
    * A custom level, such as the daily puzzle, is played on the bench like any level but
    * sits outside the campaign: state.lessonId keeps the campaign level, nothing is
    * scored or saved into the campaign, and leaving it loses nothing.
    */
-  function inCustom() {
-    return !!(LESSON && LESSON.custom);
-  }
+  function inCustom() { return !!(LESSON && LESSON.custom); }
 
   function enterCustom(level) {
     if (!level || !level.custom) return;
@@ -329,9 +204,7 @@
     return lessonPassed(id - 1);
   }
 
-  function sandboxOpen() {
-    return lessons.CHAPTERS[0].levels.every(function (id) { return lessonPassed(id); });
-  }
+  function sandboxOpen() { return lessons.CHAPTERS[0].levels.every(function (id) { return lessonPassed(id); }); }
 
   /* A lesson is passed once every one of its objectives has been awarded. */
   function lessonPassed(id) {
@@ -402,8 +275,7 @@
                         collected or bought parts; call refreshUnlocked() when it
                         changes. Several add-ons can each set one, and the palette gets
                         them all
-     setBuild(ids)      replace what is on the bench with this build, through the
-                        history, keeping only parts the player owns
+     setBuild(ids)      replace the bench build (through the history, owned parts only)
      naming()           'plain' or 'lab', the names the player has asked for
      xp()               the experience earned so far
      addXp(n, why)      pay experience for something an add-on judged, such as a
@@ -595,13 +467,8 @@
     restartLevel: resetBench,
     /* A build handed over by js/share-ui.js: held for Paste, or laid down now. */
     setClipboard: function (ids, now) { state.clipboard = ids.slice(); if (now) pasteClipboard(); else renderSelection(); },
-    /* A build that replaces what is on the bench, such as the winner off a library
-     * plate (js/library-ui.js). It goes through the history, so Undo puts the old one
-     * back. Only the parts the player owns are laid down. */
-    setBuild: function (ids) {
-      const kept = ids.filter(function (id) { return UNLOCKED.has(id); });
-      setConstruct(kept, { focusIndex: kept.length ? kept.length - 1 : undefined });
-    },
+    /* A library plate's winner replaces the bench build; Undo puts the old one back. */
+    setBuild: function (ids) { const k = ids.filter(function (id) { return UNLOCKED.has(id); }); setConstruct(k, { focusIndex: k.length ? k.length - 1 : undefined }); },
     /* Chaos switched on or off, so the music can turn to a fight or back. */
     setChaos: function (on) {
       chaosOn = !!on;
@@ -641,9 +508,7 @@
    * The step-back and step-forward stacks. js/editor.js owns what an edit means to
    * them; this view hands it the two lists and the limit they hold at.
    */
-  function historyView() {
-    return { past: state.history, future: state.future, limit: HISTORY_LIMIT };
-  }
+  function historyView() { return { past: state.history, future: state.future, limit: HISTORY_LIMIT }; }
 
   function resetHistory() {
     state.history.length = 0;
@@ -930,13 +795,9 @@
 
   /* ================================================================ naming */
 
-  function nameOf(part) {
-    return state.naming === 'lab' ? part.lab : part.plain;
-  }
+  function nameOf(part) { return state.naming === 'lab' ? part.lab : part.plain; }
 
-  function otherNameOf(part) {
-    return state.naming === 'lab' ? part.plain : part.lab;
-  }
+  function otherNameOf(part) { return state.naming === 'lab' ? part.plain : part.lab; }
 
   /* Both names always render, so switching changes no layout. */
   function nameBlock(part) {
@@ -1518,7 +1379,7 @@
     if (reveal) return; /* the verdict is still waiting on the cell */
     const host = el.objectives;
     host.textContent = '';
-    const ctx = objectiveContext(state.lastRun, state.lastValidation || engine.validate(state.construct, { naming: state.naming }));
+    const ctx = objectiveContext(state.lastRun, state.lastValidation || engine.validate(state.construct, globalThis.Splice.bench.options(state.naming)));
 
     const stages = lessons.isBoss(LESSON) ? LESSON.stages : null;
     const met = Object.create(null);
@@ -1580,7 +1441,7 @@
     const host = el.stars;
     host.textContent = '';
     const validation =
-      state.lastValidation || engine.validate(state.construct, { naming: state.naming });
+      state.lastValidation || engine.validate(state.construct, globalThis.Splice.bench.options(state.naming));
     const ctx = objectiveContext(state.lastRun, validation);
     ctx.lessonPassed = true; /* ask what this construct would be graded if it passed */
     const would = lessons.starsFor(LESSON, ctx);
@@ -1618,7 +1479,7 @@
 
   /* The load the construct puts on the cell, against the limit and against par. */
   function renderLoad(validation) {
-    const limit = CONSTANTS.burdenLimit;
+    const limit = validation && validation.limit ? validation.limit : CONSTANTS.burdenLimit;
     const burden = validation ? validation.burden : 0;
     const fraction = Math.max(0, Math.min(1, burden / limit));
     el['load-fill'].style.width = Math.round(fraction * 100) + '%';
@@ -1986,7 +1847,7 @@
   /* ================================================================ render */
 
   function render() {
-    const validation = engine.validate(state.construct, { naming: state.naming });
+    const validation = engine.validate(state.construct, globalThis.Splice.bench.options(state.naming));
     state.lastValidation = validation;
 
     /* No scolding mid-build: problems are reported when Run is pressed. */
@@ -2064,20 +1925,16 @@
     red: 'var(--reporter-red)', yellow: 'var(--reporter-yellow)', cyan: 'var(--reporter-cyan)',
     blue: 'var(--reporter-blue)',
   };
-  function geneColour(part) {
-    return GENE_COLOURS[part.colour] || 'var(--reporter-green)';
-  }
+  function geneColour(part) { return GENE_COLOURS[part.colour] || 'var(--reporter-green)'; }
 
   /* The light ramp a gene's colour token glows with in the pixel cell view. */
   const GENE_KINDS = { red: 'red', yellow: 'warm', cyan: 'cyan' };
-  function geneKind(part) {
-    return GENE_KINDS[part.colour] || 'green';
-  }
+  function geneKind(part) { return GENE_KINDS[part.colour] || 'green'; }
 
   function colourFor(part) {
     if (part.type === 'promoter') return 'var(--promoter)';
     if (part.type === 'rbs') return 'var(--rbs)';
-    if (part.type === 'guide') return 'var(--guide)';
+    if (part.type === 'guide' || part.type === 'srna') return 'var(--guide)';
     if (part.type === 'site') return 'var(--site)';
     if (part.type === 'tune') return 'var(--tune)';
     if (part.type === 'cds') return geneColour(part);
@@ -2375,9 +2232,7 @@
   /* ==================================================================== run */
 
   /* The lines for everything a circuit does that is not light: js/outcome-lines.js. */
-  function outcomeLines(what) {
-    return globalThis.Splice.outcomeLines(what, { name: nameOf });
-  }
+  function outcomeLines(what) { return globalThis.Splice.outcomeLines(what, { name: nameOf }); }
 
   function noteFor(validation, result) {
     if (!state.construct.length) return 'Add some parts, then run.';
@@ -2574,7 +2429,7 @@
     pendingNotes = [];
     const xpBefore = state.xp;
 
-    const validation = engine.validate(state.construct, { naming: state.naming });
+    const validation = engine.validate(state.construct, globalThis.Splice.bench.options(state.naming));
     state.lastValidation = validation;
 
     let result = null;
@@ -2600,7 +2455,7 @@
       }
       if (extraOptions && extraOptions.mutations) options.mutations = extraOptions.mutations;
       /* The cell on the page is traced, so the replay can show each starter's pace. */
-      result = engine.simulate(state.construct, Object.assign({ trace: true }, options));
+      result = engine.simulate(state.construct, Object.assign({ trace: true, headroom: globalThis.Splice.bench.value() }, options));
       /*
        * A level that is scored on a flask rather than on one cell runs the same
        * construct in several, each with its own small wobble. The first of them is
@@ -2716,23 +2571,6 @@
       });
     }
 
-    /* A level that washes the dish part way through says so, every run. */
-    if (result && Array.isArray(LESSON.events)) {
-      for (const ev of LESSON.events) {
-        if (!ev.set) continue;
-        for (const id of Object.keys(ev.set)) {
-          const chem = INDUCERS[id];
-          /* Only a chemical is washed out. A condition held to is somebody's timer. */
-          if (!chem) continue;
-          extra.push({
-            kind: 'warning',
-            mark: '~',
-            text: nameOf(chem) + ' was washed out of the dish at minute ' +
-              Math.round(ev.from) + '. Whatever happened after that, the cell did on its own.',
-          });
-        }
-      }
-    }
     /* The rest of the flask, on a level that is scored across cells rather than one. */
     if (result && result.spread && scene.reporter) {
       const name = scene.reporter.name;
@@ -3471,7 +3309,7 @@
       return null;
     }
     const validation = state.lastValidation ||
-      engine.validate(state.construct, { naming: state.naming });
+      engine.validate(state.construct, globalThis.Splice.bench.options(state.naming));
     const entry = shelf.createEntry({
       name: opts.name || defaultName(),
       construct: state.construct,
@@ -3702,9 +3540,7 @@
    key means what, and when keys are off; these say what each one does on the bench.
   */
 
-  function onBench() {
-    return state.screen === 'build' && !state.running;
-  }
+  function onBench() { return state.screen === 'build' && !state.running; }
 
   const SHORTCUT_ACTIONS = {
     run: function () {

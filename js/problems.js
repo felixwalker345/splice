@@ -15,21 +15,31 @@
  *   load     what the circuit costs the cell
  *   hold     a reading that is still there late in the run, after a wash
  *   tune     the run, heard as music (js/sonify.js), sounds like the answer's tune
+ *   shape    the curve of the light over the run follows a wanted shape (js/trace.js)
+ *   tape     what the cell wrote down while nobody watched (js/recorder.js)
  */
 (function (factory) {
   'use strict';
   const isNode = typeof module === 'object' && module.exports;
   const deps = isNode
-    ? { parts: require('./parts.js'), engine: require('./engine.js'), sonify: require('./sonify.js') }
-    : { parts: globalThis.Splice.parts, engine: globalThis.Splice.engine, sonify: globalThis.Splice.sonify };
-  const api = factory(deps.parts, deps.engine, deps.sonify);
+    ? {
+      parts: require('./parts.js'), engine: require('./engine.js'),
+      sonify: require('./sonify.js'), trace: require('./trace.js'),
+      recorder: require('./recorder.js'),
+    }
+    : {
+      parts: globalThis.Splice.parts, engine: globalThis.Splice.engine,
+      sonify: globalThis.Splice.sonify, trace: globalThis.Splice.trace,
+      recorder: globalThis.Splice.recorder,
+    };
+  const api = factory(deps.parts, deps.engine, deps.sonify, deps.trace, deps.recorder);
   if (isNode) {
     module.exports = api;
   } else {
     const ns = (globalThis.Splice = globalThis.Splice || {});
     ns.problems = api;
   }
-})(function (parts, engine, sonify) {
+})(function (parts, engine, sonify, trace, recorder) {
   'use strict';
 
   const { CONSTANTS, INDUCERS, PARTS } = parts;
@@ -139,6 +149,99 @@
         { kind: 'hold', id: 'green-last', text: 'Green off at the end', colour: 'green', want: 'off', at: 230 },
       ],
       answer: ['pTet', 'B0032', 'cI', 'AAV', 'B0034', 'RFP', 'B0015', 'pLam', 'B0034', 'TetR', 'LVA', 'B0034', 'GFP', 'B0015'],
+    },
+
+    /*
+     * Shape requests: the target is a curve over time, drawn on the sketchpad beside
+     * the cell. What matters is WHEN the light does things, not how bright it gets, so
+     * the scoring scales both curves to their own peak first (see js/trace.js). Each
+     * one is a thing real circuits are built to do, and none of them can be reached by
+     * turning a promoter up.
+     */
+    {
+      id: 'shape-pulse',
+      after: 12,
+      shape: 'pulse',
+      title: 'One flash, then dark',
+      brief: 'Nothing outside the dish changes. Green must flash early and be gone by halfway.',
+      bench: COMMON.concat(['sfGFP', 'pTet', 'TetR', 'B0033', 'J23114', 'LVA', 'AAV']),
+      chemicals: [],
+      goals: [{ kind: 'shape', id: 'pulse', text: 'Green follows the curve', shape: 'pulse', colour: 'green', minPeak: 150 }],
+      /* An incoherent feed-forward loop: the reporter and its own repressor start
+         together, and the repressor arrives second (Basu et al., PNAS 2004). */
+      answer: ['J23117', 'B0033', 'TetR', 'B0015', 'pTet', 'B0034', 'sfGFP', 'B0015'],
+    },
+    {
+      id: 'shape-slow-burn',
+      after: 18,
+      shape: 'slow-burn',
+      title: 'Nothing, nothing, then everything',
+      brief: 'Dark for most of the run, then it takes off on its own and stays up.',
+      bench: COMMON.concat(['sfGFP', 'pLux', 'LuxR', 'luxI', 'pPhlF', 'PhlF']),
+      chemicals: [],
+      /* Autoinduction: the cell makes its own crowd signal, which opens the promoter
+         that makes more of it. Positive feedback, so the climb is slow then sudden. */
+      answer: ['J23119', 'B0034', 'LuxR', 'B0015', 'pLux', 'B0034', 'luxI', 'B0015', 'pLux', 'B0034', 'sfGFP', 'B0015'],
+      goals: [{ kind: 'shape', id: 'burn', text: 'Green follows the curve', shape: 'slow-burn', colour: 'green', minPeak: 300 }],
+    },
+    {
+      id: 'shape-quick-fade',
+      after: 12,
+      shape: 'quick-fade',
+      title: 'Gone in twenty minutes',
+      brief: 'Sugar from the start, washed out at minute 120. Green must be dark soon after.',
+      bench: LOGIC.concat(['sfGFP']),
+      chemicals: ['IPTG'],
+      events: [{ from: 120, to: 100000, set: { IPTG: 0 } }],
+      /* A short-lived protein: the ssrA tags (Andersen et al., 1998) hand it to the
+         cell's own shredder, so the light goes out when the making stops. */
+      answer: ['pLac', 'B0034', 'sfGFP', 'LVA', 'B0015'],
+      goals: [{
+        kind: 'shape', id: 'fade', text: 'Green follows the curve', shape: 'quick-fade',
+        colour: 'green', minPeak: 100, chemicals: { IPTG: INDUCERS.IPTG.onValue },
+      }],
+    },
+
+    /*
+     * Recordings: nobody is watching the dish, so the cell has to write it down
+     * itself. The writer is Cas1-Cas2, the pair a cell files attackers with; drive it
+     * from a sensor and it files your story instead (Sheth et al., Science 2017).
+     */
+    {
+      id: 'tape-night',
+      after: 13,
+      tape: true,
+      title: 'What happened in the night?',
+      brief: 'The cold room door was open at some point last night. Leave a cell that writes down when.',
+      bench: COMMON.concat(['Cas1Cas2', 'pCold', 'pHeat', 'pDawn', 'LVA', 'AAV', 'ASV', 'B0032', 'B0033']),
+      chemicals: [],
+      events: [{ from: 60, to: 120, set: { temperature: 22 } }],
+      goals: [
+        { kind: 'tape', id: 'when', text: 'Marks after the first hour', from: 60, to: 150, atLeast: 3 },
+        { kind: 'tape', id: 'quiet', text: 'Nothing much before it', from: 0, to: 60, atMost: 1 },
+      ],
+      answer: ['pCold', 'B0034', 'Cas1Cas2', 'B0015'],
+    },
+    {
+      id: 'tape-twice',
+      after: 16,
+      tape: true,
+      title: 'It happened twice',
+      brief: 'The door was opened early and again late. The tape holds twelve marks. Show both.',
+      bench: COMMON.concat(['Cas1Cas2', 'pCold', 'pHeat', 'pDawn', 'LVA', 'AAV', 'ASV', 'B0032', 'B0033']),
+      chemicals: [],
+      events: [
+        { from: 30, to: 60, set: { temperature: 22 } },
+        { from: 180, to: 210, set: { temperature: 22 } },
+      ],
+      goals: [
+        { kind: 'tape', id: 'early', text: 'A mark while the door was open early', from: 30, to: 90, atLeast: 1 },
+        { kind: 'tape', id: 'late', text: 'A mark while it was open again late', from: 180, to: 240, atLeast: 1 },
+        { kind: 'tape', id: 'room', text: 'The tape still has room at the end', full: false },
+      ],
+      /* Tagged, so the writer is gone between the two: an untagged one fills the tape
+         on the first opening and the rest of the night is lost. */
+      answer: ['pCold', 'B0034', 'Cas1Cas2', 'AAV', 'B0015'],
     },
 
     /*
@@ -302,6 +405,55 @@
         text: goal.text,
         check: function (ctx) { const c = heard(ctx); return !!c && c.same; },
         progress: function (ctx) { const c = heard(ctx); return c ? Math.round(c.closeness * 100) + '% alike' : null; },
+        setup: null,
+      };
+    }
+
+    if (goal.kind === 'shape') {
+      /* Judged on the time course of the run on the bench: a shape is not a reading,
+         and a kept run of the same construct does not carry its own minutes. */
+      const seen = function (ctx) {
+        if (!ctx.result || !inConditions(ctx.result, goal)) return null;
+        return trace.compare(ctx.result, goal.shape, { colour: goal.colour, minPeak: goal.minPeak });
+      };
+      return {
+        id: goal.id,
+        text: goal.text,
+        check: function (ctx) { const c = seen(ctx); return !!c && c.same; },
+        progress: function (ctx) {
+          const c = seen(ctx);
+          return c ? Math.round(c.closeness * 100) + '% alike' : null;
+        },
+        setup: setupFor(goal),
+      };
+    }
+
+    if (goal.kind === 'tape') {
+      /* Read off the run on the bench: a tape is a time course, not a reading. */
+      const tapeOf = function (ctx) {
+        return ctx.result ? recorder.read(ctx.result, ctx.construct) : null;
+      };
+      const counted = function (tape) {
+        return goal.full === undefined ? recorder.countIn(tape, goal.from, goal.to) : null;
+      };
+      return {
+        id: goal.id,
+        text: goal.text,
+        check: function (ctx) {
+          const tape = tapeOf(ctx);
+          if (!tape) return false;
+          if (goal.full !== undefined) return tape.full === goal.full;
+          const marks = counted(tape);
+          if (goal.atLeast !== undefined && marks < goal.atLeast) return false;
+          if (goal.atMost !== undefined && marks > goal.atMost) return false;
+          return true;
+        },
+        progress: function (ctx) {
+          const tape = tapeOf(ctx);
+          if (!tape) return null;
+          if (goal.full !== undefined) return tape.full ? 'full' : tape.marks.length + ' of ' + tape.slots;
+          return counted(tape) + ' marks';
+        },
         setup: null,
       };
     }
