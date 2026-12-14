@@ -33,6 +33,9 @@ test('every part the player can see has a way of reaching their hand', () => {
       assert.equal(part.unlockedIn, null, part.id + ' is wild, so no lesson owns it');
       assert.ok(part.found, part.id + ' should name the strain that carries it');
       assert.ok(part.source, part.id + ' should name where in the living world it comes from');
+    } else if (part.clinical) {
+      assert.equal(part.unlockedIn, null, part.id + ' is clinical, so no lesson owns it');
+      assert.ok(part.source, part.id + ' should name the work it comes out of');
     } else if (part.phage) {
       assert.equal(part.unlockedIn, null, part.id + ' comes with the outbreak, so no lesson owns it');
       assert.ok(
@@ -56,8 +59,8 @@ test('every part the player can see has a way of reaching their hand', () => {
 test('every chemical is granted by the lesson it names', () => {
   for (const id of Object.keys(parts.INDUCERS)) {
     const chem = parts.INDUCERS[id];
-    if (chem.wild) {
-      assert.equal(chem.unlockedIn, null, id + ' is wild, so no lesson grants it');
+    if (chem.wild || chem.clinical) {
+      assert.equal(chem.unlockedIn, null, id + ' comes with a strain or a case, not a lesson');
       continue;
     }
     const lesson = lessons.LESSONS.find((l) => (l.chemicals || []).includes(id));

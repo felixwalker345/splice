@@ -23,7 +23,7 @@ test('every effect part names a kind the engine knows', () => {
   /* 'record' is read off a finished run by js/recorder.js rather than inside the
      equations, which is why it is not in engine.outcomes. */
   const known = ['motility', 'pigment', 'scent', 'signal', 'toxin', 'antidote', 'lumen',
-    'nuclease', 'restriction', 'methylase', 'record'];
+    'dose', 'nuclease', 'restriction', 'methylase', 'record'];
   const withEffect = parts.PARTS.filter((p) => p.effect);
   assert.ok(withEffect.length >= 5);
   for (const part of withEffect) {

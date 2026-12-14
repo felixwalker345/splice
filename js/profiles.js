@@ -58,6 +58,7 @@
     'splice.problems.v1',
     'splice.sketch.v1',
     'splice.trips.v1',
+    'splice.clinic.v1',
     'splice.museum.v1',
     'splice.contest.v1',
     'splice.microscope.v1',

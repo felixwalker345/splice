@@ -32,6 +32,19 @@
     .map(function (p) { return p.protein; });
 
   /*
+   * A brief that asks for a NUMBER is quoting that number at the usual warmth, the way
+   * a datasheet does, so the reading only counts with the incubator where it belongs.
+   *
+   * It has to say so now that growth sets how fast protein is diluted away. A dish in
+   * the cold room divides at two fifths of the usual speed, so the same construct piles
+   * up two and a half times higher: the cold room would hand you any bright target you
+   * like, and the levels about sharing the cell out would stop being about anything.
+   * Where the world IS the puzzle the objective names its own conditions instead (see
+   * conditionObjective), and one level in the bottom drawer leaves this open on purpose.
+   */
+  const USUAL_WARMTH = Object.freeze({ temperature: Object.freeze({ above: 36, below: 38 }) });
+
+  /*
    * Lesson titles are listed for every lesson, including the ones not built yet,
    * because a locked part needs to say which lesson will unlock it.
    */
@@ -1696,7 +1709,9 @@
         'and blue on the slide, and a flask that smells of bananas. Four stretches at ' +
         'full strength is more than this cell has ribosomes for, so they are shared ' +
         'out and everything comes out slower. There is no trick that makes more of ' +
-        'them. The only thing you can do is make sure nothing else is taking a share.',
+        'them, and the numbers are quoted at 37 degrees, so the cold room is no way ' +
+        'round it either. The only thing you can do is make sure nothing else is ' +
+        'taking a share.',
       unlocks: Object.freeze([]),
       chemicals: Object.freeze([]),
       seed: Object.freeze([]),
@@ -2902,6 +2917,7 @@
         'The bench\u2019s strongest promoter tops out around 1400 AU on the bright green. The drawer\u2019s goes further.',
         'Bright green is sfGFP, from chapter three. Plain green will not reach it however hard you read.',
         'One stretch only. A second one doubles the load and the load is half the problem.',
+        'Or leave the parts alone and change the cells. Nothing destroys what they make: it is thinned out by dividing, and a cold room divides slowly.',
       ]),
       objectives: Object.freeze([
         Object.freeze({
@@ -3522,18 +3538,29 @@
   }
 
   /* An objective measured on this run's outcome, with its own words for progress. */
+  /*
+   * Swim, stain and signal are amounts too: 500 AU of motor is a full set and 500 AU of
+   * pigment is a full stain, so these are quoted at the usual warmth like any other
+   * number (see USUAL_WARMTH). Every brief that uses one is about the cell rather than
+   * about the world; a brief about the world names its own conditions.
+   */
   function outcomeObjective(opts) {
     return Object.freeze({
       id: opts.id,
       text: opts.text,
       check: function (ctx) {
+        if (!inWorld(ctx.result, USUAL_WARMTH)) return false;
         const what = outcomeOf(ctx.result, ctx);
         return !!what && opts.met(what, ctx);
       },
       progress: function (ctx) {
+        if (ctx.result && !inWorld(ctx.result, USUAL_WARMTH)) {
+          return Math.round(envLevel(ctx.result, 'temperature')) + '°C, not 37';
+        }
         const what = outcomeOf(ctx.result, ctx);
         return what ? opts.says(what, ctx) : null;
       },
+      setup: Object.freeze({ chemicals: {}, where: USUAL_WARMTH }),
     });
   }
 
@@ -3563,14 +3590,21 @@
       id: id,
       text: text,
       check: function (ctx) {
+        if (!inWorld(ctx.result, USUAL_WARMTH)) return false;
         const v = reporterLevel(ctx.result, name);
         return v !== undefined && v >= lo && v <= hi;
       },
       progress: function (ctx) {
+        if (!ctx.result) return null;
+        if (!inWorld(ctx.result, USUAL_WARMTH)) {
+          return Math.round(envLevel(ctx.result, 'temperature')) + '°C, not 37';
+        }
         const v = reporterLevel(ctx.result, name);
         if (v === undefined) return null;
         return Math.round(v) + ' AU';
       },
+      /* So the Set up button can put the incubator back where the brief wants it. */
+      setup: Object.freeze({ chemicals: {}, where: USUAL_WARMTH }),
     });
   }
 
@@ -3579,6 +3613,11 @@
     return function (ctx) {
       const v = reporterLevel(ctx.result, name);
       if (ctx.result === null) return null;
+      if (!inWorld(ctx.result, USUAL_WARMTH)) {
+        return 'The band is quoted at 37°C and the dish is at ' +
+          Math.round(envLevel(ctx.result, 'temperature')) + '. Put the incubator back ' +
+          'before you judge the parts: slow cells hold on to what they make.';
+      }
       if (v === undefined) return noneLine;
       if (v > hi) return 'That is ' + Math.round(v) + ' AU, over the top of the band. Drive it more gently.';
       if (v < lo) return 'That is ' + Math.round(v) + ' AU, under the band. Drive it harder.';

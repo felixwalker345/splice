@@ -103,6 +103,23 @@
       ]),
     }),
     /*
+     * How much oxygen is in the air round the cells, as a percentage: 21 is the room,
+     * 0 is a jar with the air pumped out. The inside of a body is nothing like the
+     * room — a tumour and the far end of the gut both run near zero — so this is the
+     * condition a medicine reads to tell the patient from the bench.
+     */
+    oxygen: Object.freeze({
+      id: 'oxygen', plain: 'Oxygen', lab: 'dissolved oxygen',
+      unit: '%', min: 0, max: 21, step: 0.5, default: 21,
+      desc: 'How much oxygen the cells have. 21 is open air; a tumour or a gut is close to none.',
+      words: Object.freeze([
+        { at: 1, text: 'none at all' },
+        { at: 5, text: 'almost none' },
+        { at: 15, text: 'thin' },
+        { at: 99, text: 'open air' },
+      ]),
+    }),
+    /*
      * Phage in the water. A real cell knows when one is drilling into it: the
      * phage-shock response turns on at the membrane damage itself (Brissette et al.
      * 1990, PNAS 87:862), which is why a promoter can read this at all. The dial is
@@ -137,8 +154,14 @@
   const HOST = Object.freeze({
     name: 'E. coli, standard lab strain',
     plainName: 'The cell you build in',
+    /*
+     * TtrR and LasR are the clinical sensors' own halves (js/clinic.js): the cell
+     * makes none of either, so a ward switch starts shut until the circuit builds it.
+     * They are listed here because a protein the host never names is a protein no
+     * promoter can read.
+     */
     regulators: Object.freeze({ LacI: 1.0, TetR: 0.0, cI: 0.0, PhlF: 0.0, LuxR: 0.0, RhlR: 0.0,
-      ArsR: 0.0, LexA: 1.0 }),
+      ArsR: 0.0, LexA: 1.0, TtrR: 0.0, LasR: 0.0 }),
     hasAraC: true,
     /* The lab notes are the precise ones; the plain notes say the same in plainer words. */
     notes: Object.freeze([
@@ -210,6 +233,25 @@
       needs: 'RhlR', onValue: 0.5, max: 1.0, step: 0.05,
       desc: 'A second crowd signal on its own channel. Opens a reply switch, but only where RhlR is about.',
       unlockedIn: 33, shown: true,
+    }),
+
+    /*
+     * Two things a cell finds inside a person rather than in a flask. Neither is
+     * poured in by choice on the ward: the body makes the first where it is inflamed,
+     * and the infection makes the second. On the bench they are sliders like any
+     * other, because that is how you test a medicine before it goes near anybody.
+     */
+    tetrathionate: Object.freeze({
+      id: 'tetrathionate', plain: 'Gut marker', lab: 'tetrathionate', unit: 'mM',
+      kind: 'activator', needs: 'TtrR', onValue: 0.5, max: 1.0, step: 0.05,
+      desc: 'What an inflamed gut leaves behind. Opens the gut switch, where TtrR is about.',
+      unlockedIn: null, shown: true, clinical: true,
+    }),
+    C12: Object.freeze({
+      id: 'C12', plain: 'Pathogen signal', lab: '3OC12-HSL', unit: 'nM',
+      kind: 'activator', needs: 'LasR', onValue: 0.5, max: 1.0, step: 0.05,
+      desc: 'The chatter Pseudomonas uses to gather. Opens the pathogen switch, where LasR is about.',
+      unlockedIn: null, shown: true, clinical: true,
     }),
 
     /*
@@ -1014,6 +1056,88 @@
       source: 'The veg promoter of Bacillus subtilis, read by its housekeeping sigma factor (Moran et al. 1982; Registry BBa_K143012).',
       found: 'subtilis', unlockedIn: null, shown: true, wild: true, rarity: 'wild',
     },
+
+    /*
+     * The clinical parts. These are the ones used in living medicine: strains people
+     * have really built to work inside a patient. No lesson grants them and the stores
+     * do not stock them, because none of them is a toy — they reach the bench only on
+     * the ward (js/clinic.js), where a case is open and somebody is waiting. `clinical`
+     * keeps them out of the drawer everywhere else, the way `wild` does.
+     *
+     * Every one of them names the work it comes out of. The game is about engineering,
+     * not about treating anybody: these are models of published circuits, simplified
+     * until they fit on a bench.
+     */
+    {
+      id: 'pFdhF', type: 'promoter', plain: 'Switch, feels no oxygen', lab: 'pFdhF',
+      desc: 'Shut in open air. Opens as the oxygen runs out, which is how a cell tells a tumour or a gut from a dish.',
+      pmax: 0.90,
+      regulation: { kind: 'sensed', sense: 'oxygen', direction: 'down', at: 5, width: 1.1, leak: 0.03 },
+      source: 'The hypoxia-responsive fdhF promoter, used to restrict engineered E. coli to low oxygen (Anderson, Clarke, Arkin & Voigt, Journal of Molecular Biology 2006; doi:10.1016/j.jmb.2005.10.076).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
+    {
+      id: 'TtrR', type: 'cds', plain: 'Opener: gut switch', lab: 'TtrR',
+      desc: 'The recipe for the half of a two-part sensor that does the switching. Its partner feels the inflammation marker and hands it over.',
+      protein: 'TtrR', colour: 'blocker', reporter: false, activates: 'TtrR',
+      source: 'The ttrSR two-component tetrathionate sensor of Shewanella, ported into gut E. coli (Daeffler et al., Molecular Systems Biology 2017; doi:10.15252/msb.20167416).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
+    {
+      id: 'pTtr', type: 'promoter', plain: 'Switch, feels inflammation', lab: 'pTtr',
+      desc: 'Stays shut until TtrR and the inflammation marker are in the cell together. A healthy gut has neither.',
+      pmax: 0.90,
+      regulation: { kind: 'coactivated', activator: 'TtrR', inducer: 'tetrathionate', Ka: 30, Ks: 0.20, n: 2, leak: 0.010 },
+      source: 'The ttrB promoter of the same sensor, which stayed on in mouse colitis for months (Riglar et al., Nature Biotechnology 2017; doi:10.1038/nbt.3879).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
+    {
+      id: 'LasR', type: 'cds', plain: 'Opener: pathogen switch', lab: 'LasR',
+      desc: 'The recipe for a listener tuned to one pathogen’s chatter. With that signal in it, it opens the pathogen switch.',
+      protein: 'LasR', colour: 'blocker', reporter: false, activates: 'LasR',
+      source: 'LasR from Pseudomonas aeruginosa, put into probiotic E. coli Nissle so it can hear the pathogen coming (Hwang et al., Nature Communications 2017; doi:10.1038/ncomms15028).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
+    {
+      id: 'pLas', type: 'promoter', plain: 'Switch, hears a pathogen', lab: 'pLasI',
+      desc: 'Stays shut until LasR and the pathogen signal are in the cell together. With no infection about, nothing happens.',
+      pmax: 0.95,
+      regulation: { kind: 'coactivated', activator: 'LasR', inducer: 'C12', Ka: 30, Ks: 0.20, n: 2, leak: 0.010 },
+      source: 'The lasI promoter, the sensing half of the same anti-Pseudomonas strain (Hwang et al., Nature Communications 2017; doi:10.1038/ncomms15028).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
+    {
+      id: 'IL10', type: 'cds', plain: 'Calms inflammation', lab: 'hIL-10',
+      desc: 'The recipe for a signal that tells the gut lining to settle. Too little does nothing; a great deal is its own problem.',
+      protein: 'IL10', colour: 'drug', reporter: false,
+      effect: { kind: 'dose', drug: 'IL-10', full: 400 },
+      source: 'Interleukin-10 secreted by Lactococcus lactis, which treated colitis in mice (Steidler et al., Science 2000; doi:10.1126/science.289.5483.1352).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
+    {
+      id: 'pyoS5', type: 'cds', plain: 'Kills the pathogen', lab: 'pyocin S5',
+      desc: 'The recipe for a protein that punches holes in one species and leaves the rest of the gut alone.',
+      protein: 'PyoS5', colour: 'drug', reporter: false,
+      effect: { kind: 'dose', drug: 'pyocin S5', full: 400 },
+      source: 'Pyocin S5, the killing half of the engineered anti-Pseudomonas probiotic (Hwang et al., Nature Communications 2017; doi:10.1038/ncomms15028).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
+    {
+      id: 'dspB', type: 'cds', plain: 'Breaks up a biofilm', lab: 'DspB',
+      desc: 'The recipe for an enzyme that dissolves the slime a colony hides under, so the killing can reach it.',
+      protein: 'DspB', colour: 'drug', reporter: false,
+      effect: { kind: 'dose', drug: 'DspB', full: 400 },
+      source: 'Dispersin B, added to the same strain to strip the pathogen’s biofilm (Hwang et al., Nature Communications 2017; doi:10.1038/ncomms15028).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
+    {
+      id: 'lacZ', type: 'cds', plain: 'Turns the sample red', lab: 'lacZ',
+      desc: 'The recipe for an enzyme that cuts a harmless dye in half, and the half it leaves behind is red. No lamp: you hold the sample up.',
+      protein: 'LacZ', colour: 'pigment', reporter: false,
+      effect: { kind: 'pigment', colour: 'red', full: 450 },
+      source: 'LacZ in E. coli Nissle 1917, which turned the urine of tumour-bearing mice red after a drink (Danino et al., Science Translational Medicine 2015; doi:10.1126/scitranslmed.aaa3519).',
+      unlockedIn: null, shown: true, clinical: true,
+    },
   ]);
 
   /*
@@ -1021,7 +1145,8 @@
    * of the secret parts, or a wild one still out in the ground. Everything that lists the ordinary stock asks this.
    */
   function isHidden(part) {
-    return !!(part && (part.collectable || part.secret || part.wild || part.phage || part.recorder));
+    return !!(part && (part.collectable || part.secret || part.wild || part.clinical ||
+      part.phage || part.recorder));
   }
 
   /* Type order, used for the palette and for the Fix order button. */
