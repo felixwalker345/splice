@@ -131,6 +131,9 @@
     const kicker = 'Grant season';
     const beats = [
       function () {
+        /* When the storyline has its own scene for this term, the panel has already walked in. */
+        const arc = mod('arc');
+        if (arc && arc.BEATS.some(function (b) { return b.at.kind === 'term' && b.at.key === term + 1; })) { next(); return; }
         lab.show({
           kind: 'scene',
           kicker: kicker,

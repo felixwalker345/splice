@@ -78,11 +78,13 @@
     for (const item of v.errors || []) {
       if (item.indices && item.indices.length) return { index: item.indices[0], line: shortOf(item) };
     }
+    /* A silent starter is only the break when every starter is silent: on a sensor
+       level one of them is meant to be shut. */
     const units = (run.result && run.result.units) || [];
-    for (let u = 0; u < units.length; u++) {
-      if ((run.result.unitActivity || [])[u] < 0.05 && units[u].promoterIndex != null) {
-        return { index: units[u].promoterIndex, line: 'Volume: this barely reads.' };
-      }
+    const activity = (run.result && run.result.unitActivity) || [];
+    if (units.length && units.every(function (unit, u) { return !(activity[u] >= 0.05); })) {
+      const first = units.find(function (unit) { return unit.promoterIndex != null; });
+      if (first) return { index: first.promoterIndex, line: 'Start: barely reading. Does it need a signal?' };
     }
     for (const item of v.warnings || []) {
       if (item.indices && item.indices.length) return { index: item.indices[0], line: shortOf(item) };
@@ -166,6 +168,7 @@
     const d = event.detail || {};
     const getPart = ns.parts && ns.parts.getPart;
     if (!getPart) return;
+    closeBubble(); /* last run's word is stale now */
     run = { construct: d.construct || [], result: d.result || {}, validation: d.validation || {}, getPart: getPart };
     run.broken = null;
     decorate();

@@ -491,12 +491,14 @@
      */
     function openBox(spec) {
       if (!host) return;
-      if (modal) { queue.push(spec); return; }
+      /* A level-passed box speaks first; the rest wait behind it, in the order they came. */
+      if (modal) { if (spec.kind === 'result') queue.unshift(spec); else queue.push(spec); return; }
+      if (boxDue && spec.kind !== 'result') { queue.push(spec); return; }
       /* One box at a time: wait for a story scene to finish before opening. */
       const scene = doc.getElementById('arc-scene');
       if (scene && scene.open) {
-        queue.push(spec);
-        scene.addEventListener('close', function () { if (!modal && queue.length) openBox(queue.shift()); }, { once: true });
+        if (spec.kind === 'result') queue.unshift(spec); else queue.push(spec);
+        scene.addEventListener('close', drain, { once: true });
         return;
       }
       lastFocus = doc.activeElement;
@@ -516,9 +518,16 @@
       for (const a of spec.actions || [{ label: 'Got it', primary: true }]) {
         const b = el('button', a.primary ? 'btn btn-run' : 'btn', a.label);
         b.type = 'button';
+        /* What a button opens comes before the boxes already waiting, so a story's
+           next page follows its last one instead of trading places with another story. */
         b.addEventListener('click', function () {
+          const waiting = spec.kind === 'scene' ? queue.splice(0) : [];
           closeBox();
           if (a.run) a.run();
+          queue.push.apply(queue, waiting);
+          const room = doc.querySelector('dialog.prop-dialog[open]');
+          if (room) room.addEventListener('close', drain, { once: true });
+          else drain();
         });
         actions.appendChild(b);
         if (a.primary && !primary) primary = b;
@@ -533,11 +542,16 @@
       doc.dispatchEvent(new root.CustomEvent('splice:box', { detail: { kind: spec.kind || 'info', kicker: spec.kicker || '', box: box, veil: wrap } }));
     }
 
+    /* Open the next waiting box, unless one is up or a level-passed box is due first. */
+    function drain() {
+      if (!modal && !boxDue && queue.length) openBox(queue.shift());
+    }
+
     function closeBox() {
       if (!modal) return;
       modal.wrap.remove();
       modal = null;
-      if (queue.length) { openBox(queue.shift()); return; }
+      if (queue.length && !boxDue) { drain(); return; }
       if (heldToasts.length) root.setTimeout(flushToasts, 400);
       if (lastFocus && lastFocus.focus && doc.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
     }

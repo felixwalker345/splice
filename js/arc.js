@@ -45,13 +45,13 @@
       title: 'First day',
       who: 'Professor Ode',
       lines: Object.freeze([
+        'Professor Ode watches your dish glow for a moment longer than she needs to.',
         'The teaching lab is three rooms and a corridor at the back of a building that ' +
           'has better rooms in it.',
-        'Professor Ode clears the corner bench by moving a box from it to the floor.',
-        '"This is yours. The drawer sticks. The incubator is older than you are."',
+        '"That bench is yours, then. The drawer sticks. The incubator is older than you are."',
         '"There is a review at the end of next year, and the building is deciding which ' +
           'labs it keeps. I am telling you now so that nobody tells you later."',
-        '"Build me something that works and we will worry about the rest of it in order."',
+        '"Keep building things that work, and we will worry about the rest of it in order."',
       ]),
     }),
     Object.freeze({
