@@ -223,6 +223,27 @@
     ]),
   });
 
+  /*
+   * The knock on the shed. Ode sends you; Sandy has had twenty-two years to decide what
+   * she would say and has not settled on anything.
+   */
+  const SHED = Object.freeze({
+    id: 'the-knock',
+    title: 'The groundskeeper',
+    who: 'Sandy',
+    lines: Object.freeze([
+      'The shed smells of creosote and, faintly, of a lab. She does not seem surprised.',
+      '"Nell Carrick. It is on the thesis, so you had it before you knocked."',
+      '"I did not storm out. The money went, the rebuild was written up as a failure, and the only ' +
+        'job in this college that came with the grounds was this one."',
+      'She nods at the stones through the window. "I put a smear of it on those the week I left. ' +
+        'Thick, outside, left alone. It has glowed every winter since, and nobody has once asked why."',
+      '"I was never wrong. I was only poor, and tired, and twenty-six."',
+      'She takes a long breath and says the rest to the kettle.',
+      '"Bring me a plate of it grown properly and I will carry it up those stairs myself."',
+    ]),
+  });
+
   /* The last beat of it: the dish, rebuilt on selection and grown thick, on the sill. */
   const RELIT = Object.freeze({
     id: 'the-dish-relit',
@@ -260,7 +281,7 @@
 
   /* ------------------------------------------------------------- the record */
 
-  function empty() { return { v: 1, read: {}, heard: {}, put: false, relit: false }; }
+  function empty() { return { v: 1, read: {}, heard: {}, put: false, knocked: false, relit: false }; }
 
   function sanitise(raw) {
     const out = empty();
@@ -272,7 +293,8 @@
       for (const who of WHO) if (raw.heard[who] === true) out.heard[who] = true;
     }
     out.put = raw.put === true;
-    out.relit = raw.relit === true && out.put;
+    out.knocked = raw.knocked === true && out.put;
+    out.relit = raw.relit === true && out.knocked;
     return out;
   }
 
@@ -353,9 +375,17 @@
     return r;
   }
 
-  function relight(record) {
+  /* Knock on the shed door, once Professor Ode has sent you to it. */
+  function knock(record) {
     const r = sanitise(record);
     if (!r.put) return r;
+    r.knocked = true;
+    return r;
+  }
+
+  function relight(record) {
+    const r = sanitise(record);
+    if (!r.knocked) return r;
     r.relit = true;
     return r;
   }
@@ -366,7 +396,7 @@
     return {
       read: readCount(r), finds: FINDS.length,
       heard: heardCount(r), fragments: FRAGMENTS.length,
-      solved: solved(r), put: r.put, relit: r.relit,
+      solved: solved(r), put: r.put, knocked: r.knocked, relit: r.relit,
     };
   }
 
@@ -389,7 +419,8 @@
   function hint(record, world) {
     const r = sanitise(record);
     if (r.relit) return null;
-    if (r.put) return 'Rebuild it: a crowd that calls, listens, and only then lights.';
+    if (r.knocked) return 'Rebuild it: a crowd that calls, listens, and only then lights.';
+    if (r.put) return 'She sent you to the shed. Knock on it.';
     if (solved(r)) return 'You have the whole of it. Professor Ode is in the corner office.';
     const asking = WHO.filter(function (who) { return willSpeak(r, who); });
     if (asking.length) return 'Somebody in this college is waiting to be asked about it.';
@@ -401,8 +432,8 @@
   }
 
   return {
-    KEY, PAY, FESTIVAL, STRANDS, FINDS, FRAGMENTS, THEORY, RELIT,
+    KEY, PAY, FESTIVAL, STRANDS, FINDS, FRAGMENTS, THEORY, SHED, RELIT,
     rebuilt, sanitise, findById, fragmentOf, hasRead, hasHeard, readCount, heardCount,
-    open, lyingIn, read, hear, willSpeak, solved, put, relight, progress, strands, hint,
+    open, lyingIn, read, hear, willSpeak, solved, put, knock, relight, progress, strands, hint,
   };
 });

@@ -975,10 +975,13 @@
     const state = mu.dish();
     if (state === 'lit') { lab.toast('The dish', 'Lit, and holding. Rebuild six.'); return; }
     if (state === 'waiting') { lab.toast('The dish', 'Make the crowd call, listen, and light.'); return; }
+    if (state === 'shed') { lab.toast('The dish', 'She sent you to the shed. Knock.'); return; }
     lab.toast('The dish', 'Dark since 2003. Nobody waters a dead dish.');
   }
   function shed() {
     const X = S.explore, lab = S.lab;
+    const mu = S.mysteryUi;
+    if (mu && mu.knockDue()) { held.clear(); mu.knock(); return; }
     if (!X || !lab) return;
     const rec = exploreRec();
     if (!X.shedOpen(rec)) {
@@ -1428,6 +1431,10 @@
       return;
     }
     if (prop.use === 'grants-open') { if (S.grantsUI && S.grantsUI.open) S.grantsUI.open(); return; }
+    if (prop.use === 'read' && prop.id === 'glowstones' && S.mysteryUi) {
+      const tonight = S.mysteryUi.stones(night());
+      if (tonight) { if (lab && lab.toast) lab.toast('The Glow Stones', tonight); return; }
+    }
     if (prop.use === 'read' && prop.id === 'statue') { statueView(prop); return; }
     if (prop.use === 'read') { if (lab && lab.toast) lab.toast(prop.label, prop.text); return; }
     if (prop.use === 'soon') { if (lab && lab.toast) lab.toast('Not open yet', prop.label); return; }

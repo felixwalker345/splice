@@ -272,12 +272,33 @@
       scene(M.THEORY, after);
       return true;
     },
-    /* The dish on the windowsill: dark, waiting, or lit. */
+    /* The dish on the windowsill: dark, sent to the shed, waiting on a rebuild, or lit. */
     dish: function () {
       const p = M.progress(record);
       if (p.relit) return 'lit';
-      if (p.put) return 'waiting';
+      if (p.knocked) return 'waiting';
+      if (p.put) return 'shed';
       return 'dark';
+    },
+    /* The knock on the groundskeeper's door, once she has been named. */
+    knockDue: function () {
+      const p = M.progress(record);
+      return p.put && !p.knocked;
+    },
+    knock: function (after) {
+      if (!api.knockDue()) return false;
+      record = M.knock(record);
+      save();
+      scene(M.SHED, after);
+      return true;
+    },
+    /* What the Glow Stones are doing tonight. */
+    stones: function (night) {
+      if (!lanternNight()) return null;
+      if (!night) return 'Lanterns go out here tonight. Come back after dark.';
+      return M.hasRead(record, 'rubbing')
+        ? 'The film on the stones is lit, the way it has been every winter.'
+        : 'Under the lanterns the moss is lit, and it is not moss.';
     },
     casebook: casebook,
     progress: function () { return M.progress(record); },

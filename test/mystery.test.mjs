@@ -91,7 +91,7 @@ test('the answer waits on every find and every fragment', () => {
   assert.equal(mystery.progress(rec).read, mystery.FINDS.length);
 });
 
-test('the dish cannot be relit before the answer is put', () => {
+test('the dish cannot be relit before the answer is put and the shed is knocked on', () => {
   let rec = mystery.sanitise(null);
   rec = mystery.relight(rec);
   assert.equal(rec.relit, false);
@@ -100,7 +100,12 @@ test('the dish cannot be relit before the answer is put', () => {
   rec = mystery.put(rec);
   assert.equal(rec.put, true);
   rec = mystery.relight(rec);
+  assert.equal(rec.relit, false, 'she sent you to the shed first');
+  rec = mystery.knock(rec);
+  rec = mystery.relight(rec);
   assert.equal(rec.relit, true);
+  /* and the knock means nothing before the answer is put */
+  assert.equal(mystery.knock(mystery.sanitise(null)).knocked, false);
 });
 
 test('a saved record survives nonsense', () => {
@@ -122,6 +127,8 @@ test('the hint never names what to build, and runs out at the end', () => {
   for (const f of mystery.FRAGMENTS) rec = mystery.hear(rec, f.who);
   assert.match(mystery.hint(rec, {}), /corner office/);
   rec = mystery.put(rec);
+  assert.match(mystery.hint(rec, {}), /shed/);
+  rec = mystery.knock(rec);
   rec = mystery.relight(rec);
   assert.equal(mystery.hint(rec, {}), null);
 });
@@ -141,7 +148,8 @@ test('no find or fragment gives the answer away', () => {
 });
 
 test('it is plain data: nothing here is random or clock-driven', () => {
-  const src = require('node:fs').readFileSync(new URL('../js/mystery.js', import.meta.url), 'utf8');
+  const src = require('node:fs').readFileSync(new URL('../js/mystery.js', import.meta.url), 'utf8')
+    .replace(/'[^']*'/g, "''");   // the prose may mention a window; the code may not touch one
   assert.doesNotMatch(src, /Math\.random|Date\.now|document\.|window\./);
 });
 
