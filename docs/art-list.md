@@ -115,3 +115,7 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 ### Bio-art (the gallery wall)
 
 - [ ] The gallery frames on the lab wall. For now the easel and the wall reuse the lab poster sprite and a CSS frame; the dish, the colonies and the glow are code, as rule 3 allows.
+### The terrarium (js/terrarium-ui.js)
+
+- [ ] A terrarium prop for the culture room: a wide glass tank on a stand, straight-on, in the room sprite style. It stands in for `culturetank` art today.
+- [ ] A frame for the glass itself inside the pop-up (lid, brass clips, water line). The cells, glow, mist and sugar inside stay code: they are abstract (rule 3).

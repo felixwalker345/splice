@@ -24,8 +24,9 @@
 
   /* Simulated minutes that pass on the dish for every real second. */
   const DISH_SPEED = 20;
-  const PORTRAIT = { w: 360, h: 168 };
-  const DISH_PX = { w: 264, h: 208, r: 96 };
+  const PORTRAIT = { w: 360, h: 186 };
+  /* Shown one canvas pixel to one CSS pixel (css/bench-kit.css), never stretched. */
+  const DISH_PX = { w: 330, h: 260, r: 120 };
 
   /* ------------------------------------------------------------ palette */
 
@@ -148,7 +149,9 @@
    * with the colour it glows, with a soft halo, dark freckles for the blocker it makes,
    * and flagella that beat faster the better it swims. No face: it is a cell.
    */
-  const CELL_ART = { w: 326, h: 168, body: { x: 20, y: 34, w: 228, h: 101 } };
+  /* The sprite is 109 by 56 art pixels, drawn three canvas pixels to one (the UI pixel,
+     js/pixel-scale.js), so these sizes are in canvas pixels. */
+  const CELL_ART = { w: 327, h: 168, px: 3, body: { x: 21, y: 33, w: 228, h: 102 } };
   const cellArt = { body: null, tails: null, ready: false, waiting: [] };
   function loadCellArt() {
     if (cellArt.body || !globalThis.Image) return;
@@ -177,11 +180,12 @@
     if (hit) return hit;
     const doc = globalThis.document;
     hit = doc.createElement('canvas');
-    hit.width = CELL_ART.w;
-    hit.height = CELL_ART.h;
+    const aw = cellArt.body.naturalWidth, ah = cellArt.body.naturalHeight;
+    hit.width = aw;
+    hit.height = ah;
     const g = hit.getContext('2d');
     g.drawImage(cellArt.body, 0, 0);
-    const img = g.getImageData(0, 0, CELL_ART.w, CELL_ART.h);
+    const img = g.getImageData(0, 0, aw, ah);
     const d = img.data;
     const cols = tints.map(rgb);
     const shade = rgb(mix(pal.ink, pal.slate, 0.55));
@@ -193,7 +197,7 @@
         continue;
       }
       if (amount <= 0) continue;
-      const x = (i >> 2) % CELL_ART.w;
+      const x = ((i >> 2) % aw) * CELL_ART.px;
       const c = cols[Math.floor((x - CELL_ART.body.x) / 24 + 64) % cols.length];
       for (let k = 0; k < 3; k++) {
         const m = d[i + k] * (0.25 + 0.95 * c[k] / 255);
@@ -213,7 +217,6 @@
       : [glowColour(pal, c.colour)];
     const amount = c.colour === 'none' ? 0 : Math.min(1, 0.45 + 0.6 * glow);
     const swim = c.swim || 0;
-    const size = 0.74 + 0.1 * Math.min(1, (c.load || 0) / 2);
     const bob = still ? 0 : Math.round(Math.sin(t / 420) * (1 + 3 * swim));
     const pulse = still ? 1 : 0.85 + 0.15 * Math.sin(t / 650);
     const beat = still ? 0 : Math.sin(t * (0.004 + 0.012 * swim));
@@ -223,8 +226,8 @@
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.translate(Math.round(cx), Math.round(cy + bob));
-    ctx.scale(size, size);
+    /* On the three-pixel grid, never scaled: every art pixel stays one size. */
+    ctx.translate(Math.round(cx / 3) * 3, Math.round((cy + bob) / 3) * 3);
     ctx.translate(-mx, -my);
 
     /* Flagella first, beating: a squash and a skew, like the scope's cell. */
@@ -233,7 +236,7 @@
     ctx.transform(1 + beat * 0.03, 0, beat * 0.05, 1 - beat * 0.04, 0, 0);
     ctx.translate(-mx, -my);
     ctx.globalAlpha = ghost ? 0.35 : 1;
-    ctx.drawImage(cellArt.tails, 0, 0);
+    ctx.drawImage(cellArt.tails, 0, 0, CELL_ART.w, CELL_ART.h);
     ctx.restore();
 
     /* The body, with its glow thrown round it as a soft halo. */
@@ -241,22 +244,23 @@
       ctx.shadowColor = tints[0];
       ctx.shadowBlur = 6 + 22 * glow * pulse;
     }
-    if (ghost) ctx.drawImage(tintedBody(tints, 0, true, pal), 0, 0);
+    if (ghost) ctx.drawImage(tintedBody(tints, 0, true, pal), 0, 0, CELL_ART.w, CELL_ART.h);
     else {
       /* The grey body, then the same body painted in its glow colour over it, in
          bands for a mixed creature: a blue cell is blue all through. */
-      ctx.drawImage(cellArt.body, 0, 0);
+      ctx.drawImage(cellArt.body, 0, 0, CELL_ART.w, CELL_ART.h);
       ctx.shadowBlur = 0;
       ctx.shadowColor = 'transparent';
       const paint = ns.cellPaint;
       if (paint && amount > 0) {
         ctx.globalAlpha = amount;
-        if (tints.length === 1) ctx.drawImage(paint.tinted(tints[0]), 0, 0);
+        if (tints.length === 1) ctx.drawImage(paint.tinted(tints[0]), 0, 0, CELL_ART.w, CELL_ART.h);
         else {
           const band = 24;
           const bb = CELL_ART.body;
           for (let x = bb.x, k = 0; x < bb.x + bb.w; x += band, k++) {
-            ctx.drawImage(paint.tinted(tints[k % tints.length]), x, 0, band, CELL_ART.h, x, 0, band, CELL_ART.h);
+            const a = CELL_ART.px;
+            ctx.drawImage(paint.tinted(tints[k % tints.length]), x / a, 0, band / a, CELL_ART.h / a, x, 0, band, CELL_ART.h);
           }
         }
         ctx.globalAlpha = 1;
@@ -272,7 +276,7 @@
       const qx = mx - 6;
       const qy = my - 15;
       for (const r of [[0, 0, 3], [-1, 1, 1], [2, 1, 1], [1, 2, 1], [1, 3, 1], [1, 5, 1]]) {
-        ctx.fillRect(qx + r[0] * 4, qy + r[1] * 4, r[2] * 4, 4);
+        ctx.fillRect(qx + r[0] * 3, qy + r[1] * 3, r[2] * 3, 3);
       }
       ctx.restore();
       return;
@@ -436,7 +440,7 @@
     const sway = still ? 0 : Math.round(Math.sin(t / 1900) * 18 * creature.swim);
     const hat = options && options.hat !== undefined ? options.hat : currentHat;
     const ghost = !!(options && options.ghost);
-    drawCreature(ctx, creature, Math.round(w / 2) - 10 + sway, Math.round(h / 2) + (hat && !ghost ? 8 : 0),
+    drawCreature(ctx, creature, Math.round(w / 2) - 14 + sway, Math.round(h / 2) + (hat && !ghost ? 8 : 0),
       t, pal, still, { hat: ghost ? null : hat, ghost: ghost });
   }
 
