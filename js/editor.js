@@ -379,6 +379,14 @@
       lines.push('Needs no Volume block: it is RNA, and is never translated.');
     }
 
+    if (part.type === 'srna') {
+      const names = [].concat(part.target || []);
+      lines.push(part.opens
+        ? 'Opens ' + names.join(', ') + ', which makes nothing until this is about.'
+        : 'Covers ' + names.join(', ') + ', so no ribosome can land on those messages.');
+      lines.push('Needs no Volume block: it is RNA, and is never translated.');
+    }
+
     if (part.type === 'tune') {
       lines.push('Turns the starter in front of it down to ' +
         Math.round(part.factor * 100) + '% and leaves every other starter alone.');

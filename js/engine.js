@@ -81,6 +81,7 @@
           promoterIndex: block.index,
           genes: [],
           guides: [],
+          rnas: [],
           danglingRbs: [],
           genesWithoutRbs: [],
           strayTags: [],
@@ -135,6 +136,11 @@
              * is read fresh every step, so an event that warms the dish opens it.
              */
             gate: pendingRbs.part.sense || null,
+            /*
+             * A locked landing pad is folded shut on itself and makes nothing at all
+             * until the key RNA named here is about. See rnaGate.
+             */
+            needsKey: pendingRbs.part.needsKey || null,
             protein: part.protein,
             /* Light per unit of mRNA. Only reporters differ; everything else is 1. */
             brightness: typeof part.brightness === 'number' ? part.brightness : 1,
@@ -156,6 +162,20 @@
           part: part,
           index: block.index,
           target: part.target,
+        });
+      } else if (part.type === 'srna') {
+        /*
+         * A small RNA is RNA, like a guide: never translated, so it needs no landing
+         * pad in front of it, and anything waiting to land is still waiting after it.
+         * What it works on is a landing pad rather than a starter, which is the whole
+         * difference between this and CRISPR: it acts on the message, not the DNA.
+         */
+        unit.rnas.push({
+          unit: unit.index,
+          part: part,
+          index: block.index,
+          targets: [].concat(part.target || []),
+          opens: !!part.opens,
         });
       } else if (part.type === 'tune') {
         /* A dial belongs to the starter right in front of it, and only one does. */
@@ -316,6 +336,33 @@
     return leak + (1 - leak) * open;
   }
 
+  /*
+   * How open a gene's landing pad is, given the small RNAs about.
+   *
+   *   a silencer paired to the pad:   1 / (1 + (s / K) ^ 2)
+   *   a locked pad, with its key:     k ^ 2 / (k ^ 2 + K ^ 2)
+   *
+   * Squared both times, because the RNAs pair with the message stoichiometrically:
+   * below the amount it takes to cover every copy almost nothing happens, and above
+   * it almost nothing is left uncovered. That sharpness is what makes a small RNA
+   * worth having over a weaker blocker.
+   */
+  function rnaGate(gene, shut, keys) {
+    const pad = gene.rbs ? gene.rbs.id : null;
+    if (!pad) return 1;
+    let open = 1;
+    const silencing = shut[pad] || 0;
+    if (silencing > 0) {
+      const x = silencing / CONSTANTS.srnaK;
+      open /= 1 + x * x;
+    }
+    if (gene.needsKey) {
+      const key = keys[pad] || 0;
+      open *= (key * key) / (key * key + CONSTANTS.srnaK * CONSTANTS.srnaK);
+    }
+    return open;
+  }
+
   function regulation(promoter, chemicals, blockers) {
     const reg = promoter.regulation;
     const chem = chemicals || {};
@@ -449,6 +496,14 @@
     for (const unit of units) {
       for (const gene of unit.genes) {
         total += unit.promoter.pmax * unit.tune * gene.strength;
+      }
+      /*
+       * A small RNA is transcribed and never translated, so it costs the cell
+       * polymerases and no ribosomes at all. A tenth of a gene's share is about
+       * right for how short it is, and it is what makes silencing with RNA cheap.
+       */
+      for (let r = 0; r < (unit.rnas || []).length; r++) {
+        total += 0.1 * unit.promoter.pmax * unit.tune;
       }
     }
     return total;
@@ -618,6 +673,52 @@
           'nothing. Add a guide naming what you want cut.',
         indices: [],
       });
+    }
+
+    /*
+     * Small RNAs. A silencer written against a landing pad nothing uses covers
+     * nothing, and a locked landing pad with no key never makes anything at all. Both
+     * look finished on the bench and do nothing in the cell, so both are worth saying.
+     */
+    const rnaBlocks = [];
+    for (const unit of tree.units) for (const rna of unit.rnas || []) rnaBlocks.push(rna);
+    const padsUsed = Object.create(null);
+    const padBlocks = Object.create(null);
+    for (const unit of tree.units) {
+      for (const gene of unit.genes) {
+        padsUsed[gene.rbs.id] = (padsUsed[gene.rbs.id] || 0) + 1;
+        (padBlocks[gene.rbs.id] = padBlocks[gene.rbs.id] || []).push(gene.rbsIndex);
+      }
+    }
+    for (const rna of rnaBlocks) {
+      if (rna.opens) continue;
+      const covers = rna.targets.some(function (pad) { return padsUsed[pad]; });
+      if (!covers) {
+        warnings.push({
+          code: 'silences-nothing',
+          message:
+            'Nothing here uses the Volume block this silencer is written against, so it ' +
+            'covers nothing. Point it at the one the gene is using, or change the gene\u2019s.',
+          indices: [rna.index],
+        });
+      }
+    }
+    const keyed = Object.create(null);
+    for (const rna of rnaBlocks) {
+      if (!rna.opens) continue;
+      for (const pad of rna.targets) keyed[pad] = true;
+    }
+    for (const pad of Object.keys(padsUsed)) {
+      const part = getPart(pad);
+      if (part && part.needsKey && !keyed[pad]) {
+        warnings.push({
+          code: 'locked-no-key',
+          message:
+            'That Volume block is folded shut and makes nothing until its key RNA is ' +
+            'made. Add a stretch that makes the key.',
+          indices: padBlocks[pad].slice(),
+        });
+      }
     }
 
     /*
@@ -864,6 +965,33 @@
     }
 
     /*
+     * Small RNAs. Each distinct one gets a slot in the state, at the very end, after
+     * the flip regions. Like a guide it is made by transcription alone and lost at
+     * RNA speed; unlike a guide it acts on a landing pad, so what it does is handled
+     * where the ribosomes land rather than where the polymerase starts.
+     *
+     * A silencer pairs with the message and the ribosomes cannot get on. A key does
+     * the opposite: a locked pad is folded over itself and stays shut until its key
+     * arrives and opens it out. Both are the same machinery with the sign flipped.
+     */
+    const rnas = [];
+    for (const unit of tree.units) {
+      for (const rna of unit.rnas || []) {
+        let entry = rnas.find(function (r) { return r.id === rna.part.id; });
+        if (!entry) {
+          entry = {
+            id: rna.part.id,
+            targets: rna.targets.slice(),
+            opens: rna.opens,
+            sources: [],
+          };
+          rnas.push(entry);
+        }
+        entry.sources.push({ unit: rna.unit });
+      }
+    }
+
+    /*
      * Flip regions. Each pair of sites gets a slot in the state after the guides,
      * holding how much of that stretch has been cut out, from 0 to 1. It only ever
      * rises: a recombinase that has run cannot be talked out of it, which is the whole
@@ -915,6 +1043,7 @@
       pools: pools,
       signals: signals,
       guides: guides,
+      rnas: rnas,
       regions: regions,
       unitRegions: unitRegions,
       stopRegions: stopRegions,
@@ -1123,9 +1252,27 @@
      * A gene behind an RNA thermometer is only read while the fold is open, so the
      * gate multiplies both what it costs the ribosomes and what comes out.
      */
+    /*
+     * And the small RNAs, which work on the landing pad itself: a silencer paired to
+     * it holds the ribosomes off, and a locked pad stays shut until its key is made.
+     * Both act on the message rather than on the DNA, so the gene is still being
+     * transcribed: it costs the cell its share of the polymerases either way, and
+     * nothing of its own to translate.
+     */
+    const rnas = plan.rnas || [];
+    const rnaBase = n + pools.length + signals.length + guides.length + regions.length;
+    const shut = Object.create(null);
+    const keys = Object.create(null);
+    for (let r = 0; r < rnas.length; r++) {
+      const held = state[rnaBase + r];
+      const map = rnas[r].opens ? keys : shut;
+      for (const target of rnas[r].targets) map[target] = (map[target] || 0) + held;
+    }
+
     const gates = new Array(n);
     for (let i = 0; i < n; i++) {
       gates[i] = genes[i].gate ? sensedFraction(genes[i].gate, chem) : 1;
+      if (rnas.length || genes[i].needsKey) gates[i] *= rnaGate(genes[i], shut, keys);
     }
     let load = 0;
     for (let i = 0; i < n; i++) load += plan.geneStrength[i] * gates[i] * state[i];
@@ -1165,6 +1312,18 @@
       const slot = n + pools.length + signals.length + g;
       d[slot] = CONSTANTS.guideGain * made -
         CONSTANTS.kdGuide * (kdp / CONSTANTS.kdp) * state[slot];
+    }
+
+    /*
+     * A small RNA is made by transcription alone, like a guide, and lost quickly: it
+     * is a short piece of RNA with nothing protecting it, which is exactly why it
+     * switches in minutes where a protein takes an hour.
+     */
+    for (let r = 0; r < rnas.length; r++) {
+      let made = 0;
+      for (const source of rnas[r].sources) made += unitActivity[source.unit];
+      d[rnaBase + r] = CONSTANTS.srnaGain * made -
+        CONSTANTS.kdSrna * (kdm / CONSTANTS.kdm) * state[rnaBase + r];
     }
 
     /*
@@ -1294,7 +1453,7 @@
         n: n,
         state: new Array(
           n + plan.pools.length + plan.signals.length + plan.guides.length +
-            plan.regions.length
+            plan.regions.length + plan.rnas.length
         ).fill(0),
         series: Object.create(null),
       };
@@ -1445,7 +1604,7 @@
     const n = plan.genes.length;
     let state = new Array(
       n + plan.pools.length + plan.signals.length + plan.guides.length +
-        plan.regions.length
+        plan.regions.length + plan.rnas.length
     ).fill(0);
 
     const steps = Math.round(tEnd / dt);
@@ -1525,6 +1684,7 @@
      * 1. A level can ask for 1: a decision written into the DNA and not taken back.
      */
     const flipBase = n + plan.pools.length + plan.signals.length + plan.guides.length;
+    const rnaBase = flipBase + plan.regions.length;
     const flips = Object.create(null);
     const regionLeft = plan.regions.map(function (region, r) {
       const f = state[flipBase + r];
@@ -1552,15 +1712,31 @@
      * enough to go round, and below that when the cell had run out and was making
      * everything more slowly. See derivatives.
      */
+    /* The same gates the run itself used: a message held shut costs no ribosomes. */
+    const endShut = Object.create(null);
+    const endKeys = Object.create(null);
+    for (let r = 0; r < plan.rnas.length; r++) {
+      const map = plan.rnas[r].opens ? endKeys : endShut;
+      for (const target of plan.rnas[r].targets) {
+        map[target] = (map[target] || 0) + state[rnaBase + r];
+      }
+    }
     let endLoad = 0;
     for (let i = 0; i < plan.genes.length; i++) {
-      const gate = plan.genes[i].gate ? sensedFraction(plan.genes[i].gate, lastChem) : 1;
+      let gate = plan.genes[i].gate ? sensedFraction(plan.genes[i].gate, lastChem) : 1;
+      gate *= rnaGate(plan.genes[i], endShut, endKeys);
       endLoad += plan.geneStrength[i] * gate * finalMrna[i];
     }
     endLoad *= CONSTANTS.kdm;
     endLoad += CONSTANTS.ringCost * Math.max(0, copies - 1);
     const endLimit = CONSTANTS.loadLimit * (plan.headroom || 1);
     const squeeze = endLoad > endLimit ? endLimit / endLoad : 1;
+
+    /* How much of each small RNA there is at the end, by its own id. */
+    const rnas = Object.create(null);
+    for (let r = 0; r < plan.rnas.length; r++) {
+      rnas[plan.rnas[r].id] = state[rnaBase + r];
+    }
 
     const signals = Object.create(null);
     for (const signal of plan.signals) {
@@ -1575,6 +1751,7 @@
       signalSeries: signalSeries,
       signals: signals,
       guides: guides,
+      rnas: rnas,
       flips: flips,
       flipSeries: flipSeries,
       load: endLoad,

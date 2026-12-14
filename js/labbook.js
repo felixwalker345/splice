@@ -44,6 +44,7 @@
     Object.freeze({ id: 'rbs', title: 'Volume blocks' }),
     Object.freeze({ id: 'cds', title: 'Recipes' }),
     Object.freeze({ id: 'guide', title: 'Guides' }),
+    Object.freeze({ id: 'srna', title: 'Silencers' }),
     Object.freeze({ id: 'tune', title: 'Dials' }),
     Object.freeze({ id: 'site', title: 'Landing sites' }),
     Object.freeze({ id: 'tag', title: 'Spoil quickly blocks' }),
@@ -355,6 +356,39 @@
       'build is on the bench, with Undo still holding the old one.',
     ],
     related: ['strength', 'rbs', 'noise'],
+  });
+
+  page({
+    id: 'srna', section: 'control', plain: 'Switching without a protein',
+    lab: 'Small RNA regulation', unlockedIn: 37,
+    summary: 'RNA that covers the landing pad of a message: fast, and almost free.',
+    body: [
+      'Everything a repressor does, it does the slow way. The cell has to transcribe ' +
+      'the gene for it, translate the message into protein, and let enough of that ' +
+      'protein pile up to cover the promoter. That is most of an hour, and it is ' +
+      'paid for in ribosomes, which are the thing the cell has least of.',
+      'A small RNA does not wait for any of that. It is finished the moment it is ' +
+      'transcribed. It pairs with the landing pad of the message it was written ' +
+      'against, and the ribosomes cannot get on, so the gene goes quiet in minutes. ' +
+      'The whole of its cost is transcription. Bacteria have run their own circuits ' +
+      'this way for as long as there have been bacteria; the famous ones, MicC and ' +
+      'MicF, are how E. coli changes what it lets through its outer membrane.',
+      'The catch is what it aims at. A repressor is written against one promoter. A ' +
+      'small RNA is written against a landing pad, and every gene using that pad goes ' +
+      'quiet together. Giving the gene you want silenced a pad of its own is the fix.',
+      'The same trick runs backwards. Fold a landing pad over onto itself and the ' +
+      'ribosomes cannot find it at all, so the gene makes nothing; then a second RNA, ' +
+      'the key, pairs with the fold and opens it out. That is a gene that is off ' +
+      'until another stretch of DNA says otherwise, and it is all done in RNA.',
+    ],
+    inSplice: [
+      'A silencer needs no Volume block in front of it, because it is never ' +
+      'translated. It half covers its pad at ' + CONSTANTS.srnaK + ' AU and is sharp ' +
+      'about it. A locked Volume block makes nothing at all until its key RNA is ' +
+      'made. A gene held shut this way is still being transcribed, so it still costs ' +
+      'the cell that; what it stops costing is ribosomes, which is most of the bill.',
+    ],
+    related: ['rbs', 'repressor', 'burden', 'crispr'],
   });
 
   page({
@@ -1267,6 +1301,19 @@
         ' AU of the pair, and a starter with nothing aimed at it is left exactly as it was. ' +
         'Both halves are needed: a guide with no dCas9 silences nothing.');
       related.push('crispr', 'promoter', 'repressor');
+    } else if (part.type === 'srna') {
+      const names = [].concat(part.target || []);
+      body.push('A short piece of RNA. It is never translated, so it needs no landing ' +
+        'pad in front of it: being made is the whole of what it does.');
+      body.push(part.opens
+        ? 'It opens ' + names.join(', ') + ', which is folded shut and makes nothing ' +
+          'until this is about.'
+        : 'It pairs with ' + names.join(', ') + ', so no ribosome can land there. ' +
+          'Every gene using that pad goes quiet together.');
+      inSplice.push('Half of the pad is covered at ' + CONSTANTS.srnaK + ' AU of it, ' +
+        'and it is sharp either side of that. Nothing is translated to do it, so the ' +
+        'gene it holds shut stops costing the cell its ribosomes.');
+      related.push('srna', 'rbs', 'repressor');
     } else if (part.type === 'tune') {
       body.push('A spacer written into the starter in front of it, so that the ' +
         'polymerase sets off less often: that one starter runs at ' +

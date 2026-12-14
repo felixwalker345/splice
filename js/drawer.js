@@ -31,7 +31,7 @@
       case 'promoter':
         return part.regulation && part.regulation.kind !== 'constitutive' ? 'switch' : 'start';
       case 'rbs': case 'tune': return 'volume';
-      case 'cds': case 'guide': case 'tag': return 'make';
+      case 'cds': case 'guide': case 'srna': case 'tag': return 'make';
       case 'terminator': return 'stop';
       default: return 'extra';
     }

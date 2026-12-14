@@ -45,6 +45,9 @@
     crisprK: 25, //     AU of guided dCas9 at which a promoter is half blocked
     guideGain: 20, //   guide RNA made per unit of promoter output per minute
     kdGuide: 0.05, //   per minute, guide RNA lost. Steadier than mRNA, short of a protein
+    srnaGain: 20, //    small RNA made per unit of promoter output per minute
+    kdSrna: 0.25, //    per minute, small RNA lost. Faster than a message: nothing protects it
+    srnaK: 20, //       AU of small RNA at which a landing pad is half covered
     kFlip: 0.05, //     per minute, how fast a recombinase cuts its stretch out at full tilt
     flipK: 60, //       AU of recombinase at which it cuts at half speed
     /*
@@ -712,6 +715,56 @@
     },
 
     /*
+     * Small RNAs: control that works on the message rather than on the DNA.
+     *
+     * A cell switching a gene off with a protein has to transcribe the gene for that
+     * protein, translate it, and wait for enough of it to pile up: an hour, and a lot
+     * of ribosomes. A small RNA skips the middle of that. It is transcribed and it is
+     * finished, and it pairs with the landing pad of whatever message it was written
+     * against, so the ribosomes cannot get on. Minutes rather than hours, and almost
+     * nothing off the cell's making.
+     *
+     * The price is that it works on a landing pad, not on a gene: every gene using
+     * that pad goes quiet together. Giving a gene a pad of its own is the fix, and
+     * noticing that is the lesson.
+     *
+     * The key is the same machinery with the sign flipped: a locked pad is folded
+     * shut on itself and makes nothing until its key arrives and opens it out.
+     */
+    {
+      id: 'srMicC', type: 'srna', plain: 'Silencer: strong pad', lab: 'anti-B0034 sRNA',
+      desc: 'Covers every strong Volume block in the cell, so those genes go quiet.',
+      target: Object.freeze(['B0034']),
+      source: 'A synthetic sRNA on the MicC scaffold, which Hfq carries to the message ' +
+        '(Na et al., Nature Biotechnology 2013).',
+      unlockedIn: 37, shown: true,
+    },
+    {
+      id: 'srMicF', type: 'srna', plain: 'Silencer: medium pad', lab: 'anti-B0032 sRNA',
+      desc: 'Covers every medium Volume block in the cell, so those genes go quiet.',
+      target: Object.freeze(['B0032']),
+      source: 'A synthetic sRNA on the MicC scaffold, aimed at another landing pad ' +
+        '(Na et al., Nature Biotechnology 2013; MicF: Mizuno et al., PNAS 1984).',
+      unlockedIn: 37, shown: true,
+    },
+    {
+      id: 'B0034L', type: 'rbs', plain: 'Volume, locked', lab: 'crR12',
+      desc: 'A strong landing pad folded shut on itself. Nothing is made until the key RNA is.',
+      strength: 1.00, needsKey: true,
+      source: 'The cis-repressed ribosome entry site of the engineered riboregulators ' +
+        '(Isaacs et al., Nature Biotechnology 2004; Registry BBa_J01010).',
+      unlockedIn: 37, shown: true,
+    },
+    {
+      id: 'taR12', type: 'srna', plain: 'Key RNA', lab: 'taR12',
+      desc: 'Opens every locked Volume block in the cell. Without it they make nothing at all.',
+      target: Object.freeze(['B0034L']), opens: true,
+      source: 'The trans-activating RNA of the same riboregulator pair ' +
+        '(Isaacs et al., Nature Biotechnology 2004; Registry BBa_J01008).',
+      unlockedIn: 37, shown: true,
+    },
+
+    /*
      * The ring the construct rides in. A backbone is not read by the cell: it decides
      * how many copies of the whole construct the cell carries, so everything on it
      * gets louder or quieter together, and the load rises with it.
@@ -1151,7 +1204,7 @@
 
   /* Type order, used for the palette and for the Fix order button. */
   const TYPE_ORDER = Object.freeze(
-    ['promoter', 'tune', 'rbs', 'cds', 'guide', 'site', 'tag', 'terminator', 'backbone']
+    ['promoter', 'tune', 'rbs', 'cds', 'guide', 'srna', 'site', 'tag', 'terminator', 'backbone']
   );
 
   const TYPE_LABELS = Object.freeze({
@@ -1159,6 +1212,7 @@
     rbs: { plain: 'Volume', lab: 'Ribosome entry sites' },
     cds: { plain: 'Recipes', lab: 'Coding sequences' },
     guide: { plain: 'Guides', lab: 'Guide RNAs' },
+    srna: { plain: 'Silencers', lab: 'Small RNAs' },
     tune: { plain: 'Dials', lab: 'Promoter attenuators' },
     site: { plain: 'Landing sites', lab: 'Recombinase sites' },
     tag: { plain: 'Spoil quickly', lab: 'Degradation tags' },
