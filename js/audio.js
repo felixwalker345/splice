@@ -1420,7 +1420,7 @@
     return 440 * Math.pow(2, (m - 69) / 12);
   }
 
-  function musicNote(audio, voice, wave, midi, start, length, vel, dest) {
+  function musicNote(audio, voice, wave, midi, start, length, vel, dest, detune) {
     const spec = VOICE[voice];
     const level = spec[0] * vel * (wave === 'triangle' || wave === 'wave' ? 1.6 : wave === 'sawtooth' ? 0.7 : 1);
     const attack = Math.min(spec[1], length * 0.4);
@@ -1433,6 +1433,7 @@
     gain.gain.value = 0;
     setWave(audio, osc, wave);
     osc.frequency.setValueAtTime(midiHz(midi), start);
+    if (detune && osc.detune) osc.detune.setValueAtTime(detune, start);
     /* A touch of vibrato on long lead notes, so they sing rather than drone. */
     if (voice === 'lead' && length > 0.4) {
       const lfo = audio.createOscillator();
@@ -1467,10 +1468,10 @@
     return noiseBuffer;
   }
 
-  function musicDrum(audio, kind, start, vel) {
+  function musicDrum(audio, kind, start, vel, dest) {
     const gain = audio.createGain();
     gain.gain.value = 0; /* silent until the hit: see musicNote */
-    gain.connect(musicDuck);
+    gain.connect(dest || musicDuck);
     if (kind === 'kick') {
       const osc = audio.createOscillator();
       osc.type = 'sine';
@@ -1668,6 +1669,75 @@
     return true;
   }
 
+  /*
+   * Play a circuit's tune, as written by js/sonify.js: { stepLen, steps, notes:
+   * [{t, len, voice, midi, vel, detune}], drums: [{t, kind, vel}] }, times in steps.
+   * opts.from (0 to 1) starts part-way through, to follow a replay. It plays even with
+   * the music off (the player asked to listen), at the music volume, but never when
+   * the sound is muted. The bed dips under it. Returns the seconds it lasts, or 0.
+   */
+  const SCORE_LEVEL = 1.25; /* a touch under the bed's level: these are the same voices, nearer */
+  let scoreGain = null;
+  let scoreEnds = 0;
+  function playScore(spec, opts) {
+    stopScore();
+    if (!spec || !spec.notes || muted) return 0;
+    const audio = context();
+    if (!audio) return 0;
+    if (audio.state === 'suspended' && audio.resume) audio.resume();
+    musicBus(audio);
+    const from = Math.max(0, Math.min(1, (opts && opts.from) || 0)) * spec.steps;
+    const t0 = audio.currentTime + 0.05 - from * spec.stepLen;
+    const level = SCORE_LEVEL * MUSIC_LEVEL * (volume.music || volume.effects);
+    scoreGain = audio.createGain();
+    scoreGain.gain.value = 0;
+    scoreGain.gain.setValueAtTime(level, audio.currentTime + 0.04);
+    const tone = audio.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.setValueAtTime(4200, audio.currentTime);
+    tone.connect(scoreGain);
+    scoreGain.connect(out(audio));
+    const voices = { lead: 'square', harm: 'pulse25', pad: 'pulse12', arp: 'pulse12', bass: 'wave' };
+    for (const n of spec.notes) {
+      if (n.t + n.len <= from) continue;
+      const start = Math.max(t0 + n.t * spec.stepLen, audio.currentTime + 0.05);
+      const length = t0 + (n.t + n.len) * spec.stepLen - start;
+      if (length > 0.02) musicNote(audio, n.voice, voices[n.voice] || 'pulse12', n.midi, start, length * 0.95, n.vel, tone, n.detune);
+    }
+    for (const d of spec.drums || []) {
+      if (d.t < from) continue;
+      musicDrum(audio, d.kind, t0 + d.t * spec.stepLen, d.vel, scoreGain);
+    }
+    const end = t0 + spec.steps * spec.stepLen + 0.3;
+    scoreEnds = end;
+    if (musicDuck) {
+      musicDuck.gain.cancelScheduledValues(audio.currentTime);
+      musicDuck.gain.setTargetAtTime(0.25, audio.currentTime, 0.08);
+      musicDuck.gain.setTargetAtTime(1, end, 0.4);
+    }
+    return end - audio.currentTime;
+  }
+
+  function stopScore() {
+    if (!scoreGain || !ctx) return;
+    const t = ctx.currentTime;
+    const g = scoreGain;
+    scoreGain = null;
+    g.gain.cancelScheduledValues(t);
+    g.gain.setValueAtTime(g.gain.value, t);
+    g.gain.linearRampToValueAtTime(0, t + 0.08);
+    globalThis.setTimeout(function () { try { g.disconnect(); } catch (e) { /* already gone */ } }, 150);
+    if (musicDuck && scoreEnds > t) {
+      musicDuck.gain.cancelScheduledValues(t);
+      musicDuck.gain.setTargetAtTime(1, t, 0.3);
+    }
+    scoreEnds = 0;
+  }
+
+  function scorePlaying() {
+    return !!(scoreGain && ctx && ctx.currentTime < scoreEnds);
+  }
+
   /* Music and effects volume, each 0 to 1, remembered when storage works. */
   function setMusicVolume(v) {
     volume.music = clamp(Number(v) || 0, 0, 1);
@@ -1709,6 +1779,9 @@
     getScene: getScene,
     nowPlaying: nowPlaying,
     cue: cue,
+    playScore: playScore,
+    stopScore: stopScore,
+    scorePlaying: scorePlaying,
     setMusicVolume: setMusicVolume,
     setEffectsVolume: setEffectsVolume,
     getVolume: getVolume,
