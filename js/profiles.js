@@ -91,6 +91,7 @@
     'splice.companion.v1',
     'splice.terrarium.v1',
     'splice.phage.v1', /* the outbreak: the phage, what it has learned, the nights */
+    'splice.lineage.v1', /* the passage bench: strains on the shelf and what they have lost */
     'splice.festivals.v1', /* festivals joined each year, season remarks heard */
     'splice.prospect.v1',
     'splice.scrapbook.v1',
