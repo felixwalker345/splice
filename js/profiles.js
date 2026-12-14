@@ -70,6 +70,7 @@
     'splice.decor.v1',
     'splice.clock.v1',
     'splice.explore.v1',
+    'splice.mystery.v1',
     'splice.events.v1',
     'splice.battle.v1',
     'splice.evolution.v1',
