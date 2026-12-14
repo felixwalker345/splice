@@ -608,6 +608,7 @@
     art('coffee-table', 'common-coffeetable', 7, 5, 2, 1, [7, 5, 2, 1]),
     art('sofa', 'common-sofa', 6, 6, 4, 2, [6, 7, 4, 1]),
     art('card-table', 'common-cardtable', 12, 8, 3, 2, [12, 9, 3, 1], { use: 'contest-open', label: 'The card table: the bench-off' }),
+    onWall('puzzle-board', 'lab-wall-noticeboard', 10, 2, { use: 'workshop-open', label: 'The puzzle board: make and swap puzzles' }),
     { id: 'bigplant', x: 1, y: 8, w: 1, h: 2, solid: [1, 9, 1, 1], use: null, label: null },
   ], [[128, 80], [64, 140], [192, 140]]);
 
