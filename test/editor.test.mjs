@@ -263,3 +263,13 @@ test('every block of a stretch belongs to it, the stopper included', () => {
   const tree = engine.parse(['J23119', 'B0034', 'GFP', 'LVA', 'B0015']);
   assert.deepEqual(editor.blocksOf(tree.units[0]).sort((a, b) => a - b), [0, 1, 2, 3, 4]);
 });
+
+test('a clicked block swaps for a part that does the same job, and only then', () => {
+  const typeOf = (id) => ({ J23119: 'promoter', pLac: 'promoter', B0034: 'rbs', GFP: 'cds' })[id];
+  const ids = ['J23119', 'B0034', 'GFP'];
+  assert.deepEqual(editor.swapIn(ids, 0, 'pLac', typeOf), ['pLac', 'B0034', 'GFP']);
+  assert.equal(editor.swapIn(ids, 1, 'pLac', typeOf), null, 'a starter does not replace a Volume');
+  assert.equal(editor.swapIn(ids, null, 'pLac', typeOf), null, 'nothing clicked, nothing swapped');
+  assert.equal(editor.swapIn(ids, 0, 'J23119', typeOf), null, 'the same part is not a swap');
+  assert.deepEqual(ids, ['J23119', 'B0034', 'GFP'], 'the list it was given is left alone');
+});
