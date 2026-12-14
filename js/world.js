@@ -105,6 +105,8 @@
       { id: 'scope',      x: 10, y: 6, w: 1, h: 1, over: true, on: 'bench', use: 'scope',     label: 'Look down the microscope' },
       /* The flow dish: your own strain, swimming. Greybox art for now (docs/art-list.md). */
       { id: 'flowdish', art: 'waterbath', x: 7, y: 6, w: 1, h: 1, over: true, on: 'bench', use: 'swim-open', label: 'The swimming dish' },
+      /* The mother machine: one cell watched for generations. Greybox art (docs/art-list.md). */
+      { id: 'trench', art: 'waterbath', x: 8, y: 6, w: 1, h: 1, over: true, on: 'bench', use: 'trench-open', label: 'The mother machine' },
       { id: 'bench',      x: 6,  y: 6, w: 6, h: 2, solid: [6, 6, 6, 2],  use: 'bench',     label: 'Build a circuit' },
       { id: 'stool', art: 'lab-stool', x: 12, y: 7, w: 1, h: 1, solid: null,          use: null,        label: null },
       { id: 'stool2', art: 'lab-stool', x: 5, y: 7, w: 1, h: 1, solid: null, use: null,        label: null },

@@ -85,6 +85,9 @@ js/problems.js      the problem board: stated problems, judged on behaviour. Pur
 js/problems-ui.js   the board inside the Challenges panel, and what has been solved
 js/swim.js          the swimming dish: cells steered by your circuit, run cell by cell. Pure
 js/swim-ui.js       the dish on the bench: the canvas, the arenas and what has been cleared
+js/noise.js         one cell at a time: molecules counted, bursts, division, lineages. Pure
+js/trench.js        the four mother-machine jobs and how a family is marked. Pure
+js/trench-ui.js     the machine on the bench: the channels, the family tree, the record
 js/reverse.js       reverse engineering: the case files and how a dish is matched. Pure
 js/reverse-ui.js    the library's card catalogue, and the record of cracked cases
 js/story.js         the storyline and the one-sentence briefings. Plain data
@@ -956,6 +959,39 @@ the other strain, and a race against Dr Vance. Each one is marked on what the di
 each has a worked answer that a test plays through, and a test also proves that a fast
 cell with no steering wins none of them. The record is `splice.swim.v1`;
 `tools/check-swim.mjs` plays all six in a real browser.
+
+### The mother machine
+
+The flask model in `js/engine.js` is right about ten billion cells and wrong about one.
+`js/noise.js` counts molecules instead: whole numbers, made in bursts, shared out by a
+coin toss when the cell divides. Three things come out of that which no amount of
+integrating will give you.
+
+Expression is bursty. A switchable starter flicks open and shut rather than sitting at a
+setting, and while it is open a handful of messages are made; each message is then read
+many times before it is destroyed, so protein arrives in parcels of about `ktl x RBS
+strength / kdm`. Make the same light with a strong landing pad and you get few big
+parcels and a wide family; make it with a weak pad and a stronger starter and you get
+many small ones and a narrow family, at the same average. That is the Ozbudak 2002
+result, and it is a job you can play.
+
+Division is a coin toss. Nothing counts anything out: every molecule, message and
+plasmid ring picks a daughter, so the split is binomial and the fewer there are of a
+thing the more lopsided it gets. Rings replicate back towards a set point rather than
+simply doubling, which is why copy number scatters without a line ever losing the
+construct. Dilution is not a reaction here at all -- molecules are lost only to their own
+tag, and the halving happens where it really happens. Averaged over a cycle the trench
+and the flask agree to within a sixth, which a test holds to.
+
+What you watch is a mother machine: channels closed at one end, the mother held at the
+top, her daughters pushed down behind her and out. Under the channels the same cells are
+drawn as a family tree, so a state that is handed down is a block of one colour and a
+cell that changed its mind is a row that breaks the pattern. Four jobs: watch sisters
+disagree, hold a brightness quietly, split one strain into two states that both hold,
+and survive a dose that nothing in the dish could see coming -- which only a population
+already split survives, and only if holding the defence was paying for itself in the
+cells that had it. The record is `splice.trench.v1`; `tools/check-trench.mjs` plays all
+four in a real browser.
 
 ### The problem board
 
