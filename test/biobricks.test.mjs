@@ -27,6 +27,10 @@ test('every part the player can see has a way of reaching their hand', () => {
     if (part.secret) {
       assert.equal(part.unlockedIn, null, part.id + ' is secret, so no lesson owns it');
       assert.ok(secrets.HIDDEN_PARTS.includes(part.id), part.id + ' should be a secret prize');
+    } else if (part.wild) {
+      assert.equal(part.unlockedIn, null, part.id + ' is wild, so no lesson owns it');
+      assert.ok(part.found, part.id + ' should name the strain that carries it');
+      assert.ok(part.source, part.id + ' should name where in the living world it comes from');
     } else if (part.collectable) {
       assert.equal(part.unlockedIn, null, part.id + ' is collectable, so no lesson owns it');
       assert.ok(challenges.COLLECTABLES.includes(part.id), part.id + ' should be in the album');
@@ -39,6 +43,10 @@ test('every part the player can see has a way of reaching their hand', () => {
 test('every chemical is granted by the lesson it names', () => {
   for (const id of Object.keys(parts.INDUCERS)) {
     const chem = parts.INDUCERS[id];
+    if (chem.wild) {
+      assert.equal(chem.unlockedIn, null, id + ' is wild, so no lesson grants it');
+      continue;
+    }
     const lesson = lessons.LESSONS.find((l) => (l.chemicals || []).includes(id));
     assert.ok(lesson, id + ' is granted by no lesson');
     assert.equal(lesson.id, chem.unlockedIn, id + ' names the lesson that grants it');

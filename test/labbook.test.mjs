@@ -27,7 +27,7 @@ test('every shown part has a page, unlocked by the same lesson as the part', () 
   }
 });
 
-test('hidden parts (album and secret) have no lab book page', () => {
+test('hidden parts (album, secret and wild) have no lab book page', () => {
   for (const part of PARTS.filter((p) => parts.isHidden(p))) {
     assert.equal(labbook.getPage(part.id), null, part.id);
   }
@@ -35,6 +35,11 @@ test('hidden parts (album and secret) have no lab book page', () => {
 
 test('every chemical has a page, unlocked with the chemical', () => {
   for (const id of Object.keys(INDUCERS)) {
+    /* A wild chemical arrives with a strain, so the field notes are its page. */
+    if (INDUCERS[id].wild) {
+      assert.equal(labbook.getPage(id), null, id + ' is wild, so it has no page');
+      continue;
+    }
     const page = labbook.getPage(id);
     assert.ok(page, 'no lab book page for ' + id);
     assert.equal(page.unlockedIn, INDUCERS[id].unlockedIn);
