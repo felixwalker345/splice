@@ -89,7 +89,7 @@
       { id: 'map', art: 'lab-wall-map', x: 5,  y: 1, w: 3, h: 2, wall: true, use: 'to-map',        label: 'The map' },
       { id: 'clock', art: 'lab-wall-clock', x: 8,  y: 1, w: 1, h: 1, wall: true, use: 'chal-open',     label: 'Challenges' },
       { id: 'whiteboard', art: 'lab-wall-whiteboard', x: 11, y: 1, w: 3, h: 2, wall: true, use: 'labbook-open',  label: 'The lab book' },
-      { id: 'poster', art: 'lab-wall-poster', x: 14, y: 1, w: 1, h: 2, wall: true, use: null,            label: null },
+      { id: 'poster', art: 'lab-wall-poster', x: 14, y: 1, w: 1, h: 2, wall: true, use: 'bioart-open',  label: 'The gallery wall: paint a dish' },
       { id: 'noticeboard', art: 'lab-wall-noticeboard', x: 15, y: 1, w: 2, h: 2, wall: true, use: 'board-open',   label: 'Visitors and contracts' },
       // standing against the back wall, clear of the things you use there: the shelf under the
       // window, the incubator on the bare wall just behind the bench, the sink under the poster

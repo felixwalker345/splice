@@ -48,6 +48,7 @@
     'splice.progress.v1',
     'splice.shelf.v1',
     'splice.cassettes.v1',
+    'splice.registry.v1',
     'splice.benchwork.v1',
     'splice.bestiary.v1',
     'splice.challenges.v1',
@@ -76,6 +77,8 @@
     'splice.grants.v1',
     'splice.days.v1',
     'splice.cultures.v1',
+    'splice.bioart.v1',
+    'splice.companion.v1',
     'splice.terrarium.v1',
     'splice.tutorial.v1',
     'splice.lab.seen.v1', /* which level briefings this player has read */
