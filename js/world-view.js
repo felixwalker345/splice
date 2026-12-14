@@ -1510,6 +1510,7 @@
       else dailyFromTown();
       return;
     }
+    if (prop.use === 'museum') { if (S.museumUI) S.museumUI.open(); return; }
     if (prop.use === 'punt') { punt(prop); return; }
     if (prop.use === 'gossip') { gossip(); return; }
     if (prop.use === 'story') {

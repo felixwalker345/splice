@@ -123,6 +123,14 @@ sleeping through a hundred days cannot move a rank or empty the shop. Repeat har
 glow-off progress instead: three runs of the kind towards its stage, and the best variant's
 small vigour bonus (1-5%, never more than the comforts set).
 
+## The design board (js/genome.js)
+
+Trimming the genome in the corner office pays once, not repeatedly: 40 coins for the first
+design that divides, 20 for each design smaller than your previous best, and 150 the first
+time one divides at syn3.0's 531 kb or below, which is the end of that line of work. Each
+transposon screen costs a point of the day's energy, so the five unknown clusters are five
+days of work if you insist on certainty, and a gamble if you do not. Nothing there pays XP.
+
 ## What changed in this pass (December 2026)
 
 Before this, a typical player was a Lecturer at the end of chapter one and a Professor at the

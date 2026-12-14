@@ -58,6 +58,7 @@
     'splice.problems.v1',
     'splice.trips.v1',
     'splice.clinic.v1',
+    'splice.museum.v1',
     'splice.contest.v1',
     'splice.microscope.v1',
     'splice.gel.v1',
@@ -87,6 +88,7 @@
     'splice.festivals.v1', /* festivals joined each year, season remarks heard */
     'splice.prospect.v1',
     'splice.scrapbook.v1',
+    'splice.genome.v1',
     'splice.tutorial.v1',
     'splice.lab.seen.v1', /* which level briefings this player has read */
     migrate.VERSION_KEY, /* the whole save's version, see js/migrate.js */

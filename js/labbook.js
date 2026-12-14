@@ -932,6 +932,36 @@
   });
 
   page({
+    id: 'minimal', section: 'cell', plain: 'The smallest cell', lab: 'Minimal genomes',
+    unlockedIn: 1,
+    summary: 'How few genes can a living cell get away with? Someone went and measured it.',
+    body: [
+      'Every cell you work in carries hundreds of genes nobody chose. Some it cannot live ' +
+      'without, some it only needs in order to grow at a decent speed, and some are the ' +
+      'remains of old infections and jumping genes it has simply never thrown out.',
+      'J. Craig Venter\u2019s institute built a Mycoplasma genome from chemicals in 2010 and then ' +
+      'spent six years taking genes out of it. The answer, JCVI-syn3.0, is 531 kilobases and ' +
+      '473 genes: the smallest genome of anything that grows on its own. It doubles in about ' +
+      'three hours where the cell it came from took one, and 149 of its genes have no known ' +
+      'function at all.',
+      'Their first design, drawn up from what the literature said was essential, did not live. ' +
+      'Essentiality had to be measured gene by gene with transposons, which is also how they ' +
+      'found the middle class: quasi-essential genes, which a cell can lose and survive, but ' +
+      'not thrive. And when syn3.0 turned out to grow into filaments and sacs instead of ' +
+      'dividing neatly, seven genes had to go back in. Two of those seven were genes nobody ' +
+      'had a name for.',
+    ],
+    inSplice: [
+      'The design board in the corner office is that work, in clusters rather than single ' +
+      'genes. Cut what the cell can spare, screen the unknowns before you gamble on them, and ' +
+      'transplant the design to see whether anything grows.',
+      'Gibson et al. 2010 Science 329:52; Hutchison et al. 2016 Science 351:aad6253; ' +
+      'Pelletier et al. 2021 Cell 184:2430; P\u00f3sfai et al. 2006 Science 312:1044.',
+    ],
+    related: ['chassis', 'burden'],
+  });
+
+  page({
     id: 'burden', section: 'cell', plain: 'Load on the cell', lab: 'Metabolic burden',
     unlockedIn: 1,
     summary: 'Making protein costs the cell. Ask for too much and it grows badly.',
