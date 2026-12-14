@@ -116,6 +116,21 @@
         ctx.fillRect(snap(x + len / 2), snap(y + thick - px), px, px);
       }
     }
+    // the season's strains each show what the open window let in
+    if (v === 'frost') {                                                     // ice crystals on the glass
+      ctx.fillStyle = rgba(WHITE, 0.7);
+      for (let i = 0; i < 5; i++) ctx.fillRect(g.x + ((i * 7 + seed) % (g.w - 2)), g.y + 2 + ((i * 5) % 4) * px, px, px);
+    } else if (v === 'leafmould') {                                          // a leaf sinking, being eaten
+      ctx.fillStyle = '#b86f50';
+      const ly = g.y + 3 + ((t * 1.5 + seed) % (g.h - 6));
+      ctx.fillRect(snap(g.x + g.w * 0.6), snap(ly), px * 3, px * 2);
+    } else if (v === 'petrichor') {                                          // a fine branching thread, like Streptomyces
+      ctx.fillStyle = rgba('#e8b796', 0.8);
+      for (let i = 0; i < 6; i++) ctx.fillRect(g.x + 2 + i * 2, g.y + g.h - 3 - (i % 3) * px * 2, px * 2, px);
+    } else if (v === 'thermo') {                                             // the water shimmers with heat
+      ctx.fillStyle = rgba('#feae34', 0.12 + 0.08 * Math.sin(t * 4 + seed));
+      ctx.fillRect(g.x, g.y, g.w, g.h);
+    }
     // a ready culture sparkles at the surface
     if (ready) {
       ctx.fillStyle = LEMON;
