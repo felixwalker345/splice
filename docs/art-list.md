@@ -144,3 +144,8 @@ Every room's furniture is now SpriteCook (batch 11 drew the last old pieces).
 
 - [ ] A terrarium prop for the culture room: a wide glass tank on a stand, straight-on, in the room sprite style. It stands in for `culturetank` art today.
 - [ ] A frame for the glass itself inside the pop-up (lid, brass clips, water line). The cells, glow, mist and sugar inside stay code: they are abstract (rule 3).
+
+### Promotions (js/rooms-ui.js, found in the stranger test, 2026-12-14)
+
+- [ ] A painted picture per rank room for the promotion scene (own bench, cold room, teaching room, culture room, corner office). Today it is a 48x30 code-drawn canvas in flat teal and blue, which clashes with the oak pop-up and the pixel rooms. Straight-on, same style as the room sprites, about 320x200.
+- [ ] Mote, the creature that "grows" in a toast on day two ("Mote grew! Now a rod. Keepsake: Long shadow.") shows as a green blob by the player with no name or introduction. A small sprite per stage, and a first-meeting line, would explain it.
