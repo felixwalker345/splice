@@ -113,3 +113,24 @@ test('every part, wild ones too, can travel in a share code', async () => {
     assert.ok(back.ok, 'parts from ' + chunk[0] + ' do not round-trip: ' + back.error);
   }
 });
+
+/*
+ * Rule 10 on the corkboard: a chapter's panel shows its heading and one line, the
+ * goal of the card pointed at (or why it is shut). Together they keep to the limit.
+ */
+test('every chapter heading and any line under it keep to the word budget', async () => {
+  const { createRequire } = await import('node:module');
+  const require = createRequire(import.meta.url);
+  globalThis.Splice = globalThis.Splice || {};
+  const words = require('../js/words.js');
+  const lessons = require('../js/lessons.js');
+  for (const c of lessons.CHAPTERS) {
+    const head = words.count('Chapter ' + c.id + '. ' + c.title);
+    for (const id of c.levels.concat(c.boss ? [c.boss] : [])) {
+      const line = words.corkLine(lessons.lessonById(id));
+      assert.ok(head + words.count(line) <= words.LIMIT, 'chapter ' + c.id + ', level ' + id + ': "' + line + '" is ' + (head + words.count(line)) + ' words with its heading');
+    }
+    const shut = ['Pass the one before.', 'Pass every level first.', c.after ? 'After the chapter 6 finale.' : 'Needs 120 stars. You have 100.'];
+    for (const line of shut) assert.ok(head + words.count(line) <= words.LIMIT, 'chapter ' + c.id + ': "' + line + '"');
+  }
+});

@@ -61,3 +61,16 @@ How to check main:
   things sharing a tile. It also plays the late save on each of the four festival days,
   by day and after dark (campus, hall, lab, greenhouse). All pass: 1,336 tests, smoke,
   play-through, 61 fps everywhere.
+
+## 2026-12-14 05:40 - corkboard word budget
+
+- Decision while Felix is away (coordinator): keep rule 10 as it is and shorten the
+  corkboard's lines. New `Splice.words.CORK` / `corkLine()`: one line per level, sized
+  so the chapter heading plus the line keep to 12 words (chapter 7's long title leaves
+  five). The bench's goal strip keeps the longer GOALS lines. Shut lines shortened too
+  ("Pass the one before.", "Needs 20 stars. You have 12.", "After the chapter 6
+  finale."). The board's opening line now fits beside its title, and the star total
+  hides while it is 0.
+- New test in test/integration.test.mjs holds every heading + line pair to the budget.
+  The play-through now points at every card on the board and fails on any panel over
+  12 words (it was a warning). `RUNS=fresh,late` picks runs.
