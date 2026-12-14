@@ -28,3 +28,24 @@ How to check main:
   for Felix / the stranger-test thread; the play-through reports it as a warning.
 - Two solid footprints overlap on the campus (range-east and porch-east, tiles 47,17
   and 47,18). Harmless: both are solid, nothing is used there.
+
+## 2026-12-14 02:15 - after the first wave, main at 4b10e52 (#212)
+
+- About 20 PRs landed (#182 to #212). 1,256 tests pass, smoke passes, play-through
+  passes, 61 fps in every room on both saves.
+- #211 merged with conflict markers in js/mystery-ui.js and the game did not boot;
+  #212 (mystery thread) removed them and added test/no-conflict-markers.test.mjs. Merged.
+- Fixed here (things two features put in the same place):
+  - The shed threw "prop is not defined" for every player: #209's "Ask where to look"
+    hunk had landed in `shed()` instead of `talk()` in js/world-view.js, so the swab tip
+    never showed either. Moved into `talk()`.
+  - The frosted freezer-box note (explore) lay on the cold room's heat-shock bath; moved
+    to 12,6 by the freezers.
+  - The mystery's lantern-night rubbing lay under the festival stand, which is out on
+    exactly that night; moved to 6,23 beside the Glow Stones it is a rubbing of.
+  - The allotments were solid at 57,13, an invisible wall left behind when they moved
+    to 64,12; now solid under their drawing. The allotment swab spot moved off the beds
+    to 65,14.
+- New invariant tests: floor finds (notes, mystery finds, swab spots) never share a
+  tile with each other or a usable prop; a prop's solid footprint sits under its
+  drawing.

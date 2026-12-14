@@ -417,7 +417,7 @@
       // the botanic garden, east of the quad
       { id: 'greenhouse', x: 53, y: 15, w: 9, h: 8, solid: [53, 19, 9, 4], gap: [57, 2], use: 'soon', label: 'The greenhouse: a grant would open it', grant: 'greenhouse', always: true },
       Object.assign(grey('allotments', 64, 12, 3, 2, null, { art: 'allotments', use: 'read', label: 'The allotments',
-        text: 'Each bed belongs to whoever weeded it last. This year: radishes, a stubborn pumpkin, and a row of potatoes somebody is sure will glow.' }), { solid: [57, 13, 3, 1] }),
+        text: 'Each bed belongs to whoever weeded it last. This year: radishes, a stubborn pumpkin, and a row of potatoes somebody is sure will glow.' }), { solid: [64, 13, 3, 1] }),
       // bought with grants (js/grants.js): only there once they are
       { id: 'fountain', x: 38, y: 15, w: 3, h: 3, solid: [38, 16, 3, 2], use: 'grant-info', label: 'The fountain', grant: 'fountain' },
       grey('market', 24, 30, 3, 2, null, { art: 'market', use: 'grant-info', label: 'The market stall', grant: 'market' }),
