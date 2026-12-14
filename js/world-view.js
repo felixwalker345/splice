@@ -954,6 +954,14 @@
       return { id: 'note-' + n.id, art: 'note', note: n.id, x: n.x, y: n.y, w: 1, h: 1, solid: null, use: 'note', label: 'A folded note' };
     });
   }
+  /* The Glenbrae mystery's finds (js/mystery.js): paper, brass and cut stone. */
+  function finds(id) {
+    if (!S.mysteryUi) return [];
+    return S.mysteryUi.lyingIn(id, night()).map(function (f) {
+      return { id: 'find-' + f.id, art: 'note', find: f.id, x: f.x, y: f.y, w: 1, h: 1,
+        solid: null, use: 'letter', label: f.kind === 'inscription' || f.kind === 'brass' ? 'Something cut into it' : 'Something left here' };
+    });
+  }
   function para(text, cls) {
     const p = doc.createElement('p');
     p.className = 'notice-line' + (cls ? ' ' + cls : '');
@@ -981,8 +989,23 @@
     lab.show({ kicker: 'A note', title: n.title, body: body, kind: 'info' });
     room = dress(room.id);
   }
+  /*
+   * The dish on Professor Ode's windowsill. Dark until the whole of the mystery is in;
+   * then it is waiting on a rebuild, and after that it is simply lit.
+   */
+  function theDish() {
+    const lab = S.lab, mu = S.mysteryUi;
+    if (!lab || !lab.toast || !mu) return;
+    const state = mu.dish();
+    if (state === 'lit') { lab.toast('The dish', 'Lit, and holding. Rebuild six.'); return; }
+    if (state === 'waiting') { lab.toast('The dish', 'Make the crowd call, listen, and light.'); return; }
+    if (state === 'shed') { lab.toast('The dish', 'She sent you to the shed. Knock.'); return; }
+    lab.toast('The dish', 'Dark since 2003. Nobody waters a dead dish.');
+  }
   function shed() {
     const X = S.explore, lab = S.lab;
+    const mu = S.mysteryUi;
+    if (mu && mu.knockDue()) { held.clear(); mu.knock(); return; }
     if (!X || !lab) return;
     const rec = exploreRec();
     if (!X.shedOpen(rec)) {
@@ -1093,6 +1116,12 @@
     line.textContent = said.line;
     const body = [line];
     let actions = [{ label: 'Bye for now', primary: true }];
+    const mu = S.mysteryUi;
+    if (mu && mu.willSpeak(prop.npc)) {
+      actions = [{ label: 'Ask about the old light', run: function () { askAbout(prop.npc); } }].concat(actions);
+    } else if (mu && prop.npc === 'ode' && mu.ready()) {
+      actions = [{ label: 'Tell her what it was', run: function () { mu.putToOde(); } }].concat(actions);
+    }
     if (said.kind === 'story' && F.hear) F.hear(prop.npc);
     if (said.kind === 'gift' && said.gift) {
       const g = doc.createElement('p');
@@ -1136,9 +1165,9 @@
   /* A room with your decorations in it. */
   function dress(id) {
     const base = W.ROOMS[id];
-    if (!S.decor) return Object.assign({}, base, { props: built(base.props).concat(notes(id), people(id)) });
+    if (!S.decor) return Object.assign({}, base, { props: built(base.props).concat(notes(id), finds(id), people(id)) });
     const own = S.decor.layout ? S.decor.layout(decorRec(), id, built(base.props), base) : built(base.props);
-    return Object.assign({}, base, { props: own.concat(notes(id), people(id), S.decor.propsFor(decorRec(), id, base)) });
+    return Object.assign({}, base, { props: own.concat(notes(id), finds(id), people(id), S.decor.propsFor(decorRec(), id, base)) });
   }
   function canDecorate() {
     return !!S.decor && S.decor.ROOMS.indexOf(room.id) >= 0 && !shut.has(room.id);
@@ -1403,6 +1432,14 @@
     if (prop.use === 'fidget') { poke(prop); return; }
     if (prop.use === 'talk') { talk(prop); return; }
     if (prop.use === 'note') { readNote(prop); return; }
+    if (prop.use === 'letter') {
+      held.clear();
+      S.mysteryUi.read(prop.find, function () { room = dress(room.id); });
+      room = dress(room.id);
+      return;
+    }
+    if (prop.use === 'casebook') { held.clear(); if (S.mysteryUi) S.mysteryUi.casebook(); return; }
+    if (prop.use === 'dish') { theDish(); return; }
     if (prop.use === 'event-open') { if (S.eventsUI) S.eventsUI.open(); return; }
     if (prop.use === 'events-info') { if (S.eventsUI) S.eventsUI.calendar(); return; }
     if (prop.use === 'shed') { shed(); return; }
@@ -1424,6 +1461,10 @@
       return;
     }
     if (prop.use === 'grants-open') { if (S.grantsUI && S.grantsUI.open) S.grantsUI.open(); return; }
+    if (prop.use === 'read' && prop.id === 'glowstones' && S.mysteryUi) {
+      const tonight = S.mysteryUi.stones(night());
+      if (tonight) { if (lab && lab.toast) lab.toast('The Glow Stones', tonight); return; }
+    }
     if (prop.use === 'read' && prop.id === 'statue') { statueView(prop); return; }
     if (prop.use === 'read') { if (lab && lab.toast) lab.toast(prop.label, prop.text); return; }
     if (prop.use === 'soon') { if (lab && lab.toast) lab.toast('Not open yet', prop.label); return; }
@@ -1458,6 +1499,18 @@
    * The founder's statue, up close: the sprite filling the screen with its inscription under
    * it. A click or any key puts the world back.
    */
+  /* What one of the cast remembers about the old light, kept in the casebook. */
+  function askAbout(npc) {
+    const mu = S.mysteryUi, F = S.friendship, lab = S.lab;
+    const said = mu ? mu.ask(npc) : null;
+    if (!said || !lab || !lab.show) return;
+    const c = F && F.characterById ? F.characterById(npc) : null;
+    const body = [para('"' + said + '"', 'world-said')];
+    const p = mu.progress();
+    body.push(para('Asked ' + p.heard + ' of ' + p.fragments + '. The casebook has it.', 'world-gift'));
+    lab.show({ kicker: c && c.role ? c.role : null, title: (c && c.name) || '', body: body, kind: 'info' });
+  }
+
   function statueView(prop) {
     const a = ART.atlas[prop.art || prop.id];
     if (!a || !sheets.props || doc.querySelector('.world-statue')) return;

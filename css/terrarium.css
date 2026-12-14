@@ -118,3 +118,9 @@
   float: right;
   opacity: 0.8;
 }
+
+.terrarium-dialog .terra-best {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}

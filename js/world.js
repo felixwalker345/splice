@@ -251,6 +251,8 @@
     { id: 'frames', x: 8, y: 1, w: 1, h: 2, wall: true, use: null, label: null },
     { id: 'books', x: 5, y: 2, w: 3, h: 3, solid: [5, 4, 3, 1], use: INFO, label: 'Your archive: every rank so far' },
     { id: 'globe', x: 14, y: 3, w: 1, h: 2, solid: [14, 4, 1, 1], use: null, label: null },
+    /* The dish that has not glowed since 2003 (js/mystery.js). Greybox until it is drawn. */
+    { id: 'dish', art: 'deco-mug', x: 2, y: 3, w: 1, h: 1, wall: true, solid: null, use: 'dish', label: 'The dish on the windowsill' },
     { id: 'rug', x: 4, y: 6, w: 7, h: 3, decal: true, use: null, label: null },
     { id: 'bigdesk', x: 5, y: 5, w: 6, h: 3, solid: [5, 6, 6, 2], use: 'benchwork-review', label: 'Your desk: review a paper' },
     { id: 'armchair', x: 12, y: 8, w: 2, h: 1, solid: [12, 8, 2, 1], use: null, label: null },
@@ -585,7 +587,7 @@
   // the side ranges, entered by the porches on their quad sides
   const COLLEGE_ROOM = inside('college-room', 'Your college room', 'warm', [7, 8], [
     art('bed', 'room-bed', 1, 4, 2, 3, [1, 5, 2, 2], { use: 'bed-sleep', label: 'Your bed: sleep till morning' }),
-    art('desk', 'desk', 10, 4, 2, 2, [10, 5, 2, 1]),
+    art('desk', 'desk', 10, 4, 2, 2, [10, 5, 2, 1], { use: 'casebook', label: 'Your desk: the casebook' }),
     art('wardrobe', 'room-wardrobe', 13, 2, 2, 3, [13, 4, 2, 1]),
     art('room-books', 'books', 4, 2, 2, 2, [4, 3, 2, 1]),
     art('room-plant', 'lab-plant-small', 12, 4, 1, 1, [12, 4, 1, 1]),

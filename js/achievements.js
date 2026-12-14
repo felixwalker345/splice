@@ -365,6 +365,15 @@
       check: function (v) { return noted(v.stats, 'terrarium-chorus'); },
     }),
     Object.freeze({
+      id: 'bottled-up',
+      name: 'Bottled Up',
+      xp: 100,
+      desc: 'Three kinds bottled out of the terrarium.',
+      wants: 'Keep a strain alive in the glass for a day, three different kinds.',
+      needs: 'creatures',
+      check: function (v) { return noteValue(v.stats, 'terrarium-bottled') >= 3; },
+    }),
+    Object.freeze({
       id: 'under-contract',
       name: 'Under Contract',
       xp: 50,
