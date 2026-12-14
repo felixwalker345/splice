@@ -8,7 +8,7 @@
  * a place, it says how the composer in js/audio.js should write, what space the
  * music sits in, how long to rest between songs, and the place's own motif.
  *
- *   moodFor({ room, outdoor, hour, season, festival, raining }) -> {
+ *   moodFor({ room, outdoor, hour, season, festival, raining, outbreak }) -> {
  *     id,        a key that changes when the music ought to change
  *     band,      'dawn' | 'morning' | 'afternoon' | 'dusk' | 'night'
  *     profile,   fields laid over the composer's profile (modes, bpms, sounds, ...)
@@ -252,6 +252,24 @@
       lay(profile, fest);
       space.reverb = Math.min(0.8, space.reverb + fest.reverb);
     }
+    /*
+     * An outbreak (js/phage.js) puts a wobble through everything, indoors and out: the
+     * mode goes to the two darkest ones, the tempo drags, the lead detunes, and the
+     * top comes off the sound, as though the whole lab were holding its breath. It is
+     * laid on last so nothing else can cheer it up.
+     */
+    if (info.outbreak) {
+      profile.modes = ['aeolian', 'phrygian'];
+      profile.bpms = shiftBpms(profile.bpms, -14);
+      profile.leadWaves = ['soft', 'detuned'];
+      profile.padWaves = ['soft'];
+      profile.energy = Math.max(0, profile.energy * 0.55);
+      profile.lift = 0;
+      profile.harm = Math.max(0, (profile.harm || 0) * 0.6);
+      space.tone = Math.min(space.tone, 1900);
+      space.reverb = Math.min(0.8, space.reverb + 0.18);
+      rest = [rest[0] + 8, rest[1] + 14];
+    }
     if (info.raining && outdoor) {
       profile.energy = Math.max(0, profile.energy * 0.5);
       profile.bpms = shiftBpms(profile.bpms, -6);
@@ -259,7 +277,7 @@
       rest = [rest[0] + 10, rest[1] + 20];
     }
     profile.motif = motifOf(place);
-    const id = [place, outdoor || band === 'night' ? band : 'day', info.season || '-', fest ? info.festival : '-', info.raining && outdoor ? 'rain' : 'dry'].join('/');
+    const id = [place, outdoor || band === 'night' ? band : 'day', info.season || '-', fest ? info.festival : '-', info.raining && outdoor ? 'rain' : 'dry', info.outbreak ? 'phage' : '-'].join('/');
     return { id: id, place: place, band: band, profile: profile, space: space, rest: rest, motif: profile.motif };
   }
 

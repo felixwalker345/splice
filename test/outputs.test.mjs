@@ -20,7 +20,8 @@ const out = (ids, chemicals) => engine.outcomes(run(ids, chemicals), ids);
 /* ---------------------------------------------------------------- parts */
 
 test('every effect part names a kind the engine knows', () => {
-  const known = ['motility', 'pigment', 'scent', 'signal', 'toxin', 'antidote', 'lumen'];
+  const known = ['motility', 'pigment', 'scent', 'signal', 'toxin', 'antidote', 'lumen',
+    'dose', 'nuclease', 'restriction', 'methylase'];
   const withEffect = parts.PARTS.filter((p) => p.effect);
   assert.ok(withEffect.length >= 5);
   for (const part of withEffect) {

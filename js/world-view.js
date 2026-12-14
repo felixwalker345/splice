@@ -56,6 +56,12 @@
   const held = new Set();
   let lastT = 0, blinkUntil = 0, nextBlink = 2;
   let away = false;            // the room has stepped aside for a screen of the old lab
+  /*
+   * A staged scene (js/graduation-ui.js) can borrow the world for a while: it walks the
+   * player, sets the hour, stands extra people about, draws its own glow and holds the
+   * camera. { move(player, dt, t), hour, floor(t, api), glow(ctx, t), camera(t) }, each optional.
+   */
+  let stage = null;
   let target = null;
   let view = { w: 320, h: 208 };
   let cam = { x: 0, y: 0 };
@@ -82,7 +88,7 @@
     clockSaved = t;
     try { if (storage()) storage().setItem(CLOCK_KEY, JSON.stringify({ v: 1, s: Math.round(clockSec) })); } catch (e) { /* private mode */ }
   }
-  function hour() { return W.hourAt(clockSec); }
+  function hour() { return stage && stage.hour != null ? stage.hour : W.hourAt(clockSec); }
   /* The season (js/seasons.js) stretches the light: early winter dusks, long summer evenings. */
   function litHour() { return S.seasons && season ? S.seasons.lightHour(hour(), season.id) : hour(); }
   function night() { return !!S.worldLight && S.worldLight.nightAmount(hour()) >= 0.5; }
@@ -587,7 +593,7 @@
     for (const p of props) {
       if (p.decal || p.over) continue;
       if (p.wall) drawProp(p);
-      else if (p.npc) floor.push({ y: W.sortY(p) - 2, draw: drawPerson.bind(null, p, t) });
+      else if (p.npc) { if (!(stage && stage.cast)) floor.push({ y: W.sortY(p) - 2, draw: drawPerson.bind(null, p, t) }); }
       else if (p.tank !== undefined) floor.push({ y: W.sortY(p), draw: function () { drawProp(p); drawTank(p, t); } });
       else if (p.id === 'punt') floor.push({ y: W.sortY(p) - (ride ? 40 : 0), draw: drawPunt.bind(null, p) });
       else floor.push({ y: W.sortY(p), draw: drawProp.bind(null, p) });
@@ -595,6 +601,7 @@
     floor.push({ y: player.y, draw: function () { drawPlayer(t); } });
     if (pet) floor.push({ y: pet.y, draw: drawPet });
     if (buddy && buddy.hatched()) floor.push({ y: buddy.sortY(), draw: function () { buddy.draw(ctx, t); } });
+    if (stage && stage.floor) for (const f of stage.floor(t, stageApi) || []) floor.push(f);
     floor.sort(function (a, b) { return a.y - b.y; });
     for (const f of floor) f.draw();
     for (const p of room.props) if (p.gap && p.opening) throughArch(p, t);
@@ -605,6 +612,7 @@
     drawLight();
     if (sc) ambience.draw('glow', ctx, sc);
     if (sc && seasonFx) seasonFx.draw('glow', ctx, sc);
+    if (stage && stage.glow) stage.glow(ctx, t, stageApi);
     drawRain(t, dt);
     drawMotes(t, dt);
     if (target) drawBadge(t, target);
@@ -623,6 +631,7 @@
   const lampsOff = new Set();
   function dateKey() { return 'day-' + W.dayAt(clockSec); }
   function checkWeather(t) {
+    if (stage) { raining = false; sky = 'clear'; return; }   // nobody graduates in the rain
     const st = S.farm && S.farm.state ? S.farm.state() : null;
     const day = st && st.day ? st.day : 1;
     if (day !== seasonDay) { seasonDay = day; rainAt = 0; }
@@ -639,8 +648,10 @@
     placeAt = t + 1;
     if (!on() || away) { S.audio.setPlace(null); return; }
     const season = S.seasons && S.seasons.now ? S.seasons.now() : null;
+    const bad = S.phageView && S.phageView.active && S.phageView.active();
     S.audio.setPlace({ room: room.id, outdoor: !!room.outdoor, hour: hour(), raining: raining,
-      season: season ? season.id : null, festival: season ? season.festival : null });
+      season: season ? season.id : null, festival: season ? season.festival : null,
+      outbreak: !!bad });
   }
   function hearRain() {
     const want = raining && on() && !away ? (room.outdoor ? 1 : 0.45) : 0;
@@ -795,7 +806,13 @@
       checkWeather(t);
       hearRain();
       hearPlace(t);
-      if (ride) rideStep(dt);
+      if (stage && !fade) {
+        if (stage.move) player = stage.move(player, dt, t) || player;
+        petStep(dt);
+        if (buddy) buddy.step(dt, t, player, room, { night: S.worldLight ? S.worldLight.nightAmount(hour()) : 0, raining: false, hour: hour() });
+        footsteps();
+      }
+      else if (ride) rideStep(dt);
       else if (!fade) {
         player = W.step(room, player, walkIn > 0 ? { up: true } : {
           up: held.has('up'), down: held.has('down'), left: held.has('left'), right: held.has('right'),
@@ -807,14 +824,22 @@
         if (out && out.to && !(out.lock && shut.has(out.lock))) go(out.to);
       }
       if (!player.moving && t > nextBlink) { blinkUntil = t + 0.15; nextBlink = t + 2.5 + Math.random() * 3; }
-      const thing = fade || deco || ride ? null : (W.usable(room, player) || petAhead() || companionAhead() || fidgetAhead());
+      const thing = fade || deco || ride || stage ? null : (W.usable(room, player) || petAhead() || companionAhead() || fidgetAhead());
       const exit = W.exitAt(room, player);
       target = thing;
-      if (deco) hint(decoHint(), true, 'F');
+      if (stage) hint('', false);
+      else if (deco) hint(decoHint(), true, 'F');
       else if (thing || exit) hint(thing ? labelOf(thing) : exit.label, !!thing);
       else if (canDecorate() && pocket().length) hint('Decorate the room', true, 'F');
       else hint(nextJobLine(), false);
       follow(t);
+      if (stage && stage.camera) {
+        const c = stage.camera(t);
+        if (c) {
+          cam.x = snap(view.w >= RW ? Math.round((RW - view.w) / 2) : Math.max(0, Math.min(RW - view.w, Math.round(c.x - view.w / 2))));
+          cam.y = snap(view.h >= RH ? Math.round((RH - view.h) / 2) : Math.max(0, Math.min(RH - view.h, Math.round(c.y - view.h / 2))));
+        }
+      }
       render(t, dt);
     }
     root.requestAnimationFrame(frame);
@@ -1510,6 +1535,7 @@
       else dailyFromTown();
       return;
     }
+    if (prop.use === 'museum') { if (S.museumUI) S.museumUI.open(); return; }
     if (prop.use === 'punt') { punt(prop); return; }
     if (prop.use === 'gossip') { gossip(); return; }
     if (prop.use === 'story') {
@@ -1752,6 +1778,39 @@
   function storage() { try { return root.localStorage || null; } catch (e) { return null; } }
 
   /* Put on a look (js/look.js): the sheet the player is drawn from, and the pet. */
+  /* What a staged scene may draw with: the drawn cast, by id, standing at (x, y) feet. */
+  const stageApi = {
+    person: function (id, x, y) {
+      const a = ART.atlas['npc-' + id];
+      if (!a || !sheets.props) return false;
+      oval(x, y, id === 'pellet' ? 6 : 8, 2);
+      blit(sheets.props, a[0], a[1], a[2], a[3], Math.round(x - a[2] / 2), Math.round(y - a[3] + 1));
+      return true;
+    },
+    player: function () { return player; },
+    companion: function () { return buddy && buddy.hatched() ? buddy.where() : null; },
+    view: function () { return { x: cam.x, y: cam.y, w: view.w, h: view.h }; },
+    scale: AS,
+    get ctx() { return ctx; },
+  };
+  /* Hand the world to a staged scene, or take it back (null). */
+  function setStage(next) {
+    stage = next || null;
+    held.clear();
+    if (!stage) wear(look);
+  }
+  /* Put the player somewhere, at once: a room, a spot in room px, a way to face. */
+  function place(id, x, y, facing) {
+    if (!W.ROOMS[id]) return;
+    if (room.id !== id) enter(id, null, true);
+    player = Object.assign({}, player, { x: x, y: y, facing: facing || 'up', moving: false, frame: 0, clock: 0 });
+    walkIn = 0;
+    petReset();
+    if (buddy && buddy.reset) buddy.reset(x - 16, y - 2);
+  }
+  /* A costume over the player's own look, for a scene: a sheet from js/look-view.js. */
+  function costume(sheet) { if (sheet) sheets.me = sheet; }
+
   function wear(next) {
     if (!S.look) return;
     look = S.look.normalise(next);
@@ -1770,7 +1829,8 @@
 
   S.worldView = { use: use, back: back, leave: leave, arrive: arrive, wear: wear, go: go,
     room: function () { return room.id; }, props: function () { return room.props.slice(); }, enter: function (id) { enter(id, null, true); },
-    player: function () { return player; }, cam: function () { return { x: cam.x, y: cam.y, w: view.w, h: view.h }; }, pet: function () { return pet; }, companion: function () { return buddy; }, hour: function () { return hour(); } };
+    player: function () { return player; }, stage: setStage, place: place, costume: costume,
+    staged: function () { return !!stage; }, look: function () { return look; }, cam: function () { return { x: cam.x, y: cam.y, w: view.w, h: view.h }; }, pet: function () { return pet; }, companion: function () { return buddy; }, hour: function () { return hour(); } };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount);
   else mount();
 })();

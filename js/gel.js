@@ -54,6 +54,10 @@
     motA: 888, amilCP: 681, luxI: 603, rhlI: 603, ccdB: 306, ccdA: 216, eforRed: 678,
     /* dCas9 is an enormous gene, and a guide is barely a smear. */
     dCas9: 4104, gAnderson: 102, gLac: 102, gTet: 102,
+    /* The outbreak kit: sharp scissors, the phage-shock starter, and the two halves
+       of a restriction system (hsdR and hsdM, both long genes). Guides are smears. */
+    Cas9: 4104, pPsp: 150, ecoKI: 3561, ecoKIM: 1590,
+    gLamB: 102, gOmpF: 102, gFhuA: 102, gCoat: 102, gTail: 102, gPol: 102,
     /* An integrase is a middling gene; a landing site is a scrap of punctuation. */
     /* A dial is a spacer written into the starter: a scrap of DNA, nothing more. */
     dialHalf: 32, dialQuarter: 40, dialTenth: 55,
@@ -69,6 +73,9 @@
      */
     luxCDABE: 5880, ROSE: 110, ArsR: 354, pArs: 290, pRecA: 155, proU: 320,
     crtEBI: 3540, pVeg: 110,
+    /* The clinical parts (js/clinic.js). Lengths are the real coding sequences. */
+    pFdhF: 300, TtrR: 690, pTtr: 250, LasR: 720, pLas: 300,
+    IL10: 537, pyoS5: 1497, dspB: 1125, lacZ: 3075,
     /* Whole backbones, Registry lengths: these are rings, not inserts, so they dwarf a part. */
     pSB1C3: 2070, pSB3K3: 2752, pSB4K5: 3389,
   });

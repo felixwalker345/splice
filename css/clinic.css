@@ -1,0 +1,31 @@
+/* The ward (js/clinic-ui.js): the case board, the patient card, the letters. */
+.clinic { width: min(540px, 94vw); }
+.case-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.case-row { padding: 8px 10px; }
+.case-row .btn { margin-right: 6px; }
+.case-name { margin: 0 0 2px; font-weight: 700; }
+.case-who { margin: 0 0 4px; font-size: 12px; color: var(--muted); }
+.case-stamp { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--pine); }
+.case-row.is-done .case-name { color: var(--pine); }
+.case-foot { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+/* The standing line that keeps the ward a game and not a prescription. */
+.clinic-small { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
+
+/*
+ * The patient card and the letter: a note clipped to a file, drawn in CSS only
+ * (docs/rules.md), with its own colours because the pop-up kit remaps the palette.
+ */
+.case-card, .case-letter {
+  margin: 4px 0 8px; padding: 10px 12px;
+  --case-paper: color-mix(in srgb, var(--tan) 22%, var(--white));
+  --case-edge: color-mix(in srgb, var(--plum) 60%, var(--tan));
+  background: var(--case-paper);
+  border: 2px solid var(--case-edge);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--case-edge) 35%, transparent);
+}
+.case-card-name { margin: 0 0 4px; font-weight: 700; }
+.case-card-line, .case-letter-text { margin: 0; line-height: 1.55; }
+.case-letter-from {
+  margin: 8px 0 0; text-align: right; font-size: 12px; color: var(--muted);
+}
+.trip-ward .trip-name { color: var(--plum); }

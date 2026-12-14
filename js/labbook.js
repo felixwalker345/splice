@@ -356,6 +356,40 @@
   });
 
   page({
+    id: 'phage', section: 'cell', plain: 'Something that eats cells',
+    lab: 'Bacteriophage, and the defences against them', unlockedIn: 1,
+    summary: 'A virus of bacteria. Every defence in the drawer is one a real cell uses.',
+    body: [
+      'A phage lands on a protein sticking out of the cell, pushes its DNA in, makes a ' +
+      'hundred of itself and bursts the cell open. There are more of them than anything ' +
+      'else alive, and every lab that grows bacteria lives with them.',
+      'Bacteria have been answering this for billions of years, and the answers are the ' +
+      'tools in your drawer. Lose the protein it lands on and it has nowhere to land, ' +
+      'though the cell was eating through that protein and now cannot. Keep a page of ' +
+      'the phage\u2019s own DNA and cut anything that matches it: that is CRISPR, which ' +
+      'is a filing system for old enemies before it is anything else. Trip a poison the ' +
+      'moment something drills into you, so you die before the burst finishes and your ' +
+      'neighbours live. Or mark your own DNA and shred everything unmarked.',
+      'And the phage answers back. One letter changes and your page reads nothing. A ' +
+      'few cells in a flask learn to land on a different protein. Some carry a small ' +
+      'protein that holds the scissors shut. This never ends; it only pauses.',
+    ],
+    inSplice: [
+      'An outbreak is solved the same way everything else here is. Your defence is ' +
+      'read off the real construct, at the phage level in the water, by the engine. A ' +
+      'suicide toxin on a leaky starter kills the colony in the model, because it would ' +
+      'in a flask.',
+      'The phage answers whatever held it last night, and each answer costs it: there ' +
+      'are only three escape mutations in it. Keep up and you will see it off.',
+      'Receptor loss: Lenski & Levin 1985. CRISPR: Barrangou et al. 2007. Escape ' +
+      'mutants: Deveau et al. 2008. Host-range mutants: Meyer et al. 2012. ' +
+      'Anti-CRISPR: Bondy-Denomy et al. 2013. Abortive infection: Lopatina, Tal & ' +
+      'Sorek 2020. Restriction and modification: Arber & Linn 1969.',
+    ],
+    related: ['crispr', 'chassis', 'burden'],
+  });
+
+  page({
     id: 'recombinase', section: 'control', plain: 'Cutting it out for good',
     lab: 'Recombinases', unlockedIn: 25,
     summary: 'An enzyme that joins two marked places in the DNA and throws away the middle.',
@@ -484,7 +518,10 @@
       'times, usual 1.00, few 0.40. Those are not the real copy counts, and on purpose. ' +
       'A hundred times the DNA is nowhere near a hundred times the protein, because the ' +
       'cell runs out of ribosomes long before that; the load rises with the copies, so ' +
-      'a high-copy ring is heavier to carry as well as brighter.',
+      'a high-copy ring is heavier to carry as well as brighter. Some of that weight is ' +
+      'the ring itself: copying all of that DNA every division, and keeping up the ' +
+      'marker that stops the cell throwing it away, costs the cell with nothing on the ' +
+      'ring switched on at all.',
       'With no ring in the construct the cell carries the usual number, which is what ' +
       'every level before this one assumed. Two rings is an error: a construct rides ' +
       'in one plasmid.',
@@ -932,6 +969,36 @@
   });
 
   page({
+    id: 'minimal', section: 'cell', plain: 'The smallest cell', lab: 'Minimal genomes',
+    unlockedIn: 1,
+    summary: 'How few genes can a living cell get away with? Someone went and measured it.',
+    body: [
+      'Every cell you work in carries hundreds of genes nobody chose. Some it cannot live ' +
+      'without, some it only needs in order to grow at a decent speed, and some are the ' +
+      'remains of old infections and jumping genes it has simply never thrown out.',
+      'J. Craig Venter\u2019s institute built a Mycoplasma genome from chemicals in 2010 and then ' +
+      'spent six years taking genes out of it. The answer, JCVI-syn3.0, is 531 kilobases and ' +
+      '473 genes: the smallest genome of anything that grows on its own. It doubles in about ' +
+      'three hours where the cell it came from took one, and 149 of its genes have no known ' +
+      'function at all.',
+      'Their first design, drawn up from what the literature said was essential, did not live. ' +
+      'Essentiality had to be measured gene by gene with transposons, which is also how they ' +
+      'found the middle class: quasi-essential genes, which a cell can lose and survive, but ' +
+      'not thrive. And when syn3.0 turned out to grow into filaments and sacs instead of ' +
+      'dividing neatly, seven genes had to go back in. Two of those seven were genes nobody ' +
+      'had a name for.',
+    ],
+    inSplice: [
+      'The design board in the corner office is that work, in clusters rather than single ' +
+      'genes. Cut what the cell can spare, screen the unknowns before you gamble on them, and ' +
+      'transplant the design to see whether anything grows.',
+      'Gibson et al. 2010 Science 329:52; Hutchison et al. 2016 Science 351:aad6253; ' +
+      'Pelletier et al. 2021 Cell 184:2430; P\u00f3sfai et al. 2006 Science 312:1044.',
+    ],
+    related: ['chassis', 'burden'],
+  });
+
+  page({
     id: 'burden', section: 'cell', plain: 'Load on the cell', lab: 'Metabolic burden',
     unlockedIn: 1,
     summary: 'Making protein costs the cell. Ask for too much and it grows badly.',
@@ -952,9 +1019,14 @@
       'reporter included. The total the cell can make is capped, so more of one thing is ' +
       'less of everything else. The run line says so whenever it is happening.',
       'The load is counted as it stands rather than as the drawer adds it up: a gene ' +
-      'that is being held shut costs nothing while it is shut.',
+      'that is being held shut costs nothing while it is shut. The ring is the ' +
+      'exception: a high-copy one is work to carry whether anything on it speaks or not.',
       'If you are over, ask whether every gene truly needs the strong parts. A blocker ' +
       'rarely does.',
+      'Both limits move with the cell you are working in. Trim its genome on the design ' +
+      'board and it is no longer reading hundreds of genes it does not need, so the ' +
+      'ribosomes and the energy that were going there are yours: a quarter more room at ' +
+      'the size of JCVI-syn3.0.',
     ],
     related: ['rbs', 'strength', 'chassis'],
   });
@@ -1305,8 +1377,11 @@
         return Object.freeze(partPage(p));
       }))
       .concat(Object.keys(INDUCERS).filter(function (id) {
-        /* A wild chemical comes with a strain, not a lesson: the field notes are its page. */
-        return !INDUCERS[id].wild;
+        /*
+         * A wild chemical comes with a strain, not a lesson: the field notes are its
+         * page. A clinical one is something a body makes, met on the ward.
+         */
+        return !INDUCERS[id].wild && !INDUCERS[id].clinical;
       }).map(function (id) {
         return Object.freeze(chemicalPage(INDUCERS[id]));
       }))

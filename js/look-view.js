@@ -53,6 +53,8 @@
     return [null, v];
   }
   /* Recolour one drawn image (a base or its walk sheet) from marker colours to the look. */
+  /* A graduation gown (js/graduation-ui.js): the coat goes black, whatever colour it was. */
+  const GOWN = [L.C.slate, L.C.panel, L.C.ink];
   function recolour(img, l) {
     const out = doc.createElement('canvas');
     out.width = img.naturalWidth; out.height = img.naturalHeight;
@@ -61,7 +63,7 @@
     const data = octx.getImageData(0, 0, out.width, out.height), d = data.data;
     const ramps = {
       hair: L.HAIR_COLOURS.find(function (c) { return c.id === l.hairColour; }).ramp,
-      coat: L.COATS.find(function (c) { return c.id === l.coat; }).ramp,
+      coat: l.gown ? GOWN : L.COATS.find(function (c) { return c.id === l.coat; }).ramp,
       skin: (function (r) { return [r[0], r[1], r[3]]; })(L.SKINS.find(function (c) { return c.id === l.skin; }).ramp),
     };
     const seen = { hair: [], coat: [], skin: [] }, at = [];
@@ -103,8 +105,12 @@
   }
 
   const cache = new Map();
-  function sheet(look, done) {
+  function sheet(look, done, opts) {
     const l = L.normalise(look);
+    if (opts && opts.gown) {
+      if (!ART.sheets['base-' + l.hair]) { done(null); return; }   // only the drawn bases wear one
+      l.gown = true;
+    }
     const key = JSON.stringify(l);
     if (cache.has(key)) { done(cache.get(key)); return; }
     if (ART.sheets['base-' + l.hair]) { based(l, function (out) { cache.set(key, out); done(out); }); return; }

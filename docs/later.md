@@ -36,3 +36,14 @@ with a play-test, not as a side effect.
 - Souvenirs should stand on the shelf in js/shelf.js rather than only on the trip board.
 - Swabbing the trip places, if the bioprospecting thread's wild microbes land: each place has its own strains.
 - A second job at a place you have already solved, so a trip can be a repeat visit with new people.
+
+## The history wing (2026-12-14)
+
+- A walkable room off the library instead of one case: cases down both walls, a bench in the
+  middle, and the relic you earned standing in the glass rather than listed in a dialog.
+- More experiments, when the model can carry them: Levskaya's bacterial photography (2005),
+  Elowitz's noise measurement (2002), Ro's artemisinic acid pathway (2006), Cello (2016).
+- A reading room: the letter for an exhibit you have rebuilt could be a page in the lab book,
+  so the papers collect somewhere instead of only being read once.
+- Bistability. The toggle exhibit admits that this model has no memory; giving the engine
+  cooperative repression and a slower dilution would let the real toggle be rebuilt honestly.
