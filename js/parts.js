@@ -388,19 +388,19 @@
    */
   const INDUCERS = Object.freeze({
     IPTG: Object.freeze({
-      id: 'IPTG', plain: 'IPTG', lab: 'IPTG', unit: 'mM', kind: 'derepressor',
+      id: 'IPTG', plain: 'Milk sugar', lab: 'IPTG', unit: 'mM', kind: 'derepressor',
       blocker: 'LacI', Ki: 0.10, onValue: 1.0, max: 2.0, step: 0.05,
-      desc: 'Pulls the LacI blocker off an IPTG switch.', unlockedIn: 2, shown: true,
+      desc: 'Pulls the blocker off a milk-sugar switch. Really IPTG, a lactose look-alike.', unlockedIn: 2, shown: true,
     }),
     aTc: Object.freeze({
-      id: 'aTc', plain: 'aTc', lab: 'aTc', unit: 'ug/mL', kind: 'derepressor',
+      id: 'aTc', plain: 'Antibiotic', lab: 'aTc', unit: 'ug/mL', kind: 'derepressor',
       blocker: 'TetR', Ki: 0.05, onValue: 0.5, max: 1.0, step: 0.05,
-      desc: 'Pulls the TetR blocker off an aTc switch.', unlockedIn: 5, shown: true,
+      desc: 'Pulls the blocker off an antibiotic switch. Really aTc, a tetracycline.', unlockedIn: 5, shown: true,
     }),
     arabinose: Object.freeze({
-      id: 'arabinose', plain: 'Sugar', lab: 'arabinose', unit: '% w/v', kind: 'activator',
+      id: 'arabinose', plain: 'Plant sugar', lab: 'arabinose', unit: '% w/v', kind: 'activator',
       onValue: 0.5, max: 1.0, step: 0.05,
-      desc: 'Switches a sugar promoter on, working through AraC.', unlockedIn: 4, shown: true,
+      desc: 'Switches a plant-sugar promoter on. Really arabinose.', unlockedIn: 4, shown: true,
     }),
     DAPG: Object.freeze({
       id: 'DAPG', plain: 'DAPG', lab: 'DAPG', unit: 'uM', kind: 'derepressor',
@@ -528,7 +528,7 @@
       unlockedIn: 1, shown: true,
     },
     {
-      id: 'J23106', type: 'promoter', plain: 'Always-on, medium', lab: 'J23106',
+      id: 'J23106', type: 'promoter', plain: 'Always on, slow', lab: 'J23106',
       registry: 'BBa_J23106', measured: '0.47 of J23100',
       desc: 'Reads the DNA after it all the time, at about half speed.',
       pmax: 0.40, regulation: { kind: 'constitutive' },
@@ -560,8 +560,8 @@
      * thresholds".
      */
     {
-      id: 'pLac', type: 'promoter', plain: 'Switch, needs IPTG', lab: 'pLac',
-      desc: 'Held shut by the LacI blocker until IPTG pulls the blocker away.',
+      id: 'pLac', type: 'promoter', plain: 'Milk-sugar switch', lab: 'pLac',
+      desc: 'Held shut by its blocker until milk sugar pulls the blocker away. The real thing uses IPTG, a look-alike the cell cannot eat.',
       pmax: 1.00, regulation: { kind: 'repressed', blocker: 'LacI', K: 0.15, n: 2 },
       unlockedIn: 2, shown: true,
     },
@@ -584,14 +584,14 @@
       unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
     },
     {
-      id: 'pTet', type: 'promoter', plain: 'Switch, needs aTc', lab: 'pTet',
-      desc: 'Held shut by the TetR blocker until aTc pulls the blocker away.',
+      id: 'pTet', type: 'promoter', plain: 'Antibiotic switch', lab: 'pTet',
+      desc: 'Held shut by its blocker until the antibiotic aTc pulls the blocker away.',
       pmax: 1.20, regulation: { kind: 'repressed', blocker: 'TetR', K: 0.10, n: 2 },
       unlockedIn: 5, shown: true,
     },
     {
-      id: 'pBAD', type: 'promoter', plain: 'Switch, needs sugar', lab: 'pBAD',
-      desc: 'Stays shut until you add sugar, which switches it on.',
+      id: 'pBAD', type: 'promoter', plain: 'Plant-sugar switch', lab: 'pBAD',
+      desc: 'Shut until you add the plant sugar arabinose, which switches it on.',
       pmax: 0.90, regulation: { kind: 'activated', inducer: 'arabinose', Ks: 0.20, n: 2, leak: 0.008 },
       unlockedIn: 4, shown: true,
     },
@@ -718,19 +718,19 @@
     },
 
     {
-      id: 'B0034', type: 'rbs', plain: 'Volume, strong', lab: 'B0034',
+      id: 'B0034', type: 'rbs', plain: 'Full volume', lab: 'B0034',
       registry: 'BBa_B0034',
       desc: 'A landing pad that pulls in ribosomes very well.',
       strength: 1.00, unlockedIn: 1, shown: true,
     },
     {
-      id: 'B0032', type: 'rbs', plain: 'Volume, medium', lab: 'B0032',
+      id: 'B0032', type: 'rbs', plain: 'Half volume', lab: 'B0032',
       registry: 'BBa_B0032',
       desc: 'A landing pad that pulls in some ribosomes.',
       strength: 0.30, unlockedIn: 2, shown: true,
     },
     {
-      id: 'B0031', type: 'rbs', plain: 'Volume, weak', lab: 'B0031',
+      id: 'B0031', type: 'rbs', plain: 'Low volume', lab: 'B0031',
       registry: 'BBa_B0031',
       desc: 'A landing pad that ribosomes find only rarely.',
       strength: 0.07, unlockedIn: 1, shown: true,
@@ -776,14 +776,14 @@
       unlockedIn: 12, shown: true,
     },
     {
-      id: 'LacI', type: 'cds', plain: 'Blocker: IPTG switch', lab: 'LacI',
-      desc: 'The recipe for a blocker that shuts IPTG switches.',
+      id: 'LacI', type: 'cds', plain: 'Milk-sugar blocker', lab: 'LacI',
+      desc: 'The recipe for the blocker that shuts milk-sugar switches.',
       protein: 'LacI', colour: 'blocker', reporter: false, blocks: 'LacI',
       unlockedIn: 2, shown: true,
     },
     {
-      id: 'TetR', type: 'cds', plain: 'Blocker: aTc switch', lab: 'TetR',
-      desc: 'The recipe for a blocker that shuts aTc switches.',
+      id: 'TetR', type: 'cds', plain: 'Antibiotic blocker', lab: 'TetR',
+      desc: 'The recipe for the blocker that shuts antibiotic switches.',
       protein: 'TetR', colour: 'blocker', reporter: false, blocks: 'TetR',
       unlockedIn: 5, shown: true,
     },
@@ -1224,7 +1224,7 @@
       unlockedIn: 20, shown: true,
     },
     {
-      id: 'B0015', type: 'terminator', plain: 'Stop here, strong', lab: 'B0015',
+      id: 'B0015', type: 'terminator', plain: 'Stop', lab: 'B0015',
       registry: 'BBa_B0015',
       desc: 'Stops the reading. Almost nothing gets past it.',
       readthrough: 0.02, unlockedIn: 1, shown: true,
@@ -1250,7 +1250,7 @@
      * fastest, then AAV, then ASV. The numbers are game-scaled; see README.
      */
     {
-      id: 'LVA', type: 'tag', plain: 'Spoils fast', lab: 'ssrA-LVA',
+      id: 'LVA', type: 'tag', plain: 'Fade tag', lab: 'ssrA-LVA',
       desc: 'Marks the protein for destruction. Half of it is gone in two minutes.',
       halfLife: 2, unlockedIn: 11, shown: true,
     },
@@ -1270,14 +1270,14 @@
      * in a ring chase each other round, which is what makes a blinker possible.
      */
     {
-      id: 'cI', type: 'cds', plain: 'Blocker: lambda switch', lab: 'cI',
-      desc: 'The recipe for a blocker that shuts lambda switches.',
+      id: 'cI', type: 'cds', plain: 'Virus blocker', lab: 'cI',
+      desc: 'The recipe for the blocker that shuts virus switches. It comes from a virus that infects this cell.',
       protein: 'cI', colour: 'blocker', reporter: false, blocks: 'cI',
       unlockedIn: 13, shown: true,
     },
     {
-      id: 'pLam', type: 'promoter', plain: 'Switch, shut by lambda blocker', lab: 'pLam',
-      desc: 'Wide open until the lambda blocker shuts it. No chemical opens it again.',
+      id: 'pLam', type: 'promoter', plain: 'Virus switch', lab: 'pLam',
+      desc: 'Wide open until the virus blocker shuts it. No chemical opens it again.',
       pmax: 1.10, regulation: { kind: 'repressed', blocker: 'cI', K: 0.10, n: 2 },
       unlockedIn: 13, shown: true,
     },
@@ -1350,7 +1350,7 @@
      * `collectable` are read together by parts.isHidden.
      */
     {
-      id: 'J23100', type: 'promoter', plain: 'Always-on, flat out', lab: 'J23100',
+      id: 'J23100', type: 'promoter', plain: 'Always on, fast', lab: 'J23100',
       registry: 'BBa_J23100', measured: '1.00 of J23100',
       desc: 'The one the whole family is measured against. Faster than anything on the bench, and the cell feels it.',
       pmax: 1.15, regulation: { kind: 'constitutive' },

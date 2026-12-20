@@ -10,11 +10,11 @@
 
   /* The starter tray: enough for a glow, a switch, a NOT gate, a toggle and a repressilator. */
   const TRAY = [
-    ['Starters', 'They start the reading', ['J23100', 'J23106', 'pLac', 'pTet', 'pBAD', 'pLam']],
-    ['Volume', 'How loudly the recipe is read', ['B0034', 'B0032', 'B0031']],
-    ['Recipes', 'What the cell makes', ['GFP', 'RFP', 'BFP', 'YFP', 'LacI', 'TetR', 'cI']],
-    ['Spoilers', 'Makes the protein fade fast', ['LVA']],
-    ['Stoppers', 'They stop the reading', ['B0015']],
+    ['Starters', 'Start the gene', ['J23100', 'J23106', 'pLac', 'pTet', 'pBAD', 'pLam']],
+    ['Volume', 'How loud', ['B0034', 'B0032', 'B0031']],
+    ['Recipes', 'What to make', ['GFP', 'RFP', 'BFP', 'YFP', 'LacI', 'TetR', 'cI']],
+    ['Spoilers', 'Make it fade', ['LVA']],
+    ['Stoppers', 'Stop the gene', ['B0015']],
   ];
   const CHEMS = ['IPTG', 'aTc', 'arabinose'];
   /* What each tube in the rack looks like; colour only, no meaning. */
@@ -414,7 +414,7 @@
     $('rail').querySelectorAll('.bad').forEach((el) => el.classList.remove('bad'));
     if (state.selected >= 0 && state.ids[state.selected]) {
       const p = parts.getPart(state.ids[state.selected]);
-      note.textContent = p.lab + ': ' + p.desc;
+      note.textContent = p.plain + ' (' + p.lab + '). ' + p.desc;
       return;
     }
     const problem = lastCheck && (lastCheck.errors[0] || lastCheck.warnings[0]);

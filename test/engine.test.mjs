@@ -560,7 +560,7 @@ test('a tag with no gene in front of it is an error', () => {
   const error = result.errors.find((e) => e.code === 'tag-without-cds');
   assert.equal(
     error.message,
-    'This Spoils fast block has nothing to tag. Put it right after a gene.'
+    'This Fade tag block has nothing to tag. Put it right after a gene.'
   );
   assert.deepEqual(error.indices, [2]);
 });
