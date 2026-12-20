@@ -90,7 +90,7 @@ button { cursor: pointer; color: var(--ink); }
 .chem[aria-pressed="true"] .tube { transform: rotate(-12deg); }
 .chem[aria-pressed="true"] span:last-child { text-decoration: underline 3px var(--liquid); }
 
-.bin { position: absolute; left: 270px; top: 40px; width: 66px; height: 78px; border: 3px solid var(--line); border-radius: 4px 4px 12px 12px; background: var(--metal); transition: transform .1s; }
+.bin { position: absolute; left: 330px; top: 40px; width: 66px; height: 78px; border: 3px solid var(--line); border-radius: 4px 4px 12px 12px; background: var(--metal); transition: transform .1s; }
 .bin:active { transform: scale(.92) rotate(-3deg); }
 .bin.gulp { animation: gulp .45s; }
 

@@ -3,6 +3,7 @@
 Every asset in this repository, with its source, author and licence. Splice was stripped
 back to its core on 2026-12-20; the sprites, music and UI kits the larger game used are
 gone from the tree, and their credits with them (they remain in the history at `17f7070`).
+What is left is the part glyphs, the desk art, and two fonts.
 
 ## Part glyphs
 
@@ -80,6 +81,15 @@ Two things were done to each glyph:
    type: promoters gold, ribosome entry sites cyan, genes green, terminators coral. Each
    file also carries a `color` attribute, so opening one on its own shows the right
    colour.
+
+## The desk art
+
+The 25 pixel-art PNGs in `assets/art/` (the desk, the drawer fronts, the tiles, the
+tubes, the bin, the eyepiece and the cell) and `assets/icon.svg` were made for Splice in
+this repository. The PNGs are drawn by `tools/art/desk_sprites.py`, a Python and Pillow
+script: change the script and re-run it rather than editing the pixels. The icon was
+written by hand as SVG. No image model was used and no SpriteCook credits were spent.
+This is the one place `docs/rules.md` lifts rule 1, at Felix's word on 2026-12-20.
 
 ## Fonts
 
