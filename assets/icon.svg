@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Splice's page icon: a glowing cell. Flat greybox shapes, like the game. -->
+  <rect x="4" y="16" width="56" height="32" rx="16" fill="#7be08a" stroke="#23324a" stroke-width="4"/>
+  <circle cx="24" cy="30" r="3" fill="#23324a"/><circle cx="40" cy="30" r="3" fill="#23324a"/>
+  <path d="M27 37 q5 5 10 0" fill="none" stroke="#23324a" stroke-width="3" stroke-linecap="round"/>
+</svg>

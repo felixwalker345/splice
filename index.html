@@ -3,12 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Splice</title>
+  <title>Splice: build a gene circuit</title>
+  <meta name="description" content="Drag genetic parts onto a strand of DNA and watch a living cell light up.">
+  <meta name="theme-color" content="#9fd3ea">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/core.css">
 </head>
 <body>
+<div id="stage" class="stage">
   <!-- The back wall: one drawer of parts per role. -->
-  <header id="tray" class="wall" aria-label="Parts"></header>
+  <header class="wall">
+    <div id="tray" class="tray" aria-label="Parts"></div>
+  </header>
 
   <!-- The desk: the goal card, the DNA rail, a note, the rack of chemicals, the bin. -->
   <main class="desk">
@@ -27,6 +33,7 @@
 
   <!-- The microscope: the biggest thing on the desk. -->
   <aside class="scope" aria-label="Microscope">
+    <button id="mute" class="mute" type="button" aria-label="Sound off" aria-pressed="false"><span aria-hidden="true"></span></button>
     <div class="eyepiece">
       <div id="cell" class="cell" aria-hidden="true"><div class="cell-glow"></div><div class="face"><i></i><i></i><b></b></div></div>
     </div>
@@ -39,6 +46,16 @@
     <svg id="graph" class="graph" viewBox="0 0 1000 200" preserveAspectRatio="none"></svg>
     <ul id="legend" class="legend"></ul>
   </section>
+
+  <!-- The title card: one press to start, which also lets the browser play sound. -->
+  <div id="title" class="title">
+    <div class="title-card">
+      <h1>Splice</h1>
+      <p>Build DNA. Light up a cell.</p>
+      <button id="play" class="play" type="button">Play</button>
+    </div>
+  </div>
+</div>
 
   <script src="js/parts.js"></script>
   <script src="js/metabolism.js"></script>

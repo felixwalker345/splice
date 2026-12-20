@@ -35,19 +35,54 @@
 
   const cssColour = (name) => getComputedStyle(document.documentElement).getPropertyValue(COLOURS[name] || '--soft').trim();
 
+  /* ------------------------------------------------------------------ fit the window */
+  let zoom = 1;
+  function fit() {
+    zoom = Math.min(innerWidth / 1280, innerHeight / 800);
+    document.documentElement.style.setProperty('--zoom', zoom);
+  }
+  addEventListener('resize', fit);
+  fit();
+
   /* ------------------------------------------------------------------ sound */
+  /* Soft rounded tones: a triangle wave with a quick attack and a gentle fade. */
+  const MUTE_KEY = 'splice.mute';
   let audio = null;
-  function blip(freq, length) {
+  let muted = localStorage.getItem(MUTE_KEY) === '1';
+  function blip(freq, length, delay, slide) {
+    if (muted) return;
     try {
       audio = audio || new AudioContext();
-      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-      o.type = 'square'; o.frequency.setValueAtTime(freq, t);
-      o.frequency.exponentialRampToValueAtTime(freq * 1.5, t + length);
-      g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + length);
-      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + length);
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + (delay || 0);
+      o.type = 'triangle'; o.frequency.setValueAtTime(freq, t);
+      o.frequency.exponentialRampToValueAtTime(freq * (slide || 1.25), t + length);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + length + 0.02);
     } catch (e) { /* no sound is fine */ }
   }
-  const sounds = { pick: () => blip(440, 0.06), drop: () => blip(660, 0.1), remove: () => blip(220, 0.12), toggle: () => blip(520, 0.08), drawer: () => blip(180, 0.09) };
+  const sounds = {
+    pick: () => blip(520, 0.07),
+    drop: () => { blip(660, 0.08); blip(990, 0.1, 0.05); },
+    remove: () => blip(330, 0.16, 0, 0.6),
+    toggle: () => blip(590, 0.09),
+    drawer: () => blip(220, 0.12, 0, 0.8),
+    refuse: () => blip(160, 0.14, 0, 0.9),
+    /* A goal passed: a little rising tune. */
+    win: () => [523, 659, 784, 1047].forEach((f, i) => blip(f, 0.16, i * 0.09, 1)),
+  };
+  function renderMute() {
+    const b = $('mute');
+    b.setAttribute('aria-pressed', String(muted));
+    b.title = muted ? 'Sound off' : 'Sound on';
+  }
+  $('mute').addEventListener('click', () => {
+    muted = !muted;
+    localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+    renderMute();
+    sounds.toggle();
+  });
+  renderMute();
 
   /* ------------------------------------------------------------------ pieces */
   function makePiece(id) {
@@ -55,6 +90,9 @@
     const el = document.createElement('div');
     el.className = 'piece role-' + part.type;
     el.dataset.id = id;
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', part.plain || id);
     el.title = part.plain + ': ' + part.desc;
     if (GLYPH[part.type]) {
       const img = document.createElement('img');
@@ -198,8 +236,9 @@
       document.body.append(drag.el);
       sounds.pick();
     }
-    drag.el.style.left = e.clientX - 31 + 'px';
-    drag.el.style.top = e.clientY - 37 + 'px';
+    /* The lifted piece is zoomed like the stage, so its position is in stage pixels. */
+    drag.el.style.left = e.clientX / zoom - 42 + 'px';
+    drag.el.style.top = e.clientY / zoom - 50 + 'px';
     const over = overStrand(e);
     $('strand').classList.toggle('over', over);
     const listWithout = drag.from >= 0 ? drag.from : -1;
@@ -228,7 +267,7 @@
       sounds.drop();
       commit(ids, g);
     } else {
-      if (d.from >= 0) sounds.remove();
+      if (d.from >= 0) { sounds.remove(); gulp(); }
       state.selected = -1;
       commit(ids, -1);
     }
@@ -247,8 +286,39 @@
     }
   }
 
+  /* Keyboard play: Tab to a piece; Enter or Space adds it (from a drawer) or picks it
+     (on the line); the arrows move a picked piece; Delete throws it in the bin. */
+  function focusRail(i) {
+    const el = $('rail').querySelector('[data-index="' + i + '"]');
+    if (el) el.focus();
+  }
   document.addEventListener('keydown', (e) => {
+    const piece = e.target.closest && e.target.closest('.piece');
+    if (piece && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      const from = piece.closest('#rail') ? Number(piece.dataset.index) : -1;
+      if (from < 0) click({ id: piece.dataset.id, from });
+      else { state.selected = from; sounds.toggle(); renderRail(-1, -1); showNote(); }
+      focusRail(from < 0 ? state.ids.length - 1 : from);
+      return;
+    }
+    if (e.key === 'Escape' && state.selected >= 0) {
+      state.selected = -1; renderRail(-1, -1); showNote();
+      return;
+    }
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && state.selected >= 0 && piece && piece.closest('#rail')) {
+      e.preventDefault();
+      const to = state.selected + (e.key === 'ArrowLeft' ? -1 : 1);
+      if (to < 0 || to >= state.ids.length) { sounds.refuse(); return; }
+      const from = state.selected, id = state.ids[from];
+      state.selected = to;
+      sounds.drop();
+      commit(engine.insertAt(engine.removeAt(state.ids, from), to, id), to);
+      focusRail(to);
+      return;
+    }
     if ((e.key === 'Delete' || e.key === 'Backspace') && state.selected >= 0) {
+      gulp();
       sounds.remove();
       const ids = engine.removeAt(state.ids, state.selected);
       state.selected = -1;
@@ -256,7 +326,12 @@
     }
   });
 
+  function gulp() {
+    const bin = $('clear');
+    bin.classList.remove('gulp'); void bin.offsetWidth; bin.classList.add('gulp');
+  }
   $('clear').addEventListener('click', () => {
+    if (state.ids.length) gulp();
     state.selected = -1;
     sounds.remove();
     commit([], -1);
@@ -296,7 +371,7 @@
     if (fresh.length) {
       state.done = state.done.concat(fresh);
       save();
-      blip(880, 0.18);
+      sounds.win();
       $('goal').classList.add('won');
       setTimeout(() => $('goal').classList.remove('won'), 700);
     }
@@ -366,8 +441,9 @@
       line.setAttribute('class', 'curve' + (p && p.reporter ? '' : ' blocker'));
       line.style.stroke = colour;
       svg.append(line);
-      if (line.animate) line.animate([{ opacity: 0, transform: 'scaleY(0)' }, { opacity: 1, transform: 'scaleY(1)' }],
-        { duration: 500, easing: 'ease-out', transformOrigin: '50% 100%' });
+      /* The curve draws itself in from the left, like a pen on a chart recorder. */
+      line.setAttribute('pathLength', '1');
+      if (line.animate) line.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 900, easing: 'ease-out' });
       const li = document.createElement('li');
       li.style.color = colour;
       li.textContent = (p ? p.lab : n) + ' ' + Math.round(result.final[n]) + ' AU';
@@ -393,6 +469,12 @@
       : 'linear-gradient(90deg, ' + stops.join(', ') + ')';
     glow.style.opacity = Math.min(1, 0.25 + strongest / 800);
   }
+
+  $('play').addEventListener('click', () => {
+    $('title').classList.add('gone');
+    sounds.win();
+    setTimeout(() => { $('title').hidden = true; }, 400);
+  });
 
   renderTray();
   renderChems();

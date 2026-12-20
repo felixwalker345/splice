@@ -15,6 +15,9 @@ const problems = [];
 page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
 page.on('pageerror', (e) => problems.push(String(e)));
 await page.goto('file://' + join(root, 'index.html'));
+await page.screenshot({ path: join(out, 'title.png') });
+await page.click('#play');
+await page.waitForTimeout(450);
 
 async function dragToStrand(id) {
   const piece = page.locator('#tray .piece[data-id="' + id + '"]');
@@ -31,7 +34,7 @@ async function dragToStrand(id) {
 for (const id of ['pLac', 'B0034', 'GFP', 'B0015']) await dragToStrand(id);
 const placed = await page.locator('#rail .piece').evaluateAll((els) => els.map((e) => e.dataset.id).join(' '));
 if (placed !== 'pLac B0034 GFP B0015') problems.push('strand reads "' + placed + '"');
-await page.getByRole('button', { name: 'IPTG' }).click();
+await page.getByRole('button', { name: 'IPTG', exact: true }).click();
 await page.waitForTimeout(900);
 const legend = await page.locator('#legend').innerText();
 if (!/GFP \d+ AU/.test(legend)) problems.push('no GFP reading: ' + legend);
