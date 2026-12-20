@@ -46,12 +46,12 @@
     },
     {
       id: 'switch',
-      text: 'Make it green only when IPTG is in.',
+      text: 'Make it green only when milk sugar is in.',
       check: (run) => lit(run({ IPTG: 1 }), 'GFP') >= LIT && lit(run({}), 'GFP') < DARK,
     },
     {
       id: 'inverter',
-      text: 'Now the other way: IPTG turns it off.',
+      text: 'Now the other way: milk sugar turns it off.',
       check: (run) => lit(run({}), 'GFP') >= LIT && lit(run({ IPTG: 1 }), 'GFP') < DARK,
     },
   ];

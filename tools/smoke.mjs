@@ -29,7 +29,7 @@ async function dragToStrand(id) {
 for (const id of ['pLac', 'B0034', 'GFP', 'B0015']) await dragToStrand(id);
 const placed = await page.locator('#rail .piece').evaluateAll((els) => els.map((e) => e.dataset.id).join(' '));
 if (placed !== 'pLac B0034 GFP B0015') problems.push('strand reads "' + placed + '"');
-await page.getByRole('button', { name: 'IPTG' }).click();
+await page.getByRole('button', { name: 'Milk sugar' }).click();
 await page.waitForTimeout(900);
 const legend = await page.locator('#legend').innerText();
 if (!/GFP \d+ AU/.test(legend)) problems.push('no GFP reading: ' + legend);
