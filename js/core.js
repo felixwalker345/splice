@@ -372,23 +372,37 @@
       state.done = state.done.concat(fresh);
       save();
       sounds.win();
+      /* Say which goal was passed, not just that one was: a goal can be met out of
+         turn, and a tick appearing beside a different question only puzzles people. */
+      const last = goals.GOALS.filter((g) => fresh.includes(g.id)).pop();
+      state.cheer = 'Done! ' + last.text;
       $('goal').classList.add('won');
-      setTimeout(() => $('goal').classList.remove('won'), 700);
+      clearTimeout(cheerTimer);
+      cheerTimer = setTimeout(() => {
+        state.cheer = null;
+        $('goal').classList.remove('won');
+        renderGoal();
+      }, 2600);
     }
     renderGoal();
   }
+
+  let cheerTimer = null;
 
   function renderGoal() {
     const goal = $('goal');
     goal.textContent = '';
     const ticks = document.createElement('span');
     ticks.className = 'ticks';
-    for (const g of goals.GOALS) {
-      const mark = document.createElement(state.done.includes(g.id) ? 'b' : 'span');
-      mark.textContent = state.done.includes(g.id) ? '●' : '○';
+    goals.GOALS.forEach((g, i) => {
+      const done = state.done.includes(g.id);
+      const mark = document.createElement(done ? 'b' : 'span');
+      mark.textContent = done ? '●' : '○';
+      mark.title = (i + 1) + '. ' + g.text + (done ? ' ✓' : '');
       ticks.append(mark);
-    }
+    });
     goal.append(ticks);
+    if (state.cheer) { goal.append(state.cheer); return; }
     const next = goals.current(state.done);
     goal.append(next ? next.text : 'All done. Build whatever you like.');
   }
