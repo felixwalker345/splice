@@ -17,6 +17,8 @@
     ['Stoppers', 'They stop the reading', ['B0015']],
   ];
   const CHEMS = ['IPTG', 'aTc', 'arabinose'];
+  /* What each tube in the rack looks like; colour only, no meaning. */
+  const TUBE = { IPTG: '#e8d24a', aTc: '#e8954a', arabinose: '#7ac4e8' };
   const COLOURS = { green: '--green', red: '--red', blue: '--blue', yellow: '--yellow', cyan: '--cyan' };
   const GLYPH = { promoter: 'promoter', rbs: 'rbs', cds: 'cds', terminator: 'terminator' };
 
@@ -45,13 +47,13 @@
       o.connect(g).connect(audio.destination); o.start(t); o.stop(t + length);
     } catch (e) { /* no sound is fine */ }
   }
-  const sounds = { pick: () => blip(440, 0.06), drop: () => blip(660, 0.1), remove: () => blip(220, 0.12), toggle: () => blip(520, 0.08) };
+  const sounds = { pick: () => blip(440, 0.06), drop: () => blip(660, 0.1), remove: () => blip(220, 0.12), toggle: () => blip(520, 0.08), drawer: () => blip(180, 0.09) };
 
   /* ------------------------------------------------------------------ pieces */
   function makePiece(id) {
     const part = parts.getPart(id);
     const el = document.createElement('div');
-    el.className = 'piece';
+    el.className = 'piece role-' + part.type;
     el.dataset.id = id;
     el.title = part.plain + ': ' + part.desc;
     if (GLYPH[part.type]) {
@@ -79,19 +81,46 @@
     return el;
   }
 
+  /* The tray is a wall of drawers, one per role, one pulled out at a time. A shut
+     drawer shows its role's glyph and name; an open one says what the role does. */
   function renderTray() {
     const tray = $('tray');
-    for (const [title, says, ids] of TRAY) {
-      const h = document.createElement('h2');
-      h.textContent = title;
+    TRAY.forEach(([title, says, ids], n) => {
+      const first = parts.getPart(ids[0]);
+      const drawer = document.createElement('div');
+      drawer.className = 'drawer';
+      drawer.dataset.role = first.type;
+      const front = document.createElement('button');
+      front.type = 'button';
+      front.className = 'drawer-front';
+      front.setAttribute('aria-label', title);
+      front.setAttribute('aria-expanded', 'false');
+      const icon = document.createElement(GLYPH[first.type] ? 'img' : 'span');
+      if (GLYPH[first.type]) { icon.src = 'assets/glyphs/' + GLYPH[first.type] + '.svg'; icon.alt = ''; } else icon.textContent = '✂';
+      const word = document.createElement('span');
+      word.className = 'drawer-word';
+      word.textContent = title;
+      front.append(icon, word);
+      const box = document.createElement('div');
+      box.className = 'group';
       const small = document.createElement('p');
       small.className = 'says';
       small.textContent = says;
-      const group = document.createElement('div');
-      group.className = 'group';
-      for (const id of ids) if (parts.getPart(id)) group.append(makePiece(id));
-      tray.append(h, small, group);
+      box.append(small);
+      for (const id of ids) if (parts.getPart(id)) box.append(makePiece(id));
+      drawer.append(front, box);
+      front.addEventListener('click', () => openDrawer(drawer));
+      tray.append(drawer);
+      if (n === 0) openDrawer(drawer, true);
+    });
+  }
+  function openDrawer(drawer, quiet) {
+    for (const d of $('tray').children) {
+      const open = d === drawer;
+      d.classList.toggle('open', open);
+      d.firstChild.setAttribute('aria-expanded', String(open));
     }
+    if (!quiet) sounds.drawer();
   }
 
   function renderChems() {
@@ -99,7 +128,13 @@
       const b = document.createElement('button');
       b.className = 'chem';
       b.type = 'button';
-      b.textContent = parts.INDUCERS[id].plain || id;
+      b.style.setProperty('--liquid', TUBE[id]);
+      const tube = document.createElement('span');
+      tube.className = 'tube';
+      tube.setAttribute('aria-hidden', 'true');
+      const name = document.createElement('span');
+      name.textContent = parts.INDUCERS[id].plain || id;
+      b.append(tube, name);
       b.title = parts.INDUCERS[id].desc;
       b.setAttribute('aria-pressed', String(!!state.chems[id]));
       b.addEventListener('click', () => {
@@ -351,6 +386,7 @@
       strongest = Math.max(strongest, amount);
       stops.push(cssColour(p.colour));
     }
+    $('cell').classList.toggle('happy', stops.length > 0);
     if (!stops.length) { glow.style.opacity = 0; return; }
     glow.style.background = stops.length === 1
       ? 'radial-gradient(circle, ' + stops[0] + ', transparent 75%)'

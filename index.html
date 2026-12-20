@@ -7,24 +7,32 @@
   <link rel="stylesheet" href="css/core.css">
 </head>
 <body>
-  <header class="bar">
-    <h1>Splice</h1>
+  <!-- The back wall: one drawer of parts per role. -->
+  <header id="tray" class="wall" aria-label="Parts"></header>
+
+  <!-- The desk: the goal card, the DNA rail, a note, the rack of chemicals, the bin. -->
+  <main class="desk">
     <p id="goal" class="goal" aria-live="polite"></p>
-    <div id="chems" class="chems" aria-label="Chemicals"></div>
-    <button id="clear" class="clear" type="button">Clear</button>
-  </header>
-
-  <aside id="tray" class="tray" aria-label="Parts"></aside>
-
-  <main class="bench">
     <div id="strand" class="strand" aria-label="Your DNA">
+      <span class="reads" aria-hidden="true">The cell reads this way →</span>
       <div id="rail" class="rail"></div>
       <p id="hint" class="hint">Drag a starter onto the line, then a volume, then a recipe, then a stopper.</p>
     </div>
     <p id="note" class="note" aria-live="polite"></p>
-    <div id="cell" class="cell" aria-hidden="true"><div class="cell-glow"></div></div>
+    <div class="rack">
+      <div id="chems" class="chems" aria-label="Chemicals"></div>
+    </div>
+    <button id="clear" class="bin" type="button" aria-label="Clear" title="Clear the DNA"><span aria-hidden="true"></span></button>
   </main>
 
+  <!-- The microscope: the biggest thing on the desk. -->
+  <aside class="scope" aria-label="Microscope">
+    <div class="eyepiece">
+      <div id="cell" class="cell" aria-hidden="true"><div class="cell-glow"></div><div class="face"><i></i><i></i><b></b></div></div>
+    </div>
+  </aside>
+
+  <!-- The chart: protein over time. -->
   <section class="run" aria-label="Protein over time">
     <span class="side amount">how much protein</span>
     <span class="side time">4 hours →</span>
