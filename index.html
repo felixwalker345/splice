@@ -7,23 +7,30 @@
   <link rel="stylesheet" href="css/core.css">
 </head>
 <body>
-  <header class="bar">
-    <h1>Splice</h1>
-    <div id="chems" class="chems" aria-label="Chemicals"></div>
-    <button id="clear" class="clear" type="button">Clear</button>
-  </header>
+  <!-- The back wall: one drawer of parts per role. -->
+  <header id="tray" class="wall" aria-label="Parts"></header>
 
-  <aside id="tray" class="tray" aria-label="Parts"></aside>
-
-  <main class="bench">
+  <!-- The desk: the DNA rail, a note pinned beside it, the rack of chemicals, the bin. -->
+  <main class="desk">
     <div id="strand" class="strand" aria-label="Your DNA">
       <div id="rail" class="rail"></div>
       <p id="hint" class="hint">Drag parts onto the DNA</p>
     </div>
     <p id="note" class="note" aria-live="polite"></p>
-    <div id="cell" class="cell" aria-hidden="true"><div class="cell-glow"></div></div>
+    <div class="rack">
+      <div id="chems" class="chems" aria-label="Chemicals"></div>
+    </div>
+    <button id="clear" class="bin" type="button" aria-label="Clear" title="Clear the DNA"><span aria-hidden="true"></span></button>
   </main>
 
+  <!-- The microscope: the biggest thing on the desk. -->
+  <aside class="scope" aria-label="Microscope">
+    <div class="eyepiece">
+      <div id="cell" class="cell" aria-hidden="true"><div class="cell-glow"></div></div>
+    </div>
+  </aside>
+
+  <!-- The chart recorder: protein over time. -->
   <section class="run" aria-label="Protein over time">
     <svg id="graph" class="graph" viewBox="0 0 1000 200" preserveAspectRatio="none"></svg>
     <ul id="legend" class="legend"></ul>

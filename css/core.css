@@ -1,72 +1,101 @@
-/* Splice core: one screen, greybox. Art comes last (docs/rules.md, rule 7). */
+/* Splice core: one screen drawn as a desk of objects, in greybox. Art comes last
+   (docs/rules.md, rule 7): flat boxes now, SpriteCook sprites once Felix approves them. */
 @font-face { font-family: 'Tiny5'; src: url('../assets/fonts/tiny5-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Jersey 10'; src: url('../assets/fonts/jersey-10-latin-400-normal.woff2') format('woff2'); }
 
 :root {
-  --ink: #26232b; --paper: #ecebe6; --panel: #dcdad3; --line: #5b5866; --soft: #8f8c99;
+  --ink: #26232b; --paper: #efe6cf; --line: #3a2c22; --soft: #8f8577;
+  --wall: #4b3a2e; --wood: #8a6544; --wood-dark: #5e4330; --wood-light: #a98058; --metal: #6f7480;
   --green: #3fbf4f; --red: #e5484d; --blue: #4a7dff; --yellow: #e8c020; --cyan: #2cc4c4;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
-  display: grid; grid-template-columns: 220px 1fr; grid-template-rows: 56px 1fr 240px;
-  font: 20px 'Jersey 10', system-ui, sans-serif; color: var(--ink); background: var(--paper);
-  user-select: none; -webkit-user-select: none;
+  display: grid; grid-template-columns: 1fr 470px; grid-template-rows: 150px 1fr 200px;
+  font: 20px 'Jersey 10', system-ui, sans-serif; color: var(--ink); background: var(--wood);
+  user-select: none; -webkit-user-select: none; overflow: hidden;
 }
-h1, button, .piece, .chem, .legend { font-family: 'Tiny5', system-ui, sans-serif; }
+button, .piece, .legend { font-family: 'Tiny5', system-ui, sans-serif; }
+button { cursor: pointer; }
 
-.bar { grid-column: 1 / 3; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--panel); border-bottom: 2px solid var(--line); }
-.bar h1 { font-size: 26px; margin: 0 auto 0 0; }
-.chems { display: flex; gap: 8px; }
-.chem, .clear { font-size: 15px; padding: 6px 14px; border: 2px solid var(--line); border-radius: 16px; background: #fff; color: var(--ink); cursor: pointer; transition: transform .12s, background .2s; }
-.chem[aria-pressed="true"] { background: var(--ink); color: #fff; }
-.chem:active, .clear:active { transform: scale(.92); }
-.clear { border-radius: 6px; }
+/* ------------------------------------------------------------ the wall of drawers */
+.wall { grid-column: 1 / 3; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: var(--wall); border-bottom: 6px solid var(--line); }
+.drawer { display: flex; align-items: stretch; height: 118px; background: var(--wood-dark); border: 3px solid var(--line); border-radius: 4px; }
+.drawer-front { position: relative; width: 86px; border: 0; background: var(--wood); display: flex; align-items: center; justify-content: center; padding-bottom: 18px; transition: background .15s, transform .1s; }
+.drawer-front img { width: 30px; height: 40px; opacity: .85; }
+.drawer-front span { font-size: 26px; color: var(--paper); }
+.drawer-front::after { content: ''; position: absolute; bottom: 14px; left: 28px; width: 30px; height: 8px; border-radius: 4px; background: var(--metal); box-shadow: inset 0 -2px 0 rgba(0,0,0,.3); }
+.drawer-front:hover { background: var(--wood-light); }
+.drawer-front:active { transform: scale(.95); }
+.drawer.open .drawer-front { background: var(--wood-light); }
+.drawer .group { display: none; }
+.drawer.open .group { display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #c9a77d; box-shadow: inset 0 6px 8px rgba(0,0,0,.25); animation: slide .2s ease-out; }
 
-.tray { background: var(--panel); border-right: 2px solid var(--line); padding: 10px 12px; overflow-y: auto; }
-.tray h2 { font: 14px 'Tiny5', sans-serif; color: var(--soft); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 1px; }
-.tray .group { display: flex; flex-wrap: wrap; gap: 6px; }
-
+/* ------------------------------------------------------------ the pieces, shaped by role */
 .piece {
-  --c: #fff; position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-end;
-  width: 62px; height: 74px; padding: 2px 2px 4px; background: #fff; border: 2px solid var(--line); border-radius: 6px;
+  --c: #fff; --fill: #f6f0e2; position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  width: 62px; height: 78px; padding: 2px 2px 5px; background: var(--fill); border: 2px solid var(--line); border-radius: 4px;
   font-size: 11px; cursor: grab; touch-action: none; transition: transform .15s, box-shadow .15s;
 }
 .piece img { width: 36px; height: 48px; pointer-events: none; }
 .piece .tagmark { height: 48px; line-height: 48px; font-size: 20px; color: var(--soft); }
-.piece.reporter { background: color-mix(in srgb, var(--c) 30%, #fff); }
-.piece:hover { transform: translateY(-3px); box-shadow: 0 4px 0 rgba(0,0,0,.15); }
-.piece.lifted { position: fixed; z-index: 10; pointer-events: none; transform: rotate(-4deg) scale(1.1); box-shadow: 0 10px 18px rgba(0,0,0,.25); }
+.piece.role-promoter { border-radius: 4px 22px 4px 4px; }
+.piece.role-rbs { border-radius: 30px 30px 4px 4px; }
+.piece.role-cds { width: 78px; padding-right: 12px; border-right-width: 0; clip-path: polygon(0 0, 80% 0, 100% 50%, 80% 100%, 0 100%); }
+.piece.role-terminator { border-radius: 0; border-width: 3px; }
+.piece.role-tag { width: 46px; border-radius: 12px; }
+.piece.reporter { --fill: color-mix(in srgb, var(--c) 35%, #fff); }
+.piece:hover { transform: translateY(-3px); box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+.piece.lifted { position: fixed; z-index: 10; pointer-events: none; transform: rotate(-4deg) scale(1.1); box-shadow: 0 10px 18px rgba(0,0,0,.35); }
 .piece.ghost { opacity: .25; }
-.piece.selected { outline: 3px solid var(--ink); outline-offset: 2px; }
+.piece.selected { outline: 3px solid var(--yellow); outline-offset: 2px; }
 .piece.bad { border-color: var(--red); animation: shake .3s; }
 .piece.pop { animation: pop .25s; }
 
-.bench { position: relative; padding: 24px; overflow: hidden; }
-.strand { position: relative; min-height: 140px; padding: 20px 8px 0; border-radius: 8px; transition: background .2s; }
-.strand.over { background: rgba(0,0,0,.05); }
-.rail { position: relative; display: flex; align-items: flex-end; gap: 4px; min-height: 80px; padding: 0 12px; }
-.rail::after { content: ''; position: absolute; left: 0; right: 0; bottom: 30px; height: 6px; background: var(--line); border-radius: 3px; z-index: -1; }
-.rail .piece { background: transparent; border-color: transparent; }
-.rail .piece.reporter { background: color-mix(in srgb, var(--c) 25%, transparent); }
-.rail .piece:hover { border-color: var(--soft); }
-.slot { width: 62px; height: 74px; border: 2px dashed var(--soft); border-radius: 6px; flex: none; }
-.hint { position: absolute; left: 28px; top: 40px; margin: 0; color: var(--soft); pointer-events: none; }
-.note { min-height: 2.6em; margin: 14px 8px 0; max-width: 60ch; }
-.note.error { color: var(--red); }
-.note.warn { color: #a77b00; }
+/* ------------------------------------------------------------ the desk */
+.desk { position: relative; padding: 22px 24px; overflow: hidden; background: var(--wood); }
+.strand { position: relative; min-height: 150px; padding: 26px 10px 10px; background: #2f2620; border: 4px solid var(--line); border-radius: 6px; box-shadow: 0 6px 0 var(--wood-dark); transition: background .2s; }
+.strand.over { background: #3e332a; }
+.rail { position: relative; display: flex; align-items: flex-end; gap: 4px; min-height: 84px; padding: 0 12px; }
+.rail::after { content: ''; position: absolute; left: 0; right: 0; bottom: 30px; height: 6px; background: var(--soft); border-radius: 3px; z-index: -1; }
+.rail .piece:hover { border-color: var(--yellow); }
+.slot { width: 62px; height: 78px; border: 2px dashed var(--paper); border-radius: 4px; flex: none; opacity: .6; }
+.hint { position: absolute; left: 28px; top: 56px; margin: 0; color: var(--soft); pointer-events: none; }
+.note { position: relative; min-height: 2.4em; width: max-content; max-width: 52ch; margin: 18px 0 0 14px; padding: 8px 14px; background: var(--paper); border: 2px solid var(--line); transform: rotate(-1deg); box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.note:empty { visibility: hidden; }
+.note::before { content: ''; position: absolute; top: -7px; left: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--red); border: 2px solid var(--line); }
+.note.error { color: #b3262b; }
+.note.warn { color: #8a6200; }
 
-.cell { position: absolute; right: 36px; bottom: 24px; width: 170px; height: 110px; border-radius: 55px; border: 4px solid var(--line); background: #d7e2c8; overflow: hidden; }
+/* The rack: a wooden block with a tube per chemical. Tipping a tube adds it to the dish. */
+.rack { position: absolute; left: 24px; bottom: 18px; padding: 10px 14px 8px; background: var(--wood-dark); border: 3px solid var(--line); border-radius: 4px; }
+.chems { display: flex; gap: 24px; }
+.chem { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--paper); font-size: 12px; }
+.tube { position: relative; width: 22px; height: 74px; border: 3px solid #dfe6ea; border-top-width: 2px; border-radius: 2px 2px 12px 12px; background: linear-gradient(to top, var(--liquid) 62%, rgba(255,255,255,.12) 62%); transform-origin: 50% 0; transition: transform .25s, background .4s; }
+.chem:hover .tube { transform: translateY(-4px); }
+.chem[aria-pressed="true"] .tube { transform: rotate(-18deg); background: linear-gradient(to top, var(--liquid) 14%, rgba(255,255,255,.12) 14%); }
+.chem[aria-pressed="true"] span:last-child { color: var(--yellow); }
+
+.bin { position: absolute; right: 26px; bottom: 18px; width: 62px; height: 74px; border: 3px solid var(--line); border-radius: 2px 2px 8px 8px; background: var(--metal); transition: transform .1s; }
+.bin::before { content: ''; position: absolute; left: -6px; right: -6px; top: -10px; height: 10px; background: #868b96; border: 3px solid var(--line); border-radius: 3px; }
+.bin:active { transform: scale(.92) rotate(-3deg); }
+
+/* ------------------------------------------------------------ the microscope */
+.scope { grid-row: 2 / 4; grid-column: 2; display: flex; align-items: center; justify-content: center; background: var(--wood-dark); border-left: 6px solid var(--line); }
+.eyepiece { position: relative; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle, #e6efd8 0%, #b9c9a6 62%, #26302a 72%); border: 18px solid #23252b; box-shadow: 0 0 0 6px var(--line), inset 0 0 30px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; }
+.cell { position: relative; width: 230px; height: 130px; border-radius: 65px; border: 4px solid #4a5c45; background: #d4e2c2; overflow: hidden; }
 .cell-glow { position: absolute; inset: 0; opacity: 0; transition: opacity .8s, background .8s; animation: breathe 3s ease-in-out infinite; }
 
-.run { grid-column: 1 / 3; position: relative; background: #f7f6f2; border-top: 2px solid var(--line); padding: 30px 16px 8px; }
-.graph { width: 100%; height: 200px; overflow: visible; }
+/* ------------------------------------------------------------ the chart recorder */
+.run { grid-column: 1; position: relative; margin: 0 24px 18px; background-color: #f5f1e4; background-image: linear-gradient(rgba(60,90,120,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(60,90,120,.12) 1px, transparent 1px); background-size: 40px 40px; border: 3px solid var(--line); padding: 30px 16px 8px; }
+.graph { width: 100%; height: 140px; overflow: visible; }
 .graph .axis { stroke: var(--soft); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .graph .curve { fill: none; stroke-width: 3; vector-effect: non-scaling-stroke; }
 .graph .curve.blocker { stroke-dasharray: 6 5; stroke-width: 2; }
-.legend { position: absolute; top: 8px; left: 16px; display: flex; gap: 16px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.legend { position: absolute; top: 6px; left: 16px; display: flex; gap: 16px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
 
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.12); } }
 @keyframes breathe { 50% { filter: brightness(1.15); } }
+@keyframes slide { from { max-width: 0; opacity: 0; } to { max-width: 700px; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

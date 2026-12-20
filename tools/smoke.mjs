@@ -18,6 +18,8 @@ await page.goto('file://' + join(root, 'index.html'));
 
 async function dragToStrand(id) {
   const piece = page.locator('#tray .piece[data-id="' + id + '"]');
+  /* The piece lives in a drawer; pull that drawer out first. */
+  if (!(await piece.isVisible())) await piece.locator('xpath=ancestor::div[contains(@class,"drawer")]/button').click();
   await piece.scrollIntoViewIfNeeded();
   const from = await piece.boundingBox();
   const to = await page.locator('#strand').boundingBox();
