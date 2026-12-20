@@ -14,8 +14,9 @@ const html = readFileSync(join(root, 'index.html'), 'utf8');
 
 test('every part in the tray exists in the parts library', () => {
   const tray = core.match(/const TRAY = \[[\s\S]*?\n  \];/)[0];
-  const ids = [...tray.matchAll(/'([^']+)'/g)].map((m) => m[1]);
-  const partIds = ids.filter((id) => !/^[A-Z][a-z]+s$/.test(id) && id !== 'RBS');
+  /* Each row is [heading, what it says, [part ids]]; only the last holds parts. */
+  const partIds = [...tray.matchAll(/\[([^[\]]*)\]\]/g)]
+    .flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((n) => n[1]));
   assert.ok(partIds.length > 10, 'the tray should be worth opening');
   for (const id of partIds) assert.ok(parts.getPart(id), id + ' is not a part');
 });

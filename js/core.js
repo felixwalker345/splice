@@ -4,31 +4,32 @@
  */
 (function () {
   'use strict';
-  const { parts, engine } = globalThis.Splice;
+  const { parts, engine, goals } = globalThis.Splice;
   const $ = (id) => document.getElementById(id);
   const SAVE_KEY = 'splice.core.v1';
 
   /* The starter tray: enough for a glow, a switch, a NOT gate, a toggle and a repressilator. */
   const TRAY = [
-    ['Promoters', ['J23100', 'J23106', 'pLac', 'pTet', 'pBAD', 'pLam']],
-    ['RBS', ['B0034', 'B0032', 'B0031']],
-    ['Genes', ['GFP', 'RFP', 'BFP', 'YFP', 'LacI', 'TetR', 'cI']],
-    ['Tags', ['LVA']],
-    ['Terminators', ['B0015']],
+    ['Starters', 'They start the reading', ['J23100', 'J23106', 'pLac', 'pTet', 'pBAD', 'pLam']],
+    ['Volume', 'How loudly the recipe is read', ['B0034', 'B0032', 'B0031']],
+    ['Recipes', 'What the cell makes', ['GFP', 'RFP', 'BFP', 'YFP', 'LacI', 'TetR', 'cI']],
+    ['Spoilers', 'Makes the protein fade fast', ['LVA']],
+    ['Stoppers', 'They stop the reading', ['B0015']],
   ];
   const CHEMS = ['IPTG', 'aTc', 'arabinose'];
   const COLOURS = { green: '--green', red: '--red', blue: '--blue', yellow: '--yellow', cyan: '--cyan' };
   const GLYPH = { promoter: 'promoter', rbs: 'rbs', cds: 'cds', terminator: 'terminator' };
 
-  const state = { ids: [], chems: {}, selected: -1 };
+  const state = { ids: [], chems: {}, selected: -1, done: [] };
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
     if (saved && Array.isArray(saved.ids)) {
       state.ids = saved.ids.filter((id) => parts.getPart(id));
       state.chems = saved.chems || {};
+      state.done = Array.isArray(saved.done) ? saved.done : [];
     }
   } catch (e) { /* a broken save just means an empty bench */ }
-  const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify({ ids: state.ids, chems: state.chems }));
+  const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify({ ids: state.ids, chems: state.chems, done: state.done }));
 
   const cssColour = (name) => getComputedStyle(document.documentElement).getPropertyValue(COLOURS[name] || '--soft').trim();
 
@@ -68,19 +69,28 @@
       el.classList.add('reporter');
       el.style.setProperty('--c', cssColour(part.colour));
     }
-    el.append(part.lab || id);
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = part.plain;
+    const code = document.createElement('span');
+    code.className = 'code';
+    code.textContent = part.lab || id;
+    el.append(name, code);
     return el;
   }
 
   function renderTray() {
     const tray = $('tray');
-    for (const [title, ids] of TRAY) {
+    for (const [title, says, ids] of TRAY) {
       const h = document.createElement('h2');
       h.textContent = title;
+      const small = document.createElement('p');
+      small.className = 'says';
+      small.textContent = says;
       const group = document.createElement('div');
       group.className = 'group';
       for (const id of ids) if (parts.getPart(id)) group.append(makePiece(id));
-      tray.append(h, group);
+      tray.append(h, small, group);
     }
   }
 
@@ -238,7 +248,39 @@
     const result = state.ids.length ? engine.simulate(state.ids, { chemicals }) : null;
     drawGraph(result);
     drawCell(result);
+    checkGoals();
     showNote();
+  }
+
+  /* A goal runs the circuit itself, under its own conditions, so the chemical
+     buttons cannot be left in a winning position by accident. */
+  function checkGoals() {
+    const run = (chemicals) => engine.simulate(state.ids, { chemicals: chemicals || {} });
+    const won = state.ids.length ? goals.passing(run) : [];
+    const fresh = won.filter((id) => !state.done.includes(id));
+    if (fresh.length) {
+      state.done = state.done.concat(fresh);
+      save();
+      blip(880, 0.18);
+      $('goal').classList.add('won');
+      setTimeout(() => $('goal').classList.remove('won'), 700);
+    }
+    renderGoal();
+  }
+
+  function renderGoal() {
+    const goal = $('goal');
+    goal.textContent = '';
+    const ticks = document.createElement('span');
+    ticks.className = 'ticks';
+    for (const g of goals.GOALS) {
+      const mark = document.createElement(state.done.includes(g.id) ? 'b' : 'span');
+      mark.textContent = state.done.includes(g.id) ? '●' : '○';
+      ticks.append(mark);
+    }
+    goal.append(ticks);
+    const next = goals.current(state.done);
+    goal.append(next ? next.text : 'All done. Build whatever you like.');
   }
 
   function showNote() {
