@@ -34,7 +34,7 @@ async function dragToStrand(id) {
 for (const id of ['pLac', 'B0034', 'GFP', 'B0015']) await dragToStrand(id);
 const placed = await page.locator('#rail .piece').evaluateAll((els) => els.map((e) => e.dataset.id).join(' '));
 if (placed !== 'pLac B0034 GFP B0015') problems.push('strand reads "' + placed + '"');
-await page.getByRole('button', { name: 'IPTG', exact: true }).click();
+await page.locator('.chem[data-chem="IPTG"]').click();  // by id, so renaming the tube's label can't break it
 await page.waitForTimeout(900);
 const lit = await page.locator('#cell').evaluate((c) => c.classList.contains('happy') && getComputedStyle(c.querySelector('.cell-glow')).backgroundImage);
 if (!lit || lit === 'none') problems.push('the cell did not light up');
