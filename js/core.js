@@ -17,6 +17,8 @@
     ['Stoppers', 'Stop the gene', ['B0015']],
   ];
   const CHEMS = ['IPTG', 'aTc', 'arabinose'];
+  /* What each tube in the rack looks like; colour only, no meaning. */
+  const TUBE = { IPTG: '#e8d24a', aTc: '#e8954a', arabinose: '#7ac4e8' };
   const COLOURS = { green: '--green', red: '--red', blue: '--blue', yellow: '--yellow', cyan: '--cyan' };
   const GLYPH = { promoter: 'promoter', rbs: 'rbs', cds: 'cds', terminator: 'terminator' };
 
@@ -33,26 +35,64 @@
 
   const cssColour = (name) => getComputedStyle(document.documentElement).getPropertyValue(COLOURS[name] || '--soft').trim();
 
+  /* ------------------------------------------------------------------ fit the window */
+  let zoom = 1;
+  function fit() {
+    zoom = Math.min(innerWidth / 1280, innerHeight / 800);
+    document.documentElement.style.setProperty('--zoom', zoom);
+  }
+  addEventListener('resize', fit);
+  fit();
+
   /* ------------------------------------------------------------------ sound */
+  /* Soft rounded tones: a triangle wave with a quick attack and a gentle fade. */
+  const MUTE_KEY = 'splice.mute';
   let audio = null;
-  function blip(freq, length) {
+  let muted = localStorage.getItem(MUTE_KEY) === '1';
+  function blip(freq, length, delay, slide) {
+    if (muted) return;
     try {
       audio = audio || new AudioContext();
-      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-      o.type = 'square'; o.frequency.setValueAtTime(freq, t);
-      o.frequency.exponentialRampToValueAtTime(freq * 1.5, t + length);
-      g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + length);
-      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + length);
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + (delay || 0);
+      o.type = 'triangle'; o.frequency.setValueAtTime(freq, t);
+      o.frequency.exponentialRampToValueAtTime(freq * (slide || 1.25), t + length);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + length + 0.02);
     } catch (e) { /* no sound is fine */ }
   }
-  const sounds = { pick: () => blip(440, 0.06), drop: () => blip(660, 0.1), remove: () => blip(220, 0.12), toggle: () => blip(520, 0.08) };
+  const sounds = {
+    pick: () => blip(520, 0.07),
+    drop: () => { blip(660, 0.08); blip(990, 0.1, 0.05); },
+    remove: () => blip(330, 0.16, 0, 0.6),
+    toggle: () => blip(590, 0.09),
+    drawer: () => blip(220, 0.12, 0, 0.8),
+    refuse: () => blip(160, 0.14, 0, 0.9),
+    /* A goal passed: a little rising tune. */
+    win: () => [523, 659, 784, 1047].forEach((f, i) => blip(f, 0.16, i * 0.09, 1)),
+  };
+  function renderMute() {
+    const b = $('mute');
+    b.setAttribute('aria-pressed', String(muted));
+    b.title = muted ? 'Sound off' : 'Sound on';
+  }
+  $('mute').addEventListener('click', () => {
+    muted = !muted;
+    localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+    renderMute();
+    sounds.toggle();
+  });
+  renderMute();
 
   /* ------------------------------------------------------------------ pieces */
   function makePiece(id) {
     const part = parts.getPart(id);
     const el = document.createElement('div');
-    el.className = 'piece';
+    el.className = 'piece role-' + part.type;
     el.dataset.id = id;
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', part.plain || id);
     el.title = part.plain + ': ' + part.desc;
     if (GLYPH[part.type]) {
       const img = document.createElement('img');
@@ -68,6 +108,7 @@
     if (part.reporter) {
       el.classList.add('reporter');
       el.style.setProperty('--c', cssColour(part.colour));
+      el.dataset.colour = part.colour;
     }
     const name = document.createElement('span');
     name.className = 'name';
@@ -79,19 +120,46 @@
     return el;
   }
 
+  /* The tray is a wall of drawers, one per role, one pulled out at a time. A shut
+     drawer shows its role's glyph and name; an open one says what the role does. */
   function renderTray() {
     const tray = $('tray');
-    for (const [title, says, ids] of TRAY) {
-      const h = document.createElement('h2');
-      h.textContent = title;
+    TRAY.forEach(([title, says, ids], n) => {
+      const first = parts.getPart(ids[0]);
+      const drawer = document.createElement('div');
+      drawer.className = 'drawer';
+      drawer.dataset.role = first.type;
+      const front = document.createElement('button');
+      front.type = 'button';
+      front.className = 'drawer-front';
+      front.setAttribute('aria-label', title);
+      front.setAttribute('aria-expanded', 'false');
+      const icon = document.createElement(GLYPH[first.type] ? 'img' : 'span');
+      if (GLYPH[first.type]) { icon.src = 'assets/glyphs/' + GLYPH[first.type] + '.svg'; icon.alt = ''; } else icon.textContent = '✂';
+      const word = document.createElement('span');
+      word.className = 'drawer-word';
+      word.textContent = title;
+      front.append(icon, word);
+      const box = document.createElement('div');
+      box.className = 'group';
       const small = document.createElement('p');
       small.className = 'says';
       small.textContent = says;
-      const group = document.createElement('div');
-      group.className = 'group';
-      for (const id of ids) if (parts.getPart(id)) group.append(makePiece(id));
-      tray.append(h, small, group);
+      box.append(small);
+      for (const id of ids) if (parts.getPart(id)) box.append(makePiece(id));
+      drawer.append(front, box);
+      front.addEventListener('click', () => openDrawer(drawer));
+      tray.append(drawer);
+      if (n === 0) openDrawer(drawer, true);
+    });
+  }
+  function openDrawer(drawer, quiet) {
+    for (const d of $('tray').children) {
+      const open = d === drawer;
+      d.classList.toggle('open', open);
+      d.firstChild.setAttribute('aria-expanded', String(open));
     }
+    if (!quiet) sounds.drawer();
   }
 
   function renderChems() {
@@ -99,7 +167,14 @@
       const b = document.createElement('button');
       b.className = 'chem';
       b.type = 'button';
-      b.textContent = parts.INDUCERS[id].plain || id;
+      b.style.setProperty('--liquid', TUBE[id]);
+      b.dataset.chem = id;
+      const tube = document.createElement('span');
+      tube.className = 'tube';
+      tube.setAttribute('aria-hidden', 'true');
+      const name = document.createElement('span');
+      name.textContent = parts.INDUCERS[id].plain || id;
+      b.append(tube, name);
       b.title = parts.INDUCERS[id].desc;
       b.setAttribute('aria-pressed', String(!!state.chems[id]));
       b.addEventListener('click', () => {
@@ -163,8 +238,9 @@
       document.body.append(drag.el);
       sounds.pick();
     }
-    drag.el.style.left = e.clientX - 31 + 'px';
-    drag.el.style.top = e.clientY - 37 + 'px';
+    /* The lifted piece is zoomed like the stage, so its position is in stage pixels. */
+    drag.el.style.left = e.clientX / zoom - 42 + 'px';
+    drag.el.style.top = e.clientY / zoom - 50 + 'px';
     const over = overStrand(e);
     $('strand').classList.toggle('over', over);
     const listWithout = drag.from >= 0 ? drag.from : -1;
@@ -193,7 +269,7 @@
       sounds.drop();
       commit(ids, g);
     } else {
-      if (d.from >= 0) sounds.remove();
+      if (d.from >= 0) { sounds.remove(); gulp(); }
       state.selected = -1;
       commit(ids, -1);
     }
@@ -212,8 +288,39 @@
     }
   }
 
+  /* Keyboard play: Tab to a piece; Enter or Space adds it (from a drawer) or picks it
+     (on the line); the arrows move a picked piece; Delete throws it in the bin. */
+  function focusRail(i) {
+    const el = $('rail').querySelector('[data-index="' + i + '"]');
+    if (el) el.focus();
+  }
   document.addEventListener('keydown', (e) => {
+    const piece = e.target.closest && e.target.closest('.piece');
+    if (piece && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      const from = piece.closest('#rail') ? Number(piece.dataset.index) : -1;
+      if (from < 0) click({ id: piece.dataset.id, from });
+      else { state.selected = from; sounds.toggle(); renderRail(-1, -1); showNote(); }
+      focusRail(from < 0 ? state.ids.length - 1 : from);
+      return;
+    }
+    if (e.key === 'Escape' && state.selected >= 0) {
+      state.selected = -1; renderRail(-1, -1); showNote();
+      return;
+    }
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && state.selected >= 0 && piece && piece.closest('#rail')) {
+      e.preventDefault();
+      const to = state.selected + (e.key === 'ArrowLeft' ? -1 : 1);
+      if (to < 0 || to >= state.ids.length) { sounds.refuse(); return; }
+      const from = state.selected, id = state.ids[from];
+      state.selected = to;
+      sounds.drop();
+      commit(engine.insertAt(engine.removeAt(state.ids, from), to, id), to);
+      focusRail(to);
+      return;
+    }
     if ((e.key === 'Delete' || e.key === 'Backspace') && state.selected >= 0) {
+      gulp();
       sounds.remove();
       const ids = engine.removeAt(state.ids, state.selected);
       state.selected = -1;
@@ -221,7 +328,12 @@
     }
   });
 
+  function gulp() {
+    const bin = $('clear');
+    bin.classList.remove('gulp'); void bin.offsetWidth; bin.classList.add('gulp');
+  }
   $('clear').addEventListener('click', () => {
+    if (state.ids.length) gulp();
     state.selected = -1;
     sounds.remove();
     commit([], -1);
@@ -246,7 +358,6 @@
     for (const id of CHEMS) if (state.chems[id]) chemicals[id] = parts.INDUCERS[id].onValue;
     lastCheck = engine.validate(state.ids);
     const result = state.ids.length ? engine.simulate(state.ids, { chemicals }) : null;
-    drawGraph(result);
     drawCell(result);
     checkGoals();
     showNote();
@@ -261,7 +372,7 @@
     if (fresh.length) {
       state.done = state.done.concat(fresh);
       save();
-      blip(880, 0.18);
+      sounds.win();
       /* Say which goal was passed, not just that one was: a goal can be met out of
          turn, and a tick appearing beside a different question only puzzles people. */
       const last = goals.GOALS.filter((g) => fresh.includes(g.id)).pop();
@@ -319,40 +430,6 @@
     }
   }
 
-  function drawGraph(result) {
-    const svg = $('graph'), legend = $('legend');
-    svg.textContent = ''; legend.textContent = '';
-    const ns = 'http://www.w3.org/2000/svg';
-    const axis = document.createElementNS(ns, 'line');
-    Object.entries({ x1: 0, y1: 199, x2: 1000, y2: 199, class: 'axis' }).forEach(([k, v]) => axis.setAttribute(k, v));
-    svg.append(axis);
-    if (!result) return;
-    const names = Object.keys(result.series);
-    let top = 1;
-    for (const n of names) for (const v of result.series[n]) if (v > top) top = v;
-    const tEnd = result.time[result.time.length - 1] || 1;
-    for (const n of names) {
-      const p = parts.getPart(n);
-      const colour = p && p.reporter ? cssColour(p.colour) : cssColour('none');
-      const series = result.series[n];
-      const step = Math.max(1, Math.floor(series.length / 300));
-      let pts = '';
-      for (let i = 0; i < series.length; i += step) {
-        pts += (result.time[i] / tEnd * 1000).toFixed(1) + ',' + (198 - series[i] / top * 186).toFixed(1) + ' ';
-      }
-      const line = document.createElementNS(ns, 'polyline');
-      line.setAttribute('points', pts);
-      line.setAttribute('class', 'curve' + (p && p.reporter ? '' : ' blocker'));
-      line.style.stroke = colour;
-      svg.append(line);
-      if (line.animate) line.animate([{ opacity: 0, transform: 'scaleY(0)' }, { opacity: 1, transform: 'scaleY(1)' }],
-        { duration: 500, easing: 'ease-out', transformOrigin: '50% 100%' });
-      const li = document.createElement('li');
-      li.style.color = colour;
-      li.textContent = (p ? p.lab : n) + ' ' + Math.round(result.final[n]) + ' AU';
-      legend.append(li);
-    }
-  }
 
   function drawCell(result) {
     const glow = $('cell').querySelector('.cell-glow');
@@ -365,12 +442,22 @@
       strongest = Math.max(strongest, amount);
       stops.push(cssColour(p.colour));
     }
+    $('cell').classList.toggle('happy', stops.length > 0);
     if (!stops.length) { glow.style.opacity = 0; return; }
     glow.style.background = stops.length === 1
       ? 'radial-gradient(circle, ' + stops[0] + ', transparent 75%)'
       : 'linear-gradient(90deg, ' + stops.join(', ') + ')';
     glow.style.opacity = Math.min(1, 0.25 + strongest / 800);
+    /* A soft halo round the cell, as bright as the glow inside it. */
+    $('cell').style.setProperty('--halo', stops.length === 1 ? stops[0] : 'linear-gradient(90deg, ' + stops.join(', ') + ')');
+    $('cell').style.setProperty('--halo-strength', Math.min(0.7, strongest / 1300).toFixed(2));
   }
+
+  $('play').addEventListener('click', () => {
+    $('title').classList.add('gone');
+    sounds.win();
+    setTimeout(() => { $('title').hidden = true; }, 400);
+  });
 
   renderTray();
   renderChems();

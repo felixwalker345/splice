@@ -10,6 +10,8 @@ Why they exist, in three lines:
 
 ## Art
 
+> **Changed 2026-12-20 by Felix ("back to the pixel art python generated"):** the stripped-back game's pixel art is drawn by code, in `tools/art/desk_sprites.py`, which writes `assets/art/`. Rule 1 is lifted for it; change the script and re-run it rather than editing the PNGs. No SpriteCook credits are spent on it.
+
 > **Changed 2026-12-13 01:10 by Felix ("replace for now"):** for now, sprites come from the SpriteCook plugin instead of being drawn by hand. Every sprite needs Felix's approval before it goes into the game. There is no rule against AI-generated assets. Rules 1, 4, 5 and 16 below are replaced by this until Felix says otherwise; code still packs atlases, checks the palette and tests.
 
 1. **(Replaced for now, see the note above.) No script draws a sprite.** Code may pack atlases, check the palette, recolour and test. It may not place the pixels of a person, prop, tile or building. Every finished sprite is drawn by hand in Aseprite (or the free LibreSprite or Pixelorama). The drawing half of `tools/art/` is retired; the packing and palette checks stay.
