@@ -22,7 +22,7 @@ jobs:
       - run: node --test
 
   smoke:
-    # Rule 17: boot the real game in a browser, play level 1, fail on any console error.
+    # Rule 17: boot the real page in a browser, build a circuit, fail on any console error.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

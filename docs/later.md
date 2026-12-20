@@ -81,3 +81,13 @@ with a play-test, not as a side effect.
   average sits where nothing lives.
 - Tubes that ask for a response time or a load rather than a dose, since js/measures.js
   already reports both.
+
+
+## What the strip-back put aside (2026-12-20)
+
+Splice was cut back to the drag-and-drop core on Felix's word: the whole campus, story,
+economy, minigames, lessons, creatures, music and the rest came out of the tree. None of
+it is lost; it is in the history at commit `17f7070` and on branch
+`claude/project-thread-bs4c44`. Anything that comes back comes back one piece at a time,
+and only once the core is fun on its own. Also parked: the four-station lab design
+(branch `claude/project-thread-wz09hs`) and the long-bench plan.
