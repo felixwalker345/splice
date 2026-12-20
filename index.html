@@ -7,31 +7,27 @@
   <link rel="stylesheet" href="css/core.css">
 </head>
 <body>
-  <!-- The back wall: one drawer of parts per role. -->
-  <header id="tray" class="wall" aria-label="Parts"></header>
+  <header class="bar">
+    <h1>Splice</h1>
+    <p id="goal" class="goal" aria-live="polite"></p>
+    <div id="chems" class="chems" aria-label="Chemicals"></div>
+    <button id="clear" class="clear" type="button">Clear</button>
+  </header>
 
-  <!-- The desk: the DNA rail, a note pinned beside it, the rack of chemicals, the bin. -->
-  <main class="desk">
+  <aside id="tray" class="tray" aria-label="Parts"></aside>
+
+  <main class="bench">
     <div id="strand" class="strand" aria-label="Your DNA">
       <div id="rail" class="rail"></div>
-      <p id="hint" class="hint">Drag parts onto the DNA</p>
+      <p id="hint" class="hint">Drag a starter onto the line, then a volume, then a recipe, then a stopper.</p>
     </div>
     <p id="note" class="note" aria-live="polite"></p>
-    <div class="rack">
-      <div id="chems" class="chems" aria-label="Chemicals"></div>
-    </div>
-    <button id="clear" class="bin" type="button" aria-label="Clear" title="Clear the DNA"><span aria-hidden="true"></span></button>
+    <div id="cell" class="cell" aria-hidden="true"><div class="cell-glow"></div></div>
   </main>
 
-  <!-- The microscope: the biggest thing on the desk. -->
-  <aside class="scope" aria-label="Microscope">
-    <div class="eyepiece">
-      <div id="cell" class="cell" aria-hidden="true"><div class="cell-glow"></div></div>
-    </div>
-  </aside>
-
-  <!-- The chart recorder: protein over time. -->
   <section class="run" aria-label="Protein over time">
+    <span class="side amount">how much protein</span>
+    <span class="side time">4 hours →</span>
     <svg id="graph" class="graph" viewBox="0 0 1000 200" preserveAspectRatio="none"></svg>
     <ul id="legend" class="legend"></ul>
   </section>
@@ -40,6 +36,7 @@
   <script src="js/metabolism.js"></script>
   <script src="js/physiology.js"></script>
   <script src="js/engine.js"></script>
+  <script src="js/goals.js"></script>
   <script src="js/core.js"></script>
 </body>
 </html>

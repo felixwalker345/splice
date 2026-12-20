@@ -4,33 +4,32 @@
  */
 (function () {
   'use strict';
-  const { parts, engine } = globalThis.Splice;
+  const { parts, engine, goals } = globalThis.Splice;
   const $ = (id) => document.getElementById(id);
   const SAVE_KEY = 'splice.core.v1';
 
   /* The starter tray: enough for a glow, a switch, a NOT gate, a toggle and a repressilator. */
   const TRAY = [
-    ['Promoters', ['J23100', 'J23106', 'pLac', 'pTet', 'pBAD', 'pLam']],
-    ['RBS', ['B0034', 'B0032', 'B0031']],
-    ['Genes', ['GFP', 'RFP', 'BFP', 'YFP', 'LacI', 'TetR', 'cI']],
-    ['Tags', ['LVA']],
-    ['Terminators', ['B0015']],
+    ['Starters', 'They start the reading', ['J23100', 'J23106', 'pLac', 'pTet', 'pBAD', 'pLam']],
+    ['Volume', 'How loudly the recipe is read', ['B0034', 'B0032', 'B0031']],
+    ['Recipes', 'What the cell makes', ['GFP', 'RFP', 'BFP', 'YFP', 'LacI', 'TetR', 'cI']],
+    ['Spoilers', 'Makes the protein fade fast', ['LVA']],
+    ['Stoppers', 'They stop the reading', ['B0015']],
   ];
   const CHEMS = ['IPTG', 'aTc', 'arabinose'];
-  /* What each tube in the rack looks like; colour only, no meaning. */
-  const TUBE = { IPTG: '#e8d24a', aTc: '#e8954a', arabinose: '#7ac4e8' };
   const COLOURS = { green: '--green', red: '--red', blue: '--blue', yellow: '--yellow', cyan: '--cyan' };
   const GLYPH = { promoter: 'promoter', rbs: 'rbs', cds: 'cds', terminator: 'terminator' };
 
-  const state = { ids: [], chems: {}, selected: -1 };
+  const state = { ids: [], chems: {}, selected: -1, done: [] };
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
     if (saved && Array.isArray(saved.ids)) {
       state.ids = saved.ids.filter((id) => parts.getPart(id));
       state.chems = saved.chems || {};
+      state.done = Array.isArray(saved.done) ? saved.done : [];
     }
   } catch (e) { /* a broken save just means an empty bench */ }
-  const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify({ ids: state.ids, chems: state.chems }));
+  const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify({ ids: state.ids, chems: state.chems, done: state.done }));
 
   const cssColour = (name) => getComputedStyle(document.documentElement).getPropertyValue(COLOURS[name] || '--soft').trim();
 
@@ -46,13 +45,13 @@
       o.connect(g).connect(audio.destination); o.start(t); o.stop(t + length);
     } catch (e) { /* no sound is fine */ }
   }
-  const sounds = { pick: () => blip(440, 0.06), drop: () => blip(660, 0.1), remove: () => blip(220, 0.12), toggle: () => blip(520, 0.08), drawer: () => blip(180, 0.09) };
+  const sounds = { pick: () => blip(440, 0.06), drop: () => blip(660, 0.1), remove: () => blip(220, 0.12), toggle: () => blip(520, 0.08) };
 
   /* ------------------------------------------------------------------ pieces */
   function makePiece(id) {
     const part = parts.getPart(id);
     const el = document.createElement('div');
-    el.className = 'piece role-' + part.type;
+    el.className = 'piece';
     el.dataset.id = id;
     el.title = part.plain + ': ' + part.desc;
     if (GLYPH[part.type]) {
@@ -70,42 +69,29 @@
       el.classList.add('reporter');
       el.style.setProperty('--c', cssColour(part.colour));
     }
-    el.append(part.lab || id);
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = part.plain;
+    const code = document.createElement('span');
+    code.className = 'code';
+    code.textContent = part.lab || id;
+    el.append(name, code);
     return el;
   }
 
-  /* The tray is a wall of drawers, one per role. Only one is pulled out at a time;
-     a shut drawer shows its role's glyph and nothing else. */
   function renderTray() {
     const tray = $('tray');
-    TRAY.forEach(([title, ids], n) => {
-      const drawer = document.createElement('div');
-      drawer.className = 'drawer';
-      const front = document.createElement('button');
-      front.type = 'button';
-      front.className = 'drawer-front';
-      front.setAttribute('aria-label', title);
-      front.setAttribute('aria-expanded', 'false');
-      const first = parts.getPart(ids[0]);
-      const icon = document.createElement(GLYPH[first.type] ? 'img' : 'span');
-      if (GLYPH[first.type]) { icon.src = 'assets/glyphs/' + GLYPH[first.type] + '.svg'; icon.alt = ''; } else icon.textContent = '✂';
-      front.append(icon);
-      const box = document.createElement('div');
-      box.className = 'group';
-      for (const id of ids) if (parts.getPart(id)) box.append(makePiece(id));
-      drawer.append(front, box);
-      front.addEventListener('click', () => openDrawer(drawer));
-      tray.append(drawer);
-      if (n === 0) openDrawer(drawer, true);
-    });
-  }
-  function openDrawer(drawer, quiet) {
-    for (const d of $('tray').children) {
-      const open = d === drawer;
-      d.classList.toggle('open', open);
-      d.firstChild.setAttribute('aria-expanded', String(open));
+    for (const [title, says, ids] of TRAY) {
+      const h = document.createElement('h2');
+      h.textContent = title;
+      const small = document.createElement('p');
+      small.className = 'says';
+      small.textContent = says;
+      const group = document.createElement('div');
+      group.className = 'group';
+      for (const id of ids) if (parts.getPart(id)) group.append(makePiece(id));
+      tray.append(h, small, group);
     }
-    if (!quiet) sounds.drawer();
   }
 
   function renderChems() {
@@ -113,13 +99,7 @@
       const b = document.createElement('button');
       b.className = 'chem';
       b.type = 'button';
-      b.style.setProperty('--liquid', TUBE[id]);
-      const tube = document.createElement('span');
-      tube.className = 'tube';
-      tube.setAttribute('aria-hidden', 'true');
-      const name = document.createElement('span');
-      name.textContent = parts.INDUCERS[id].plain || id;
-      b.append(tube, name);
+      b.textContent = parts.INDUCERS[id].plain || id;
       b.title = parts.INDUCERS[id].desc;
       b.setAttribute('aria-pressed', String(!!state.chems[id]));
       b.addEventListener('click', () => {
@@ -268,7 +248,39 @@
     const result = state.ids.length ? engine.simulate(state.ids, { chemicals }) : null;
     drawGraph(result);
     drawCell(result);
+    checkGoals();
     showNote();
+  }
+
+  /* A goal runs the circuit itself, under its own conditions, so the chemical
+     buttons cannot be left in a winning position by accident. */
+  function checkGoals() {
+    const run = (chemicals) => engine.simulate(state.ids, { chemicals: chemicals || {} });
+    const won = state.ids.length ? goals.passing(run) : [];
+    const fresh = won.filter((id) => !state.done.includes(id));
+    if (fresh.length) {
+      state.done = state.done.concat(fresh);
+      save();
+      blip(880, 0.18);
+      $('goal').classList.add('won');
+      setTimeout(() => $('goal').classList.remove('won'), 700);
+    }
+    renderGoal();
+  }
+
+  function renderGoal() {
+    const goal = $('goal');
+    goal.textContent = '';
+    const ticks = document.createElement('span');
+    ticks.className = 'ticks';
+    for (const g of goals.GOALS) {
+      const mark = document.createElement(state.done.includes(g.id) ? 'b' : 'span');
+      mark.textContent = state.done.includes(g.id) ? '●' : '○';
+      ticks.append(mark);
+    }
+    goal.append(ticks);
+    const next = goals.current(state.done);
+    goal.append(next ? next.text : 'All done. Build whatever you like.');
   }
 
   function showNote() {
