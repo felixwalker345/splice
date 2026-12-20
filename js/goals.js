@@ -31,27 +31,27 @@
     },
     {
       id: 'red',
-      text: 'Now red, with no green at all.',
+      text: 'Now make it red, with no green.',
       check: (run) => { const r = run({}); return lit(r, 'RFP') >= LIT && lit(r, 'GFP') < DARK; },
     },
     {
       id: 'dim',
-      text: 'A faint green. Turn the volume down.',
+      text: 'Make a faint green. Turn the volume down.',
       check: (run) => { const g = lit(run({}), 'GFP'); return g >= 40 && g <= 150; },
     },
     {
       id: 'both',
-      text: 'Green and red together in one cell.',
+      text: 'Make green and red in one cell.',
       check: (run) => { const r = run({}); return lit(r, 'GFP') >= 100 && lit(r, 'RFP') >= 100; },
     },
     {
       id: 'switch',
-      text: 'Glow green only when IPTG is in.',
+      text: 'Make it green only when IPTG is in.',
       check: (run) => lit(run({ IPTG: 1 }), 'GFP') >= LIT && lit(run({}), 'GFP') < DARK,
     },
     {
       id: 'inverter',
-      text: 'Backwards: green until IPTG goes in.',
+      text: 'Now the other way: IPTG turns it off.',
       check: (run) => lit(run({}), 'GFP') >= LIT && lit(run({ IPTG: 1 }), 'GFP') < DARK,
     },
   ];
