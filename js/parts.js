@@ -528,7 +528,7 @@
       unlockedIn: 1, shown: true,
     },
     {
-      id: 'J23106', type: 'promoter', plain: 'Always on, slower', lab: 'J23106',
+      id: 'J23106', type: 'promoter', plain: 'Always on, slow', lab: 'J23106',
       registry: 'BBa_J23106', measured: '0.47 of J23100',
       desc: 'Reads the DNA after it all the time, at about half speed.',
       pmax: 0.40, regulation: { kind: 'constitutive' },
@@ -560,7 +560,7 @@
      * thresholds".
      */
     {
-      id: 'pLac', type: 'promoter', plain: 'On with IPTG', lab: 'pLac',
+      id: 'pLac', type: 'promoter', plain: 'IPTG switch', lab: 'pLac',
       desc: 'Held shut by the LacI blocker until IPTG pulls the blocker away.',
       pmax: 1.00, regulation: { kind: 'repressed', blocker: 'LacI', K: 0.15, n: 2 },
       unlockedIn: 2, shown: true,
@@ -584,13 +584,13 @@
       unlockedIn: null, shown: true, collectable: true, rarity: 'uncommon',
     },
     {
-      id: 'pTet', type: 'promoter', plain: 'On with aTc', lab: 'pTet',
+      id: 'pTet', type: 'promoter', plain: 'aTc switch', lab: 'pTet',
       desc: 'Held shut by the TetR blocker until aTc pulls the blocker away.',
       pmax: 1.20, regulation: { kind: 'repressed', blocker: 'TetR', K: 0.10, n: 2 },
       unlockedIn: 5, shown: true,
     },
     {
-      id: 'pBAD', type: 'promoter', plain: 'On with sugar', lab: 'pBAD',
+      id: 'pBAD', type: 'promoter', plain: 'Sugar switch', lab: 'pBAD',
       desc: 'Stays shut until you add sugar, which switches it on.',
       pmax: 0.90, regulation: { kind: 'activated', inducer: 'arabinose', Ks: 0.20, n: 2, leak: 0.008 },
       unlockedIn: 4, shown: true,
@@ -718,19 +718,19 @@
     },
 
     {
-      id: 'B0034', type: 'rbs', plain: 'Loud', lab: 'B0034',
+      id: 'B0034', type: 'rbs', plain: 'Full volume', lab: 'B0034',
       registry: 'BBa_B0034',
       desc: 'A landing pad that pulls in ribosomes very well.',
       strength: 1.00, unlockedIn: 1, shown: true,
     },
     {
-      id: 'B0032', type: 'rbs', plain: 'Medium', lab: 'B0032',
+      id: 'B0032', type: 'rbs', plain: 'Half volume', lab: 'B0032',
       registry: 'BBa_B0032',
       desc: 'A landing pad that pulls in some ribosomes.',
       strength: 0.30, unlockedIn: 2, shown: true,
     },
     {
-      id: 'B0031', type: 'rbs', plain: 'Quiet', lab: 'B0031',
+      id: 'B0031', type: 'rbs', plain: 'Low volume', lab: 'B0031',
       registry: 'BBa_B0031',
       desc: 'A landing pad that ribosomes find only rarely.',
       strength: 0.07, unlockedIn: 1, shown: true,
@@ -776,13 +776,13 @@
       unlockedIn: 12, shown: true,
     },
     {
-      id: 'LacI', type: 'cds', plain: 'Blocker for IPTG', lab: 'LacI',
+      id: 'LacI', type: 'cds', plain: 'IPTG blocker', lab: 'LacI',
       desc: 'The recipe for a blocker that shuts IPTG switches.',
       protein: 'LacI', colour: 'blocker', reporter: false, blocks: 'LacI',
       unlockedIn: 2, shown: true,
     },
     {
-      id: 'TetR', type: 'cds', plain: 'Blocker for aTc', lab: 'TetR',
+      id: 'TetR', type: 'cds', plain: 'aTc blocker', lab: 'TetR',
       desc: 'The recipe for a blocker that shuts aTc switches.',
       protein: 'TetR', colour: 'blocker', reporter: false, blocks: 'TetR',
       unlockedIn: 5, shown: true,
@@ -1250,7 +1250,7 @@
      * fastest, then AAV, then ASV. The numbers are game-scaled; see README.
      */
     {
-      id: 'LVA', type: 'tag', plain: 'Fades fast', lab: 'ssrA-LVA',
+      id: 'LVA', type: 'tag', plain: 'Fade tag', lab: 'ssrA-LVA',
       desc: 'Marks the protein for destruction. Half of it is gone in two minutes.',
       halfLife: 2, unlockedIn: 11, shown: true,
     },
@@ -1270,13 +1270,13 @@
      * in a ring chase each other round, which is what makes a blinker possible.
      */
     {
-      id: 'cI', type: 'cds', plain: 'Blocker for lambda', lab: 'cI',
+      id: 'cI', type: 'cds', plain: 'Lambda blocker', lab: 'cI',
       desc: 'The recipe for a blocker that shuts lambda switches.',
       protein: 'cI', colour: 'blocker', reporter: false, blocks: 'cI',
       unlockedIn: 13, shown: true,
     },
     {
-      id: 'pLam', type: 'promoter', plain: 'Off with lambda', lab: 'pLam',
+      id: 'pLam', type: 'promoter', plain: 'Lambda switch', lab: 'pLam',
       desc: 'Wide open until the lambda blocker shuts it. No chemical opens it again.',
       pmax: 1.10, regulation: { kind: 'repressed', blocker: 'cI', K: 0.10, n: 2 },
       unlockedIn: 13, shown: true,
