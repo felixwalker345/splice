@@ -108,6 +108,7 @@
     if (part.reporter) {
       el.classList.add('reporter');
       el.style.setProperty('--c', cssColour(part.colour));
+      el.dataset.colour = part.colour;
     }
     const name = document.createElement('span');
     name.className = 'name';
@@ -167,6 +168,7 @@
       b.className = 'chem';
       b.type = 'button';
       b.style.setProperty('--liquid', TUBE[id]);
+      b.dataset.chem = id;
       const tube = document.createElement('span');
       tube.className = 'tube';
       tube.setAttribute('aria-hidden', 'true');
@@ -446,6 +448,9 @@
       ? 'radial-gradient(circle, ' + stops[0] + ', transparent 75%)'
       : 'linear-gradient(90deg, ' + stops.join(', ') + ')';
     glow.style.opacity = Math.min(1, 0.25 + strongest / 800);
+    /* A soft halo round the cell, as bright as the glow inside it. */
+    $('cell').style.setProperty('--halo', stops.length === 1 ? stops[0] : 'linear-gradient(90deg, ' + stops.join(', ') + ')');
+    $('cell').style.setProperty('--halo-strength', Math.min(0.7, strongest / 1300).toFixed(2));
   }
 
   $('play').addEventListener('click', () => {

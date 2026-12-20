@@ -35,11 +35,10 @@ button { cursor: pointer; color: var(--ink); }
 .drawer-front img { width: 30px; height: 40px; filter: brightness(0) invert(1); }
 .drawer-front > span:first-child { font-size: 28px; color: #fff; }
 .drawer-word { font-size: 15px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.2); }
-.drawer-front::after { content: ''; width: 30px; height: 8px; margin-top: 4px; border-radius: 4px; background: rgba(255,255,255,.75); }
 .drawer-front:hover { filter: brightness(1.08); }
 .drawer-front:active { transform: scale(.95); }
 .drawer .group { display: none; }
-.drawer .says { width: 92px; margin: 0; font-size: 17px; line-height: 1.05; }
+.drawer .says { width: 78px; margin: 0; font-size: 17px; line-height: 1.05; }
 .drawer.open .group { display: flex; align-items: center; gap: 6px; padding: 0 10px; background: color-mix(in srgb, var(--role) 18%, var(--paper)); animation: slide .2s ease-out; }
 
 /* ------------------------------------------------------------ the pieces, shaped and coloured by role */
@@ -53,12 +52,6 @@ button { cursor: pointer; color: var(--ink); }
 .piece .tagmark { height: 40px; line-height: 40px; font-size: 22px; flex: none; }
 .piece .name { margin-top: 3px; font-size: 12px; pointer-events: none; }
 .piece .code { margin-top: auto; font-size: 9px; color: var(--soft); pointer-events: none; }
-.piece.role-promoter { --role: var(--start); border-radius: 10px 30px 10px 10px; }
-.piece.role-rbs { --role: var(--volume); border-radius: 42px 42px 10px 10px; }
-.piece.role-cds { --role: var(--make); width: 92px; padding-right: 14px; border-right-width: 0; clip-path: polygon(0 0, 82% 0, 100% 50%, 82% 100%, 0 100%); }
-.piece.role-terminator { --role: var(--stop); border-radius: 2px; }
-.piece.role-tag { --role: var(--fade); width: 70px; border-radius: 24px; }
-.piece.reporter { --fill: color-mix(in srgb, var(--c) 40%, #fff); }
 .piece:hover { transform: translateY(-4px); box-shadow: 0 5px 0 rgba(35,50,74,.25); }
 .piece.lifted { position: fixed; zoom: var(--zoom, 1); z-index: 10; pointer-events: none; transform: rotate(-4deg) scale(1.1); box-shadow: 0 12px 20px rgba(35,50,74,.35); }
 .piece.ghost { opacity: .25; }
@@ -92,18 +85,14 @@ button { cursor: pointer; color: var(--ink); }
 .rack { position: absolute; left: 24px; top: 12px; padding: 12px 18px 8px; background: #fff; border: 3px solid var(--line); border-radius: 14px; box-shadow: 0 4px 0 var(--desk-dark); }
 .chems { display: flex; gap: 26px; }
 .chem { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font-size: 14px; }
-.tube { position: relative; width: 26px; height: 74px; border: 3px solid var(--line); border-top-width: 2px; border-radius: 2px 2px 13px 13px; background: linear-gradient(to top, var(--liquid) 62%, #eef6fb 62%); transform-origin: 50% 0; transition: transform .25s, background .4s; }
+.tube { position: relative; transform-origin: 50% 0; transition: transform .25s; }
 .chem:hover .tube { transform: translateY(-4px); }
-.chem[aria-pressed="true"] .tube { transform: rotate(-18deg); background: linear-gradient(to top, var(--liquid) 14%, #eef6fb 14%); }
+.chem[aria-pressed="true"] .tube { transform: rotate(-12deg); }
 .chem[aria-pressed="true"] span:last-child { text-decoration: underline 3px var(--liquid); }
 
 .bin { position: absolute; left: 270px; top: 40px; width: 66px; height: 78px; border: 3px solid var(--line); border-radius: 4px 4px 12px 12px; background: var(--metal); transition: transform .1s; }
-.bin::before { content: ''; position: absolute; left: -7px; right: -7px; top: -12px; height: 12px; background: #c4ccd6; border: 3px solid var(--line); border-radius: 6px; }
-.bin::after { content: 'Bin'; position: absolute; inset: 22px 0 auto; font: 14px 'Tiny5', sans-serif; color: var(--ink); }
 .bin:active { transform: scale(.92) rotate(-3deg); }
-.bin::before { transform-origin: 12% 100%; transition: transform .2s; }
 .bin.gulp { animation: gulp .45s; }
-.bin.gulp::before { animation: lid .45s; }
 
 /* ------------------------------------------------------------ confetti when a goal is passed */
 .goal::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 2px; opacity: 0; pointer-events: none;
@@ -115,13 +104,7 @@ button { cursor: pointer; color: var(--ink); }
 .eyepiece { position: relative; width: 410px; height: 410px; border-radius: 50%; background: radial-gradient(circle, #f4faec 0%, #d6e9c4 60%, #9cbf8a 72%); border: 18px solid #3b4658; box-shadow: 0 0 0 6px var(--line), inset 0 0 24px rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; }
 .cell { position: relative; width: 236px; height: 136px; border-radius: 68px; border: 5px solid #4b7a46; background: #e2f0d2; overflow: hidden; }
 .cell-glow { position: absolute; inset: 0; opacity: 0; transition: opacity 2s ease-out, background 1.2s; animation: breathe 3s ease-in-out infinite; }
-/* A friendly face: dozy when nothing is made, smiling once something glows. */
-.face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 34px; padding-bottom: 14px; }
-.face i { width: 14px; height: 4px; border-radius: 2px; background: var(--ink); transition: height .3s; }
-.face b { position: absolute; top: 76px; width: 26px; height: 6px; border-radius: 0 0 3px 3px; background: var(--ink); transition: height .3s, border-radius .3s; }
-.cell.happy .face i { height: 16px; border-radius: 7px; animation: blink 4s infinite; }
-.cell.happy .face b { height: 13px; border-radius: 0 0 13px 13px; }
-
+.cell.happy .cell.happy 
 
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.12); } }
@@ -156,3 +139,59 @@ button { cursor: pointer; color: var(--ink); }
 .title-card p { margin: 8px 0 26px; font-size: 30px; }
 .play { padding: 14px 54px; font-size: 30px; color: #fff; background: var(--green); border: 4px solid var(--line); border-radius: 16px; box-shadow: 0 6px 0 #2a8a37; transition: transform .1s, box-shadow .1s; animation: shine 1.6s ease-in-out infinite; }
 .play:active { transform: translateY(4px); box-shadow: 0 2px 0 #2a8a37; }
+
+/* ------------------------------------------------------------ the pixel art (tools/art/desk_sprites.py)
+   Every sprite is drawn at 1 art pixel and shown at 3 screen pixels, never stretched.
+   Tints are baked into the files by the script, so nothing here needs a CSS mask. */
+.stage { background: url('../assets/art/desk.png') 0 0 / 384px 120px; image-rendering: pixelated; }
+.scope { background: var(--desk-dark); }
+
+.piece { height: 114px; padding: 8px 6px; border: 0; border-radius: 0; background: 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+.piece.role-promoter { background-image: url('../assets/art/tile-promoter.png'); width: 84px; }
+.piece.role-rbs { background-image: url('../assets/art/tile-rbs.png'); width: 84px; padding-top: 18px; }
+.piece.role-cds { background-image: url('../assets/art/tile-cds.png'); width: 96px; padding-right: 18px; }
+.piece.role-cds[data-colour="green"] { background-image: url('../assets/art/tile-cds-green.png'); }
+.piece.role-cds[data-colour="red"] { background-image: url('../assets/art/tile-cds-red.png'); }
+.piece.role-cds[data-colour="blue"] { background-image: url('../assets/art/tile-cds-blue.png'); }
+.piece.role-cds[data-colour="yellow"] { background-image: url('../assets/art/tile-cds-yellow.png'); }
+.piece.role-cds[data-colour="cyan"] { background-image: url('../assets/art/tile-cds-cyan.png'); }
+.piece.role-terminator { background-image: url('../assets/art/tile-terminator.png'); width: 84px; }
+.piece.role-tag { background-image: url('../assets/art/tile-tag.png'); width: 66px; padding-top: 14px; }
+.piece:hover { box-shadow: none; filter: drop-shadow(0 4px 0 rgba(35,50,74,.25)); }
+.piece.bad { filter: drop-shadow(0 0 4px #e07b00) drop-shadow(0 0 2px #e07b00); }
+.slot { width: 84px; height: 114px; }
+
+.drawer { height: auto; border: 0; border-radius: 0; overflow: visible; background: none; box-shadow: none; }
+.drawer-front { width: 84px; height: 138px; padding: 0 0 34px; background: url('../assets/art/drawer-promoter.png') 0 0 / 100% 100%; image-rendering: pixelated; }
+.drawer[data-role="rbs"] .drawer-front { background-image: url('../assets/art/drawer-rbs.png'); }
+.drawer[data-role="cds"] .drawer-front { background-image: url('../assets/art/drawer-cds.png'); }
+.drawer[data-role="tag"] .drawer-front { background-image: url('../assets/art/drawer-tag.png'); }
+.drawer[data-role="terminator"] .drawer-front { background-image: url('../assets/art/drawer-terminator.png'); }
+.drawer.open .drawer-front { transform: translateY(4px); }
+.drawer.open .group { height: 132px; margin: 3px 0 0 -4px; border: 3px solid var(--line); border-left: 0; border-radius: 0 12px 12px 0; }
+
+.tube { width: 33px; height: 84px; border: 0; border-radius: 0; background: 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+.chem[data-chem="IPTG"] .tube { background-image: url('../assets/art/tube-IPTG-full.png'); }
+.chem[data-chem="aTc"] .tube { background-image: url('../assets/art/tube-aTc-full.png'); }
+.chem[data-chem="arabinose"] .tube { background-image: url('../assets/art/tube-arabinose-full.png'); }
+.chem[data-chem="IPTG"][aria-pressed="true"] .tube { background-image: url('../assets/art/tube-IPTG-low.png'); }
+.chem[data-chem="aTc"][aria-pressed="true"] .tube { background-image: url('../assets/art/tube-aTc-low.png'); }
+.chem[data-chem="arabinose"][aria-pressed="true"] .tube { background-image: url('../assets/art/tube-arabinose-low.png'); }
+.chem[aria-pressed="true"] .tube { animation: pour .5s ease-out; }
+
+.bin { width: 84px; height: 108px; border: 0; border-radius: 0; background: url('../assets/art/bin.png') 0 0 / 168px 108px; image-rendering: pixelated; }
+.bin.gulp { animation: gulp .45s, lid .45s steps(1); }
+
+.eyepiece { width: 420px; height: 420px; border: 0; box-shadow: none;
+  background: url('../assets/art/eyepiece.png') center / 420px 420px, radial-gradient(circle, #f4faec 0%, #d6e9c4 55%, #9cbf8a 66%, transparent 67%);
+  image-rendering: pixelated; }
+.cell { width: 288px; height: 168px; border: 0; border-radius: 0; overflow: visible; background: url('../assets/art/cell.png') 0 0 / 1152px 336px; image-rendering: pixelated;
+  animation: swim .64s steps(4) infinite; }
+.cell.happy { background-position-y: -168px; }
+/* The glow sits over the cell's body only (its capsule, in screen pixels) and tints it. */
+.cell-glow { inset: auto; left: 70px; top: 40px; width: 146px; height: 88px; border-radius: 44px; mix-blend-mode: multiply; animation: none; }
+.cell.happy::before { content: ''; position: absolute; left: 40px; top: 10px; width: 206px; height: 148px; border-radius: 80px; background: var(--halo, transparent); filter: blur(18px); opacity: var(--halo-strength, .4); z-index: -1; }
+
+@keyframes swim { from { background-position-x: 0; } to { background-position-x: -1152px; } }
+@keyframes lid { 0%, 70% { background-position-x: -84px; } 100% { background-position-x: 0; } }
+@keyframes pour { 40% { transform: rotate(-30deg); } }
