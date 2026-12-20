@@ -36,9 +36,9 @@ const placed = await page.locator('#rail .piece').evaluateAll((els) => els.map((
 if (placed !== 'pLac B0034 GFP B0015') problems.push('strand reads "' + placed + '"');
 await page.getByRole('button', { name: 'IPTG', exact: true }).click();
 await page.waitForTimeout(900);
-const legend = await page.locator('#legend').innerText();
-if (!/GFP \d+ AU/.test(legend)) problems.push('no GFP reading: ' + legend);
+const lit = await page.locator('#cell').evaluate((c) => c.classList.contains('happy') && getComputedStyle(c.querySelector('.cell-glow')).backgroundImage);
+if (!lit || lit === 'none') problems.push('the cell did not light up');
 await page.screenshot({ path: join(out, 'core.png') });
 await browser.close();
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
-console.log('smoke ok:', placed, '|', legend.replace(/\n/g, ' '));
+console.log('smoke ok:', placed, '| cell lit');

@@ -356,7 +356,6 @@
     for (const id of CHEMS) if (state.chems[id]) chemicals[id] = parts.INDUCERS[id].onValue;
     lastCheck = engine.validate(state.ids);
     const result = state.ids.length ? engine.simulate(state.ids, { chemicals }) : null;
-    drawGraph(result);
     drawCell(result);
     checkGoals();
     showNote();
@@ -429,41 +428,6 @@
     }
   }
 
-  function drawGraph(result) {
-    const svg = $('graph'), legend = $('legend');
-    svg.textContent = ''; legend.textContent = '';
-    const ns = 'http://www.w3.org/2000/svg';
-    const axis = document.createElementNS(ns, 'line');
-    Object.entries({ x1: 0, y1: 199, x2: 1000, y2: 199, class: 'axis' }).forEach(([k, v]) => axis.setAttribute(k, v));
-    svg.append(axis);
-    if (!result) return;
-    const names = Object.keys(result.series);
-    let top = 1;
-    for (const n of names) for (const v of result.series[n]) if (v > top) top = v;
-    const tEnd = result.time[result.time.length - 1] || 1;
-    for (const n of names) {
-      const p = parts.getPart(n);
-      const colour = p && p.reporter ? cssColour(p.colour) : cssColour('none');
-      const series = result.series[n];
-      const step = Math.max(1, Math.floor(series.length / 300));
-      let pts = '';
-      for (let i = 0; i < series.length; i += step) {
-        pts += (result.time[i] / tEnd * 1000).toFixed(1) + ',' + (198 - series[i] / top * 186).toFixed(1) + ' ';
-      }
-      const line = document.createElementNS(ns, 'polyline');
-      line.setAttribute('points', pts);
-      line.setAttribute('class', 'curve' + (p && p.reporter ? '' : ' blocker'));
-      line.style.stroke = colour;
-      svg.append(line);
-      /* The curve draws itself in from the left, like a pen on a chart recorder. */
-      line.setAttribute('pathLength', '1');
-      if (line.animate) line.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 900, easing: 'ease-out' });
-      const li = document.createElement('li');
-      li.style.color = colour;
-      li.textContent = (p ? p.lab : n) + ' ' + Math.round(result.final[n]) + ' AU';
-      legend.append(li);
-    }
-  }
 
   function drawCell(result) {
     const glow = $('cell').querySelector('.cell-glow');

@@ -16,11 +16,11 @@ body { display: flex; align-items: center; justify-content: center; background: 
 /* The whole game is one 1280x800 stage, zoomed to fit the window (laptop, Chromebook or tablet). */
 .stage {
   position: relative; width: 1280px; height: 800px; flex: none; zoom: var(--zoom, 1);
-  display: grid; grid-template-columns: 1fr 460px; grid-template-rows: 160px 1fr 200px;
+  display: grid; grid-template-columns: 1fr 460px; grid-template-rows: 160px 1fr;
   font: 22px 'Jersey 10', system-ui, sans-serif; color: var(--ink); background: var(--desk);
   user-select: none; -webkit-user-select: none; overflow: hidden; border-radius: calc(16px / var(--zoom, 1));
 }
-button, .piece, .legend, .drawer-word, .reads { font-family: 'Tiny5', system-ui, sans-serif; }
+button, .piece, .drawer-word, .reads { font-family: 'Tiny5', system-ui, sans-serif; }
 button { cursor: pointer; color: var(--ink); }
 
 /* ------------------------------------------------------------ the wall of drawers */
@@ -68,7 +68,7 @@ button { cursor: pointer; color: var(--ink); }
 
 /* ------------------------------------------------------------ the desk */
 .desk { position: relative; padding: 20px 24px; overflow: hidden; }
-.strand { position: relative; margin-top: 128px; min-height: 168px; padding: 34px 10px 12px; background: var(--board); border: 4px solid var(--line); border-radius: 16px; box-shadow: 0 6px 0 var(--desk-dark); transition: background .2s; }
+.strand { position: relative; margin-top: 170px; min-height: 168px; padding: 34px 10px 12px; background: var(--board); border: 4px solid var(--line); border-radius: 16px; box-shadow: 0 6px 0 var(--desk-dark); transition: background .2s; }
 .strand.over { background: #46678c; }
 .reads { position: absolute; top: 8px; left: 18px; font-size: 13px; color: #cfe3f5; }
 .rail { position: relative; display: flex; align-items: flex-end; gap: 4px; min-height: 118px; padding: 0 12px; }
@@ -111,7 +111,7 @@ button { cursor: pointer; color: var(--ink); }
 .goal.won::after { animation: burst .7s ease-out; }
 
 /* ------------------------------------------------------------ the microscope */
-.scope { position: relative; grid-row: 2 / 4; grid-column: 2; display: flex; align-items: center; justify-content: center; background: var(--desk-dark); border-left: 6px solid var(--line); }
+.scope { position: relative; grid-row: 2; grid-column: 2; display: flex; align-items: center; justify-content: center; background: var(--desk-dark); border-left: 6px solid var(--line); }
 .eyepiece { position: relative; width: 410px; height: 410px; border-radius: 50%; background: radial-gradient(circle, #f4faec 0%, #d6e9c4 60%, #9cbf8a 72%); border: 18px solid #3b4658; box-shadow: 0 0 0 6px var(--line), inset 0 0 24px rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; }
 .cell { position: relative; width: 236px; height: 136px; border-radius: 68px; border: 5px solid #4b7a46; background: #e2f0d2; overflow: hidden; }
 .cell-glow { position: absolute; inset: 0; opacity: 0; transition: opacity 2s ease-out, background 1.2s; animation: breathe 3s ease-in-out infinite; }
@@ -122,16 +122,6 @@ button { cursor: pointer; color: var(--ink); }
 .cell.happy .face i { height: 16px; border-radius: 7px; animation: blink 4s infinite; }
 .cell.happy .face b { height: 13px; border-radius: 0 0 13px 13px; }
 
-/* ------------------------------------------------------------ the chart */
-.run .side { position: absolute; z-index: 1; font: 12px 'Tiny5', sans-serif; color: var(--soft); }
-.run .side.amount { left: 10px; top: 10px; }
-.run .side.time { right: 14px; bottom: 4px; }
-.run { grid-column: 1; position: relative; margin: 0 24px 18px; background-color: #fff; background-image: linear-gradient(rgba(35,50,74,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(35,50,74,.07) 1px, transparent 1px); background-size: 40px 40px; border: 3px solid var(--line); border-radius: 14px; padding: 34px 18px 10px 34px; }
-.graph { width: 100%; height: 132px; overflow: visible; }
-.graph .axis { stroke: var(--soft); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.graph .curve { stroke-dasharray: 1; fill: none; stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.graph .curve.blocker { stroke-dasharray: none; opacity: .7; stroke-width: 2; }
-.legend { position: absolute; top: 8px; left: 160px; display: flex; gap: 18px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
 
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.12); } }
