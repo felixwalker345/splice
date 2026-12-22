@@ -438,7 +438,9 @@
     let strongest = 0;
     for (const [name, amount] of Object.entries(lit)) {
       const p = parts.getPart(name);
-      if (!p || amount < 20) continue;
+      /* Below the amount the goals call dark, the cell shows nothing: "off" has to
+         look off, or the inverter reads as a dimmer rather than a switch. */
+      if (!p || amount < goals.DARK) continue;
       strongest = Math.max(strongest, amount);
       stops.push(cssColour(p.colour));
     }
@@ -447,7 +449,9 @@
     glow.style.background = stops.length === 1
       ? 'radial-gradient(circle, ' + stops[0] + ', transparent 75%)'
       : 'linear-gradient(90deg, ' + stops.join(', ') + ')';
-    glow.style.opacity = Math.min(1, 0.25 + strongest / 800);
+    /* From nothing at the dark line to full at a bright circuit, so a faint green
+       and a flat-out one are told apart by eye. */
+    glow.style.opacity = Math.min(1, 0.12 + (strongest - goals.DARK) / 700);
     /* A soft halo round the cell, as bright as the glow inside it. */
     $('cell').style.setProperty('--halo', stops.length === 1 ? stops[0] : 'linear-gradient(90deg, ' + stops.join(', ') + ')');
     $('cell').style.setProperty('--halo-strength', Math.min(0.7, strongest / 1300).toFixed(2));
