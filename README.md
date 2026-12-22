@@ -1,54 +1,70 @@
 # Splice
 
-Drag genetic parts onto a strand of DNA, flip a chemical on, and watch what the cell does.
+Drag genetic parts onto a strand of DNA, add a chemical, and watch the cell light up.
 
-Splice is stripped back to that one idea: a parts tray, a strand, a cell, and a graph of
-protein over time. The simulation underneath is real, and it is the part of this
-repository worth reading. Everything else is a way of touching it.
+Splice is one screen: a wall of drawers, a desk, a strand of DNA and a cell under the
+microscope. Underneath it is a real model of gene expression, and that model is the part
+of this repository worth reading. Everything else is a way of touching it.
+
+Built for ages 10 and up, and for anyone who wants to see what a gene circuit is.
 
 ## Opening it
 
 Double-click `index.html`. That is the whole installation: no build step, no packages,
 no server. It is also published at <https://felixwalker345.github.io/splice/>.
 
-## Playing with it
+## Playing it
 
-Drag a part from the tray onto the strand, or click it to drop it on the end. Drag a
-part off the strand to bin it. Click a part to read what it does; press Delete to remove
-it. The chemical buttons at the top pour something into the dish. Everything re-runs as
-you build, so there is no Run button to press.
+Pull open a drawer and drag a piece onto the DNA. Drag a piece off, or into the bin, to
+get rid of it. Click a piece to read what it does. The tubes pour a chemical into the
+dish. The cell re-reads your DNA as you build, so there is no Run button.
 
-A first circuit: `pLac` then `B0034` then `GFP` then `B0015`, and then switch IPTG on.
+A first circuit, left to right: **Milk-sugar switch**, **Full volume**, **Green glow**,
+**Stop** — then tip in the milk sugar.
 
-The bench is kept in `localStorage` under `splice.core.v1`, so it is still there
-tomorrow.
+Six short goals run along the top, from "Make the cell glow green" to an inverter that
+goes dark when the chemical goes in. Your desk and your ticks are kept in `localStorage`
+under `splice.core.v1`.
+
+## The science, in one line each
+
+Every piece is a real part from the iGEM Registry, under an everyday name. The small
+print under each name is the real one, and clicking a piece tells you both. There is a
+longer page for teachers in [docs/science.md](docs/science.md).
 
 ## Running the tests
 
 `node --test` runs the model tests (Node 20 or newer, nothing to install).
 
-`node tools/smoke.mjs` opens the real page in Chromium, drags a circuit together,
-switches IPTG on, checks the reading and fails on any console error. It needs
+`node tools/smoke.mjs` opens the real page in Chromium, drags a circuit together, tips
+in a chemical, checks the cell lights, and fails on any console error. It needs
 Playwright: `npm i --no-save playwright && npx playwright install chromium`.
 
 ## What is in each file
 
 | File | What it is |
 |---|---|
-| `js/parts.js` | The parts library: every promoter, RBS, gene, tag and terminator, each with its Registry ID or paper. The extension point. |
+| `js/parts.js` | The parts library: every promoter, RBS, gene, tag and terminator, each with its Registry ID or paper, its everyday name and its lab name. The extension point. |
 | `js/engine.js` | The simulation. Pure functions, no window, no document, depends only on `parts.js` (and the two below). A test asserts that. |
 | `js/metabolism.js` | The pathway solver, pure in the same way. |
 | `js/physiology.js` | What the cell can afford: proteome budget and growth. |
 | `js/editor.js` | Selection, ranges and list edits, pure, for the screen to lean on. |
-| `js/core.js` | The screen: the tray, dragging, the graph, the glow. No maths of its own. |
+| `js/goals.js` | The six goals. Pure: each runs the circuit itself under the conditions it cares about, so a goal cannot be passed by leaving a tube in a lucky position. |
+| `js/core.js` | The screen: drawers, dragging, the cell, the goal card. No maths of its own, and a test asserts that too. |
 | `css/core.css` | All of the styling. |
+| `assets/art/` | The desk, drawers, tubes, tiles and cell. |
+
+## House rules
+
+[docs/rules.md](docs/rules.md) holds the rules this project is built under: greybox
+before art, a word budget on screen, delete rather than hide, and no system added
+without one taken away. [docs/later.md](docs/later.md) is where ideas wait.
 
 ## History
 
 This was a much larger game: a campus, rooms, NPCs, a story, a shop, quests, minigames
-and about forty other systems. It was stripped back to the core on 2026-12-20. The whole
-of it is still in this repository's history at commit `17f7070`, and in the branch
-`claude/project-thread-bs4c44`, if any of it is ever wanted again.
+and about forty other systems. It was stripped back to this core on 2026-12-20, and all
+of it is still in the history at commit `17f7070` if any of it is ever wanted again.
 
 
 ## The model
@@ -509,23 +525,25 @@ scale used here, and a note in this file recording what was changed and what was
 
 ## Adding a part
 
-`js/parts.js` is the extension point. It is plain data, and the only other file a new
-part needs is `js/gel.js`, which must learn how long it is in base pairs, or the gel
-would show it as nothing. A test names the part you forgot.
+`js/parts.js` is the extension point, and it is plain data. A part added there works
+everywhere at once, because every other file reads the library rather than a list of
+its own. To put the part in a drawer as well, add its id to the matching row of `TRAY`
+in `js/core.js`; a test checks that every id in `TRAY` is a real part.
 
 Add one object to `PARTS`:
 
 ```js
 {
-  id: 'J23101', type: 'promoter', plain: 'Always-on, medium strong', lab: 'J23101',
+  id: 'J23101', type: 'promoter', plain: 'Always on, medium', lab: 'J23101',
   desc: 'Reads the DNA after it all the time, a little faster than medium.',
   pmax: 0.70, regulation: { kind: 'constitutive' },
   unlockedIn: 1, shown: true,
 }
 ```
 
-Every part needs `id`, `type`, `plain`, `lab`, `desc`, `unlockedIn`, and `shown`. The
-rest depends on the type:
+Every part needs `id`, `type`, `plain`, `lab`, `desc`, `unlockedIn`, and `shown`.
+`plain` is the everyday name a child reads, `lab` the real one in the small print, and
+`desc` the line shown when the piece is clicked. The rest depends on the type:
 
 - `promoter` needs `pmax` and a `regulation` block, whose `kind` is `constitutive`,
   `repressed` (with `blocker`, `K`, and `n`), `activated` (with `inducer`, `Ks`, and
@@ -538,7 +556,7 @@ rest depends on the type:
   the host makes none, so the model tracks it.
 - `rbs` needs `strength`, relative to B0034.
 - `cds` needs `protein` and `colour`, and sets `reporter: true` if its level should be
-  shown on the counter, `blocks` if it is a blocker, or `activates` if it is an opener.
+  shown as a glow, `blocks` if it is a blocker, or `activates` if it is an opener.
   A reporter may carry `brightness`, the light it gives per unit of reading against the
   original GFP at 1.00.
 - `terminator` needs `readthrough`.
